@@ -17,15 +17,46 @@ export async function checkUX(browser, origin) {
       title: i === 0 ? longTitle : i === 1 ? 'QA' : 'کارشناس امور اداری ' + i,
       company: 'شرکت آزمون ' + i, skills: [], requiredSkills: [], preferredSkills: []
     }))
+
+    await ctx.addInitScript(() => {
+      const ai = window.fixtureAI = {calls:0,sent:[],mode:'unavailable'}
+      Object.defineProperty(window,'LanguageModel',{configurable:true,value:{
+        availability:async()=>{ai.calls++;return ai.mode},
+        create:async()=>({
+          prompt:(text,{signal})=>new Promise((resolve,reject)=>{
+            ai.sent.push(text)
+            signal.addEventListener('abort',()=>reject(new DOMException('Stopped','AbortError')),{once:true})
+          }),
+          destroy(){}
+        })
+      }})
+      const alerts=window.fixtureAlert={permissions:0,hits:0}
+      Object.defineProperty(window,'Notification',{configurable:true,value:class {
+        static permission='default'
+        static async requestPermission(){ alerts.permissions++; return 'denied' }
+      }})
+      document.addEventListener('DOMContentLoaded',()=>{
+        const target=document.querySelector('#kc-notice')
+        if(target)new MutationObserver(()=>{
+          if(target.textContent.includes('یادآور آزمون'))alerts.hits++
+        }).observe(target,{childList:true,subtree:true,characterData:true})
+      })
+    })
+    let outage=false, added=0
     await ctx.route('**/*', async route => {
       const req = route.request()
       const url = new URL(req.url())
+      if (/KCPrivateMarker|kc-synthetic-fixture|linkedin\.com/i.test([req.url(),req.postData(),JSON.stringify(req.headers())].join(' '))) {
+        errors.push('Private marker or LinkedIn request attempted')
+        return route.abort()
+      }
       if (req.method() !== 'GET' || url.origin !== origin) {
         if (req.method() !== 'GET') errors.push('Unexpected ' + req.method())
         return route.abort()
       }
       if (url.pathname !== '/api/jobs') return route.continue()
       // Keep server serialization for the fixtures, then extend just this browser's response.
+      if (outage) return route.abort('internetdisconnected')
       const response = await route.fetch({ maxRedirects: 0 })
       assert.equal(response.status(), 200)
       const payload = await response.json()
@@ -33,7 +64,7 @@ export async function checkUX(browser, origin) {
       assert.ok(target)
       Object.assign(target, { requiredSkills: ['CRM', 'SQL'], preferredSkills: ['Excel', 'Python'],
         skills: ['CRM', 'SQL', 'Excel', 'Python'] })
-      await route.fulfill({ json: { ...payload, jobs: [...extra, ...payload.jobs] } })
+      await route.fulfill({ json: { ...payload, jobs: [...extra, ...payload.jobs, ...Array.from({length:added},(_,i)=>({...target,company:"جدید "+i,url:"https://jobs.example.org/new/"+i}))] } })
     })
     const page = await ctx.newPage()
     page.setDefaultTimeout(5000)
@@ -72,6 +103,7 @@ export async function checkUX(browser, origin) {
       assert.ok(ratio >= 4.5, 'Primary button text contrast')
     }
     await page.emulateMedia({colorScheme:'light'})
+    await textContrast(page,'home')
     await enter('all')
     await cards.first().waitFor()
     assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-heading')
@@ -91,6 +123,7 @@ export async function checkUX(browser, origin) {
     assert.ok(titles.includes(longTitle) && titles.includes('QA'), 'Long mixed and short titles')
     assert.equal(await cards.filter({hasText:longTitle}).locator('h3').getAttribute('dir'), 'auto')
     await fits('360 RTL')
+    await zoomChecks(page,fits,origin)
     // Text-only enlargement and equivalent CSS viewport of a 720 px window at 200%.
     // This does not exercise the browser toolbar zoom control.
     const base = await page.evaluate(() => document.documentElement.style.fontSize)
@@ -162,9 +195,206 @@ export async function checkUX(browser, origin) {
     const claims = letter.split('\n').filter(x => !x.includes('در آگهی به')).join('\n')
     assert.doesNotMatch(claims,/CRM|SQL|Excel|Python|سه سال|[0-9۰-۹]+\s*سال/i)
     assert.ok(!await page.evaluate(t => JSON.stringify(localStorage).includes(t),line))
+
+    // Verify both consent and failure paths with deterministic local test doubles.
+    // Neither a real model download nor a real OS notification is allowed here.
+    await page.reload()
+    await page.waitForFunction(()=>document.querySelector('#kc-city').options.length>1)
+    await enter('linkbtn')
+    await q('#kc-link').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
+    await page.waitForFunction(()=>document.querySelector('#kc-openprofile')?.href==='https://www.linkedin.com/in/kc-synthetic-fixture/')
+    assert.equal(await q('#kc-openprofile').getAttribute('target'),'_blank')
+    await enter('go')
+    assert.ok(await q('#kc-text').isVisible())
+    assert.equal(await cards.count(),0)
+    const cv = 'کارشناس فروش تلفنی مسلط به CRM و Excel\nKCPrivateMarker'
+    await q('#kc-text').fill(cv)
+    await enter('go')
+    await hit.waitFor()
+    await enter('openfilter')
+    await q('#kc-city').selectOption({label:'تبریز'})
+    await q('#kc-citymode').selectOption('prefer')
+    await q('#kc-strict').check()
+    await enter('apply')
+    assert.equal(await cards.count(),0)
+    await q('#kc-chips button').filter({hasText:'الزام'}).first().press('Enter')
+    await hit.waitFor()
+    assert.match(await q('#kc-chips').innerText(),/تبریز/)
+    await hit.locator('summary').first().press('Enter')
+    assert.match(await hit.innerText(),/تفاوت با ترجیحات.*شهر|شهر.*(متفاوت|برآورده|ناهماهنگ)/)
+    await textContrast(page,'filtered details')
+    const heading = await hit.locator('h3').innerText()
+    outage=true
+    await enter('sync')
+    await q('#kc-offline').waitFor({state:'visible'})
+    await q('#kc-retry').waitFor()
+    assert.equal(await q('#kc-text').inputValue(),cv)
+    assert.match(await q('#kc-chips').innerText(),/تبریز/)
+    outage=false
+    await enter('retry')
+    await q('#kc-offline').waitFor({state:'hidden'})
+    await hit.waitFor()
+    assert.equal(await hit.locator('h3').innerText(),heading)
+    assert.equal(await q('#kc-text').inputValue(),cv)
+    assert.equal(await q('#kc-city').inputValue(),'تبریز')
+    assert.equal(await q('#kc-citymode').inputValue(),'prefer')
+    await q('#kc-aimodule summary').press('Enter')
+    assert.ok((await q('#kc-aisummary').innerText()).length>0)
+    assert.doesNotMatch(await q('#kc-aisummary').innerText(),/KCPrivateMarker|kc-synthetic-fixture/i)
+    assert.equal(await page.evaluate(()=>window.fixtureAI.calls),0)
+    await enter('ai')
+    await page.waitForFunction(()=>!document.querySelector('#kc-ai').disabled)
+    assert.match(await q('#kc-aires').innerText(),/آماده نیست|دسترس نیست/)
+    assert.equal(await page.evaluate(()=>window.fixtureAI.sent.length),0)
+    await page.evaluate(()=>{window.fixtureAI.mode='available'})
+    await enter('ai')
+    await page.waitForFunction(()=>window.fixtureAI.sent.length===1)
+    await enter('aistop')
+    assert.match(await q('#kc-aires').innerText(),/متوقف/)
+    await enter('ai')
+    await page.waitForFunction(()=>document.querySelector('#kc-aires').innerText.includes('زمان پاسخ مدل تمام شد'),null,{timeout:16000})
+    assert.ok(await q('#kc-ai').isEnabled())
+    const prompts=await page.evaluate(()=>window.fixtureAI.sent)
+    assert.equal(prompts.length,2)
+    assert.ok(prompts.every(t=>!(/KCPrivateMarker|kc-synthetic-fixture/i.test(t))))
+    assert.equal(await hit.locator('h3').innerText(),heading)
+    console.log('UX isolated LinkedIn handoff, preference removal, retry, AI opt-in, unavailable, cancellation and timeout passed')
+    await enter('desk')
+    await click('جست‌وجوهای من')
+    await click('افزودن جست‌وجو')
+    await work.locator('input[type=text]').nth(0).fill('یادآور آزمون')
+    await work.locator('input[type=text]').nth(1).fill('فروش')
+    const frequency=work.locator('select').filter({has:page.locator('option[value=poll]')}).first()
+    assert.equal(await frequency.inputValue(),'off')
+    await frequency.selectOption('poll')
+    await click('ذخیره در مرورگر')
+    await work.getByRole('button',{name:'توقف یادآوری'}).first().waitFor()
+    const poll = async () => {
+      const res=page.waitForResponse(r=>r.url().startsWith(origin+'/api/jobs')&&r.status()===200)
+      await enter('sync')
+      await res
+      await page.waitForFunction(()=>!document.querySelector('#kc-sync').disabled)
+      await settle()
+    }
+    assert.equal(await page.evaluate(()=>window.fixtureAlert.permissions),0)
+    added=1
+    await poll()
+    assert.match(await q('#kc-notice').innerText(),/یادآور آزمون.*۱/)
+    await poll()
+    assert.equal(await page.evaluate(()=>window.fixtureAlert.hits),1)
+    await click('توقف یادآوری')
+    added=2
+    await poll()
+    assert.deepEqual(await page.evaluate(()=>[window.fixtureAlert.hits,window.fixtureAlert.permissions]),[1,0])
+    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/KCPrivateMarker|kc-synthetic-fixture/)
+    console.log('UX explicit local alert, no duplicates, pause, no unsolicited permission request')
     assert.deepEqual(errors,[])
     console.log('UX checks passed: keyboard, evidence, strict recovery, no matches, workspace fidelity')
   } finally {
     await ctx.close()
   }
+}
+
+// Contrast for normal-size text over solid backgrounds. Do not guess the color
+// behind gradients, translucent layers or photos. Report measured scope only.
+async function textContrast(page, state) {
+  for (const colorScheme of ['light','dark']) {
+    await page.emulateMedia({colorScheme})
+    const sample = await page.evaluate(() => {
+      const lum = rgb => rgb.match(/\d+(\.\d+)?/g).slice(0,3).map(x => Number(x)/255)
+        .map(v => v <= .04045 ? v/12.92 : ((v+.055)/1.055)**2.4)
+        .reduce((sum,x,i) => sum + x*[.2126,.7152,.0722][i],0)
+      const ratios = [], failures = []
+      for (const e of document.querySelectorAll('#karchin :is(p,button,summary,a,label,h3,span)')) {
+        const style = getComputedStyle(e)
+        if (!e.offsetWidth || !e.offsetHeight || e.matches(':disabled') ||
+          !e.innerText.trim() || parseFloat(style.fontSize)>=24 ||
+          !style.color.startsWith('rgb(') || style.visibility!=='visible' ||
+          !e.checkVisibility({checkOpacity:true,checkVisibilityCSS:true})) continue
+        let bg
+        for(let node=e;node;node=node.parentElement) {
+          const s = getComputedStyle(node)
+          if (s.backgroundImage!=='none' || s.opacity!=='1') break
+          if (s.backgroundColor==='rgba(0, 0, 0, 0)') continue
+          if (s.backgroundColor.startsWith('rgb(')) bg=s.backgroundColor
+          break
+        }
+        if (!bg) continue
+        const a=lum(style.color), b=lum(bg)
+        const ratio=(Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+        ratios.push(ratio)
+        if (ratio < 4.5) failures.push([e.id || e.className, style.color,bg,ratio])
+      }
+      return {n:ratios.length, min:Math.min(...ratios), failures}
+    })
+    console.log('UX normal contrast',state,colorScheme,sample.n,sample.min.toFixed(2))
+    assert.ok(sample.n > 0)
+    assert.deepEqual(sample.failures,[], state+' '+colorScheme+' contrast')
+  }
+  await page.emulateMedia({colorScheme:'light'})
+}
+
+async function zoomChecks(page, fits, origin) {
+  const session = await page.context().newCDPSession(page)
+  try {
+    await session.send('Emulation.setDeviceMetricsOverride',{width:360,height:740,deviceScaleFactor:1,mobile:true})
+    await session.send('Emulation.setPageScaleFactor',{pageScaleFactor:2})
+    const pinch = await page.evaluate(() => visualViewport.scale)
+    assert.ok(Math.abs(pinch-2)<.05)
+    console.log('UX measured visual viewport scale (pinch)',pinch)
+    await session.send('Emulation.setPageScaleFactor',{pageScaleFactor:1})
+    await session.send('Emulation.setDeviceMetricsOverride',{
+      width:640,height:450,deviceScaleFactor:2,mobile:false
+    })
+    assert.deepEqual(await page.evaluate(() => [innerWidth,devicePixelRatio]),[640,2])
+    await fits('1280x900 at 200% emulated desktop reflow')
+  } finally {
+    await session.send('Emulation.clearDeviceMetricsOverride')
+    await session.detach()
+  }
+  // A disposable empty profile is required for browser-wide UI settings.
+  // Do not use the caller's profile or read any other settings.
+  const {chromium} = await import('playwright-core')
+  const fresh = await chromium.launchPersistentContext('',{
+    executablePath:process.env.CHROME_PATH || '/usr/bin/google-chrome',
+    viewport:null, serviceWorkers:'block',args:['--window-size=1440,980']
+  })
+  try {
+    await fresh.route('**/*',route=>{
+      const req=route.request(), u=new URL(req.url())
+      return req.method()==='GET' && [origin,'chrome:','chrome-untrusted:'].includes(
+        u.protocol.startsWith('chrome') ? u.protocol : u.origin) ? route.continue() : route.abort()
+    })
+    const target=await fresh.newPage()
+    target.setDefaultTimeout(5000)
+    await target.goto(origin)
+    await target.locator('#kc-sample').press('Enter')
+    await target.locator('#kc-list article').first().waitFor()
+    const metrics=()=>target.evaluate(()=>[innerWidth,devicePixelRatio,document.documentElement.scrollWidth])
+    const before=await metrics()
+    const settings=await fresh.newPage()
+    settings.setDefaultTimeout(3500)
+    let changed=false
+    try {
+      await settings.goto('chrome://settings/appearance',{waitUntil:'domcontentloaded'})
+      const zoom=settings.locator('select').filter({has:settings.locator('option',{hasText:/^200\s*%$/})}).first()
+      await zoom.waitFor({state:'visible'})
+      const option=zoom.locator('option',{hasText:/^200\s*%$/}).first()
+      await zoom.selectOption({index:await option.evaluate(e=>e.index)})
+      changed=true
+    } catch (e) {
+      console.log('UX browser zoom control unavailable in this Chrome build:', e.name)
+    }
+    if (changed) {
+      await target.bringToFront()
+      await target.waitForFunction(d=>devicePixelRatio >= d*1.9,before[1])
+      const after=await metrics()
+      console.log('UX browser settings 200% verified',before,after)
+      assert.ok(Math.abs(after[1]/before[1]-2)<.05 && Math.abs(2*after[0]-before[0])<6)
+      assert.ok(after[2]<=after[0]+1)
+      await target.locator('#kc-openfilter').press('Enter')
+      assert.ok(await target.locator('#kc-role').isVisible())
+      assert.ok(await target.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+    }
+  } finally { await fresh.close() }
 }
