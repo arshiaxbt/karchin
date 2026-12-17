@@ -1,0 +1,15 @@
+.env
+.env.*
+.dev.vars*
+*.local.json
+dist/
+node_modules/
+*.sqlite*
+*.db
+*.log
+*.sql.gz
+backups/
+uploads/
+*.pdf
+*.docx
+.DS_Store
