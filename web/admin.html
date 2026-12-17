@@ -1,0 +1,74 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>مدیریت کارچین</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f7f5;color:#17342e;font:16px/1.8 Vazirmatn,Tahoma,Arial,sans-serif}main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,36px)}h1,h2,p{margin:0}h1{font-size:1.55rem}h2{font-size:1.2rem}header,.row,.filters{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}button,select,input,a{font:inherit;color:inherit;border:1px solid #c7dbd3;padding:8px 13px;border-radius:12px;min-height:44px;background:white;max-width:100%}button,a,select{cursor:pointer}input{flex:1 1 210px;min-width:140px}a{color:#006953;text-decoration:none}button:hover,a:hover{background:#e1f8ef}button:disabled{opacity:.5}.action{background:#093e35;color:white}.action:hover{background:#145b4d}section,.stat{background:white;border:1px solid #d7e6df;border-radius:20px;padding:clamp(12px,2vw,24px);margin:18px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,48%),1fr));gap:10px;margin:18px 0}.stat{margin:0}.stat strong{display:block;font-size:1.7rem}small,.hint,.stat{font-size:.89rem;color:#4c635f}strong,.stat strong{color:#183e33}#sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px;margin-top:12px}.src{background:#f6f9f8;padding:14px;border-radius:14px;overflow-wrap:anywhere}.ok,.warn{font-size:.85rem;border-radius:8px;display:inline-block;background:#daf6e9;color:#0b6146;padding:2px 8px}.warn{background:#fff0cf;color:#874409}.filters{margin:14px 0}.job{padding:13px 0;border-top:1px solid #e3eee9;overflow-wrap:anywhere;gap:10px}.job>div{flex:1 1 200px}#count{margin:6px 0}#note{margin:10px 0}#paging{justify-content:center;margin-top:14px}form{margin:0}.detail{font-size:.83rem;color:#754609}</style></head>
+<body><main><header><h1>مدیریت کارچین</h1><div class="row"><a href="/">سایت عمومی</a><a href="/admin/password">تغییر رمز</a><form action="/admin/logout" method="post"><button>خروج امن</button></form></div></header>
+<div class="row"><p class="hint" id="note" role="status">در حال دریافت وضعیت آگهی‌ها…</p><button id="refresh" class="action">دریافت آخرین وضعیت</button></div>
+<div class="stats" id="stats"></div>
+<section><h2>وضعیت منابع</h2><p id="coverage" class="hint"></p><p class="hint">ساعت‌ها به وقت تهران‌اند. تعداد هر منبع بر اساس آگهی‌های موجود در فهرست است.</p><div id="sources"></div></section>
+<section><div class="row"><h2>آگهی‌های قابل نمایش</h2><button id="export" disabled>خروجی JSON فیلترشده</button></div>
+<div class="filters"><input id="q" type="search" placeholder="عنوان، شرکت یا شهر" aria-label="جست‌وجوی آگهی‌ها" autocomplete="off"><select id="source" aria-label="منبع"><option value="">همهٔ منابع</option></select><select id="status" aria-label="تازگی"><option value="">همهٔ آگهی‌ها</option><option value="recent">درخواست مستقیم</option><option value="old">درخواست در صفحهٔ شرکت</option></select></div>
+<p id="count" class="hint" role="status"></p><div id="list"></div><div class="row" id="paging"><button id="prev">قبلی</button><span id="page"></span><button id="next">بعدی</button></div></section>
+<p class="hint">این پنل فقط آگهی‌های شغلی و وضعیت دریافت آن‌ها را نشان می‌دهد. رزومه و سابقهٔ جست‌وجوی کارجو به سرور ارسال نمی‌شود.</p></main>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),mk=(tag,str='',cls='')=>{let m=document.createElement(tag);m.textContent=str;m.className=cls;return m};
+const sourceLabels=Object.create(null);
+const nameOf=k=>Object.hasOwn(sourceLabels,k)?sourceLabels[k].split(' · ')[0]:k;
+const num=n=>n.toLocaleString('fa-IR');
+const date=x=>Number.isFinite(Date.parse(x))?new Date(x).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'ثبت نشده';
+const clean=s=>s.normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').trim();
+let items=[],filtered=[],at=0,limit=15;
+function makeStats(data){
+ const old=items.filter(j=>j.applyOnBoard).length;
+ const glossary={registered:'منبع ثبت‌شده',enabled:'فعال‌سازی‌شده',active:'دارای دریافت فعال',unsupported:'فاقد اتصال سازگار',blocked:'محدودیت دریافت',pending:'در انتظار بررسی',partial:'پوشش جزئی',supported:'دارای اتصال',available:'قابل دریافت',covered:'زیر پوشش',total:'کل منابع',live:'در حال دریافت'};
+ $('coverage').textContent=Object.entries(data.coverage||{}).filter(([k])=>Object.hasOwn(glossary,k)).map(([k,v])=>num(v)+' '+glossary[k]).join(' · ');
+ const bad=data.sources.filter(s=>s.status!=='ok').length;
+ const counts=[['کل آگهی‌ها',items.length],['درخواست مستقیم',items.length-old],['درخواست در صفحهٔ شرکت',old],['منابع نیازمند پیگیری',bad]];
+ $('stats').replaceChildren(...counts.map(([label,n])=>{const a=mk('div',label,'stat');a.append(mk('strong',num(n)));return a}));
+ $('sources').replaceChildren(...data.sources.map(s=>{
+   const card=mk('div','','src'), head=mk('div','','row');
+   head.append(mk('strong',nameOf(s.source)+' · '+num(items.filter(j=>j.source===s.source).length)),mk('span',s.label,s.status==='ok'?'ok':'warn'));
+   card.append(head,mk('p','آخرین تلاش · '+date(s.lastAttempt),'hint'),mk('p','آخرین موفقیت · '+date(s.lastSuccess),'hint'));
+   if(s.detail)card.append(mk('p',s.detail,'detail'));return card
+ }));
+}
+function filter(){
+ const q=clean($('q').value),source=$('source').value,status=$('status').value;
+ filtered=items.filter(j=>(!q||clean([j.title,j.company,j.city].join(' ')).includes(q))&&(!source||j.source===source)&&(!status||(status==='old')===j.applyOnBoard));
+ at=0;render()
+}
+function render(){
+ $('count').textContent=filtered.length?num(filtered.length)+' آگهی':'آگهی‌ای با این فیلترها پیدا نشد.';
+ $('export').disabled=filtered.length===0;
+ $('list').replaceChildren(...filtered.slice(at,at+limit).map(j=>{
+  const row=mk('article','','job row'),info=mk('div'),link=mk('a','مشاهدهٔ آگهی');
+  link.href=j.url;link.target='_blank';link.rel='noopener noreferrer';
+  info.append(mk('strong',j.title),mk('p',[j.company,j.city,nameOf(j.source),date(j.lastSeen)].join(' · '),'hint'));
+  row.append(info,mk('span',j.applyOnBoard?'صفحهٔ شرکت':'مستقیم',j.applyOnBoard?'warn':'ok'),link);return row
+ }));
+ $('prev').disabled=!at;$('next').disabled=at+limit>=filtered.length;
+ $('page').textContent=filtered.length?num(1+at/limit)+' از '+num(Math.ceil(filtered.length/limit)):'';
+}
+$('q').oninput=$('source').onchange=$('status').onchange=filter;
+$('prev').onclick=()=>{at=Math.max(0,at-limit);render()};$('next').onclick=()=>{if(at+limit<filtered.length)at+=limit;render()};
+$('export').onclick=()=>{
+ const a=mk('a');const blob=new Blob([JSON.stringify(filtered,null,2)],{type:'application/json;charset=UTF-8'});
+ a.download='karchin-'+new Date().toISOString().slice(0,10)+'.json';a.href=URL.createObjectURL(blob);document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),20000)
+};
+async function refresh(){
+ $('refresh').disabled=true;
+ try{
+  const res=await fetch('/admin/api/overview',{cache:'no-store'});
+  if(res.status===401){location.replace('/admin');return}
+  if(!res.ok)throw Error();
+  const data=await res.json();items=data.jobs;
+  for(const s of data.sources)if(s.company&&s.source!=='__proto__')sourceLabels[s.source]=s.company;const current=$('source').value;
+  $('source').replaceChildren(new Option('همهٔ منابع',''));
+  for(const s of data.sources)$('source').append(new Option(nameOf(s.source),s.source));
+  if(data.sources.some(s=>s.source===current))$('source').value=current;
+  makeStats(data);filter();$('note').textContent='آخرین بررسی پنل · '+date(new Date().toISOString());
+ }catch{$('note').textContent='دریافت اطلاعات ممکن نبود. کمی بعد دوباره امتحان کن.'}
+ finally{$('refresh').disabled=false}
+}
+$('refresh').onclick=refresh;window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});refresh();
+</script></body></html>

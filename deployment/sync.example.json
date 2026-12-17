@@ -1,0 +1,16 @@
+{
+  "main_module": "sync.js",
+  "compatibility_date": "2026-12-17",
+  "bindings": [
+    {
+      "type": "d1",
+      "name": "DB",
+      "database_id": "<FEED_DB_ID>"
+    },
+    {
+      "type": "d1",
+      "name": "ARCHIVE",
+      "database_id": "<ARCHIVE_DB_ID>"
+    }
+  ]
+}

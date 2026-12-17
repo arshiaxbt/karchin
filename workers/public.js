@@ -1,0 +1,182 @@
+const enc=new TextEncoder();
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+const digest=async s=>hex(await crypto.subtle.digest('SHA-256',enc.encode(s)));
+const equal=(a,b)=>a.length===b.length&&crypto.subtle.timingSafeEqual(enc.encode(a),enc.encode(b));
+const cookieName='__Host-karchin-admin';
+const age=12*60*60;
+const common={
+ 'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive',
+ 'X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Permissions-Policy':'camera=(), microphone=(), geolocation=()',
+ 'Content-Security-Policy':"default-src 'none';base-uri 'none';frame-ancestors 'none';form-action 'self';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/;worker-src blob:;connect-src 'self';img-src 'self' data:"
+};
+const respond=(body,status=200,extra={})=>new Response(body,{status,headers:{...common,'Content-Type':'text/html; charset=utf-8',...extra}});
+const redirect=(value,seconds)=>respond(null,303,{Location:'/admin','Set-Cookie':cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds});
+const sign=async(secret,expires)=>{
+ const key=await crypto.subtle.importKey('raw',enc.encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ return hex(await crypto.subtle.sign('HMAC',key,enc.encode('kc-admin-v1:'+expires)));
+};
+async function authorized(req,secret){
+ const m=/(?:^|;\s*)__Host-karchin-admin=(\d{10})\.([0-9a-f]{64})(?:;|$)/.exec(req.headers.get('cookie')||'');
+ if(!m||Number(m[1])*1000<=Date.now())return false;
+ return equal(m[2],await sign(secret,m[1]))
+}
+
+const safe=(v,max)=>typeof v==='string'?v.replace(/[\u0000-\u001F\u007f\u202a-\u202e\u2066-\u2069]/g,' ').trim().slice(0,max):'';
+const iso=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():null;
+const validSource=s=>!!s&&/^[a-z0-9_-]{1,80}$/i.test(s.source)&&/^(?:[a-z0-9-]+\.)+[a-z]{2,30}$/i.test(s.hostname);
+
+const normalizeJob=v=>String(v).normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[أإآ]/g,'ا').replace(/[^\p{L}\p{N}+#]/gu,'');
+function publicData(data){
+ const catalogs=new Map((data.sources||[]).filter(validSource).map(s=>[s.source,s]));
+ const jobs=[],seen=new Set(),cross=new Map();
+ const now=Date.now();
+ for(const r of data.jobs||[]){
+  if(r.validated!==true||r.stale||r.discoveryOnly||r.closed===true||r.active===false||r.source==='divar')continue;
+  const src=catalogs.get(r.source);const host=src?.hostname;if(!host||/(?:^|\.)divar\.ir$/i.test(host))continue;
+  const lastSeen=iso(r.lastSeen),postedAt=iso(r.postedAt),expiresAt=iso(r.expiresAt);
+  if(!lastSeen||now-Date.parse(lastSeen)>=86400000||(expiresAt&&Date.parse(expiresAt)<=now))continue;
+  let u;try{u=new URL(r.url)}catch{continue}
+  if(u.protocol!=='https:'||u.hostname!==host||u.port||u.username||u.password||!u.pathname.replace(/\//g,''))continue;
+  if(r.applyOnBoard!==true||!/^#:~:text=[^&#]{1,1500}$/.test(u.hash))u.hash='';for(const key of [...u.searchParams.keys()])if(!/^(?:id|jobId|position|job_id|job|vacancy_id|offer_id|jid|jobid|career_id)$/i.test(key)||!/^[a-z0-9_-]{1,150}$/i.test(u.searchParams.get(key)))u.searchParams.delete(key);
+  const url=u.href,title=safe(r.title,220),company=safe(r.company,150),city=safe(r.city,100),sourceName=safe(src?.company,100)||u.hostname;
+  const applyOnBoard=r.applyOnBoard===true;const canonical=url.replace(/\/+$/,'');const key=applyOnBoard?canonical+'|'+[normalizeJob(company),normalizeJob(title),normalizeJob(city)].join('|'):canonical;
+  if(!title||!company||seen.has(key)||url.length>2048||!applyOnBoard&&key===src?.indexUrl?.replace(/\/+$/,''))continue;
+  seen.add(key);
+  const description=safe(r.description,1600).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  const skills=Array.isArray(r.skills)?Array.from(new Set(r.skills.map(x=>safe(x,80)).filter(Boolean))):[];
+  const pair=r.requirements||{},hasProof=r.evidenceVersion===2;
+  const arr=v=>Array.isArray(v)?Array.from(new Set(v.map(x=>safe(x,80)).filter(Boolean))):[];
+  const limit=v=>Number.isFinite(v)&&v>=0&&v<=60?v:null;
+  const extra=hasProof?{
+   evidenceVersion:2,requiredSkills:arr(r.requiredSkills),preferredSkills:arr(r.preferredSkills),
+   alternativeSkillGroups:Array.isArray(r.alternativeSkillGroups)?r.alternativeSkillGroups.map(arr).filter(x=>x.length):[],
+   requirements:{minYears:limit(pair.minYears),maxYears:limit(pair.maxYears),seniority:['intern','junior','mid','senior','lead','manager'].includes(pair.seniority)?pair.seniority:null,employmentType:['full-time','part-time'].includes(pair.employmentType)?pair.employmentType:null}
+  }:{};
+  const job={...extra,title,company,city,url,applyOnBoard,source:r.source,sourceName,workMode:['hybrid','onsite','remote'].includes(r.workMode)?r.workMode:null,remote:r.workMode==='hybrid'?null:r.workMode==='remote'?true:r.workMode==='onsite'?false:typeof r.remote==='boolean'?r.remote:null,lastSeen,postedAt,expiresAt,description,skills};
+  const ref=[normalizeJob(company),normalizeJob(title),normalizeJob(city),String(job.remote===true)].join('|');
+  const existing=cross.get(ref);
+  if(existing&&!/نامشخص|محرمانه|کارفرما$/.test(company)){
+   existing.skills=Array.from(new Set([...existing.skills,...skills]));
+   if(description.length>existing.description.length)existing.description=description;
+   continue
+  }
+  jobs.push(job);cross.set(ref,job);
+ }
+ return {jobs}
+}
+function adminSource(s){
+ const err=String(s.error||''),lastSuccess=iso(s.lastSuccess),lastAttempt=iso(s.lastAttempt);
+ let status='ok',label='به‌روز',detail='';
+ if(err.includes('manual_snapshot')){status='manual';label='دستی';detail='بررسی خودکار فعلاً انجام نمی‌شود.'}
+ else if(err==='pending'||(!err&&!lastSuccess)){status='pending';label='در انتظار بررسی'}
+ else if(err){status='error';label='خطای دریافت';
+  detail=/robots|access_restricted|crawl_delay/.test(err)?'محدودیت دسترسی به منبع':/structure|unexpected_count|empty_index|empty_sitemap/.test(err)?'ساختار یا تعداد آگهی‌ها تغییر کرده است.':/oversize|archive_full/.test(err)?'حجم داده از سقف مجاز بیشتر است.':/^((index|sitemap)_\d{3})$/.test(err)?'پاسخ ناموفق منبع با کد '+err.slice(-3):'بررسی منبع ناموفق بود.'}
+ else if(Date.now()-Date.parse(lastSuccess)>86400000){status='stale';label='بیش از یک روز'}
+ return {source:s.source,company:safe(s.company,100),lastSuccess,lastAttempt,status,label,detail}
+}
+async function readFeed(env,path){
+ const res=await env.FEED.fetch('https://internal/'+path,{method:'GET'});
+ if(!res.ok||!res.headers.get('content-type')?.includes('application/json'))throw Error();
+ return res.json()
+}
+const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':publicRead?'public, max-age=60, s-maxage=120':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
+const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';connect-src 'self'",'Referrer-Policy':'same-origin'};
+async function handle(req,env,ctx){
+ const {pathname,origin}=new URL(req.url);
+ const get=req.method==='GET'||req.method==='HEAD';
+ if(pathname==='/'||pathname==='/api/jobs'){
+  if(!get)return respond(null,405,{Allow:'GET, HEAD'});
+  if(pathname==='/')return respond(APP,200,{'Cache-Control':'public, max-age=60','X-Robots-Tag':'index, follow'});
+  const cache=typeof caches==='undefined'?null:caches.default;
+  const cacheKey=new Request(origin+'/api/jobs?v=8');
+  try{
+   const cached=await cache?.match(cacheKey);
+   if(cached)return cached
+  }catch{}
+  try{
+   const data=publicData(await readFeed(env,'jobs'));
+   
+   const out=json(data,true);
+   if(cache&&ctx)ctx.waitUntil(cache.put(cacheKey,out.clone()).catch(()=>{}));
+   return out
+  }catch{return respond(null,503)}
+ }
+ return newAuth(req,env,pathname,origin,get)
+}
+
+const shaTag=async(env,mode,payload)=>sign(env.KC_SESSION_KEY,'auth:'+mode+':'+payload);
+const hash64=x=>typeof x==='string'&&/^[0-9a-f]{64}$/.test(x);
+const field=(id,label,attr)=>'<label style="margin-top:12px" for="'+id+'">'+label+'</label><input id="'+id+'" dir="ltr" type="password" required autocapitalize="none" spellcheck="false" '+attr+'>';
+async function page(env,row,mode,warning='',status=200){
+ const setup=mode==='setup',login=mode==='login';
+ const salt=hex(crypto.getRandomValues(new Uint8Array(20)));
+ const stamp=salt+'.'+(Math.floor(Date.now()/1000)+1800);
+ const challenge=stamp+'.'+await shaTag(env,'challenge',mode+':'+stamp);
+ const body=(setup?field('once','کد یک‌بارمصرف مدیر','name="code" maxlength="48" autocomplete="one-time-code"'):field('previous','رمز فعلی مدیر','maxlength="256" autocomplete="current-password"'))+(login?'':'<p>با مدیر رمزهای مرورگر یک رمز تصادفی و یکتا با دست‌کم ۱۶ کاراکتر بساز و ذخیره کن. رمز را برای کسی نفرست.</p>'+field('fresh','رمز جدید','minlength="16" maxlength="256" autocomplete="new-password"')+field('confirm','تکرار رمز جدید','minlength="16" maxlength="256" autocomplete="new-password"'));
+ const html=GATE.replace('%FIELDS%',body).replace('%HEADING%',setup?'فعال‌سازی مدیریت':login?'مدیریت کارچین':'تغییر رمز مدیر').replace('%MODE%',mode).replace('%BUTTON%',setup?'تعیین رمز و ورود':login?'ورود':'ذخیرهٔ رمز و ورود دوباره').replace('%WARNING%',warning).replace('%BACK%',mode==='password'?'/admin':'/').replace('%LINK%',mode==='password'?'بازگشت به مدیریت':'بازگشت به سایت عمومی').replace('%CURRENT_SALT%',row?.salt||'').replace('%FRESH_SALT%',salt).replace('%CHALLENGE%',challenge);
+ return respond(html,status,status===429?{...restricted,'Retry-After':'60'}:restricted)
+}
+async function newAuth(req,env,pathname,origin,get){
+ if(!['/admin','/admin/','/admin/setup','/admin/login','/admin/logout','/admin/password','/admin/api/overview'].includes(pathname))return respond(null,404);
+ const post=req.method==='POST';
+ if(!post&&!get)return respond(null,405);
+ if(post){
+  if(req.headers.get('origin')!==origin||!['same-origin',null].includes(req.headers.get('sec-fetch-site')))return respond(null,403);
+  if(pathname==='/admin/logout')return redirect('',0);
+  if(!['/admin/setup','/admin/login','/admin/password'].includes(pathname))return respond(null,405);
+  const n=Number(req.headers.get('content-length'));
+  if(!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')||n<=0||n>2048||!Number.isFinite(n))return respond(null,400)
+ }
+ if(!env.OWNER_DB||!env.KC_SESSION_KEY)return respond(null,503);
+ const db=env.OWNER_DB;
+ const row=await db.prepare('SELECT setup_hash,expires_at,salt,verifier,epoch FROM kc_owner_auth WHERE id=1').first();
+ const active=!!row?.verifier;
+ const signer=active?await shaTag(env,'session',row.epoch+':'+row.verifier):'';
+ const granted=active&&await authorized(req,signer);
+ if(pathname==='/admin/api/overview'){
+  if(!granted)return respond(null,401);
+  try{
+   const [data,health]=await Promise.all([readFeed(env,'jobs'),readFeed(env,'health')]);
+   return json({...publicData(data),sources:health.sources.filter(validSource).map(adminSource),coverage:Object.fromEntries(['registered','enabled','active','unsupported','blocked','pending','partial','supported','available','covered','total','live'].map(k=>[k,health.registryCoverage?.[k]]).filter(([,value])=>Number.isSafeInteger(value)))})
+  }catch{return respond(null,503)}
+ }
+ const mode=pathname==='/admin/password'?'password':active?'login':'setup';
+ if(mode==='password'&&!granted)return respond(null,401);
+ if(get){
+   if(mode==='password')return page(env,row,mode);
+   if(!['/admin','/admin/'].includes(pathname))return respond(null,405);
+   if(granted)return respond(ADMIN,200,restricted);
+   return page(env,row,mode,active?'':row&&row.expires_at*1000<=Date.now()?'کد منقضی شده است.':'کد یک‌بارمصرف را اینجا وارد کن و رمز دائمی خودت را بساز.')
+ }
+ if(pathname!=='/admin/'+mode)return respond(null,409);
+ const failed=(text,code=401)=>page(env,row,mode,text,code);
+ if(!(await env.LOGIN_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'unknown'})).success||!(await env.LOGIN_LIMIT.limit({key:'overall'})).success)return failed('کمی صبر کن و یک دقیقهٔ دیگر دوباره تلاش کن.',429);
+ const form=new URLSearchParams(await req.text());
+ let record=row;
+ if(mode==='setup'){
+  const code=(form.get('code')||'').trim();
+  const candidate=await digest(code);
+  if(!row||!hash64(row.setup_hash)||!equal(candidate,row.setup_hash)||row.expires_at*1000<=Date.now())return failed('کد معتبر نیست یا منقضی شده است.')
+ }else{
+  const current=form.get('current');
+  if(!hash64(current)||!equal(row.verifier,await shaTag(env,'password',row.salt+':'+current)))return failed('رمز فعلی درست نیست.')
+ }
+ if(mode!=='login'){
+  const next=form.get('next');
+  const challenge=form.get('challenge')||'';
+  const parts=challenge.split('.');
+  if(!hash64(next)||!/^[0-9a-f]{40}\.\d{10}\.[0-9a-f]{64}$/.test(challenge)||+parts[1]*1000<Date.now()||!equal(parts[2],await shaTag(env,'challenge',mode+':'+parts[0]+'.'+parts[1])))return failed('صفحه منقضی شده است. دوباره تلاش کن.',400);
+  const salt=parts[0],verifier=await shaTag(env,'password',salt+':'+next);
+  const op=mode==='setup'?
+   db.prepare('UPDATE kc_owner_auth SET setup_hash=NULL,expires_at=NULL,salt=?,verifier=?,epoch=epoch+1,changed_at=unixepoch() WHERE id=1 AND verifier IS NULL AND setup_hash=? AND expires_at>unixepoch() RETURNING verifier,epoch').bind(salt,verifier,row.setup_hash):
+   db.prepare('UPDATE kc_owner_auth SET salt=?,verifier=?,epoch=epoch+1,changed_at=unixepoch() WHERE id=1 AND epoch=? AND verifier=? RETURNING verifier,epoch').bind(salt,verifier,row.epoch,row.verifier);
+  record=await op.first();
+  if(!record)return respond('درخواست قبلاً انجام شده یا زمان آن به پایان رسیده است.',409,restricted);
+  if(mode==='password')return redirect('',0)
+ }
+ const until=String(Math.floor(Date.now()/1000)+age);
+ const signed=await shaTag(env,'session',record.epoch+':'+record.verifier);
+ return redirect(until+'.'+await sign(signed,until),age)
+}
+
+export default {async fetch(req,env,ctx){try{return await handle(req,env,ctx)}catch{return respond(null,500)}}};

@@ -1,0 +1,25 @@
+{
+  "main_module": "worker.js",
+  "compatibility_date": "2026-12-17",
+  "bindings": [
+    {
+      "type": "service",
+      "name": "FEED",
+      "service": "<PRIVATE_SYNC_WORKER>"
+    },
+    {
+      "type": "d1",
+      "name": "OWNER_DB",
+      "database_id": "<OWNER_DB_ID>"
+    },
+    {
+      "type": "ratelimit",
+      "name": "LOGIN_LIMIT",
+      "namespace_id": "<UNIQUE_NUMERIC_NAMESPACE>",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ]
+}

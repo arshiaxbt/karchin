@@ -1,0 +1,618 @@
+import { factual, asDate } from './facts.js'
+
+async function read(url,limit=1000000,partial=false,hops=0){
+ const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
+ if(!r.ok){await r.body?.cancel();if(hops<2&&[301,302,307,308].includes(r.status)&&r.headers.has('location')){const from=new URL(url),to=new URL(r.headers.get('location'),from);if(to.origin===from.origin&&!to.username&&!to.password&&!to.search&&!to.hash&&to.pathname.replace(/\/$/,'')===from.pathname.replace(/\/$/,'')&&to.pathname!==from.pathname)return read(to.href,limit,partial,hops+1);}return {status:r.status,text:''}}
+ const dec=new TextDecoder();let text='',size=0;
+ for await(const chunk of r.body){if((size+=chunk.length)>limit){if(partial)break;throw Error('oversize');}text+=dec.decode(chunk,{stream:true})}
+ return {status:r.status,text:text+dec.decode(),etag:r.headers.get('etag'),modified:r.headers.get('last-modified')};
+}
+function matches(rule,path){
+ const end=rule.endsWith('$');
+ const strs=(end?rule.slice(0,-1):rule).split('*');
+ if(!path.startsWith(strs[0]))return false;
+ if(strs.length===1)return !end||strs[0]===path;
+ let i=strs[0].length;
+ for(let j=1;j<strs.length;j++){
+ const s=strs[j];
+ if(end&&j===strs.length-1)return path.slice(i).endsWith(s);
+ const p=path.indexOf(s,i);if(p<0)return false;i=p+s.length;
+ }
+ return true;
+}
+async function permitted(origin,paths){
+ const r=await read(origin+'/robots.txt',512000);
+ if([404,410].includes(r.status))return ()=>true;
+ if(r.status!==200)throw Error('robots_'+r.status);
+ const denied=[];let match=false,seen=false;
+ for(const line of r.text.split(/\r?\n/)){
+ const x=/^\s*([\w-]+)\s*:\s*([^#\s]*)/.exec(line);
+ if(!x)continue;
+ const key=x[1].toLowerCase(),rule=x[2].toLowerCase();
+ if(key==='user-agent'){if(seen)match=false;seen=false;match ||= rule==='*'||rule==='karchinbot';continue}
+ if(!match)continue;seen=true;
+ if(key==='crawl-delay'&&Number(rule)>0){
+ throw Error('crawl_delay');
+ }
+ if(key==='disallow'&&rule){
+ denied.push(rule);if(paths.some(path=>matches(rule,path.toLowerCase())))throw Error('robots_denied');
+ }
+ }
+ return path=>!denied.some(r=>matches(r,path.toLowerCase()));
+}
+function clean(v){
+ return String(v??'').replace(/<[^>]{0,500}>/g,' ').replace(/&(?:nbsp|zwnj|amp|quot|#39|#x27);/gi,s=>({'&amp;':'&','&quot;':'"','&zwnj;':'‌'}[s]||' ')).replace(/[\s\u200e\u200f]+/g,' ').trim();
+}
+function parse([source,company,base],html){
+ const out=new Map(),origin=new URL(base).origin;
+ function add(key,title,city,path){
+ title=clean(title);city=clean(city);
+ if(!key||title.length<3||title.length>180||/[<>]/.test(title+city)||city.length>90||!/^\/[a-z0-9\/%_.-]+$/i.test(path)||path.includes('..'))return;
+ const id=source+':'+key;
+ out.set(id,{id,source,company,title,city,url:origin+path});
+ }
+ if(source==='digiexpress'){
+ const s=/<script[^>]*id=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
+ if(!s)throw Error('structure');
+ const p=JSON.parse(s[1]).props.pageProps;
+ if(source==='digiexpress'){
+ for(const j of p.opportunitiesData.data){
+ if(!j.active||!j.visible||!/^\d+$/.test(String(j.id)))continue;
+ const loc=typeof j.location==='object'?j.location?.name:j.location;
+ add(j.id,j.name||j.name_en,loc,'/opportunities/'+j.id);
+ const job=out.get(source+':'+j.id);if(job&&typeof j.body==='string'&&j.body.length)job.facts=factual(job,j.body,j,'employer-index-fields');
+ }
+ }
+ }else{
+ for(const a of html.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a\s*>/gi)){
+ let u;try{u=new URL(a[1],base)}catch{continue}
+ if(u.origin!==origin)continue;
+ const path=u.pathname,body=a[2],parts=body.split(/<[^>]+>/).map(clean).filter(Boolean);
+ if(source==='tapsi'||source==='badesaba'){
+ const key=/^\/jobs\/(\d+)\/?$/.exec(path)?.[1];
+ if(!key)continue;
+ const ti=parts.findIndex(t=>/^(Position|عنوان شغلی|موقعیت شغلی|موقعیت)[:：]?$/i.test(t));
+ const ci=parts.findIndex(t=>/^(City|Location|شهر|محل کار)[:：]?$/i.test(t));
+ const title=ti>=0?parts[ti+1]:parts.find(p=>p.length>=3&&!/مشاهده|ارسال رزومه/.test(p));
+ add(key,title,ci>=0?parts[ci+1]:'','/jobs/'+key);
+ }else if(source==='digikala'){
+ const key=/^\/job-positions\/(\d+)\/?$/.exec(path)?.[1];
+ if(!key)continue;
+ const label=l=>body.match(new RegExp('aria-label=["\\\']'+l+'["\\\'][^>]*>([\\s\\S]*?)<\\/', 'i'))?.[1];
+ add(key,label('Job Title')||parts[0],label('City'),'/job-positions/'+key+'/');
+ }else{
+ const key=/\/job-detail\/([0-9a-f-]{36})\/?$/i.exec(path)?.[1];
+ if(!key||!path.startsWith(new URL(base).pathname))continue;
+ add(key,parts[0],parts[1],path);
+ }
+ }
+ }
+ return [...out.values()];
+}
+const cityNames=new Map(Object.entries({tehran:'تهران',mashhad:'مشهد',isfahan:'اصفهان',esfahan:'اصفهان',karaj:'کرج',shiraz:'شیراز',tabriz:'تبریز',rasht:'رشت',kerman:'کرمان',zahedan:'زاهدان',ahvaz:'اهواز',ahwaz:'اهواز',yazd:'یزد',remote:'دورکاری',arak:'اراک',sari:'ساری',qom:'قم',qazvin:'قزوین'}));
+async function api(req,{DB}){
+ const path=new URL(req.url).pathname;
+ if(!['/jobs','/health'].includes(path))return new Response(null,{status:404});
+ if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET'}});
+ try{
+ const [s,j,r]=await DB.batch([
+ DB.prepare('SELECT source,lastAttempt,lastSuccess,count,error FROM sources WHERE lastSuccess IS NOT NULL'),
+ DB.prepare("SELECT j.*,f.facts,e.verifiedAt,e.postedAt,e.expiresAt,e.skills,e.basis,e.workMode FROM jobs j LEFT JOIN job_facts f ON f.id=j.id LEFT JOIN evidence e ON e.id=j.id JOIN sources s ON s.source=j.source WHERE j.misses=0 AND (s.error IS NULL OR s.error='in_progress') AND j.lastSeen>=? ORDER BY j.lastSeen DESC,j.id").bind(new Date(Date.now()-86400000).toISOString()),
+ DB.prepare("SELECT id,name,url,source,method,status,reason,lastSuccess FROM registry ORDER BY id")]);
+ const canonical=new Map(r.results.filter(x=>x.method!=='alias').map(x=>[x.source,x]));
+ const jobs=[],seen=new Set(),active=new Set(),urls=new Set();
+ for(const row of j.results){
+ const {source,id,title,company,city,url,firstSeen,lastSeen,postedAt,expiresAt,basis}=row;
+ if(!firstParty.includes(source)&&(!row.verifiedAt||Date.parse(row.verifiedAt)<Date.now()-86400000)||expiresAt&&Date.parse(expiresAt)<=Date.now())continue;
+ if(!safe(title)||!safe(company)||!/^https:\/\//.test(url)||/^[=+@-]/.test(city))continue;
+ const key=[company,title,city].join('|').toLowerCase().replace(/[\s‌-]+/g,'').replace(/ي/g,'ی').replace(/ك/g,'ک');
+ if(seen.has(key)||basis!=='board'&&urls.has(url))continue;
+ seen.add(key);urls.add(url);active.add(source);
+ const facts=row.facts?JSON.parse(row.facts):{};
+ const mode=facts.workMode||row.workMode||null;
+ jobs.push({id,source,title,company,city:cityNames.get(city.toLowerCase())||city,url,firstSeen,lastSeen,...facts,postedAt:postedAt||facts.postedAt||null,expiresAt,validated:true,applyOnBoard:basis==='board',basis:basis||'employer-index',skills:[...new Set([...skillsOf(title),...(facts.skills||[])])].slice(0,32),description:'',remote:mode==='remote'?true:mode==='onsite'?false:mode==='hybrid'?null:/دورکاری|\bremote\b/i.test(title+' '+city)?true:null,workMode:mode,discoveryOnly:false,stale:false});
+ }
+ const sources=s.results.filter(x=>active.has(x.source)).map(x=>{
+ const row=canonical.get(x.source),cfg=config.find(c=>c[0]===x.source);
+ const indexUrl=row?.url||cfg?.[2];
+ return {...x,hostname:new URL(indexUrl).hostname,indexUrl,company:row?.name||cfg?.[1],count:jobs.filter(j=>j.source===x.source).length,enabled:true,discoveryOnly:false}
+ });
+ const reg=r.results,enabled=reg.filter(x=>!['held','alias'].includes(x.method)&&x.status!=='access_blocked').length;
+ const blocked=reg.filter(x=>['restricted','access_blocked','needs_review'].includes(x.status)).length;
+ const registryCoverage={registered:reg.length,enabled,active:reg.filter(x=>x.method!=='alias'&&active.has(x.source)).length,unsupported:reg.filter(x=>['duplicate','not_postings'].includes(x.status)).length,blocked};
+ return Response.json({sources,updatedAt:jobs[0]?.lastSeen||null,count:jobs.length,...(path==='/jobs'?{jobs}:{registryCoverage})},{headers:{'Cache-Control':'no-store'}});
+ }catch{console.error({event:'read_failed'});return Response.json({error:'unavailable'},{status:503})}
+}
+async function digikala(e,origin,allowed){
+ if(!allowed("/sitemap.xml"))throw Error("robots_denied");
+ const map=await read(origin+'/sitemap.xml',1000000);
+ if(map.status!==200)throw Error('sitemap_'+map.status);
+ const links=Array.from(new Set(Array.from(map.text.matchAll(/<loc>\s*https:\/\/careers\.digikala\.com\/job-positions\/(\d+)\/?\s*<\/loc>/gi),m=>m[1]))).slice(0,200);
+ if(!links.length)throw Error('empty_sitemap');
+ const known=(await e.DB.prepare("SELECT id,title,city FROM jobs WHERE source='digikala'").all()).results;
+ const fresh=new Map(known.filter(x=>links.includes(x.id.split(':')[1])).map(x=>[x.id.split(':')[1],x]));
+ const next=links.filter(id=>!fresh.has(id));
+ const offset=(Math.floor(Date.now()/3600000)*2)%Math.max(1,next.length);
+ const paths=next.slice(offset,offset+2).map(key=>'/job-positions/'+key+'/');
+ const jobs=[];
+ for(const key of links){
+ let item=fresh.get(key),path='/job-positions/'+key+'/';
+ if(!item&&paths.includes(path)&&allowed(path)){
+ try{
+ const doc=await read(origin+path,650000);
+ if(doc.status!==200)continue;
+ const title=clean(doc.text.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]);
+ if(title.length<3||title.length>160||/[<>]|not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(title))continue;
+ const city=clean(doc.text.match(/aria-label=["']City["'][^>]*>(.*?)<\//i)?.[1]);
+ item={title,city:city.length<60&&!/[<>]/.test(city)?city:''};
+ }catch{continue}
+ }
+ if(item)jobs.push({id:'digikala:'+key,title:item.title,city:item.city,company:'دیجی‌کالا',source:'digikala',url:origin+path});
+ }
+ return jobs;
+}
+async function verifyDetails(e,source,url,allowed){
+ const origin=url.origin,prefix=url.pathname.replace(/\/$/,'')+'/job-detail/';
+ const old=(await e.DB.prepare("SELECT id,source,title,city,company,url FROM jobs WHERE source=? ORDER BY lastSeen LIMIT 4").bind(source).all()).results;
+ const jobs=[];
+ for(const job of old){
+ const u=new URL(job.url);
+ if(u.origin!==origin||!u.pathname.startsWith(prefix)||!allowed(u.pathname)||!/^([a-f0-9-]{36})$/.test(u.pathname.slice(prefix.length)))continue;
+ try{
+ const r=await read(origin+u.pathname,550000);
+ if(r.status!==200)continue;
+ const heading=clean(r.text.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]);
+ if(heading.length<3||heading.length>170||/[<>]|not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(heading))continue;
+ if(!/ارسال رزومه|apply now|apply for this job|درخواست همکاری/i.test(r.text)||/غیر فعال|غیرفعال|پایان یافته|منقضی|no longer accepting|position (has been |is )?closed/i.test(r.text))continue;
+ jobs.push({...job,title:heading});
+ }catch{continue}
+ }
+ return jobs;
+}
+async function tapsi(e,origin,allowed,doc){
+ const rows=(await e.DB.prepare("SELECT id,title,city,company FROM jobs WHERE source='tapsi' ORDER BY lastSeen").all()).results;
+ const previous=new Map(rows.map(r=>[r.id.slice(6),r])),seen=new Set();
+ for(const link of doc.matchAll(/["'](?:https:\/\/careers\.tapsi\.ir)?\/jobs\/(\d+)\/?["']/g))seen.add(link[1]);
+ if(!seen.size&&allowed('/sitemap.xml')){
+ try{
+ const sitemap=await read(origin+'/sitemap.xml',500000);
+ if(sitemap.status===200)for(const m of sitemap.text.matchAll(/<loc>\s*https:\/\/careers\.tapsi\.ir\/jobs\/(\d+)\/?\s*<\/loc>/gi))seen.add(m[1]);
+ }catch{}
+ }
+ const jobs=[];
+ for(const key of seen){
+ const j=previous.get(key);
+ if(j)jobs.push({...j,source:'tapsi',url:origin+'/jobs/'+key});
+ }
+ const ids=seen.size?[...seen].filter(k=>!previous.has(k)):[...previous.keys()];
+ const offset=Math.floor(Date.now()/3600000)*2%Math.max(ids.length,1);
+ for(const key of ids.slice(offset,offset+2)){
+ const path='/jobs/'+key;
+ if(!allowed(path))continue;
+ try{
+ const detail=await read(origin+path,700000);
+ if(detail.status!==200)continue;
+ const title=clean(detail.text.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]);
+ if(title.length<3||title.length>180||/[<>]|not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(title))continue;
+ if(!/ارسال رزومه|apply|درخواست همکاری|job description|شرح شغل/i.test(detail.text)||/غیرفعال|پایان یافته|منقضی|no longer accepting|position (has been |is )?closed/i.test(detail.text))continue;
+ jobs.push({id:'tapsi:'+key,title,city:previous.get(key)?.city||'',company:previous.get(key)?.company||'تپسی',source:'tapsi',url:origin+path});
+ }catch{}
+ }
+ return jobs;
+}
+function safe(value,limit=180){
+ const text=clean(value).replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi,(_,n)=>{const p=n[0].toLowerCase()==='x'?parseInt(n.slice(1),16):Number(n);return p>0&&p<=1114111&&!(p>=55296&&p<=57343)?String.fromCodePoint(p):''}).replace(/[\u0000-\u001f\u007f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/g,'').trim();
+ return text.length>limit||/^[=+@-]|[<>]/.test(text)?'':text;
+}
+function linked(cfg,out,href,title,city,key){
+ const [source,company,base,type,pattern]=cfg;
+ let u;
+ try{u=new URL(href,base)}catch{return}
+ if(u.origin!==new URL(cfg[5]||base).origin||u.password||u.username||u.search||u.hash||u.pathname.length>980||/%(?:2f|5c|00|3a)/i.test(u.pathname))return;
+ if(pattern&&!new RegExp(pattern,'i').test(u.pathname))return;
+ title=safe(title);
+ if(title.length<3||!/[a-zA-Zآ-ی]/.test(title)||/^(مشاهده|بیشتر|ادامه مطلب|ارسال رزومه|apply|read more|details|view job|کار فرصت|استخدام|موقعیت شغلی|جزئیات)( |$)/i.test(title)&&title.length<24)return;
+ const id=source+':'+(key||u.pathname.replace(/\/$/,'').split('/').pop());
+ if(id.length>300||!id.split(':').pop())return;
+ out.set(u.href,{id,title,source,city:safe(city,65),company,url:u.href});
+}
+async function discover(cfg,doc,allowed){
+ const [source,company,base,kind,pattern]=cfg;
+ const url=new URL(base),out=new Map();
+ if(kind==='recruitee'){
+ const items=JSON.parse(doc).offers;
+ for(const j of items){
+ if(!j.slug||!/^[a-zA-Z0-9-]+$/.test(j.slug)||j.status&&j.status!=='published'||j.archived||j.closed||j.published===false)continue;
+ linked(cfg,out,'/o/'+j.slug,j.title,j.city||j.locations?.[0]?.city,j.id);
+ const job=out.get(url.origin+'/o/'+j.slug);if(job&&(j.requirements||j.description))job.facts=factual(job,[j.description,'Required qualifications:',j.requirements].join('\n'),j,'employer-ats');
+ }
+ }else{
+ if(kind==='gityco'){
+ for(const li of doc.matchAll(/<li\b[^>]*list-group-item[^>]*>([\s\S]*?)<\/li>/gi)){
+ const title=li[1].match(/<span[^>]*>([\s\S]+?)<\/span>/i)?.[1];
+ const href=li[1].match(/href=["']([^"']*\/join\/careers\/\d+\/?)["']/i)?.[1];
+ if(title&&href)linked(cfg,out,href,title,'');
+ }
+ return [...out.values()];
+ }
+ if(source==='torob'){
+ for(const section of doc.matchAll(/<a\b[^>]*href=["']([^"']*\/jobs\/job-[0-9a-f-]+)["'][^>]*>([\s\S]*?)<\/a>/ig)){
+ const title=section[2].match(/<h3[^>]*>([\s\S]+?)<\/h3>/i)?.[1];
+ if(title&&section[2].includes('در حال جذب'))linked(cfg,out,section[1],title,'');
+ }
+ if(!out.size&&allowed('/sitemap.xml')){
+ const site=await read(url.origin+'/sitemap.xml',240000);
+ const paths=[...site.text.matchAll(/<loc>\s*https:\/\/jobs\.torob\.com(\/jobs\/job-[0-9a-f-]{36})\s*<\/loc>/gi)].map(m=>m[1]);
+ const offset=Math.floor(Date.now()/21600000)*2%Math.max(paths.length,1);
+ for(const path of paths.slice(offset,offset+2)){
+ if(!allowed(path))continue;
+ try{
+ const detail=await read(url.origin+path,700000);
+ const title=detail.text.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1]?.split('|')[0];
+ if(detail.status===200&&title&&detail.text.includes('در حال جذب')&&!/خطا|پیدا نشد|404/.test(title))linked(cfg,out,path,title,'');
+ }catch{}
+ }
+ }
+ return [...out.values()];
+ }
+ if(kind==='karboom'){
+ for(const card of doc.split(doc.includes('js-filter-item')?/\bjs-filter-item\b/i:/\bjs-job-card\b/i).slice(1,101)){
+ const title=card.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i)?.[1];
+ const city=card.match(/<span[^>]*md-text-size[^>]*>([\s\S]*?)<\/span>/i)?.[1];
+ const href=card.match(/href=["']((?:https:\/\/[^/"']+)?\/jobs\/[a-z0-9]{6}\/?)["']/i)?.[1];
+ if(title&&href)linked(cfg,out,href,title,city||'');
+ }
+ }
+ if(kind==='yadak'){
+ for(const card of doc.matchAll(/<article\b[^>]*data-job-card[^>]*>([\s\S]*?)<\/article>/gi)){
+ const title=card[1].match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i)?.[1];
+ const href=card[1].match(/<a\b[^>]*href=["']([^"']+)["']/i)?.[1];
+ if(href&&title)linked(cfg,out,href,title,'');
+ }
+ return [...out.values()];
+ }
+ for(const a of doc.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"']+)["'][^>]*>([\s\S]{0,9000}?)<\/a\s*>/gi)){
+ const body=a[2],heading=body.match(/<h[1-6]\b[^>]*>([\s\S]*?)<\/h[1-6]>/i)?.[1];
+ const parts=body.split(/<[^>]+>/).map(clean).filter(Boolean);
+ const title=heading||parts.find(t=>t.length>=3&&!/مشاهده|ارسال رزومه|جزئیات|اعمال فیلتر/.test(t));
+ const city=parts.find(p=>/^(Tehran|Mashhad|Shiraz|Isfahan|Tabriz|Karaj|تهران|اصفهان|شیراز|تبریز|مشهد|اهواز|کرج|دورکاری)$/i.test(p));
+ let target;try{target=new URL(a[1],base)}catch{continue}if(!out.has(target.href)&&!(/^(مشاهده|ارسال|اکنون|برای مشاهده|توضیحات|کلیک|بیشتر|ثبت درخواست|apply|view|details)/i.test(title||'')))linked(cfg,out,a[1],title,city);
+ if(out.size>=100)break;
+ }
+ for(const block of doc.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]{1,200000}?)<\/script>/ig)){
+ try{
+ const data=JSON.parse(block[1]);
+ for(const j of Array.isArray(data)?data:data['@graph']||[data]){
+ if(j['@type']!=='JobPosting'||!j.url||Date.parse(j.validThrough)<Date.now())continue;
+ linked(cfg,out,j.url,j.title,j.jobLocation?.address?.addressLocality);
+ }
+ }catch{}
+ }
+ }
+ return Array.from(out.values());
+}
+// Opt in only after confirming permission. See README.
+const config=[];
+async function monitor(e,id,data,ts){
+ await e.DB.prepare("INSERT OR REPLACE INTO monitor VALUES(?,?,?)").bind(id,JSON.stringify(data),ts).run();
+}
+async function backup(e,source,ts){
+ const day=ts.slice(0,10);
+ if(await e.ARCHIVE.prepare("SELECT 1 FROM snapshots WHERE day=? AND source=?").bind(day,source).first())return;
+ const [s,j]=await e.DB.batch([e.DB.prepare("SELECT * FROM sources WHERE source=?").bind(source),e.DB.prepare("SELECT * FROM jobs WHERE source=? AND misses<3 ORDER BY id").bind(source)]);
+ if(!s.results.length||!j.results.length)return;
+ const payload=JSON.stringify({source:s.results[0],jobs:j.results});
+ if(new TextEncoder().encode(payload).length>1900000)throw Error('archive_full');
+ await e.ARCHIVE.batch([e.ARCHIVE.prepare("INSERT OR IGNORE INTO snapshots VALUES(?,?,?,?)").bind(day,source,ts,payload),e.ARCHIVE.prepare("DELETE FROM snapshots WHERE source=? AND day<date(?, '-29 days')").bind(source,day)]);
+ await monitor(e,'backup:'+source,{count:j.results.length},ts);
+}
+async function sync(e,row,ts){
+ const source=row.source,cfg=config.find(x=>x[0]===source),url=new URL(cfg[2]);
+ try{
+ const allowed=await permitted(url.origin,[url.pathname,url.pathname.replace(/\/$/,'')+'/']);
+ const doc=await read(url.href,1600000);
+ if(doc.status!==200)throw Error('index_'+doc.status);
+ let jobs=cfg[3]?await discover(cfg,doc.text,allowed):parse(cfg,doc.text);
+ if(!jobs.length&&source==='tapsi'){
+ jobs=await tapsi(e,url.origin,allowed,doc.text);
+ if(jobs.length)await monitor(e,'detail:tapsi',{links:jobs.length},ts);
+ }
+ if(!jobs.length&&source==='digikala'){
+ jobs=await digikala(e,url.origin,allowed);
+ if(jobs.length)await monitor(e,'sitemap:digikala',{links:jobs.length},ts);
+ }
+ if(!jobs.length&&['snapptrip','zargroup'].includes(source)){
+ jobs=await verifyDetails(e,source,url,allowed);
+ if(jobs.length)await monitor(e,'detail:'+source,{links:jobs.length},ts);
+ }
+ jobs=jobs.filter(j=>safe(j.title)&&safe(j.company)&&(!j.city||safe(j.city,90))&&new URL(j.url).origin===new URL(cfg[5]||cfg[2]).origin);if(!jobs.length)throw Error('empty_index');
+ if(jobs.length>250||cfg[3]!=='sitemap'&&jobs.length<row.count*0.45&&row.lastSuccess)throw Error('unexpected_count');
+ await e.DB.batch([
+ e.DB.prepare("UPDATE sources SET lastAttempt=?,lastSuccess=?,count=?,error=NULL WHERE source=?").bind(ts,ts,jobs.length,source),
+ e.DB.prepare("INSERT INTO jobs(id,source,company,title,city,url,firstSeen,lastSeen) SELECT value->>'id',value->>'source',value->>'company',value->>'title',value->>'city',value->>'url',?,? FROM json_each(?) WHERE 1 ON CONFLICT(id) DO UPDATE SET title=excluded.title,city=coalesce(nullif(excluded.city,''),jobs.city),url=excluded.url,lastSeen=excluded.lastSeen,misses=0").bind(ts,ts,JSON.stringify(jobs)),
+ e.DB.prepare("INSERT OR REPLACE INTO job_facts(id,capturedAt,facts) SELECT j.id,?,json_extract(x.value,'$.facts') FROM json_each(?) x JOIN jobs j ON j.url=x.value->>'url' WHERE j.source=? AND json_type(x.value,'$.facts')='object'").bind(ts,JSON.stringify(jobs),source),
+ e.DB.prepare("UPDATE jobs SET misses=CASE WHEN ? IN ('digikala','zargroup','snapptrip','tapsi','torob') THEN 1 ELSE misses+1 END WHERE source=? AND lastSeen<? AND misses<3").bind(source,source,ts)]);
+ console.log({event:'success',source,count:jobs.length});
+ }catch(ex){
+ const error=/^(robots_\d+|robots_denied|crawl_delay|index_\d+|empty_sitemap|sitemap_\d+|empty_index|structure|unexpected_count|oversize)$/.test(ex.message)?ex.message:ex.name==='TimeoutError'?'timeout':ex.message.startsWith('D1_')?'write_failed':'read_or_parse_failed';
+ await e.DB.prepare("UPDATE sources SET lastAttempt=?,error=? WHERE source=?").bind(ts,error,source).run();
+ console.warn({event:'failed',source,error});
+ }
+}
+
+const firstParty=[];
+const indexOverrides={};
+const iso=(ts,h)=>new Date(Date.parse(ts)+h*3600000).toISOString();
+function skillsOf(s){
+ return [...new Set((String(s).match(/\b(?:python|node\.?js|typescript|javascript|react|android|ios|excel|power bi|word|sql|java|linux|vue|devops|docker|kubernetes|git|laravel|php|marketing|sales|seo|design|ml|ai|nlp|desktop|ide|platform|machine learning|software|product|finance|accounting|logistics|backend|frontend|data|qa|sre|cloud|network|security|hr|support|ui|ux)\b|برنامه‌نویسی|کارشناس فروش|خرید|انبار|حسابداری|بازاریابی|شبکه|امنیت|طراحی|گرافیک|توسعه|اندروید|پشتیبانی|فروش|مدیریت محصول|تولید محتوا|منابع انسانی|مشتری|لجستیک|برنامه نویسی|تحلیل داده|برق|مالی|صنعتی|بیمه|پزشکی|پرستاری|تعمیرات|یادگیری ماشین|مهندس داده|نرم‌افزار|آموزش/gi)||[]).map(x=>x.toLowerCase()))].slice(0,15)
+}
+function canonical(u,base){
+ try{
+ const url=new URL(u.replaceAll('&amp;','&'),base);
+ if(url.origin!==new URL(base).origin||url.protocol!=='https:'||url.username||url.password||url.hash||url.search||url.pathname.length>960||/%(?:00|2f|5c)|\.\.|[<>"'\\]/i.test(url.pathname))return '';
+ return url.href;
+ }catch{return ''}
+}
+function candidate(row,href){
+ const u=canonical(href,row.url);if(!u||u===row.url)return '';
+ const p=decodeURI(new URL(u).pathname);
+ if(row.method==='cando')return /\/job-detail\/[a-f0-9-]{36}\/?$/i.test(p)&&(!row.url.includes('/co/')||u.startsWith(row.url+'/'))?u:'';
+ if(row.id===21)return /^\/magnet\/jobs\/[a-z0-9]{5}\/?$/i.test(p)?u:'';
+ if(row.id===47)return /^\/project\/[^/]+\/[^/]+\/[^/]+\/[^/]+\/?$/.test(p)?u:'';
+ if(row.id===35)return /^\/career-opportunities\/\d+\//.test(p)?u:'';
+ if(row.id===36)return /^\/14\d{2}\/\d+\/\d+\/[^/]+/.test(p)&&/استخدام/.test(p)?u:'';
+ if(row.id===5)return /\/استخدام-/.test(p)&&!/(آزمون|سوال|اخبار|نتیجه|تقویم|نتایج)/.test(p)?u:'';
+ if(row.id===32)return p.includes('/ad/')&&/نیازمند|استخدام|دعوت-به-همکاری/.test(p)?u:'';
+ if(row.id===131)return /\/listing\/\d+/.test(p)?u:'';
+ if(row.id===132)return /\/job-opportunity\/\d+/.test(p)?u:'';
+ if(row.id===31)return /\/آگهی\/[^/]+/.test(p)?u:'';
+ if(row.id===28)return /استخدام/.test(p)?u:'';
+ return /\/(jobs?|vacancies|vacancy|careers?|job-details?|job-opportunit(?:y|ies)|join-us|openings?|positions?|advertisements?|recruitment|فرصت-شغلی|استخدام|listing|opportunities|job-offers?)\/[^/]+/i.test(p)&&!/(?:login|register|\/tags?\/|\/categor|\/page\/|\/search|\/filters?|\/feed|\/blog|\/news|\/list\/?$|\/team\/|\/archive|\.pdf|\.svg|\.js$|\.png|\.jpg|\.css|\/api\/)/i.test(p)?u:'';
+}
+function extracted(doc){
+ const rows=[];
+ for(const match of doc.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/ig)){
+ try{const first=JSON.parse(match[1]);const stack=[first];while(stack.length){
+ const x=stack.pop();if(!x||typeof x!=='object')continue;
+ if(x['@type']==='JobPosting')rows.push(x);
+ else for(const child of Array.isArray(x)?x:[x['@graph'],x.itemListElement,x.item,x.mainEntity])if(child)stack.push(child);
+ }}catch{}
+ }
+ return rows;
+}
+async function scanRow(e,row,ts,cache){
+ const url=new URL(row.url),root=new URL(indexOverrides[row.id]||row.url,row.url);
+ if(!cache.has(root.origin))cache.set(root.origin,permitted(root.origin,[]));
+ const allowed=await cache.get(root.origin);
+ if(!allowed(root.pathname))throw Error('robots_denied');
+ let r=await read(root.href,2200000);
+ if(r.status!==200)throw Error('index_'+r.status);
+ const cards=board(row,r.text);
+ if(row.id===36){
+ const entries=[];
+ for(const item of r.text.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/ig)){
+ const part=item[1];
+ const title=roleText(part.match(/<title>\s*(?:<!\[CDATA\[)?([^<\]]+)/i)?.[1]);
+ const href=candidate(row,part.match(/<link>\s*([^<]+)<\/link>/i)?.[1]||'');
+ const posted=asDate(part.match(/<pubDate>([^<]+)/i)?.[1]);
+ const company=roleText(title.match(/(?:در|برای) ((?:شرکت|مؤسسه|کارخانه|گروه صنعتی|دفتر) [آ-ی‌ ]{3,60}?) (?:در|واقع|جهت)/)?.[1]);
+ if(href&&posted&&posted>=iso(ts,-24*15)&&posted<=ts&&validTitle(title)&&company&&!/معتبر|خصوصی|ناشناس/.test(company))entries.push({source:row.source,id:row.source+':'+hash(href),url:href,title,city:'',company,basis:'rss',skills:skillsOf(title),posted,expires:iso(posted,24*15)});
+ }
+ cards.push(...entries);
+ }
+ if(cards.length){
+ await accept(e,row,cards,ts);
+ await e.DB.prepare('UPDATE registry SET nextCheck=? WHERE id=?').bind(iso(ts,row.periodHours),row.id).run();
+ return;
+ }
+ const links=new Set();
+ function push(raw){
+ try{const u=candidate(row,raw);if(u&&allowed(new URL(u).pathname))links.add(u)}catch{}
+ }
+ for(const a of r.text.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"']+)["']/ig))push(a[1]);
+ for(const item of r.text.matchAll(/<(?:loc|link)>\s*(?:<!\[CDATA\[)?(https:\/\/[^<\]\s]+)/ig))push(item[1]);
+ for(const job of extracted(r.text))if(job.url)push(job.url);
+ if(!links.size&&row.method==='cando'){
+ for(const a of r.text.matchAll(/["']([^"']{0,180}\/job-detail\/[a-f0-9-]{36})["']/ig))push(a[1]);
+ }
+ const all=[...links],pos=row.cursor>=all.length?0:row.cursor;
+ const page=all.slice(pos,pos+80);
+ const more=pos+page.length<all.length;
+ const next=iso(ts,more?0.5:row.periodHours);
+ let reason=all.length?'detail validation pending':row.method==='cando'||/<(?:app-root|app-jobs)|__NEXT_DATA__/i.test(r.text)?'no_static_detail_links':'no_eligible_job_links';
+ const stmts=[];
+ if(page.length)stmts.push(e.DB.prepare("INSERT OR IGNORE INTO details(source,url,discovered,nextCheck) SELECT ?,value,?,? FROM json_each(?)").bind(row.source,ts,ts,JSON.stringify(page)));
+ stmts.push(e.DB.prepare("UPDATE registry SET status=CASE WHEN lastSuccess IS NOT NULL AND ? THEN 'validated' ELSE ? END,reason=?,lastCheck=?,nextCheck=?,cursor=? WHERE id=?").bind(page.length,page.length?'queued':'no_links',reason,ts,next,more?pos+page.length:0,row.id));
+ await e.DB.batch(stmts);
+}
+// Pairs of numeric registry IDs and exact, authorized HTTPS URLs.
+const approved=new Map([]);
+async function scan(e,ts){
+ const rows=(await e.DB.prepare("SELECT * FROM registry WHERE nextCheck<=? ORDER BY nextCheck,id LIMIT 142").bind(ts).all()).results;
+ if(!rows.length)return;
+ const cache=new Map(),chosen=[],hosts=new Map();
+ for(const row of rows){
+ if(row.id>=134||approved.get(row.id)!==row.url)continue;const host=new URL(row.url).hostname,n=hosts.get(host)||0;
+ if(n>=1)continue;
+ hosts.set(host,n+1);chosen.push(row);if(chosen.length>=8)break;
+ }
+ async function run(row){
+ try{await scanRow(e,row,ts,cache)}
+ catch(ex){
+ const why=/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:'fetch_or_parse_failed';
+ await e.DB.prepare("UPDATE registry SET lastCheck=?,nextCheck=?,status=?,reason=? WHERE id=?").bind(ts,iso(ts,24),/robots|403|401|crawl_delay/.test(why)?'access_blocked':'failed',why,row.id).run();
+ }
+ }
+ await Promise.allSettled([...hosts.keys()].map(async h=>{let seen=false;for(const r of chosen.filter(x=>new URL(x.url).hostname===h)){if(seen)await new Promise(ok=>setTimeout(ok,2600));seen=true;await run(r)}}));
+ await monitor(e,'scan',{ids:chosen.map(x=>x.id)},ts);
+}
+
+
+function roleText(v,max=170){
+ const s=safe(String(v||'').replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,''),max);
+ return !s||/https?:|www\.|@|\d{7}|۰۹[۰-۹]{8}|(?:‌| )رزومه خود/.test(s)?'':s;
+}
+function validTitle(t){
+ return t.length>=3&&!/^(?:خانه|عنوان شغل|فرصت‌های شغلی|مشاهده|ثبت نام|تماس با ما|درباره ما|موقعیت شغلی|استخدام|صفحه اصلی|فرم|جزئیات|ارسال رزومه|مشخصات شغل|درخواست|Job|Careers|Join us)$/i.test(t)&&!/(?:error|not found|ثبت نام آزمون|404|تکمیل ظرفیت|پیدا نشد|اجاره|فروش اکانت|آگهی منقضی|فروش مطب|اخبار)/i.test(t)
+}
+function hash(v){let a=2166136261,b=5381;for(const c of v){a=Math.imul(a^c.charCodeAt(0),16777619);b=Math.imul(b,33)^c.charCodeAt(0)}return (a>>>0).toString(36)+(b>>>0).toString(36)}
+function board(row,doc){
+ const out=[];
+ function add(title,city,context,company=row.name){
+ title=roleText(title);city=roleText(city,70);company=roleText(company,100);
+ if(!validTitle(title)||!company||!city||/تکمیل ظرفیت|غیرفعال|بسته شده|پایان یافته|منقضی|disabled(?:[\s>]|=)|no longer/i.test(context))return;
+ const href=row.url+'#:~:text='+encodeURIComponent(title).replace(/-/g,'%2D')+(doc.split(title).length>2?','+encodeURIComponent(city):'');
+ const id=row.source+':card:'+hash(company+'|'+title+'|'+city);
+ out.push({source:row.source,id,url:href,company,title,city,basis:'board',mode:workMode(context,null),facts:factual({title},context,{},'employer-card'),skills:skillsOf(title),posted:null,expires:null});
+ }
+ if(row.id===69||row.id===96){
+ const cards=row.id===69?doc.split(/<details\b/i).slice(1):doc.split(/(?=<h3\b)/i);
+ const prefix=row.id===69?'IranEit':'data-1';
+ for(const card of cards){
+ const href=card.match(/<a\b[^>]*href=["'](https:\/\/career\.hrcando\.ir\/co\/[^"'?]+\/job-detail\/[0-9a-f-]{36})["']/i)?.[1];
+ if(!href||!href.includes('/co/'+prefix+'/'))continue;
+ const title=row.id===69?card.match(/<div[^>]*e-n-accordion-item-title-text[^>]*>([\s\S]*?)<\/div>/i)?.[1]:card.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i)?.[1];
+ const city=clean(card).match(/(?:تهران|کرج|شیراز|تبریز|اهواز|مشهد|اصفهان|دورکاری|Tehran|Remote)/i)?.[0];
+ if(title&&city&&/ارسال رزومه|درخواست همکاری|درخواست استخدام|مشاهده جزئیات|apply/i.test(card))add(title,city,card);
+ }
+ }
+ if(row.method==='cando'){
+ for(const card of doc.split(/<(?:div|article)\s+[^>]*class=["'][^"']*\bborder-bottom\b[^"']*["'][^>]*>/i).slice(1)){
+ const role=card.match(/<p[^>]*text-info[^>]*>([\s\S]*?)<\/p>/i)?.[1],city=card.match(/location\.svg[^>]*>[\s\S]{0,220}?<span[^>]*>([\s\S]{1,150}?)<\/span>/i)?.[1];
+ if(!role||!city||!/<(?:button|a)\b[^>]*>[\s\S]{0,220}?(ارسال رزومه|درخواست همکاری|درخواست شغل|درخواست استخدام|apply(?: now)?)/i.test(card))continue;
+ add(role,city,card);
+ }
+ }
+ if(row.id===106||row.id===70){
+ for(const card of doc.split(/(?=<h[234]\b)/i)){
+ const title=card.match(/^<h[234][^>]*>([\s\S]*?)<\/h[234]>/i)?.[1];
+ const city=card.match(/(?:تهران|مشهد|دورکاری|Remote|Tehran|Mashhad)/i)?.[0];
+ if(title&&city&&/<(?:button|a)\b[^>]*>[\s\S]{0,120}?(ارسال رزومه|درخواست همکاری|apply)/i.test(card))add(title,city,card);
+ }
+ }
+ return [...new Map(out.map(j=>[j.id,j])).values()];
+}
+
+function workMode(text,j){
+ if(j?.jobLocationType==='TELECOMMUTE')return 'remote';
+ const s=clean(text).slice(0,650);
+ if(/هیبرید|تلفیقی|ترکیبی|\bhybrid\b/i.test(s))return 'hybrid';
+ if(/عدم امکان دورکاری|دورکاری (نیست|ندارد)|not remote|no remote/i.test(s))return null;
+ if(/دورکاری|دور‌کاری|دور کاری|سراسر ایران.*ریموت|\bremote\b/i.test(s))return 'remote';
+ if(/تمام[ ‌-]وقت حضوری|صرفا[ً]? حضوری|\bon[ -]?site\b/i.test(s))return 'onsite';
+ return null;
+}
+function parseDetail(row,doc,href,ts){
+ const strict=['strict','structured'].includes(row.method);
+ const closed=/آگهی (?:منقضی|غیرفعال)|تکمیل ظرفیت|پایان مهلت|مهلت .*به پایان رسیده|دیگر فعال نیست|no longer accepting|job has expired|position (?:has been |is )?closed/i;
+ const plain=clean(doc.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>/gi,''));
+ if(closed.test(plain))throw Error('closed');
+ const jd=extracted(doc);
+ const j=jd.find(x=>x.url&&canonical(x.url,href)===href)||(jd.length===1&&!jd[0].url?jd[0]:null);
+ const canApply=/<(?:a|button|input)\b[^>]*>[\s\S]{0,170}?(ارسال رزومه|درخواست همکاری|درخواست استخدام|ثبت درخواست|apply(?: now)?)/i.test(doc);
+ if(!j&&(strict||!canApply))throw Error('no_job_schema');
+ const title=roleText(j?.title||doc.match(/<h1\b[^>]*>([\s\S]{1,450}?)<\/h1>/i)?.[1]);
+ const company=roleText(j?.hiringOrganization?.name||(!['structured'].includes(row.method)?row.name:''),110);
+ const loc=Array.isArray(j?.jobLocation)?j.jobLocation[0]:j?.jobLocation;
+ const header=plain.slice(Math.max(0,plain.indexOf(title))).slice(0,420);
+ const city=roleText(loc?.address?.addressLocality||loc?.address?.addressRegion||header.match(/(?:تهران|کرج|تبریز|شیراز|مشهد|اصفهان|Tehran|Karaj|Shiraz|Mashhad)/i)?.[0]||'',70);
+ const posted=asDate(j?.datePosted),expires=asDate(j?.validThrough);
+ if(!validTitle(title)||!company||j?.validThrough&&!expires||expires&&expires<=ts||posted&&posted>iso(ts,3))throw Error('invalid_or_expired');
+ if(!expires&&(!posted&&strict||posted&&posted<iso(ts,-24*90)))throw Error('old_or_undated');
+ if(!posted&&!expires&&!canApply)throw Error('undated');
+ const key=hash(href);
+ const facts=factual({title},j?[j.description,'Required qualifications:',j.qualifications,typeof j.experienceRequirements==='string'?j.experienceRequirements:''].join('\n'):doc,j||{},j?'structured-posting':'employer-detail');
+ return {facts,id:row.source+':'+key,source:row.source,title,company,city,url:href,mode:workMode(header,j),basis:j?'JobPosting':'employer-detail',posted,expires,skills:facts.skills};
+}
+async function accept(e,row,jobs,ts){
+ const payload=JSON.stringify(jobs),p=sql=>e.DB.prepare(sql);
+ await e.DB.batch([
+ p("INSERT OR IGNORE INTO sources(source) VALUES(?)").bind(row.source),
+ p("INSERT INTO jobs(id,source,title,company,city,url,firstSeen,lastSeen) SELECT value->>'id',value->>'source',value->>'title',value->>'company',value->>'city',value->>'url',?,? FROM json_each(?) WHERE 1 ON CONFLICT(url) DO UPDATE SET title=excluded.title,city=excluded.city,company=excluded.company,lastSeen=excluded.lastSeen,misses=0 WHERE jobs.source=excluded.source").bind(ts,ts,payload),
+ p("INSERT OR REPLACE INTO evidence(id,verifiedAt,postedAt,expiresAt,skills,basis,workMode) SELECT j.id,?,d.value->>'posted',d.value->>'expires',json_extract(d.value,'$.skills'),d.value->>'basis',d.value->>'mode' FROM json_each(?) d JOIN jobs j ON j.url=d.value->>'url' WHERE j.source=?").bind(ts,payload,row.source),
+ p("INSERT OR REPLACE INTO job_facts(id,capturedAt,facts) SELECT j.id,?,json_extract(x.value,'$.facts') FROM json_each(?) x JOIN jobs j ON j.url=x.value->>'url' WHERE j.source=? AND json_type(x.value,'$.facts')='object'").bind(ts,payload,row.source),
+ p("UPDATE sources SET count=(SELECT count(*) FROM jobs j JOIN evidence e ON e.id=j.id WHERE j.source=? AND j.misses=0 AND verifiedAt>=?),lastSuccess=?,lastAttempt=?,error=NULL WHERE source=?").bind(row.source,iso(ts,-24),ts,ts,row.source),
+ p("UPDATE registry SET status='validated',reason='verified role and application destination',lastSuccess=?,lastCheck=? WHERE id=?").bind(ts,ts,row.id)
+ ]);
+}
+async function processDetails(e,ts){
+ const tasks=(await e.DB.prepare("WITH due AS (SELECT *,row_number() OVER(PARTITION BY source ORDER BY nextCheck,attempts,url) rn FROM details WHERE nextCheck<=?) SELECT d.url AS target,r.* FROM due d JOIN registry r ON r.source=d.source WHERE d.rn<=3 AND r.method IN ('structured','strict','employer','cando') AND r.status<>'access_blocked' ORDER BY d.rn, (CASE WHEN d.source='r29' THEN 1 ELSE 0 END),coalesce(r.lastCheck,''),d.nextCheck LIMIT 40").bind(ts).all()).results;
+ const hosts=new Map();
+ for(const row of tasks){
+ if(approved.get(row.id)!==row.url)continue;
+ const u=new URL(row.target);
+ if(u.origin!==new URL(row.url).origin||!candidate(row,row.target))continue;
+ if(!hosts.has(u.hostname)&&hosts.size===5)continue;
+ const queue=hosts.get(u.hostname)||[];
+ if(queue.length<3)queue.push(row);
+ hosts.set(u.hostname,queue);
+ }
+ await Promise.allSettled([...hosts.values()].map(async queue=>{
+ let allowed;
+ for(const row of queue){
+ let state='failed',reason=null;
+ try{
+ if(allowed)await new Promise(ok=>setTimeout(ok,row.id===36?3200:2600));
+ const u=new URL(row.target);allowed=allowed||await permitted(u.origin,[]);
+ if(!allowed(u.pathname))throw Error('robots_denied');
+ const detail=await read(row.target,1100000);
+ if(detail.status!==200)throw Error('detail_'+detail.status);
+ const job=parseDetail(row,detail.text,row.target,ts);
+ await accept(e,row,[job],ts);state='verified';
+ }catch(ex){reason=/^(robots_\w+|no_job_schema|old_or_undated|undated|invalid_or_expired|closed|detail_\d+|oversize)$/.test(ex.message)?ex.message:'fetch_or_validation_failed'}
+ await e.DB.prepare("UPDATE details SET state=?,reason=?,nextCheck=?,attempts=attempts+1 WHERE url=?").bind(state,reason,iso(ts,state==='verified'?12:reason==='closed'||reason==='old_or_undated'?168:24),row.target).run();
+ if(reason)await e.DB.prepare("UPDATE registry SET status=CASE WHEN NOT EXISTS(SELECT 1 FROM details WHERE source=? AND state='pending') THEN 'no_valid_posting' ELSE 'queued' END,reason=?,lastCheck=? WHERE source=? AND method<>'alias' AND lastSuccess IS NULL").bind(row.source,reason,ts,row.source).run();
+ if(reason&&['closed','invalid_or_expired','detail_404','detail_410'].includes(reason))await e.DB.prepare('UPDATE jobs SET misses=3 WHERE source=? AND url=?').bind(row.source,row.target).run();
+ }
+ }));
+}
+
+async function preserve(e,ts){
+ const day=ts.slice(0,10);
+ const due=(await e.DB.prepare("SELECT s.source FROM sources s LEFT JOIN monitor m ON m.id='rollup:'||s.source WHERE s.lastSuccess IS NOT NULL AND (m.ts IS NULL OR substr(m.ts,1,10)<>?) ORDER BY s.lastSuccess DESC LIMIT 2").bind(day).all()).results;
+ for(const row of due){
+ await backup(e,row.source,ts);
+ await monitor(e,'rollup:'+row.source,{},ts);
+ }
+ if(ts.slice(11,16)==='02:41'){
+ const [r,v,f]=await e.DB.batch([e.DB.prepare("SELECT * FROM registry ORDER BY id"),e.DB.prepare("SELECT * FROM evidence WHERE verifiedAt>=?").bind(iso(ts,-24)),e.DB.prepare("SELECT id,capturedAt,facts FROM job_facts WHERE capturedAt>=?").bind(iso(ts,-24))]);
+ await e.ARCHIVE.batch([e.ARCHIVE.prepare("INSERT OR REPLACE INTO facts_archive VALUES(?,?,?)").bind(day,ts,JSON.stringify(f.results)),e.ARCHIVE.prepare("DELETE FROM facts_archive WHERE day<date(?, '-29 days')").bind(day),e.ARCHIVE.prepare("INSERT OR REPLACE INTO metadata VALUES(?,?,?,?,?)").bind(day,ts,JSON.stringify(r.results),JSON.stringify(v.results),"CREATE TABLE IF NOT EXISTS registry(id INTEGER PRIMARY KEY CHECK(id BETWEEN 1 AND 142),name TEXT NOT NULL,url TEXT NOT NULL UNIQUE,source TEXT NOT NULL,method TEXT NOT NULL,status TEXT NOT NULL,reason TEXT,lastCheck TEXT,lastSuccess TEXT,nextCheck TEXT,cursor INTEGER DEFAULT 0,periodHours INTEGER DEFAULT 12);CREATE INDEX IF NOT EXISTS registry_due ON registry(nextCheck,status);CREATE TABLE IF NOT EXISTS details(source TEXT NOT NULL,url TEXT NOT NULL PRIMARY KEY,discovered TEXT NOT NULL,nextCheck TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'pending',reason TEXT,attempts INTEGER NOT NULL DEFAULT 0);CREATE INDEX IF NOT EXISTS details_due ON details(source,nextCheck);CREATE TABLE IF NOT EXISTS evidence(workMode TEXT,id TEXT PRIMARY KEY,verifiedAt TEXT NOT NULL,postedAt TEXT,expiresAt TEXT,skills TEXT NOT NULL DEFAULT '[]',basis TEXT NOT NULL);"),e.ARCHIVE.prepare("DELETE FROM metadata WHERE day<date(?,'-29 days')").bind(day)]);
+ }
+}
+
+async function scheduled(c,e){
+ const ts=new Date(c.scheduledTime).toISOString();
+ if(ts.slice(11,16)==='00:37'){
+ const health=await api(new Request('https://internal/health'),e);
+ const list=await api(new Request('https://internal/jobs'),e);
+ const a=await health.json(),b=await list.json();
+ if(health.ok&&list.ok&&a.count===b.jobs?.length&&b.jobs.every(j=>j.url.startsWith("https://"))){
+ await monitor(e,'selftest',{jobs:b.jobs.length,health:health.status,list:list.status},ts);
+ }else console.error({event:'selftest_failed'});
+ return;
+ }
+
+ await scan(e,ts);await processDetails(e,ts);await preserve(e,ts); const state=(await e.DB.prepare("SELECT source,count,lastAttempt,lastSuccess,error FROM sources ORDER BY coalesce(lastAttempt,''),source").all()).results;
+ const hosts=new Set(),due=[];
+ for(const cfg of config){
+ const row=state.find(r=>r.source===cfg[0]);
+ if(!firstParty.includes(cfg[0])||!row||row.error==='older_listings_paused')continue;
+ const host=new URL(cfg[2]).hostname;
+ const delay=cfg[3]==='sitemap'?12:cfg[3]?6:1;
+ if(row.error!=='parser_retry'&&row.lastAttempt&&c.scheduledTime-Date.parse(row.lastAttempt)<delay*3600000||hosts.has(host))continue;
+ if(state.some(v=>v.lastAttempt&&c.scheduledTime-Date.parse(v.lastAttempt)<55000&&config.some(x=>x[0]===v.source&&new URL(x[2]).hostname===host)))continue;
+ hosts.add(host);due.push(row);
+ if(due.length>=2&&(due.length===3||due.some(r=>r.lastAttempt||['torob','iranestekhdam'].includes(r.source))))break;
+ }
+ if(!due.length)return;
+ const tasks=await Promise.allSettled(due.map(async row=>{
+ const locked=await e.DB.prepare("UPDATE sources SET lastAttempt=?,error='in_progress' WHERE source=? AND lastAttempt IS ?").bind(ts,row.source,row.lastAttempt).run();
+ if(!locked.meta.changes)return;
+ await sync(e,row,ts);
+ await backup(e,row.source,ts);
+ }));
+ for(let i=0;i<tasks.length;i++)if(tasks[i].status==='rejected')await monitor(e,'syncError:'+due[i].source,{error:'sync_or_backup_failed'},ts);
+ try{await backup(e,'snappfood',ts);await backup(e,'shila',ts)}catch{console.error({event:'backup_failed',source:'snappfood'})}
+ await monitor(e,'cron',{sources:due.map(v=>v.source)},ts);
+}
+export default {fetch:api,scheduled};

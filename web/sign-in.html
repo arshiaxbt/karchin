@@ -1,0 +1,38 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود خصوصی</title>
+<style>body{margin:0;background:radial-gradient(circle at 50% 25%,#e1faeb,#f5f9f8);color:#193932;display:grid;place-items:center;min-height:100svh;font:16px/1.8 Vazirmatn,Tahoma,sans-serif}main{background:white;width:min(86%,400px);padding:26px;box-sizing:border-box;border:1px solid #dce8e1;border-radius:24px;box-shadow:0 20px 60px -38px #17463560}h1{font-size:1.45rem;margin:14px 0}label,p{display:block;font-size:.94rem;color:#46645c}input,button{box-sizing:border-box;border-radius:12px;width:100%;font:inherit;min-height:50px;padding:10px;margin-top:8px}input{border:1px solid #b0c9be;background:#f8fcfa}button{cursor:pointer;border:0;background:#093e35;color:white;font-weight:700;margin-top:18px}button:hover{background:#125f51}p{margin-bottom:0;font-size:.86rem}[role=alert]{color:#ab3829}</style></head><body>
+<main><svg width="43" height="43" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#093e35"/><path d="M8 20q9-2 12 7 3-14 13-17-3 16-13 21Q11 30 8 20" fill="#dbff7e"/><path d="M9 8q13 1 10 12Q10 18 9 8" fill="#73e1be"/></svg>
+<h1>%HEADING%</h1>
+<form id="signin" method="post" action="/admin/%MODE%" autocomplete="on">
+<input type="text" name="username" value="karchin" autocomplete="username" hidden>
+%FIELDS%
+<p role="alert" id="warn">%WARNING%</p>
+<button id="submit-btn" type="submit" disabled>%BUTTON%</button>
+<noscript>برای ورود امن جاوااسکریپت را فعال کن.</noscript>
+</form>
+<p><a href="%BACK%">%LINK%</a></p>
+<script>
+const form=document.getElementById('signin'),btn=document.getElementById('submit-btn'),warn=document.getElementById('warn');
+async function derive(value,salt){
+ const enc=new TextEncoder();
+ const k=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits']);
+ const out=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('kc-owner-v1:'+salt),iterations:600000},k,256);
+ return Array.from(new Uint8Array(out),n=>n.toString(16).padStart(2,'0')).join('')
+}
+form.onsubmit=async e=>{
+ e.preventDefault();
+ if(btn.disabled)return;
+ const old=document.getElementById('previous'),fresh=document.getElementById('fresh'),check=document.getElementById('confirm');
+ if(fresh&&(fresh.value.trim().length<16||fresh.value.length>256)){warn.textContent='رمز باید ۱۶ تا ۲۵۶ کاراکتر باشد.';return}
+ if(fresh&&fresh.value!==check.value){warn.textContent='رمز و تکرار آن یکسان نیستند.';return}
+ if(old&&fresh&&old.value===fresh.value){warn.textContent='یک رمز متفاوت انتخاب کن.';return}
+ btn.disabled=true;warn.textContent='در حال بررسی…';
+ try{
+  const payload=[];
+  if(old)payload.push(['current',await derive(old.value,'%CURRENT_SALT%')]);
+  if(fresh)payload.push(['next',await derive(fresh.value,'%FRESH_SALT%')],['challenge','%CHALLENGE%']);
+  for(const [name,value] of payload){const hidden=document.createElement('input');hidden.type='hidden';hidden.name=name;hidden.value=value;form.appendChild(hidden)}
+  form.submit();
+ }catch{btn.disabled=false;warn.textContent='مرورگر از ورود امن پشتیبانی نکرد. نسخهٔ تازهٔ مرورگر را امتحان کن.'}
+};
+btn.disabled=false;
+</script></main></body></html>
