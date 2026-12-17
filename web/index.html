@@ -163,16 +163,32 @@
 <p class="sub" hidden id="kc-pdf">ابزار PDF از همین سایت بارگیری می‌شود. فایل در مرورگر می‌ماند.</p><button hidden id="kc-remove">حذف فایل</button>
 <div class="row options">
 <button id="kc-textbtn" class="minor" aria-expanded="false" aria-controls="kc-textwrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 10h10M4 15h7M4 20h5M13 20l1-4 6-6 3 3-6 6z"/></svg>متن رزومه</button><span class="sub">یا</span>
-<button id="kc-linkbtn" class="minor" aria-expanded="false" aria-controls="kc-linkwrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10v7M7 6.5v.5M11 10v7m0-4a3.2 3.2 0 016.4 0v4"/></svg>نشانی و خروجی لینکدین</button></div>
+<button id="kc-linkbtn" class="minor" aria-expanded="false" aria-controls="kc-linkwrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10v7M7 6.5v.5M11 10v7m0-4a3.2 3.2 0 016.4 0v4"/></svg>لینک پروفایل لینکدین</button></div>
 <div class="field" id="kc-linkwrap" hidden>
 <label for="kc-link">نشانی پروفایل لینکدین خودت <span class="sub">(اختیاری)</span></label>
-<input id="kc-link" inputmode="url" type="text" dir="ltr" autocomplete="off" spellcheck="false" maxlength="1500" placeholder="linkedin.com/in/…" aria-describedby="kc-linkstatus">
+<input id="kc-link" inputmode="url" type="text" dir="ltr" autocomplete="off" spellcheck="false" maxlength="1500" placeholder="linkedin.com/in/…" autocapitalize="off" aria-describedby="kc-linkstatus">
 <p class="sub" id="kc-linkstatus" role="status"></p>
-<div class="row"><a class="minor" hidden id="kc-openprofile" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">باز کردن پروفایل ↗</a><button id="kc-paste" class="minor">چسباندن سوابق</button></div>
-<p class="sub">کارچین به متن پروفایل دسترسی مستقیم ندارد. بعد از باز کردن پروفایل در برگهٔ دیگر، بخش تجربه و مهارت‌ها را کپی کن و اینجا بچسبان، یا خروجی خودت را انتخاب کن. نشانی ذخیره نمی‌شود.</p>
+<div class="row"><button class="minor" id="kc-quick" hidden>تطبیق با لینک ذخیره‌شده</button><a class="minor" hidden id="kc-openprofile" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">باز کردن پروفایل ↗</a><button id="kc-paste" class="minor">چسباندن سوابق</button></div>
+<p class="sub">بار اول، لینک به‌تنهایی سوابق را نمی‌خواند. عنوان شغلی‌ات را وارد کن، متن تجربه و مهارت‌ها را بچسبان یا خروجی خودت را بده. با اجازهٔ تو، دفعات بعد همین لینک و همین مرورگر کافی است.</p>
+<details class="refine" id="kc-localcard">
+<summary>ساخت یا اصلاح خلاصه برای دفعات بعد</summary>
+<p class="sub">فقط اطلاعات کاری خودت را وارد کن. نام، شماره و راه تماس را ننویس. عنوان شغل به‌تنهایی هم کافی است.</p>
+<button class="minor" id="kc-prefill">برداشت از رزومه یا سوابق انتخابی</button>
+<label class="field">عنوان شغلی<input id="kc-lrole" type="text" dir="auto" maxlength="80" autocomplete="off" placeholder="مثلاً مهندس داده"></label>
+<label class="field">مهارت‌ها، با ویرگول<textarea rows="2" id="kc-lskills" maxlength="700" dir="auto" autocomplete="off" spellcheck="false"></textarea></label>
+<label class="field">سال تجربهٔ مرتبط، اختیاری<input id="kc-lyears" type="text" dir="ltr" maxlength="5" autocomplete="off" inputmode="decimal"></label>
+<p class="sub" id="kc-linkproof"></p>
+<p class="sub">فقط همین سه مورد در این مرورگر می‌مانند. نشانی و فایل ذخیره نمی‌شوند. نشانی عمومی رمز عبور نیست. هرکس در این مرورگر با همین لینک می‌تواند خلاصه را ببیند. روی دستگاه مشترک ذخیره نکن.</p>
+<label><input type="checkbox" id="kc-own"> این پروفایل و اطلاعات متعلق به من است. خلاصه را بررسی کردم و اجازه می‌دهم برای ۳۰ روز در این مرورگر ذخیره شود.</label>
+<div class="row"><button class="minor" id="kc-remember">ذخیره برای این لینک</button><button id="kc-tryrole">جست‌وجو بدون ذخیره</button></div>
+</details>
+<p role="status" id="kc-memorymsg" class="sub"></p>
+<div id="kc-memorystate" hidden><span id="kc-memoryuntil" class="sub"></span>
+<button id="kc-recall" class="minor">بازبینی خلاصهٔ این لینک</button><button id="kc-forget">حذف خلاصه از مرورگر</button></div>
+<p class="sub">برای وارد کردن سابقه از فایل، رزومه یا خروجی شخصی خودت را انتخاب کن.</p>
 <label class="field">فایل لینکدین · PDF، ZIP یا CSV تا ۱۰ مگابایت<input id="kc-linkfile" type="file" accept=".zip,.csv,.pdf,.txt,.docx"></label>
 <details class="refine"><summary>چطور از لینکدین خروجی بگیرم؟</summary>
-<p>در وب دسکتاپ، پروفایل خودت را باز کن. اگر در بخش <bdi>Resources</bdi> یا <bdi>More</bdi> گزینهٔ <bdi>Save to PDF</bdi> هست، آن را بزن.</p>
+<p>در کامپیوتر، پروفایل خودت را باز کن. گزینهٔ PDF ممکن است فقط برای پروفایل و محیط انگلیسی نمایش داده شود. اگر در بخش <bdi>Resources</bdi> یا <bdi>More</bdi> گزینهٔ <bdi>Save to PDF</bdi> هست، آن را بزن.</p>
 <p>برای گرفتن آرشیو به <bdi dir="ltr">Settings &amp; Privacy → Data privacy → Get a copy of your data</bdi> برو و خروجی سوابق و مهارت‌ها را درخواست کن. بعد از دریافت، فایل ZIP حاوی سوابق یا یکی از فایل‌های <bdi>Positions.csv</bdi> و <bdi>Skills.csv</bdi> را وارد کن. اگر حجم زیاد بود، ابتدا CSV را روی دستگاه از ZIP خارج کن.</p></details></div>
 <p id="kc-imported" class="sub" role="status"></p>
 <label class="field" id="kc-textwrap" hidden>متن دستی، سوابق لینکدین یا عنوان و مهارت‌ها
@@ -209,12 +225,12 @@
 <button class="action" id="kc-go"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 3Q11 12 19 13Q11 14 10 22Q9 14 1 13Q9 12 10 3ZM19 1v7m-3.5-3.5h7"/></svg><span id="kc-caption">شغل‌های مناسبم را پیدا کن</span></button>
 <p class="privacy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8.5 12l2.5 2.5 5-5"/></svg>رزومه فقط در همین مرورگر پردازش می‌شود.</p>
 </div>
-<div class="examples row"><button id="kc-sample" class="minor">رزومهٔ نمونه</button><button id="kc-all">همهٔ آگهی‌ها</button><button hidden id="kc-clear">پاک کردن اطلاعات</button></div>
+<div class="examples row"><button id="kc-sample" class="minor">رزومهٔ نمونه</button><button id="kc-all">همهٔ آگهی‌ها</button><button hidden id="kc-clear">پاک کردن ورودی‌های این نوبت</button></div>
 </main>
 
 <section id="kc-results" class="results" hidden>
 <div class="row between headingline"><h2 id="kc-heading" tabindex="-1"></h2><button class="minor" id="kc-edit">ویرایش جست‌وجو</button></div>
-<p class="sub" id="kc-summary"></p>
+<p class="sub" id="kc-summary"></p><p class="hint" id="kc-linkmatch" hidden></p>
 <aside id="kc-extractionnote" class="tray" hidden aria-labelledby="kc-extractiontitle">
 <strong id="kc-extractiontitle">دقت خواندن فایل را بررسی کن</strong>
 <p id="kc-extractioninfo" class="muted"></p>
@@ -244,7 +260,7 @@
 <section id="kc-stage" class="results" hidden><button id="kc-return" class="minor">بازگشت</button><div id="kc-workspace" class="kc-workspace"></div></section>
 <datalist id="kc-places"></datalist>
 <footer class="info"><p id="kc-feedstate" role="status"></p><p id="kc-info"></p><button id="kc-sync">به‌روزرسانی</button><a href="/mcp-guide">اتصال به دستیار (MCP)</a>
-<details class="sheet"><summary>روش تطبیق و حریم خصوصی</summary><p>عنوان و عبارت‌های فارسی و انگلیسی، شواهد مهارت و سابقه، و ترجیحات تعیین‌کننده‌اند. اطلاعات نامشخص به معنی رد صلاحیت نیست. ترتیب پیشنهادها احتمال استخدام را نشان نمی‌دهد. تازگی آگهی را هر ۱۵ دقیقه بررسی می‌کنیم. قبل از درخواست، صفحهٔ کارفرما را ببین.</p><p>متن رزومه در این صفحه ذخیرهٔ دائمی نمی‌شود. نشان‌ها، بازخورد و مواردی که در بخش پیگیری ثبت می‌کنی فقط در مرورگر خودت می‌ماند. گزارش مشکل به کارفرما ارسال نمی‌شود. ابزار PDF از کارچین و فونت از گوگل بارگیری می‌شود.</p><button id="kc-wipe" class="minor">پاک کردن همهٔ داده‌های کارچین از این دستگاه</button></details>
+<details class="sheet"><summary>روش تطبیق و حریم خصوصی</summary><p>عنوان و عبارت‌های فارسی و انگلیسی، شواهد مهارت و سابقه، و ترجیحات تعیین‌کننده‌اند. اطلاعات نامشخص به معنی رد صلاحیت نیست. ترتیب پیشنهادها احتمال استخدام را نشان نمی‌دهد. تازگی آگهی را هر ۱۵ دقیقه بررسی می‌کنیم. قبل از درخواست، صفحهٔ کارفرما را ببین.</p><p>متن رزومه ذخیرهٔ دائمی نمی‌شود. خلاصهٔ اختیاری لینکدین فقط با اجازهٔ تو برای ۳۰ روز روی همین دستگاه می‌ماند و پس از انقضا با باز شدن صفحه یا بررسی بعدی پاک می‌شود. نشان‌ها، بازخورد و مواردی که در بخش پیگیری ثبت می‌کنی فقط در مرورگر خودت می‌ماند. گزارش مشکل به کارفرما ارسال نمی‌شود. ابزار PDF از کارچین و فونت از گوگل بارگیری می‌شود.</p><button id="kc-wipe" class="minor">پاک کردن همهٔ داده‌های کارچین از این دستگاه</button></details>
 </footer></div></div><script>
 (()=>{
 'use strict';
@@ -348,6 +364,7 @@ function syncProfile(){
  manualSettings=false
 }
 function changed(editedCombined=false){
+ invalidated(summaryMode==='input');
  clearTimeout(previewTimer);manualSettings=false;analysis=null;msg('error','');
  $('clear').hidden=!lastFile&&!$('text').value&&!$('preview').value&&!$('link').value&&!pendingFile;
  $('combine').hidden=!withoutLinks($('text').value)||!withoutLinks($('preview').value);
@@ -357,17 +374,17 @@ function changed(editedCombined=false){
  if(editedCombined!==true)$('combined').value=$('combinedwrap').hidden?'':[$('preview').value.trim(),$('text').value.trim()].join('\n\n');
  $('approvecombined').checked=false;
  if($('combine').hidden)for(const id of ['filefacts','textfacts','discrepancy'])msg(id,'');
- $('profile').hidden=!userInput();previewTimer=setTimeout(syncProfile,250)
+ checkOwner();$('profile').hidden=!userInput();previewTimer=setTimeout(syncProfile,250)
 }
 $('preview').oninput=()=>{changedSource('preview');changed()};
 for(const id of ['merge','manualonly','fileonly'])$(id).onchange=()=>{changed();syncProfile()};
 $('combined').oninput=()=>changed(true);
-$('profile').oninput=()=>{clearTimeout(previewTimer);manualSettings=true};
+$('profile').oninput=()=>{clearTimeout(previewTimer);manualSettings=true;invalidated(summaryMode==='input')};
 $('profile').ontoggle=()=>{if($('profile').open&&!analysis)syncProfile()};
 on('reparse',syncProfile);
 function toggleText(show){$('textwrap').hidden=!show;$('textbtn').setAttribute('aria-expanded',String(show));if(show)$('text').focus()}
 on('textbtn',()=>toggleText($('textwrap').hidden));
-// A URL is a local navigation aid, never an input to ranking or a network fetch.
+// Profile addresses support local navigation and explicit shortcut lookup, never remote enrichment.
 function linkAddress(value){
  const s=value.trim();
  if(s.length>1500||/[\s\\\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(s))return '';
@@ -379,13 +396,166 @@ function linkAddress(value){
   return 'https://www.linkedin.com/in/'+encodeURIComponent(slug)+'/'
  }catch{return ''}
 }
-const withoutLinks=s=>s.replace(/(?:https?:\/\/|www\.)[^\s،؛]+|(?:[\w-]+\.)?linkedin\.com\/[^\s،؛]+/ig,' ').trim();
+const withoutLinks=s=>s.replace(/(?:https?:\/\/|www\.)[^\s،؛]+|(?:[\w-]+\.)?linkedin\.com[^\s،؛]*/ig,' ').trim();
 let linkedFile=null,linkedURL='',pendingFile=null;
+// One optional local shortcut. A public profile URL is not an authentication
+// factor. Anyone with that URL and the browser data can recover the summary.
+const recordKey='karchin-profile-1',duration=30*24*3600000;
+const owners={preview:[],text:[]},summaryFields=['lrole','lskills','lyears'];
+let lastAddress='',revision=0,expirationTimer,summaryMode='';
+function canonical(value){return linkAddress(value).toLowerCase()}
+function currentAddress(){return canonical($('link').value)}
+function invalidated(clear=false){
+ revision++;$('own').checked=false;msg('memorymsg','');
+ if(clear){for(const id of summaryFields)$(id).value='';summaryMode=''}
+}
+function extractAddresses(text){
+ return [...new Set((text.match(/(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/[^\s،؛()<>"']+/ig)||[]).map(v=>v.replace(/[.,;|،؛:]+$/g,'')))].slice(0,4)
+}
+function selectedSources(){
+ const ids=$('combine').hidden||$('merge').checked?['preview','text']:[$('manualonly').checked?'text':'preview'];
+ return ids.filter(k=>!!withoutLinks($(k).value))
+}
+function checkOwner(){
+ const addr=currentAddress();
+ if(!$('localcard').open&&!addr){$('remember').disabled=true;return false}
+ const refs=selectedSources().flatMap(k=>[...owners[k],...extractAddresses($(k).value)]);
+ if(!$('combinedwrap').hidden)refs.push(...extractAddresses($('combined').value));
+ const mismatch=addr&&refs.some(x=>canonical(x)!==addr);
+ $('remember').disabled=!!mismatch||!addr||!!reader;
+ msg('linkproof',!addr?'برای ذخیره، نشانی پروفایل خودت را وارد کن.':mismatch?'نشانی داخل ورودی با لینک بالا متفاوت یا مبهم است. نشانی یا فایل را بررسی کن. تطبیق معمولی بدون ذخیره ممکن است.':refs.length?'نشانی پیدا‌شده با لینک بالا یکسان است. مالکیت حساب بررسی نشده است.':'نشانی قابل بررسی در متن پیدا نشد. تعلق این سوابق به خودت را پیش از ذخیره بررسی کن.');
+ return !mismatch
+}
+function checkedProfile(data){
+ const {role,skills,years}=data||{};
+ const safeTerm=v=>typeof v==='string'&&v.length<=80&&!/[:@\\\n\r\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]|www\.|[a-z\d]\.[a-z]{2,}(?:\b|$)/i.test(v.replace(/\b(?:node|react|next|vue|nuxt)\.js\b|\basp\.net\b/ig,''))&&digits(v).replace(/\D/g,'').length<7;
+ if(!safeTerm(role)||!Array.isArray(skills)||skills.length>25||!skills.every(safeTerm)||skills.join('، ').length>700||!role&&!skills.length||years!==null&&(!Number.isFinite(years)||years<0||years>60))throw Error();
+ return {role,skills,years}
+}
+function readSummary(){
+ const years=$('lyears').value.trim();
+ try{
+  return checkedProfile({role:$('lrole').value.trim(),skills:[...new Set(splitSkills($('lskills').value))],years:years?Number(digits(years)):null})
+ }catch{msg('memorymsg','عنوان یا حداکثر ۲۵ مهارت کاری بنویس. نشانی و اطلاعات تماس را حذف کن. سابقه باید بین صفر و ۶۰ سال باشد.');return null}
+}
+function fillSummary(data,mode){
+ invalidated();summaryMode=mode;
+ $('lrole').value=String(data.role||'').slice(0,80);
+ $('lskills').value=(data.skills||[]).slice(0,25).join('، ').slice(0,700);
+ $('lyears').value=data.years??'';
+ $('localcard').open=true;checkOwner()
+}
+function draftSummary(){
+ if(reader){msg('memorymsg','بگذار خواندن فایل تمام شود.');return}
+ if(!userInput()){msg('memorymsg','می‌توانی فقط عنوان شغلی‌ات را بنویسی یا ابتدا فایل و سوابق را وارد کنی.');return}
+ if(!analysis)syncProfile();
+ const p=getProfile();fillSummary(p,'input');
+ msg('memorymsg','عنوان، مهارت و سال‌ها را با منبع انتخابی مطابقت بده. فقط همین کادرها ذخیره می‌شوند.')
+}
+function localRecord(){
+ clearTimeout(expirationTimer);
+ let record;
+ try{
+  const raw=localStorage.getItem(recordKey);
+  if(raw){
+   try{record=raw.length<=11000?JSON.parse(raw):null}catch{}
+   if(!Number.isSafeInteger(record?.expires)||record.expires<=Date.now()||record.expires>Date.now()+duration+60000||!['salt','iv','blob'].every(k=>typeof record[k]==='string')){
+    localStorage.removeItem(recordKey);record=null
+   }
+  }
+ }catch{record=null}
+ $('memorystate').hidden=!record;
+ $('quick').hidden=!record||!currentAddress();
+ if(record){
+  msg('memoryuntil','یک خلاصه در این مرورگر تا '+new Date(record.expires).toLocaleDateString('fa-IR')+' موجود است.');
+  expirationTimer=setTimeout(()=>localRecord(),Math.min(86400000,Math.max(100,record.expires-Date.now())))
+ }
+ return record||null
+}
+const pack=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+const unpackValue=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+async function profileKey(url,salt){
+ const subtle=crypto.subtle;
+ const key=await subtle.importKey('raw',new TextEncoder().encode(url),'PBKDF2',false,['deriveKey']);
+ return subtle.deriveKey({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},key,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])
+}
+const cipherParams=record=>({name:'AES-GCM',iv:unpackValue(record.iv),additionalData:new TextEncoder().encode(recordKey+':'+record.expires)});
+async function saveProfile(){
+ const url=currentAddress(),data=readSummary();
+ if(!url||!data||!checkOwner()||reader)return;
+ if(!$('own').checked){msg('memorymsg','پیش از ذخیره، تعلق پروفایل و اجازهٔ ذخیره را تأیید کن.');$('own').focus();return}
+ if(summaryMode==='input'&&(!$('combinedwrap').hidden&&!$('approvecombined').checked||selectedSources().some(id=>quality.has(id)&&!$(quality.get(id).control).checked))){
+  msg('memorymsg','ابتدا متن استخراج‌شده یا نسخهٔ ترکیبی را در پایین صفحه بازبینی و تأیید کن.');return
+ }
+ const before=localRecord();
+ if(before&&!confirm('فقط یک خلاصه در این مرورگر نگهداری می‌شود. خلاصهٔ قبلی جایگزین شود؟'))return;
+ const ticket=++revision;$('remember').disabled=true;
+ try{
+  const r={salt:pack(crypto.getRandomValues(new Uint8Array(16))),iv:pack(crypto.getRandomValues(new Uint8Array(12))),expires:Date.now()+duration};
+  const key=await profileKey(url,unpackValue(r.salt));
+  r.blob=pack(await crypto.subtle.encrypt(cipherParams(r),key,new TextEncoder().encode(JSON.stringify(data))));
+  if(ticket!==revision||url!==currentAddress()||!$('own').checked||!checkOwner())return;
+  if(localRecord()?.blob!==before?.blob)throw Error();
+  localStorage.setItem(recordKey,JSON.stringify(r));localRecord();$('own').checked=false;
+  msg('memorymsg','خلاصه ذخیره شد. در مراجعهٔ بعد همین لینک را وارد کن و «تطبیق با لینک ذخیره‌شده» را بزن.')
+ }catch{if(ticket===revision)msg('memorymsg','ذخیره در این مرورگر ممکن نشد. جست‌وجو بدون ذخیره در دسترس است.')}
+ finally{checkOwner()}
+}
+function runSummary(data,source){
+ if(!data||reader)return;
+ msg('error','');
+ const text=[data.role,...data.skills].filter(Boolean).join('\n');
+ const p={...analyzeProfile(text),...data,edited:true};
+ prefs={};begin(text,p);
+ msg('linkmatch',source==='record'?'بر پایهٔ خلاصه‌ای که قبلاً در این مرورگر تأیید کردی. اطلاعات تازه‌ای از لینکدین دریافت نشد.':'بر پایهٔ عنوان و مهارت‌های همین خلاصه، بدون ترکیب با فایل یا ذخیرهٔ جدید.');
+ $('linkmatch').hidden=false
+}
+async function lookupProfile(run){
+ const url=currentAddress(),r=localRecord();if(reader)return;
+ if(!url||!r){msg('memorymsg','برای بازیابی، همان لینک معتبر ذخیره‌شده را وارد کن.');return}
+ const ticket=++revision;
+ msg('memorymsg','در حال بررسی خلاصه در این مرورگر…');
+ try{
+  const key=await profileKey(url,unpackValue(r.salt));
+  const raw=await crypto.subtle.decrypt(cipherParams(r),key,unpackValue(r.blob));
+  const data=checkedProfile(JSON.parse(new TextDecoder().decode(raw)));
+  if(ticket!==revision||url!==currentAddress())return;
+  if(localRecord()?.blob!==r.blob)throw Error();
+  msg('error','');fillSummary(data,'record');
+  msg('memorymsg','خلاصهٔ ذخیره‌شده در همین مرورگر بازیابی شد. ذخیرهٔ تغییرات به تأیید دوباره نیاز دارد.');
+  if(run)runSummary(data,'record');else focus('lrole')
+ }catch{
+  if(ticket!==revision)return;
+  msg('error','برای این لینک خلاصهٔ خواندنی پیدا نشد. برای بار اول عنوان شغلی یا سوابق را وارد کن.');
+  msg('memorymsg','لینک، مدت اعتبار یا دسترسی این مرورگر را بررسی کن.');
+  $('localcard').open=true
+ }
+}
+function forgetProfile(){
+ invalidated(true);
+ try{localStorage.removeItem(recordKey)}catch{msg('memorymsg','حذف ممکن نشد. دسترسی حافظهٔ مرورگر را بررسی کن.');return false}
+ localRecord();msg('memorymsg','خلاصهٔ ذخیره‌شده حذف شد.');return true
+}
+for(const k of summaryFields)$(k).oninput=()=>invalidated();
+$('localcard').ontoggle=()=>{
+ if(!$('localcard').open)return;
+ checkOwner();if(userInput()&&!summaryFields.some(k=>$(k).value))draftSummary()
+};
+on('prefill',draftSummary);on('remember',saveProfile);on('tryrole',()=>runSummary(readSummary(),'typed'));
+on('recall',()=>lookupProfile(false));on('quick',()=>lookupProfile(true));
+on('forget',()=>{if(confirm('خلاصهٔ ذخیره‌شده در این مرورگر حذف شود؟'))forgetProfile()});
+window.addEventListener('storage',e=>{if(e.key===recordKey||!e.key){invalidated(true);localRecord()}});
+localRecord();
+
 function showLinks(open){
  $('linkwrap').hidden=!open;$('linkbtn').setAttribute('aria-expanded',String(open))
 }
 function updateLink(){
  const raw=$('link').value.trim(),url=linkAddress(raw),a=$('openprofile');
+ if(lastAddress!==currentAddress()){
+  invalidated(!!lastAddress);lastAddress=currentAddress();msg('error','')
+ }
+ localRecord();checkOwner();
  a.hidden=!url;
  if(url)a.href=url;else a.removeAttribute('href');
  $('link').setAttribute('aria-invalid',String(!!raw&&!url));
@@ -394,6 +564,7 @@ function updateLink(){
  if(linkedURL&&linkedURL!==url){linkedURL='';msg('imported','متن قبلی را پیش از استفاده برای پروفایل جدید بازبینی کن.')}
 }
 function resetLinked(){
+ owners.text=[];
  trackSource('text');linkedFile=null;linkedURL='';$('linkfile').value='';$('linkreviewwrap').hidden=true;$('linkreview').checked=false;msg('imported','')
 }
 function pastedLink(){
@@ -412,29 +583,33 @@ function fileStart(file,ocr=false,linked=false,password=''){
  if(linked){
   resetLinked();$('text').value='';showLinks(true)
  }else{
-  trackSource('preview');lastFile=file;$('file').value='';$('preview').value='';$('filepanel').hidden=true;$('review').checked=false;$('reviewwrap').hidden=true;
+  owners.preview=[];trackSource('preview');lastFile=file;$('file').value='';$('preview').value='';$('filepanel').hidden=true;$('review').checked=false;$('reviewwrap').hidden=true;
   $('remove').hidden=!file;$('pdf').hidden=!/\.pdf$/i.test(file?.name||'');msg('filetitle',file?.name||'انتخاب فایل رزومه');msg('check','')
  }
  $('merge').checked=false;$('go').disabled=false;changed();
  if(!file)return;
  const ctrl=new AbortController(),linkAtStart=linked?linkAddress($('link').value):'';reader=ctrl;
- const finish=()=>{$('go').disabled=false;reader=null;$('text').readOnly=false};
+ const finish=()=>{$('go').disabled=false;reader=null;$('text').readOnly=false;checkOwner()};
  $('go').disabled=true;$('text').readOnly=linked;msg('progress','در حال خواندن فایل…');
  const timeout=setTimeout(()=>{if(ctrl===reader){ctrl.abort();finish();msg('progress','');msg('error','خواندن فایل طول کشید. دوباره تلاش کن یا متن را وارد کن.');toggleText(true)}},60000);
  readTask=readResume(file,{signal:ctrl.signal,ocr,password:password||undefined,onProgress:s=>{if(reader===ctrl)msg('progress',s)}}).then(data=>{
   if(ctrl!==reader)return;
+  const ownerList=[...new Set([...(data.ownerLinks||[]),...extractAddresses(data.text)])];
+  owners[linked?'text':'preview']=ownerList;
+  const identityMismatch=currentAddress()&&ownerList.some(v=>canonical(v)!==currentAddress());
   trackSource(linked?'text':'preview',data);
   if(linked){
-   linkedFile=file;linkedURL=linkAtStart===linkAddress($('link').value)?linkAtStart:'';
+   linkedFile=file;linkedURL=!identityMismatch&&linkAtStart===linkAddress($('link').value)?linkAtStart:'';
    $('text').value=data.text;$('linkreviewwrap').hidden=data.confidence!=='low';toggleText(true);
    const counts=data.linkedin?fa(data.linkedin.positions?.length||0)+' سابقه · '+fa(data.linkedin.skills?.length||0)+' مهارت':'';
-   msg('imported',[linkedURL?'خروجی انتخابی کنار نشانی این برگه':'خروجی واردشده در کادر متن دستی',counts,...data.warnings].filter(Boolean).join(' · '))
+   msg('imported',[identityMismatch?'نشانی داخل خروجی با پروفایل متفاوت یا مبهم است. خلاصه ذخیره نمی‌شود.':linkedURL?'خروجی انتخابی کنار نشانی این برگه':'خروجی واردشده در کادر متن دستی',counts,...data.warnings].filter(Boolean).join(' · '))
   }else{
    $('filepanel').hidden=false;$('preview').value=data.text;$('reviewwrap').hidden=data.confidence!=='low';msg('check',data.warnings.join(' '));$('pdf').hidden=data.format!=='pdf'
   }
   if(data.canOCR&&!ocr){pendingFile={file,linked};$('ocr').hidden=false}
   msg('progress','فایل خوانده شد. می‌توانی متن و برداشت زیر را اصلاح کنی.');
-  changed();syncProfile()
+  changed();syncProfile();
+  if($('localcard').open&&!summaryFields.some(k=>$(k).value))fillSummary(getProfile(),'input')
  }).catch(err=>{
   if(ctrl!==reader)return;
   msg('error',err.code&&typeof err.code==='string'?err.message:'فایل را نتوانستیم بخوانیم. دوباره انتخاب کن یا متن را وارد کن.');
@@ -471,6 +646,7 @@ function getProfile(){
  return p
 }
 function clearResume(){
+ invalidated(true);$('localcard').open=false;$('linkmatch').hidden=true;msg('linkmatch','');
  fileStart(null);resetLinked();$('link').value='';updateLink();$('text').value='';$('preview').value='';$('merge').checked=false;
  $('clear').hidden=true;toggleText(false);$('linkwrap').hidden=true;$('profile').open=false;$('linkbtn').setAttribute('aria-expanded','false');
  syncProfile();$('extractionnote').hidden=true;msg('extractioninfo','');msg('error','');query='';baseProfile={};isSample=false;search=[];rendered=[];selection=[];openKeys.clear();prefs={};$('list').replaceChildren();$('altbody').replaceChildren();$('report').replaceChildren();
@@ -479,6 +655,7 @@ function clearResume(){
 }
 on('clear',clearResume);
 function begin(text,p,sampleMode=false){
+ $('linkmatch').hidden=true;msg('linkmatch','');
  query=text;baseProfile=p;isSample=sampleMode;openKeys.clear();max=5;
  const old=modeView==='matches'&&!isSample?prefs:{};
  prefs={...old,remote:!!p.remoteOnly||!!old.explicitRemote,city:old.explicitCity?old.city:p.city||'',citymode:old.explicitCity?old.citymode:'prefer',rolemode:old.rolemode||'must'};
@@ -488,7 +665,9 @@ function begin(text,p,sampleMode=false){
 on('go',()=>{
  if(reader)return;
  const raw=$('text').value.trim();if(pastedLink())changed();const text=userInput();
- if(!text||validLink(text)){const onlyLink=$('link').value.trim()||validLink(raw)||raw.includes('linkedin.com');if(onlyLink){showLinks(true);updateLink()}msg('error',onlyLink?'لینک تنها کافی نیست. متن تجربه را بچسبان یا فایل پروفایل را وارد کن.':'فایل رزومه یا چند کلمه دربارهٔ کار و مهارت‌هایت وارد کن.');toggleText(true);return}
+ if(!text&&$('localcard').open&&summaryFields.slice(0,2).some(id=>$(id).value.trim())){runSummary(readSummary(),'typed');return}
+ if(!text&&currentAddress()&&localRecord()){showLinks(true);lookupProfile(true);return}
+ if(!text||validLink(text)){const onlyLink=$('link').value.trim()||validLink(raw)||raw.includes('linkedin.com');if(onlyLink){showLinks(true);updateLink();$('localcard').open=true}msg('error',onlyLink?'برای اولین استفاده از لینک، فقط عنوان شغلی را بنویس یا سوابق خودت را وارد کن.':'فایل رزومه یا چند کلمه دربارهٔ کار و مهارت‌هایت وارد کن.');toggleText(true);return}
  if(!$('combinedwrap').hidden&&!$('approvecombined').checked){msg('error','برای استفاده از هر دو منبع، نسخهٔ نهایی را تأیید کن یا یک منبع را برگزین.');$('approvecombined').focus();return}
  if(($('combine').hidden||!$('fileonly').checked)&&!$('linkreviewwrap').hidden&&!$('linkreview').checked){msg('error','متن لینکدین را بازبینی و تأیید کن.');$('linkreview').focus();return}
  if(!$('manualonly').checked&&!$('reviewwrap').hidden&&!$('review').checked){msg('error','پیش از جست‌وجو، متن استخراج‌شده را اصلاح و تأیید کن.');$('review').focus();return}
@@ -497,7 +676,7 @@ on('go',()=>{
  p.extraction=sourceReview();p.edited=manualSettings;begin(text,p)
 });
 on('sample',()=>begin(sample,analyzeProfile(sample),true));
-on('all',()=>{modeView='all';prefs={};max=5;openKeys.clear();filtersFrom({});showPrimary()});
+on('all',()=>{$('linkmatch').hidden=true;modeView='all';prefs={};max=5;openKeys.clear();filtersFrom({});showPrimary()});
 
 
 function filtersFrom(v){
@@ -721,14 +900,14 @@ function renderAlt(){
  }
 }
 const workspace=createWorkspace({container:$('workspace'),getJobs:()=>jobs,getMatches:()=>search,getProfile:()=>baseProfile,reviewSource,getSaved:()=>jobs.filter(j=>pins.has(j.saveKey)),notice,back,
- runSearch:({role,skill,city,remote})=>{workspace.close();modeView='all';prefs={role,city,must:skill,remote:!!remote,citymode:'must',rolemode:'must'};filtersFrom(prefs);showPrimary()}});
+ runSearch:({role,skill,city,remote})=>{workspace.close();$('linkmatch').hidden=true;modeView='all';prefs={role,city,must:skill,remote:!!remote,citymode:'must',rolemode:'must'};filtersFrom(prefs);showPrimary()}});
 function openTool(j){remember();place('stage');workspace.open(j);focus('return')}
 on('desk',()=>openTool());
 on('wipe',()=>{
  if(!confirm('متن‌ها، نشان‌ها، بازخوردها و همهٔ پیگیری‌ها و جست‌وجوهای ذخیره‌شده روی این دستگاه پاک شوند؟'))return;
- workspace.close();workspace.reset();pins.clear();dismissed.clear();
+ const removed=forgetProfile();workspace.close();workspace.reset();pins.clear();dismissed.clear();
  try{localStorage.removeItem(spaces);localStorage.removeItem(rejects)}catch{}
- clearResume();stats();home();notice('اطلاعات این صفحه پاک شد. فایل‌های دانلودشده جداگانه باقی می‌مانند.')
+ clearResume();stats();home();notice(!removed?'خلاصهٔ محلی حذف نشد. دسترسی مرورگر به حافظه را بررسی کن.':'اطلاعات این صفحه پاک شد. فایل‌های دانلودشده جداگانه باقی می‌مانند.')
 });
 on('inspect',()=>{
  const title=$('outsiderole').value.trim(),body=$('outside').value.trim(),must=splitSkills($('outsidemust').value);

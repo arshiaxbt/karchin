@@ -82,11 +82,22 @@ const resumeReader = (() => {
   }
 
   function importHistory(files, warnings) {
-    const positions = [], skillSet = new Set();
+    // Never import profile/contact data as CV content. Known owner URL fields
+    // are used transiently only to reject a conflicting local association.
+    const positions = [], skillSet = new Set(), ownerLinks = new Set();
     for (const [fileName, source] of files) {
       const [header, ...rows] = fields(source);
       const keys = header.map(k => k.trim().toLowerCase());
       const column = names => keys.findIndex(k => names.includes(k));
+      const profileURL = column(['public profile url','linkedin profile url','profile url','public profile link','linkedin url','profile vanity url']);
+      if (profileURL >= 0) {
+        for (const row of rows) {
+          const v = row[profileURL]?.trim();
+          if (v) ownerLinks.add(v.slice(0, 1501));
+          if (ownerLinks.size > 1) break;
+        }
+      }
+      if (/^profile\.csv$/i.test(fileName)) continue;
       const title = column(['title', 'job title', 'position', 'عنوان شغلی']);
       const company = column(['company name', 'company', 'نام شرکت']);
       const start = column(['started on', 'start date', 'تاریخ شروع']);
@@ -117,7 +128,7 @@ const resumeReader = (() => {
     if (!positions.length) warnings.push('فقط مهارت‌ها پیدا شد. سمت‌ها و تاریخ سوابق را اضافه کن.');
     else if (positions.some(j => !j.start || !j.end))
       warnings.push('بعضی تاریخ‌ها کامل نیستند. بازهٔ هر سمت را بازبینی کن.');
-    return { text: lines.join('\n'), linkedin: { positions, skills } };
+    return { text: lines.join('\n'), linkedin: { positions, skills }, ...(ownerLinks.size ? { ownerLinks: [...ownerLinks] } : {}) };
   }
 
   // Inspect central-directory metadata first. Only inflate known files, in
@@ -152,7 +163,7 @@ const resumeReader = (() => {
       const raw = entryName(p + 46, u16(p + 28));
       if (/[\0\\]|^\/|^[a-z]:|(?:^|\/)\.\.?(?:\/|$)/i.test(raw)) fail('archive');
       const key = raw === 'word/document.xml' ? raw : raw.split('/').pop().toLowerCase();
-      if (!raw.startsWith('__MACOSX/') && ['word/document.xml', 'skills.csv', 'positions.csv'].includes(key)) {
+      if (!raw.startsWith('__MACOSX/') && ['word/document.xml', 'skills.csv', 'positions.csv', 'profile.csv'].includes(key)) {
         if (entries.has(key)) fail('archive');
         entries.set(key, { p, raw });
       }
@@ -213,6 +224,7 @@ const resumeReader = (() => {
       if (!text.trim() && doc.getElementsByTagNameNS('*', 'drawing').length) fail('scanned');
       return { text, format: 'docx' };
     }
+    if (!entries.has('skills.csv') && !entries.has('positions.csv')) fail('archive');
     const files = [];
     for (const [key, info] of entries) files.push([key, decode(await extract(info, 1500000), 'csv')]);
     return { ...importHistory(files, warnings), format: 'zip' };

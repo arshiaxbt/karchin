@@ -95,7 +95,7 @@ export async function checkResume(browser, origin) {
   try {
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url())
-      if (req.method() !== 'GET' || req.postData() || /QA6719|LocalFixture6719|IgnoredPrivateValue/.test(req.url() + JSON.stringify(req.headers()))) {
+      if (req.method() !== 'GET' || req.postData() || /QA6719|LocalFixture6719|IgnoredPrivateValue|linkedin\.com|karchin-qa-/i.test(req.url() + JSON.stringify(req.headers()))) {
         blocked.push('Non-GET or unexpected content')
         return route.abort()
       }
@@ -271,6 +271,107 @@ export async function checkResume(browser, origin) {
       assert.ok(imported.includes(piece), 'Missing field ' + piece)
     }
     assert.doesNotMatch(imported, /IgnoredPrivateValue/)
+    // URL-only matching must be earned by a reviewed local summary. All
+    // personal profile values below are synthetic; the URL is deliberately
+    // named for a different occupation to catch slug-based inference.
+    const memoryKey = 'karchin-profile-1'
+    const remembered = () => page.evaluate(k => localStorage.getItem(k), memoryKey)
+    const address = 'https://www.linkedin.com/in/karchin-qa-accountant/'
+    const linkInput = async (url = address) => {
+      if (!await el('link').isVisible()) await click('linkbtn')
+      await el('link').fill(url)
+    }
+    const openDraft = async () => {
+      if (!await el('lrole').isVisible()) await el('localcard').locator('summary').click()
+    }
+    const saveReviewed = async () => {
+      await el('own').check()
+      await click('remember')
+      await page.waitForFunction(() => document.querySelector('#kc-memorymsg').textContent.includes('خلاصه ذخیره شد'))
+    }
+    await click('clear')
+    await linkInput('https://www.linkedin.com.evil.example/in/karchin-qa-accountant')
+    assert.equal(await el('openprofile').getAttribute('href'), null)
+    await linkInput()
+    await openDraft()
+    assert.equal(await remembered(), null)
+    const profileZip = zip({
+      'Profile.csv': 'First Name,Public Profile URL\nIgnoredPrivateValue,https://linkedin.com/in/karchin-qa-another',
+      'Positions.csv': positions,
+      'Skills.csv': 'Name\nPython\nSQL'
+    })
+    await el('linkfile').setInputFiles({ ...file('owner.zip', profileZip), mimeType: 'application/zip' })
+    await page.waitForFunction(() => document.querySelector('#kc-text').value.includes('Python'))
+    assert.doesNotMatch(await el('text').inputValue(), /IgnoredPrivateValue|karchin-qa-another/)
+    assert.match(await el('linkproof').innerText(), /متفاوت|مبهم/)
+    assert.ok(await el('remember').isDisabled())
+    assert.equal(await remembered(), null)
+    await click('clear')
+    await linkInput()
+    await openDraft()
+    await el('lrole').fill('Android developer')
+    await click('tryrole')
+    await el('heading').waitFor()
+    assert.match(await el('list').locator('h3').first().innerText(), /Android/)
+    assert.equal(await remembered(), null)
+    await click('edit')
+    await click('clear')
+    await upload(android)
+    await linkInput()
+    await openDraft()
+    await click('prefill')
+    assert.match(await el('lrole').inputValue(), /اندروید|Android/i)
+    assert.match(await el('lskills').inputValue(), /Kotlin/i)
+    assert.equal(await el('own').isChecked(), false)
+    await click('remember')
+    assert.equal(await remembered(), null)
+    await el('lrole').fill('QA6719@example.org')
+    await el('own').check()
+    await click('remember')
+    assert.equal(await remembered(), null)
+    await el('lrole').fill('Android developer')
+    await el('lyears').fill('۳')
+    assert.equal(await el('own').isChecked(), false)
+    await saveReviewed()
+    const stored = await remembered()
+    assert.doesNotMatch(stored, /Android|Kotlin|linkedin\.com|karchin-qa-accountant|QA6719/)
+    assert.deepEqual(Object.keys(JSON.parse(stored)).sort(), ['blob','expires','iv','salt'])
+    const age = JSON.parse(stored).expires - Date.now()
+    assert.ok(age > 29 * 86400000 && age <= 30 * 86400000)
+    await start()
+    await linkInput('https://linkedin.com/in/karchin-qa-another')
+    await click('go')
+    await page.waitForFunction(() => document.querySelector('#kc-error').textContent.includes('پیدا نشد'))
+    assert.equal(await el('lrole').inputValue(), '')
+    assert.ok(await el('results').isHidden())
+    await linkInput('ir.linkedin.com/in/karchin-qa-accountant?trk=QA6719#test')
+    await click('go')
+    await el('heading').waitFor()
+    assert.match(await el('list').locator('h3').first().innerText(), /Android/)
+    assert.match(await el('linkmatch').innerText(), /خلاصه/)
+    assert.equal(await el('text').inputValue(), '')
+    assert.equal(await el('preview').inputValue(), '')
+    await click('edit')
+    assert.equal(await el('lyears').inputValue(), '3')
+    await click('clear')
+    await paste('linkedin.com/in/karchin-qa-accountant')
+    await click('go')
+    await el('heading').waitFor()
+    assert.match(await el('list').locator('h3').first().innerText(), /Android/)
+    await click('edit')
+    page.once('dialog', d => d.accept())
+    await click('forget')
+    assert.equal(await remembered(), null)
+    await page.evaluate(({ k, value }) => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(value), expires: Date.now()-1000 })), { k:memoryKey, value:stored })
+    await start()
+    assert.equal(await remembered(), null)
+    await page.evaluate(({ k, value }) => localStorage.setItem(k, value), { k:memoryKey, value:stored })
+    await start()
+    page.once('dialog', d => d.accept())
+    await click('wipe')
+    assert.equal(await remembered(), null)
+    console.log('LinkedIn local opt-in, export mismatch, canonical repeat, privacy, expiry and deletion passed')
+    await linkInput()
     await click('clear')
     await upload(file('invalid.zip', zip({ '../Positions.csv': positions })), /ZIP|آرشیو/)
     await upload(file('other.zip', zip({ 'Messages.csv': positions })), /ZIP|آرشیو/)
