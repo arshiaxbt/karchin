@@ -1,16 +1,26 @@
 # Karchin · کارچین
 
-[Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](web/matcher.js)
+[Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](web/matcher.js) · [Package for ChatGPT Sites](sites/README.md)
 
 Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
 
 **Try the sample.** Choose **رزومهٔ نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
+
+## Describe your next role
+
+Try the Persian job coach with «کارشناس فروش تلفنی در تهران می‌خواهم. فقط دورکاری.» Review the suggested title, city, work arrangement, seniority and must-have terms before applying them. The coach uses local rules. A goal is a preference, never evidence of past work.
+
+In the results, opt into a second ordering with [the local model](web/ai.js). A small neural classifier trained on 471 curated Persian and English examples across 38 work domains compares positive skills with posting evidence. Its contribution is bounded to eight points among eligible, closely ranked roles. Turn it off to recover the original order. The model cannot verify a qualification, infer missing experience or override a hard filter. Synthetic regression cases exercise these limits. The model has no external inference service.
+
+The daily view selects up to three matching roles, using relevance, publication dates when known and your reading history. Seen IDs stay in the tab unless you choose to remember them on this device. A separate panel offers [curated public company news](web/daily.js). These dated references are leads for research. They are not counted as jobs. Calendar reminders require a manual import. There is no background digest delivery. The [editorial helper](scripts/review-signals.mjs) only contacts selected official RSS feeds when explicitly run in review mode. It never publishes a result. Run `node scripts/review-signals.mjs --self-test` for offline fixtures.
 
 ## Import a résumé or LinkedIn work history
 
 Use the LinkedIn panel to enter your own profile URL. On the first visit, enter a role, paste work history or select a PDF, a personal LinkedIn ZIP, Positions.csv or Skills.csv. Review the extracted text, correct dates and roles, then choose whether to save a short summary on this device.
 
 On a return visit in the same browser profile, the same URL can restore the saved summary for matching. This reads the local copy. It does not fetch the latest profile or verify a LinkedIn identity. Anyone who knows the link and uses the same browser profile could restore it. Leave the option off on shared devices. [How matching by URL works](docs/profile.md).
+
+Use the paired-file input for Positions.csv and Skills.csv, or tidy pasted career text. Inspect and edit the proposed input before accepting it. The [optional profile gateway](docs/linkedin.md) is off by default. It requires a separately authorized provider, an approved service binding and explicit user consent. The published public build does not fetch someone's history when a URL is pasted.
 
 For encrypted PDFs enter the document password locally. Review uncertain text before searching. The reader distinguishes a partly unreadable document from missing skill evidence.
 
@@ -20,6 +30,12 @@ For encrypted PDFs enter the document password locally. Review uncertain text be
 - The introduction uses the selected role, company when known, and matching skills supported by the input. Add an achievement only if it is yours. Review the recipient and destination independently before sharing anything. The app does not identify recruiters or send messages.
 - Keep separate drafts for different openings while reviewing the same results. Message edits stay in memory. Copying uses the system clipboard and can make text available to other apps. Save the stage and date explicitly to keep them in this browser.
 - A follow-up can be copied or edited. The calendar file contains a generic private reminder. Mark a reply to stop new reminders for that application. A reminder already imported into another calendar must be changed there.
+
+### Take a draft to your email app
+
+Enter the official recruiting address yourself and confirm the current text and recipient. Editing either invalidates approval. [Open a blank Gmail composer or hand the address to the default mail app](docs/gmail.md). A mailto link can be retained in local history. Karchin does not send email, read your inbox or automatically decide what happened.
+
+After sending outside Karchin, confirm the action to record follow-ups four and eight days later. You can paste a new reply for an editable, rules-based suggestion. Confirming receipt records the reply and stops both reminders. An invitation does not count as a completed interview. Draft content, recipient and pasted reply stay outside tracker storage.
 
 ## From a saved job to an interview
 
@@ -57,6 +73,11 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | --- | --- |
 | [Browser](web/index.html) | Reads pasted text and supported PDF, DOCX and TXT files. Filters roles and remembers saved job links locally. |
 | [Résumé reader](web/resume.js) | Reads PDF, DOCX, TXT and supported LinkedIn exports, handles Persian text order and flags unreliable extraction. |
+| [Job coach](web/coach.js) | Extracts editable job preferences locally. |
+| [Related skills](web/ai.js) | Reorders eligible results with an optional bilingual classifier. |
+| [Daily view](web/daily.js) | Selects roles and distinguishes company announcements from openings. |
+| [Email handoff](web/outreach.js) | Gates composer actions, records user-confirmed outcomes and clears follow-ups. |
+| [Profile import](web/linkedin.js) | Presents local data for review and conditionally enables a licensed gateway. |
 | [Workspace](web/workspace.js) | Builds editable job-specific introductions and follow-ups, records user-selected stages and offers local calendar reminders. |
 | [Matcher](web/matcher.js) | Normalizes Persian and English terms, compares skills and role evidence, and ranks relevant openings. |
 | [Public Worker](workers/public.js) | Serves the UI and `GET /api/jobs`, checks freshness and link destinations, removes duplicates and gates the admin UI. |
@@ -68,6 +89,10 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 The public Worker reads the feed through `FEED`. In the web app, résumé matching runs in the browser. MCP matching processes the supplied profile on the server. The browser may contact Google Fonts. PDF.js loads from two same-origin asset routes. On a cold cache, the Worker reads the digest-checked library pair from D1. Fixed upstream URLs provide a fallback if that copy is missing. Library requests contain no résumé bytes. [Prepare offline PDF assets](docs/pdf.md). Text recognition for scans needs a compatible browser and a separate choice. Applying takes you to another site with its own privacy policy.
 
 Coverage is partial. Karchin only indexes selected sources that its parsers can validate. The feed excludes postings that have gone unverified for a day or have a known expiration in the past. Short-lived caches can delay changes. A matching score is a ranking signal, never a hiring probability. Missing requirements, uncommon job titles, scanned PDFs and inconsistent source markup can reduce coverage. Paste text if document extraction fails.
+
+## ChatGPT Sites
+
+[Download the public source ZIP](https://github.com/arshiaxbt/karchin/archive/refs/heads/main.zip) and see [the standalone Sites build](sites/README.md). `npm run build:sites` produces an ES module in `dist/server/index.js`. It embeds the actual public interface, uses a fixed read-only feed and verifies the PDF modules. No administrator routes, session forwarding, publisher configuration or Site identity is included. Preparing a package does not publish a Site.
 
 ## Build and deploy your own instance
 
@@ -85,10 +110,10 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 
 ## Release checks
 
-Run `npm test` to build both bundles and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install qpdf for the encrypted PDF fixture and use the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The [résumé suite](scripts/qa-resume.mjs) generates Persian and bilingual PDFs, a DOCX and failure cases. The [job action suite](scripts/qa-action.mjs) checks a fabricated application journey on two mobile viewports and a desktop viewport. Clipboard writes are simulated and private markers are checked against requests, storage and calendar output. The [UX suite](scripts/qa-ux.mjs) exercises keyboard use, filters, saved-list restoration and evidence review. The checks launch the local preview on port 8787 and block external browser requests. The preview reads pre-seeded modules with Worker network access disabled during CI. In GitHub Actions, a separate Node check also fetches the two public library files from the deployed site and verifies the pinned SHA-256 digests. To include those two GET requests locally, set `CHECK_LIVE_ASSETS=1`.
+Run `npm test` to build both Workers and the Sites package and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install qpdf for the encrypted PDF fixture and use the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The [résumé suite](scripts/qa-resume.mjs) generates Persian and bilingual PDFs, a DOCX and failure cases. The [job action suite](scripts/qa-action.mjs) checks a fabricated application journey on two mobile viewports and a desktop viewport. Clipboard writes are simulated and private markers are checked against requests, storage and calendar output. The [assistant checks](scripts/qa-assistant.mjs) use a local browser and substitute a recorder for the composer. The [Sites checks](scripts/qa-sites.mjs) execute the generated Worker with in-memory network fixtures. The [UX suite](scripts/qa-ux.mjs) exercises keyboard use, filters, saved-list restoration and evidence review. The checks launch the local preview on port 8787 and block external browser requests. The preview reads pre-seeded modules with Worker network access disabled during CI. In GitHub Actions, a separate Node check also fetches the two public library files from the deployed site and verifies the pinned SHA-256 digests. To include those two GET requests locally, set `CHECK_LIVE_ASSETS=1`.
 
 ```sh
-npm run build
+npm run build:sites
 npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund --omit=optional playwright-core@1.58.2 pdfjs-dist@4.10.38 @modelcontextprotocol/sdk@1.32.2
 npm run seed:pdf
 KARCHIN_OFFLINE=1 CHROME_PATH=/usr/bin/google-chrome node scripts/browser-check.js

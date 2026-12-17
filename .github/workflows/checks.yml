@@ -2,7 +2,7 @@ name: Karchin checks
 
 on:
   push:
-    branches: [main, feature/karchin-outreach]
+    branches: [main, feature/karchin-assistant]
   pull_request:
     branches: [main]
 
@@ -22,7 +22,9 @@ jobs:
           node-version: '24'
           package-manager-cache: false
       - name: Assemble Workers and run synthetic unit tests
-        run: npm test
+        run: |
+          npm test
+          node scripts/review-signals.mjs --self-test
       - name: Prepare the local PDF reader and official MCP client
         run: |
           if ! command -v qpdf >/dev/null; then
