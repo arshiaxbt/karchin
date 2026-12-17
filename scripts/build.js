@@ -8,7 +8,7 @@ async function inline(path) {
   if (!/\nexport \{[^}]+\}\s*$/.test(source)) throw new Error('Expected final named exports in ' + path)
   return source.replace(/\nexport \{[^}]+\}\s*$/, '')
 }
-for (const module of ['resume', 'workspace']) {
+for (const module of ['resume', 'workspace', 'ai', 'linkedin', 'daily', 'outreach', 'coach']) {
   const label = 'KARCHIN_' + module.toUpperCase()
   const marker = '/* ' + label + ' */'
   const source = await inline('web/' + module + '.js')
@@ -41,7 +41,11 @@ const end = ranking.indexOf('const sample=')
 const shared = '/* KARCHIN_SHARED_RANKER */\n'
 const service = '/* KARCHIN_MCP */'
 const mcp = await read('workers/mcp.js')
-const worker = await read('workers/public.js')
+const template = await read('workers/public.js')
+const gatewayMarker = '/* KARCHIN_LINKEDIN_GATEWAY */'
+if (template.split(gatewayMarker).length !== 2) throw Error('Missing or repeated gateway marker')
+const gateway = await inline('workers/linkedin-gateway.js')
+const worker = template.replace(gatewayMarker, () => gateway)
 if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !== 2) {
   throw new Error('Check shared matcher and MCP insertion points')
 }
