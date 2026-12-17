@@ -111,7 +111,10 @@ function createWorkspace(opts) {
   }
   const canFollow=stage=>Number(stage)<3
   function blankTrack(j){
-    return {title:j.title,company:j.company,city:j.city,url:j.url,saveKey:id(j),applyOnBoard:!!j.applyOnBoard,stage:0,dates:[]}
+    const fresh=typeof captureJobFacts==='function'&&list().find(x=>id(j)===id(x)&&x.url===j.url&&!stale(x))
+    const record={title:j.title,company:j.company,city:j.city,url:j.url,saveKey:id(j),applyOnBoard:!!j.applyOnBoard,stage:0,dates:[]}
+    if(fresh)record.facts=captureJobFacts(fresh)
+    return record
   }
   function clearDrafts(){
     clearOutreach()
@@ -237,19 +240,41 @@ function createWorkspace(opts) {
         const rec={...t,fileReference:reference,stage,dates:values,follow:canFollow(stage)?follow.get():'',nextFollow:stage===2&&t.stage===2&&t.follow===follow.get()&&t.dates[2]===values[2]?t.nextFollow||'':'',version:version.get(),note:note.get()}
         if(persist({...db,tracks:[rec,...db.tracks.filter(x=>id(x)!==id(t))]})){go(0);say('وضعیت در همین مرورگر ذخیره شد.')}
       }
-      root.append(box(h(name(t)),st.wrap,p('تاریخ مراحل انجام‌شده را وارد کن. تاریخ‌ها در ورودی میلادی‌اند. تاریخ‌های خالی در آمار شمرده نمی‌شوند. با ثبت پاسخ، مصاحبه، پیشنهاد، انصراف یا بستن درخواست، یادآور کارچین متوقف می‌شود. رویدادهای تقویم شخصی را جداگانه تغییر بده.'),grid,version.wrap,ref.wrap,p('کارچین فایل را دریافت یا باز نمی‌کند. نشانی محرمانه وارد نکن. برای حذف، کادر را خالی و ذخیره کن.'),consent.wrap,note.wrap,p('با ذخیره، این موارد روی همین دستگاه نگهداری می‌شوند. در دستگاه مشترک یادداشت حساس وارد نکن.'),row(btn('ذخیره در مرورگر',save,'wk-primary'),btn('انصراف',()=>go(0)))))
+      root.append(box(h(name(t)),st.wrap,p('تاریخ مراحل انجام‌شده را وارد کن. تاریخ‌ها در ورودی میلادی‌اند. تاریخ‌های خالی در آمار شمرده نمی‌شوند. با ثبت پاسخ، مصاحبه، پیشنهاد، انصراف یا بستن درخواست، یادآور کارچین متوقف می‌شود. رویدادهای تقویم شخصی را جداگانه تغییر بده.'),grid,version.wrap,ref.wrap,p('کارچین فایل را دریافت یا باز نمی‌کند. نشانی محرمانه وارد نکن. برای حذف، کادر را خالی و ذخیره کن.'),consent.wrap,note.wrap,p('با ذخیره، اطلاعات درخواست و مشخصات عمومی آگهی جدید برای مقایسهٔ تغییرات روی همین دستگاه می‌مانند. در دستگاه مشترک یادداشت حساس وارد نکن.'),row(btn('ذخیره در مرورگر',save,'wk-primary'),btn('انصراف',()=>go(0)))))
       return
     }
-    root.append(pick(),conversion())
+    const metrics=el('div'), pickerBox=pick()
+    let board
+    function redrawMetrics(){
+      metrics.replaceChildren(conversion())
+      if(!db.tracks.length)return
+      const sent=db.tracks.filter(t=>t.dates[2]), interviewed=sent.filter(t=>t.dates[3])
+      metrics.append(box(h('روند شخصی · تمام تاریخ‌های ثبت‌شده'),p(stages.map((s,i)=>s+' '+num(db.tracks.filter(t=>t.stage===i).length)).join(' · ')),p(sent.length?'از '+num(sent.length)+' ارسال ثبت‌شده، '+num(interviewed.length)+' مورد تاریخ مصاحبه دارند ('+num(Math.round(100*interviewed.length/sent.length))+'٪).':'برای محاسبهٔ نرخ مصاحبه، تاریخ ارسال را ثبت کن.')))
+    }
+    function boardChange(t,expected,after){
+      if(!trackChange(t,expected,after))return false
+      redrawMetrics()
+      return true
+    }
+    redrawMetrics()
+    if(db.tracks.length&&typeof createBoard==='function'){
+      board=createBoard({tracks:db.tracks,jobs:list(),id,name,norm,stages,day,dt,num,
+        el,p,h,row,btn,input,select,say,trackChange:boardChange,render:trackCard})
+      root.append(row(btn('افزودن درخواست',()=>pickerBox.querySelector('input')?.focus()),btn('آمار من',()=>{metrics.tabIndex=-1;metrics.focus()})),board)
+    }
+    root.append(pickerBox,metrics)
     const dueNow=db.tracks.filter(t=>canFollow(t.stage)&&t.follow&&t.follow<=day())
-    if(dueNow.length)root.append(box(h(num(dueNow.length)+' پیگیری سررسیدشده'),p('پیش از پیگیری دوباره، پاسخ‌های جدیدت را بررسی کن.')))
+    if(!board&&dueNow.length)root.append(box(h(num(dueNow.length)+' پیگیری سررسیدشده'),p('پیش از پیگیری دوباره، پاسخ‌های جدیدت را بررسی کن.')))
     if(!db.tracks.length){root.append(p('هنوز درخواستی ثبت نکرده‌ای. یک آگهی انتخاب کن تا مرحله و موعد پیگیری را مشخص کنی.'));return}
-    const sent=db.tracks.filter(t=>t.dates[2]), interviewed=sent.filter(t=>t.dates[3])
-    root.append(box(h('روند شخصی · تمام تاریخ‌های ثبت‌شده'),p(stages.map((s,i)=>s+' '+num(db.tracks.filter(t=>t.stage===i).length)).join(' · ')),p(sent.length?'از '+num(sent.length)+' ارسال ثبت‌شده، '+num(interviewed.length)+' مورد تاریخ مصاحبه دارند ('+num(Math.round(100*interviewed.length/sent.length))+'٪).':'برای محاسبهٔ نرخ مصاحبه، تاریخ ارسال را ثبت کن.')))
-    for(const t of [...db.tracks].sort((a,b)=>(a.follow||'z').localeCompare(b.follow||'z'))){
-      const current=list().find(j=>id(j)===id(t)&&!stale(j))
+    // Keep the editor usable when the standalone workspace is loaded without the inline module.
+    if(!board)for(const t of db.tracks)root.append(trackCard(t,list().find(j=>id(j)===id(t)&&!stale(j))))
+    function trackCard(t,current,onAccept){
       const b=box(h(name(t)),p(stages[t.stage]+' · '+dt(t.dates[t.stage])))
       if(!current)b.append(p('در فهرست فعال نیست. وضعیت را از کارفرما بررسی کن.'))
+      if(current&&onAccept&&typeof jobChangesControl==='function'){
+        const changes=jobChangesControl({track:t,current,onAccept})
+        if(changes)b.append(changes)
+      }
       if(t.follow&&canFollow(t.stage))b.append(p((t.follow<=day()&&canFollow(t.stage)?'موعد رسیده · ':'پیگیری · ')+dt(t.follow)))
       if(t.follow&&t.stage===2&&typeof outreachAction==='function'){
         if(t.nextFollow)b.append(p('موعد دوم · '+dt(t.nextFollow)))
@@ -271,8 +296,8 @@ function createWorkspace(opts) {
         label.dir='auto';label.style.overflowWrap='anywhere';b.append(label)
       }
       if(t.note)b.append(p(t.note))
-      b.append(row(btn('ویرایش',()=>edit(t)),btn('آمادگی',()=>{if(choose(current||t)){draft.mode=0;go(2)}}),...(current?[btn('پیام و پیگیری',()=>{choose(current);draft.mode=1;draft.showFollow=true;go(2)})]:[]),link(t),btn('حذف',()=>{if(confirm('این پیگیری و یادداشت حذف شود؟')&&persist({...db,tracks:db.tracks.filter(x=>x!==t)}))go(0)},'wk-delete')))
-      root.append(b)
+      b.append(row(btn('ویرایش',()=>edit(t)),btn('آمادگی',()=>{if(choose(current||t)){draft.mode=0;go(2)}}),...(current?[btn('پیام و پیگیری',()=>{choose(current);draft.mode=1;draft.showFollow=true;go(2)})]:[]),link(t),btn('حذف',()=>{if(confirm('این پیگیری و یادداشت حذف شود؟')&&trackChange(t,t,null))go(0)},'wk-delete')))
+      return b
     }
   }
 
@@ -442,7 +467,7 @@ function createWorkspace(opts) {
       calendar.hidden=!active||!stored?.follow||stored.stage!==value||stored.follow!==due.get()||due.get()<day()
     }
     stage.e.onchange=reflect;due.e.oninput=reflect;reflect()
-    panel.append(p('ارسال فقط وقتی ثبت می‌شود که خودت آن مرحله را انتخاب و ذخیره کنی. نام فرصت، شرکت، نشانی آگهی و تاریخ‌ها در این مرورگر می‌مانند. متن پیام ذخیره نمی‌شود.'),stage.wrap,due.wrap,presets,explanation,row(save,calendar),note)
+    panel.append(p('ارسال فقط وقتی ثبت می‌شود که خودت آن مرحله را انتخاب و ذخیره کنی. نام فرصت، شرکت، نشانی، تاریخ‌ها و مشخصات عمومی آگهی جدید برای مقایسهٔ تغییرات در این مرورگر می‌مانند. متن پیام ذخیره نمی‌شود.'),stage.wrap,due.wrap,presets,explanation,row(save,calendar),note)
     let current=previous,undo=null
     if(typeof createOutreach==='function'){
       outreach=createOutreach({el,row,box,p,btn,input,select,copy,letter,
@@ -629,7 +654,7 @@ function createWorkspace(opts) {
       const a=el('a');a.href=url;a.download='karchin-private-'+day()+'.json';a.click()
       setTimeout(()=>URL.revokeObjectURL(url),2000)
     }
-    root.append(box(h('فقط در همین مرورگر'),p(num(db.tracks.length)+' پیگیری و '+num(db.searches.length)+' جست‌وجو روی دستگاه ذخیره شده است. پاک کردن دادهٔ مرورگر آن‌ها را حذف می‌کند. در دستگاه مشترک هر کاربر این مرورگر ممکن است به آن‌ها دسترسی داشته باشد.'),p('فایل خروجی خواناست و شامل آمار بازگشت اختیاری، ارجاع‌های سند، یادداشت‌ها، معیارهای جست‌وجو و شناسه‌های آگهی است. متن تمرین، رزومه و نشان‌های صفحهٔ اصلی در آن نیست.'),row(btn('دریافت فایل شخصی JSON',download),btn('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها',()=>{if(confirm('همهٔ داده‌های این بخش در این مرورگر حذف شوند؟ نشان‌ها و جست‌وجوی صفحهٔ اصلی تغییری نمی‌کنند.')&&reset()){go(3);say('داده‌های این بخش پاک شدند.')}},'wk-delete'))))
+    root.append(box(h('فقط در همین مرورگر'),p(num(db.tracks.length)+' پیگیری و '+num(db.searches.length)+' جست‌وجو روی دستگاه ذخیره شده است. پاک کردن دادهٔ مرورگر آن‌ها را حذف می‌کند. در دستگاه مشترک هر کاربر این مرورگر ممکن است به آن‌ها دسترسی داشته باشد.'),p('فایل خروجی خواناست و شامل آمار بازگشت اختیاری، ارجاع‌های سند، یادداشت‌ها، معیارهای جست‌وجو، مشخصات عمومی و شناسه‌های آگهی است. متن تمرین، رزومه و نشان‌های صفحهٔ اصلی در آن نیست.'),row(btn('دریافت فایل شخصی JSON',download),btn('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها',()=>{if(confirm('همهٔ داده‌های این بخش در این مرورگر حذف شوند؟ نشان‌ها و جست‌وجوی صفحهٔ اصلی تغییری نمی‌کنند.')&&reset()){go(3);say('داده‌های این بخش پاک شدند.')}},'wk-delete'))))
   }
   function reset(){
     try{localStorage.removeItem(key);localStorage.removeItem(returnKey)}catch{say('حذف انجام نشد. دسترسی مرورگر به حافظه را بررسی کن.');return false}
