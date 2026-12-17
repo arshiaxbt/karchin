@@ -203,7 +203,8 @@ async function scenario(browser, origin, width, height) {
     await fits('restored board')
     console.log('Workflow QA tracker, explicit stage change, undo and filters',width)
     assert.ok(before.facts.city)
-    for (const row of feed.jobs) { row.city = 'کرمان'; row.title = 'Senior Data Analyst' }
+    const revisedTitle = 'Senior Data Analyst توسعه C++ (B2B) ۲'
+    for (const row of feed.jobs) { row.city = 'کرمان'; row.title = revisedTitle }
     await begin()
     await activate(el('desk'))
     const changes = work.locator('details[data-job-changes]').first()
@@ -217,12 +218,20 @@ async function scenario(browser, origin, width, height) {
     await activate(changes.locator('[data-accept-changes]'))
     const after = await saved()
     assert.equal(after.facts.city,'کرمان')
-    assert.equal(after.facts.title,'Senior Data Analyst')
+    assert.equal(after.facts.title,revisedTitle)
     assert.equal(after.city,before.city)
     assert.equal(after.title,before.title)
     assert.match(await header.innerText(), /کرمان/)
     assert.match(await header.innerText(), /Senior Data Analyst/)
     assert.match(await card.innerText(), /هنگام ثبت درخواست/)
+    const fields = 'bdi[dir="auto"]'
+    assert.deepEqual(await header.locator(':scope > '+fields).allTextContents(),
+      [revisedTitle, before.company, 'کرمان'])
+    assert.deepEqual(await card.locator('p').filter({hasText:'هنگام ثبت درخواست'}).locator(':scope > '+fields).allTextContents(),
+      [before.title, before.company, before.city])
+    const tech = header.locator('bdi[dir=ltr]')
+    assert.equal(await tech.textContent(),'C++')
+    assert.equal(await tech.evaluate(node=>getComputedStyle(node).direction),'ltr')
     for (const term of [before.city, 'کرمان','Senior']) {
       await board.locator('[data-board-search]').fill(term)
       assert.equal(await card.count(),1)
@@ -240,6 +249,22 @@ async function scenario(browser, origin, width, height) {
     await work.locator('select').first().selectOption('2')
     await click('ذخیره در مرورگر')
     assert.equal(await card.count(),2)
+    // Accessible names must preserve visible text and disambiguate the two records.
+    const distinct = new Set()
+    for (const item of await card.all()) {
+      const parts = await item.locator('h3 > bdi[dir=auto]').allTextContents()
+      assert.equal(parts.length,3)
+      const contextName = parts.join(' · ')
+      distinct.add(contextName)
+      const stage = item.getByRole('combobox',{name:'انتقال به مرحله برای '+contextName,exact:true})
+      assert.equal(await stage.count(),1)
+      for (const label of ['ویرایش','حذف','ثبت مرحله']) {
+        const control = item.getByRole('button',{name:label+' برای '+contextName,exact:true})
+        assert.equal((await control.textContent()).trim(),label)
+      }
+    }
+    assert.equal(distinct.size,2)
+    console.log('Board labels and isolated current and original fields passed',width)
     const boxes = await card.evaluateAll(nodes => nodes.map(n => {
       const r = n.getBoundingClientRect()
       return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]

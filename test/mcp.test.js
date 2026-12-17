@@ -123,6 +123,7 @@ test('invalid limits, private fields and unknown tools cannot return listings', 
     const { data } = await rpc(f.env, 'tools/call', { name, arguments: args })
     assert.ok(data.error || data.result?.isError)
     assert.ok(!JSON.stringify(data).includes('DO_NOT_ECHO_THIS_FIELD'))
+    assert.equal(f.calls.length, 0, name + ' should fail before reading the public feed')
   }
   assert.equal(f.adminReads(), 0)
 })
