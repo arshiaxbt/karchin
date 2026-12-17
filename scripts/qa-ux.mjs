@@ -30,10 +30,15 @@ export async function checkUX(browser, origin) {
           destroy(){}
         })
       }})
-      const alerts=window.fixtureAlert={permissions:0,hits:0}
+      const alerts=window.fixtureAlert={permissions:0,hits:0,deliveries:[]}
       Object.defineProperty(window,'Notification',{configurable:true,value:class {
         static permission='default'
-        static async requestPermission(){ alerts.permissions++; return 'denied' }
+        static async requestPermission(){
+          alerts.permissions++
+          this.permission=alerts.permissions===1?'denied':'granted'
+          return this.permission
+        }
+        constructor(title, options){alerts.deliveries.push([title,options.body])}
       }})
       document.addEventListener('DOMContentLoaded',()=>{
         const target=document.querySelector('#kc-notice')
@@ -277,6 +282,12 @@ export async function checkUX(browser, origin) {
       await settle()
     }
     assert.equal(await page.evaluate(()=>window.fixtureAlert.permissions),0)
+    await enter('notify')
+    await page.waitForFunction(()=>document.querySelector('#kc-notice').textContent.includes('اجازهٔ اعلان داده نشد'))
+    assert.equal(await q('#kc-notify').getAttribute('aria-pressed'),'false')
+    await enter('notify')
+    await page.waitForFunction(()=>document.querySelector('#kc-notify').getAttribute('aria-pressed')==='true')
+    await page.bringToFront()
     added=1
     await poll()
     assert.match(await q('#kc-notice').innerText(),/یادآور آزمون.*۱/)
@@ -285,7 +296,12 @@ export async function checkUX(browser, origin) {
     await click('توقف یادآوری')
     added=2
     await poll()
-    assert.deepEqual(await page.evaluate(()=>[window.fixtureAlert.hits,window.fixtureAlert.permissions]),[1,0])
+    const alertStats=await page.evaluate(()=>window.fixtureAlert)
+    assert.deepEqual([alertStats.hits,alertStats.permissions,alertStats.deliveries.length],[1,2,1])
+    assert.doesNotMatch(JSON.stringify(alertStats.deliveries),/یادآور آزمون|فروش|KCPrivateMarker/)
+    await enter('notify')
+    assert.equal(await q('#kc-notify').getAttribute('aria-pressed'),'false')
+    console.log('UX mock browser alerts: denied then consented; unique generic delivery, repeat suppressed, pause and opt-out')
     assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/KCPrivateMarker|kc-synthetic-fixture/)
     console.log('UX explicit local alert, no duplicates, pause, no unsolicited permission request')
     assert.deepEqual(errors,[])
