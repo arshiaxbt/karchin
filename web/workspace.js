@@ -117,13 +117,23 @@ function createWorkspace(opts) {
     editing=db.tracks.find(t=>id(t)===id(j))||{title:j.title,company:j.company,city:j.city,url:j.url,saveKey:id(j),applyOnBoard:!!j.applyOnBoard,stage:0,dates:[]}
     tab=0;paint()
   }
+  function reminder(t){
+    // Floating all-day event. No employer, note or resume metadata leaves the page.
+    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')
+    const date=t.follow.replace(/-/g,'')
+    const content=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Karchin//Follow-up//FA','CALSCALE:GREGORIAN','BEGIN:VEVENT','UID:'+crypto.randomUUID()+'@karchin','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+date,'SUMMARY:پیگیری درخواست شغلی در کارچین','CLASS:PRIVATE','TRANSP:TRANSPARENT','BEGIN:VALARM','TRIGGER:PT9H','ACTION:DISPLAY','DESCRIPTION:پیگیری درخواست شغلی','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
+    const url=URL.createObjectURL(new Blob([content],{type:'text/calendar;charset=utf-8'}))
+    const a=el('a');a.href=url;a.download='karchin-'+date+'.ics';a.click()
+    setTimeout(()=>URL.revokeObjectURL(url),2000)
+    say('فایل را در تقویم دلخواهت باز کن و زمان اعلان را بررسی کن. نام شرکت و یادداشت‌ها در آن نیست.')
+  }
   function tracker(){
     root.append(p('باز کردن آگهی به معنی ارسال درخواست نیست. فقط ثبت دستی تو وضعیت را تغییر می‌دهد.'))
     if(editing){
       const t=editing, st=select('مرحلهٔ فعلی',stages.map((s,i)=>[String(i),s]),String(t.stage))
       const dates=stages.map((s,i)=>input(s,t.dates[i]||(i===t.stage?day():''),'date'))
       st.e.onchange=()=>{const d=dates[+st.e.value].e;if(!d.value)d.value=day()}
-      const follow=input('موعد پیگیری',t.follow,'date')
+      const follow=input('موعد پیگیری یا مصاحبهٔ بعدی',t.follow,'date')
       const version=input('برچسب نسخهٔ رزومه، اختیاری',t.version)
       const note=input('یادداشت خصوصی، اختیاری',t.note,'area',2000)
       const grid=row(...dates.map(d=>d.wrap),follow.wrap);grid.className='wk-grid'
@@ -148,6 +158,7 @@ function createWorkspace(opts) {
       const b=box(h(name(t)),p(stages[t.stage]+' · '+dt(t.dates[t.stage])))
       if(!current)b.append(p('در فهرست فعال نیست. وضعیت را از کارفرما بررسی کن.'))
       if(t.follow)b.append(p((t.follow<=day()&&t.stage!==5?'موعد رسیده · ':'پیگیری · ')+dt(t.follow)))
+      if(t.follow&&t.follow>=day()&&t.stage!==5)b.append(btn('دریافت یادآور تقویم پیگیری (ICS)',()=>reminder(t)))
       if(t.version)b.append(p('نسخهٔ رزومه · '+t.version))
       if(t.note)b.append(p(t.note))
       b.append(row(btn('ویرایش',()=>edit(t)),btn('آمادگی',()=>{if(choose(current||t))go(2)}),link(t),btn('حذف',()=>{if(confirm('این پیگیری و یادداشت حذف شود؟')&&persist({...db,tracks:db.tracks.filter(x=>x!==t)}))go(0)},'wk-delete')))
