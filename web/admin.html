@@ -4,7 +4,7 @@
 <body><main><header><h1>مدیریت کارچین</h1><div class="row"><a href="/">سایت عمومی</a><a href="/admin/password">تغییر رمز</a><form action="/admin/logout" method="post"><button>خروج امن</button></form></div></header>
 <div class="row"><p class="hint" id="note" role="status">در حال دریافت وضعیت آگهی‌ها…</p><button id="refresh" class="action">دریافت آخرین وضعیت</button></div>
 <div class="stats" id="stats"></div>
-<section><h2>وضعیت منابع</h2><p id="coverage" class="hint"></p><p class="hint">ساعت‌ها به وقت تهران‌اند. تعداد هر منبع بر اساس آگهی‌های موجود در فهرست است.</p><div id="sources"></div></section>
+<section><h2>سلامت دریافت و پشتیبان</h2><div id="ops"></div></section><section><h2>وضعیت منابع</h2><p id="coverage" class="hint"></p><p class="hint">ساعت‌ها به وقت تهران‌اند. تعداد هر منبع بر اساس آگهی‌های موجود در فهرست است.</p><div id="sources"></div></section>
 <section><div class="row"><h2>آگهی‌های قابل نمایش</h2><button id="export" disabled>خروجی JSON فیلترشده</button></div>
 <div class="filters"><input id="q" type="search" placeholder="عنوان، شرکت یا شهر" aria-label="جست‌وجوی آگهی‌ها" autocomplete="off"><select id="source" aria-label="منبع"><option value="">همهٔ منابع</option></select><select id="status" aria-label="تازگی"><option value="">همهٔ آگهی‌ها</option><option value="recent">درخواست مستقیم</option><option value="old">درخواست در صفحهٔ شرکت</option></select></div>
 <p id="count" class="hint" role="status"></p><div id="list"></div><div class="row" id="paging"><button id="prev">قبلی</button><span id="page"></span><button id="next">بعدی</button></div></section>
@@ -19,6 +19,16 @@ const date=x=>Number.isFinite(Date.parse(x))?new Date(x).toLocaleString('fa-IR',
 const clean=s=>s.normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').trim();
 let items=[],filtered=[],at=0,limit=15;
 function makeStats(data){
+ const op=data.operations,box=$('ops');
+ box.replaceChildren();
+ if(!op)box.append(mk('p','وضعیت پایش هنوز در دسترس نیست.','hint'));
+ else{
+  const labels={missed_heartbeat:'توقف پردازش',backup_overdue:'تأخیر پشتیبان',backup_incomplete:'پشتیبان ناقص',source_overdue:'تأخیر منبع',source_failed:'خطای دریافت',schema_changed:'تغییر ساختار',listing_drop:'افت تعداد آگهی',selftest_overdue:'تأخیر آزمون',selftest_failed:'شکست آزمون',empty_feed:'بدون آگهی',unknown_growth:'افزایش مقادیر نامشخص'};
+  box.append(mk('p','آخرین اجرا · '+date(op.heartbeatAt)+' | آخرین پشتیبان · '+date(op.backupAt)+' | آزمون · '+date(op.lastSelfTestAt),'hint'));
+  for(const a of op.alerts)box.append(mk('p',[a.severity==='critical'?'فوری':'نیازمند بررسی',a.source?nameOf(a.source):'',Object.hasOwn(labels,a.code)?labels[a.code]:a.code,Number.isFinite(a.value)?num(a.value):'',Number.isFinite(a.threshold)?'آستانه '+num(a.threshold):''].filter(Boolean).join(' · '),'warn'));
+  if(!op.alerts.length)box.append(mk('p',op.status==='ok'?'هشداری ثبت نشده است.':'سلامت کلی نامشخص است.',op.status==='ok'?'ok':'hint'))
+ }
+ box.append(mk('p','از '+num(items.length)+' آگهی، '+num(items.filter(x=>x.requiredSkills?.length||x.alternativeSkillGroups?.length).length)+' مورد مهارت الزامی، '+num(items.filter(x=>x.city).length)+' مورد شهر، '+num(items.filter(x=>x.workMode||x.remote!==null).length)+' مورد نوع حضور و '+num(items.filter(x=>x.compensation).length)+' مورد حقوق ثبت‌شده دارند.','hint'));
  const old=items.filter(j=>j.applyOnBoard).length;
  const glossary={registered:'منبع ثبت‌شده',enabled:'فعال‌سازی‌شده',active:'دارای دریافت فعال',unsupported:'فاقد اتصال سازگار',blocked:'محدودیت دریافت',pending:'در انتظار بررسی',partial:'پوشش جزئی',supported:'دارای اتصال',available:'قابل دریافت',covered:'زیر پوشش',total:'کل منابع',live:'در حال دریافت'};
  $('coverage').textContent=Object.entries(data.coverage||{}).filter(([k])=>Object.hasOwn(glossary,k)).map(([k,v])=>num(v)+' '+glossary[k]).join(' · ');
