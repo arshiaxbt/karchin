@@ -13,3 +13,4 @@ uploads/
 *.pdf
 *.docx
 .DS_Store
+study.local/
