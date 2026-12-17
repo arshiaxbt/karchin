@@ -176,3 +176,42 @@ test('distinct product, industrial, planning and training occupations survive mi
     for(const [query,title] of examples)assert.equal(rank(query)[0]?.j.title,title)
   })
 })
+
+test('soft communication alone is not a support occupation or a reason to remove explicit support work',()=>{
+  const customerJobs=['پشتیبان نرم افزار','کارشناس ارتباط با مشتری','کارشناس پشتیبانی مشتریان',
+    'مدیر ارتباط با مشتریان','اپراتور مرکز تماس','Account Manager','Customer Support Specialist']
+  withVacancies(customerJobs.map(title=>({title})),()=>{
+    const positive=['تجربه کارشناس پشتیبانی. مسلط به ارتباط با مشتری','کارشناس ارتباط با مشتریان',
+      'پشتیبانی مشتری، مهارت ارتباط با مشتری','کارشناس خدمات مشتریان','مدیر ارتباط با مشتریان',
+      'اپراتور مرکز تماس، توانایی ارتباط با مشتری','مسلط به ارتباط با مشتری و رسیدگی به تیکت',
+      'مهارت ارتباط با مشتری، سابقه پاسخگویی به تماس','مسلط به ارتباط با مشتری، به دنبال شغل در خدمات مشتریان',
+      'Customer Relations Specialist','Contact Center Agent','Experienced in customer support',
+      'کارشناس فروش. دنبال کار در پشتیبانی مشتری','پشتیبانی مشتریان، علاقه‌مند به آموزش']
+    for (const text of positive) assert.ok(rank(text).length,text)
+    for (const text of ['مربی شنا، مسلط به ارتباط با مشتری','مربی ورزش، مهارت ارتباط با مشتریان',
+      'پیشخدمت، توانایی ارتباط با مشتری','راننده، تسلط بر ارتباط با مشتریان',
+      'انباریار مسلط به ارتباط با مشتریان','Coach, good at customer relations',
+      'مدرس، مهارت در ارتباط موثر با مشتریان']) assert.equal(rank(text).length,0,text)
+  })
+  withVacancies([{title:'کارشناس فروش',requiredSkills:['ارتباط با مشتری']}],()=>{
+    const row=rank('فروشنده با توانایی ارتباط با مشتری')[0]
+    assert.deepEqual(row.reqHit,['ارتباط با مشتری'])
+  })
+})
+
+test('forward-looking transitions select a role without crediting its unproven skills',()=>{
+  const titles=['کارشناس پشتیبانی نرم افزار','کارشناس فروش نرم‌افزار','مدیر پروژه','مدیر محصول',
+    'طراح رابط کاربری','برنامه نویس فرانت اند','حسابدار','کارشناس خرید']
+  withVacancies(titles.map(title=>({title,skills:['Jira','Figma','CRM']})),()=>{
+    const sales=rank('تا پارسال کارشناس پشتیبانی نرم‌افزار بودم. حالا می‌خواهم وارد فروش نرم‌افزار شوم. سابقه استفاده از CRM را ندارم.')[0]
+    assert.equal(sales.j.title,'کارشناس فروش نرم‌افزار')
+    assert.ok(!sales.hit.includes('CRM'))
+    const manager=rank('سابقه‌ام مدیریت پروژه است. می‌خواهم به مدیریت محصول تغییر مسیر بدهم. از Jira برای برنامه‌ریزی تیم استفاده کرده‌ام.')[0]
+    assert.equal(manager.j.title,'مدیر محصول')
+    assert.ok(manager.hit.includes('Jira'))
+    const design=rank('مدتی برنامه‌نویس فرانت‌اند بودم. به‌عنوان طراح رابط کاربری با Figma کار کرده‌ام و همان نقش را می‌خواهم.')[0]
+    assert.equal(design.j.title,'طراح رابط کاربری')
+    assert.equal(design.evidence.find(x=>x.skill==='Figma')?.kind,'work')
+    assert.equal(rank('حسابدار بودم. می‌خواهم وارد خرید و تدارکات شوم.')[0].j.title,'کارشناس خرید')
+  })
+})
