@@ -66,7 +66,7 @@ function boardColumns(rows, { filter, search, sort, stage }, norm) {
 }
 
 // No storage or network layer here. The workspace validates a fresh record on every write.
-function createBoard({ tracks, jobs, id, name, norm, stages, day, dt, num,
+function createBoard({ tracks, jobs, id, name, appendBoardName, norm, stages, day, dt, num,
   el, p, h, row, btn, input, select, say, trackChange, render }) {
   const panel = el('section')
   panel.setAttribute('data-board', '')
@@ -127,7 +127,9 @@ function createBoard({ tracks, jobs, id, name, norm, stages, day, dt, num,
     if (index < 0 || !trackChange(before, before, after)) return false
     records[index] = after
     undoBox.replaceChildren()
-    const result = p(message + ' · ' + name(after))
+    const result = p(message + ' · ')
+    if (appendBoardName) appendBoardName(result, after)
+    else result.append(name(after))
     result.tabIndex = -1
     undoBox.className = 'bd-change'
     undoBox.append(result)
@@ -137,7 +139,7 @@ function createBoard({ tracks, jobs, id, name, norm, stages, day, dt, num,
       undoBox.append(undo)
     }
     const visible = draw(after)
-    if (!visible) result.textContent += ' · در این فیلتر دیده نمی‌شود'
+    if (!visible) result.append(' · در این فیلتر دیده نمی‌شود')
     result.focus()
     say(result.textContent)
     return true
@@ -148,9 +150,10 @@ function createBoard({ tracks, jobs, id, name, norm, stages, day, dt, num,
     const b = render(t, current, accept)
     b.setAttribute('data-board-card', String(t.stage))
     const actions = el('div', null, 'bd-actions')
-    const destination = select('انتقال به مرحله', stages.map((s,i)=>[String(i),s]), String(t.stage))
+    const stageLabel = 'انتقال به مرحله'
+    const destination = select(stageLabel, stages.map((s,i)=>[String(i),s]), String(t.stage))
     destination.e.setAttribute('data-board-stage','')
-    destination.e.setAttribute('aria-label','مرحلهٔ بعدی برای ' + name(t))
+    destination.e.setAttribute('aria-label',stageLabel + ' برای ' + name(t))
     const move = btn('ثبت مرحله', () => {
       const target = Number(destination.e.value)
       if (target === t.stage) return

@@ -93,7 +93,29 @@ function createWorkspace(opts) {
     a.setAttribute('aria-label',a.textContent+' '+j.title+' در پنجرهٔ جدید')
     return a
   }
-  const name=j=>[j.facts?.title||j.title,j.company,j.facts?.city||j.city].filter(Boolean).join(' · ')
+  const nameParts=j=>[j.facts?.title||j.title,j.company,j.facts?.city||j.city].filter(Boolean)
+  const name=j=>nameParts(j).join(' · ')
+  // Treat listing text as data. Remove direction overrides only in the rendered board.
+  const boardParts=j=>nameParts(j).map(value=>String(value).replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g,''))
+  const boardName=j=>boardParts(j).join(' · ')
+  function appendBoardName(node,j){
+    boardParts(j).forEach((value,i)=>{
+      if(i)node.append(' · ')
+      const part=el('bdi')
+      part.dir='auto'
+      // Keep suffix punctuation attached even when a Persian word starts the title.
+      for(const [index,text] of value.split(/(C\+\+\d*|[CF]#|\.NET)/i).entries()){
+        if(!text)continue
+        if(index%2){
+          const token=el('bdi',text)
+          token.dir='ltr'
+          part.append(token)
+        }else part.append(text)
+      }
+      node.append(part)
+    })
+    return node
+  }
   // One in-memory draft per posting, never persisted with tracker records.
   const drafts=new Map()
   let outreach=null
@@ -258,7 +280,7 @@ function createWorkspace(opts) {
     }
     redrawMetrics()
     if(db.tracks.length&&typeof createBoard==='function'){
-      board=createBoard({tracks:db.tracks,jobs:list(),id,name,norm,stages,day,dt,num,
+      board=createBoard({tracks:db.tracks,jobs:list(),id,name:boardName,appendBoardName,norm,stages,day,dt,num,
         el,p,h,row,btn,input,select,say,trackChange:boardChange,render:trackCard})
       root.append(row(btn('افزودن درخواست',()=>pickerBox.querySelector('input')?.focus()),btn('آمار من',()=>{metrics.tabIndex=-1;metrics.focus()})),board)
     }
@@ -269,10 +291,10 @@ function createWorkspace(opts) {
     // Keep the editor usable when the standalone workspace is loaded without the inline module.
     if(!board)for(const t of db.tracks)root.append(trackCard(t,list().find(j=>id(j)===id(t)&&!stale(j))))
     function trackCard(t,current,onAccept){
-      const b=box(h(name(t)),p(stages[t.stage]+' · '+dt(t.dates[t.stage])))
+      const b=box(appendBoardName(h(''),t),p(stages[t.stage]+' · '+dt(t.dates[t.stage])))
       // Accepted listing facts can change. Keep the original application intact.
-      const original=[t.title,t.company,t.city].filter(Boolean).join(' · ')
-      if(norm(original)!==norm(name(t)))b.append(p('هنگام ثبت درخواست · '+original))
+      const original={title:t.title,company:t.company,city:t.city}
+      if(norm(name(original))!==norm(name(t)))b.append(appendBoardName(p('هنگام ثبت درخواست · '),original))
       if(!current)b.append(p('در فهرست فعال نیست. وضعیت را از کارفرما بررسی کن.'))
       if(current&&onAccept&&typeof jobChangesControl==='function'){
         const changes=jobChangesControl({track:t,current,onAccept})
@@ -300,6 +322,11 @@ function createWorkspace(opts) {
       }
       if(t.note)b.append(p(t.note))
       b.append(row(btn('ویرایش',()=>edit(t)),btn('آمادگی',()=>{if(choose(current||t)){draft.mode=0;go(2)}}),...(current?[btn('پیام و پیگیری',()=>{choose(current);draft.mode=1;draft.showFollow=true;go(2)})]:[]),link(t),btn('حذف',()=>{if(confirm('این پیگیری و یادداشت حذف شود؟')&&trackChange(t,t,null))go(0)},'wk-delete')))
+      // Preserve the visible label for speech input, then identify the specific application.
+      for(const control of b.querySelectorAll('button,a,summary')){
+        const suffix=control.tagName==='A'?' در پنجرهٔ جدید':''
+        control.setAttribute('aria-label',control.textContent.trim()+' برای '+boardName(t)+suffix)
+      }
       return b
     }
   }
