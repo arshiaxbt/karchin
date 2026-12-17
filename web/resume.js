@@ -5,14 +5,19 @@ const resumeReader = (() => {
   const maxChars = 200000;
   const messages = {
     empty: 'فایل خالی است. نسخه‌ای با متن انتخاب کن یا متن رزومه را بچسبان.',
-    unsupported: 'یکی از فایل‌های PDF، DOCX یا TXT را انتخاب کن.',
+    unsupported: 'فایل PDF، DOCX، TXT یا خروجی شخصی لینکدین با فرمت ZIP یا CSV را انتخاب کن.',
     damaged: 'ساختار فایل خوانده نشد. یک نسخهٔ تازه ذخیره کن یا متن را بچسبان.',
-    encrypted: 'فایل رمز دارد. نسخهٔ بدون رمز را انتخاب کن یا متن را بچسبان.',
+    encrypted: 'PDF رمز دارد. رمز را فقط روی همین دستگاه وارد کن یا نسخهٔ بدون رمز را انتخاب کن.',
+    password_wrong: 'رمز PDF درست نبود. دوباره تلاش کن یا از نسخهٔ بدون رمز استفاده کن.',
+    archive_locked: 'سند یا آرشیو رمز دارد. نسخهٔ بدون رمز را انتخاب کن.',
+    archive: 'فایل ZIP معتبر نیست یا خروجی شغلی لینکدین ندارد. Positions.csv یا Skills.csv را جدا انتخاب کن.',
+    csv: 'ستون‌های سابقه یا مهارت پیدا نشد. فایل اصلی Positions.csv یا Skills.csv لینکدین را انتخاب کن.',
+    html: 'این فایل یک صفحهٔ وب است. فایل اصلی رزومه را دانلود کن یا متن آن را بچسبان.',
     offline: 'ابزار خواندن PDF بارگیری نشد. اتصال را بررسی کن و دوباره تلاش کن یا متن را بچسبان.',
     too_large: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد. فایل کوچک‌تری انتخاب کن.',
     too_long: 'متن یا ساختار فایل بیش از حد بزرگ است. بخش‌های اصلی را در فایل کوتاه‌تری ذخیره کن.',
     pages: 'حداکثر ۴۰ صفحه از رزومه را در فایل جداگانه ذخیره کن.',
-    encoding: 'کدگذاری متن خوانده نشد. فایل را با UTF-8 ذخیره کن یا متن را بچسبان.',
+    encoding: 'متن ساده خوانده نشد. فایل متنی را با UTF-8 ذخیره کن یا متن را بچسبان.',
     scanned: 'متن قابل انتخابی پیدا نشد. اگر فایل تصویری است، متن را از نسخهٔ اصلی بچسبان.',
     ocr_unavailable: 'تشخیص متن روی این دستگاه در دسترس نیست. متن را از نسخهٔ اصلی بچسبان.',
     ocr_failed: 'تشخیص متن تصویر کافی نبود. متن رزومه را وارد کن یا نسخهٔ متنی بده.',
@@ -29,12 +34,12 @@ const resumeReader = (() => {
     .replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n')
     .replace(/\n{3,}/g, '\n\n').trim();
 
-  function decode(bytes) {
+  function decode(bytes, code = 'encoding') {
     let encoding = 'utf-8';
     if (bytes[0] === 255 && bytes[1] === 254) encoding = 'utf-16le';
     if (bytes[0] === 254 && bytes[1] === 255) encoding = 'utf-16be';
     try { return new TextDecoder(encoding, { fatal: true }).decode(bytes); }
-    catch { fail('encoding'); }
+    catch { fail(code); }
   }
 
   function checksum(bytes) {
@@ -46,15 +51,85 @@ const resumeReader = (() => {
     return (~crc) >>> 0;
   }
 
-  // Only the main Word story is read. Never unpack the archive as files.
-  async function docx(bytes, signal) {
+  // Only accept the two career-related LinkedIn schemas. Never concatenate the
+  // archive, parse arbitrary profile fields or import connections/messages.
+  function fields(source) {
+    if (source.length > 1500000 || source.includes('\0')) fail('csv');
+    const first = source.split(/\r?\n/, 1)[0];
+    const sep = first.includes('\t') ? '\t' : first.includes(';') ? ';' : ',';
+    let row = [], cell = '', quoted = false;
+    const records = [];
+    for (let i = 0; i <= source.length; i++) {
+      const ch = source[i] ?? '\n';
+      if (ch === '"') {
+        if (quoted && source[i + 1] === '"') { cell += '"'; i++; }
+        else if (quoted || !cell.trim()) quoted = !quoted;
+        else cell += ch;
+      } else if (!quoted && (ch === sep || ch === '\n' || ch === '\r')) {
+        row.push(cell.trim());
+        cell = '';
+        if (row.length > 64) fail('csv');
+        if (ch !== sep) {
+          if (row.some(Boolean)) records.push(row);
+          row = [];
+          if (records.length > 2501) fail('too_long');
+        }
+      } else cell += ch;
+      if (cell.length > 80000) fail('too_long');
+    }
+    if (quoted || !records.length) fail('csv');
+    return records;
+  }
+
+  function importHistory(files, warnings) {
+    const positions = [], skillSet = new Set();
+    for (const [fileName, source] of files) {
+      const [header, ...rows] = fields(source);
+      const keys = header.map(k => k.trim().toLowerCase());
+      const column = names => keys.findIndex(k => names.includes(k));
+      const title = column(['title', 'job title', 'position', 'عنوان شغلی']);
+      const company = column(['company name', 'company', 'نام شرکت']);
+      const start = column(['started on', 'start date', 'تاریخ شروع']);
+      const end = column(['finished on', 'end date', 'تاریخ پایان']);
+      const skill = column(['skill name', 'skill', 'مهارت']);
+      const positionSheet = title >= 0 && company >= 0 && start >= 0;
+      const nameOnly = /^skills\.csv$/i.test(fileName) && keys.length === 1 && keys[0] === 'name';
+      if (!positionSheet && skill < 0 && !nameOnly) fail('csv');
+      for (const row of rows) {
+        const value = i => normalize(row[i] || '').replace(/\s+/g, ' ');
+        if (positionSheet) {
+          if (!value(title)) continue;
+          const job = { title: value(title), company: value(company), start: value(start), end: value(end) };
+          if (Object.values(job).some(s => s.length > 512)) fail('csv');
+          positions.push(job);
+        } else {
+          const item = value(nameOnly ? 0 : skill);
+          if (item.length > 256) fail('csv');
+          if (item) skillSet.add(item);
+        }
+      }
+    }
+    const skills = [...skillSet];
+    if (!positions.length && !skills.length) fail('csv');
+    const lines = positions.map(job => [job.title, job.company,
+      [job.start, job.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | '));
+    if (skills.length) lines.push('مهارت‌ها\n' + skills.join('، '));
+    if (!positions.length) warnings.push('فقط مهارت‌ها پیدا شد. سمت‌ها و تاریخ سوابق را اضافه کن.');
+    else if (positions.some(j => !j.start || !j.end))
+      warnings.push('بعضی تاریخ‌ها کامل نیستند. بازهٔ هر سمت را بازبینی کن.');
+    return { text: lines.join('\n'), linkedin: { positions, skills } };
+  }
+
+  // Inspect central-directory metadata first. Only inflate known files, in
+  // memory, with an independent output bound and CRC verification.
+  async function unpack(bytes, signal, warnings) {
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const u16 = p => view.getUint16(p, true);
     const u32 = p => view.getUint32(p, true);
     if (bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0) {
       // Password-protected OOXML is stored in an OLE wrapper, as are old .doc files.
       const marker = 'E\0n\0c\0r\0y\0p\0t\0e\0d\0P\0a\0c\0k\0a\0g\0e';
-      if (new TextDecoder('latin1').decode(bytes).includes(marker)) fail('encrypted');
+      if (new TextDecoder('latin1').decode(bytes).includes(marker)) fail('archive_locked');
       fail('unsupported');
     }
     let end = bytes.length - 22;
@@ -66,20 +141,31 @@ const resumeReader = (() => {
     let p = u32(end + 16);
     const directory = p;
     if (p + u32(end + 12) !== end) fail('damaged');
-    const name = 'word/document.xml';
-    const isMain = (offset, length) => length === name.length &&
-      name === new TextDecoder().decode(bytes.subarray(offset, offset + length));
+    const entries = new Map();
+    const entryName = (offset, len) => new TextDecoder().decode(bytes.subarray(offset, offset + len));
+    if (u16(end + 8) !== count) fail('archive');
     for (let i = 0; i < count; i++) {
+      check(signal);
       if (p + 46 > end || u32(p) !== 0x02014b50) fail('damaged');
       const next = p + 46 + u16(p + 28) + u16(p + 30) + u16(p + 32);
       if (next > end) fail('damaged');
-      if (!isMain(p + 46, u16(p + 28))) { p = next; continue; }
+      const raw = entryName(p + 46, u16(p + 28));
+      if (/[\0\\]|^\/|^[a-z]:|(?:^|\/)\.\.?(?:\/|$)/i.test(raw)) fail('archive');
+      const key = raw === 'word/document.xml' ? raw : raw.split('/').pop().toLowerCase();
+      if (!raw.startsWith('__MACOSX/') && ['word/document.xml', 'skills.csv', 'positions.csv'].includes(key)) {
+        if (entries.has(key)) fail('archive');
+        entries.set(key, { p, raw });
+      }
+      p = next;
+    }
+    if (p !== end || !entries.size) fail('archive');
+    async function extract({ p, raw }, cap) {
       const method = u16(p + 10), size = u32(p + 24), compressed = u32(p + 20);
       const local = u32(p + 42);
-      if (size > 6000000) fail('too_long');
-      if (u16(p + 8) & 1 || u16(local + 6) & 1) fail('encrypted');
+      if (size > cap) fail('too_long');
+      if (u16(p + 8) & 1 || u16(local + 6) & 1) fail('archive_locked');
       if (u32(local) !== 0x04034b50 || u16(local + 8) !== method ||
-          !isMain(local + 30, u16(local + 26))) fail('damaged');
+          entryName(local + 30, u16(local + 26)) !== raw) fail('damaged');
       const start = local + 30 + u16(local + 26) + u16(local + 28);
       if (start + compressed > directory || ![0, 8].includes(method)) fail('damaged');
       let data = bytes.subarray(start, start + compressed);
@@ -103,7 +189,10 @@ const resumeReader = (() => {
         if (offset !== size) fail('damaged');
       }
       if (data.length !== size || checksum(data) !== u32(p + 16)) fail('damaged');
-      const xml = decode(data);
+      return data;
+    }
+    if (entries.has('word/document.xml')) {
+      const xml = decode(await extract(entries.get('word/document.xml'), 6000000), 'damaged');
       if (/<!DOCTYPE|<!ENTITY/i.test(xml)) fail('damaged');
       const doc = new DOMParser().parseFromString(xml, 'application/xml');
       if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'document') fail('damaged');
@@ -122,9 +211,11 @@ const resumeReader = (() => {
       }
       const text = parts.join('');
       if (!text.trim() && doc.getElementsByTagNameNS('*', 'drawing').length) fail('scanned');
-      return text;
+      return { text, format: 'docx' };
     }
-    fail('damaged');
+    const files = [];
+    for (const [key, info] of entries) files.push([key, decode(await extract(info, 1500000), 'csv')]);
+    return { ...importHistory(files, warnings), format: 'zip' };
   }
 
   // PDF.js already applies bidi ordering *within* each item. Order the items,
@@ -255,21 +346,22 @@ const resumeReader = (() => {
       pdf.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.min.mjs';
     } catch { fail('offline'); }
     check(signal);
-    const task = pdf.getDocument({ data: bytes, isEvalSupported: false, enableXfa: false,
+    const task = pdf.getDocument({ data: bytes, password: options.password || undefined, isEvalSupported: false, enableXfa: false,
       disableFontFace: true, useWorkerFetch: false, maxImageSize: 16000000,
-      verbosity: 0, stopAtErrors: true });
+      verbosity: 0, stopAtErrors: false });
     const stop = () => { task.destroy().catch(() => {}); };
     signal?.addEventListener('abort', stop, { once: true });
     try {
       const doc = await task.promise;
       if (doc.numPages > 40) fail('pages');
       const pages = [];
-      let blank = 0, scans = 0, columns = false, detector, length = 0;
+      let missing = 0, blank = 0, scans = 0, columns = false, detector, length = 0;
       for (let n = 1; n <= doc.numPages; n++) {
         check(signal);
         progress('خواندن صفحهٔ ' + n.toLocaleString('fa-IR') + ' از ' + doc.numPages.toLocaleString('fa-IR'));
-        const page = await doc.getPage(n);
+        let page;
         try {
+          page = await doc.getPage(n);
           const content = await page.getTextContent({ disableNormalization: true });
           const result = layout(content.items, page.getViewport({ scale: 1 }));
           columns ||= result.columns;
@@ -292,14 +384,20 @@ const resumeReader = (() => {
           }
           if ((length += text.length) > maxChars) fail('too_long');
           pages.push(text);
-        } finally { page.cleanup(); }
+        } catch (e) {
+          check(signal);
+          if (Object.hasOwn(messages, e?.code) || e?.name === 'PasswordException') throw e;
+          missing++;
+        } finally { page?.cleanup(); }
       }
       const text = pages.join('\n\n');
       if (!/\p{L}/u.test(text)) {
         if (scans && options.ocr === true) fail('ocr_failed');
         if (scans) fail('scanned', canOCR);
+        if (missing) fail('damaged');
         fail('empty');
       }
+      if (missing) warnings.push('خواندن بعضی صفحه‌ها ممکن نشد. بخش‌های جاافتاده را اضافه کن.');
       if (scans) warnings.push(detector ? 'متن تصویر را با اصل رزومه مقایسه کن.' :
         'بخشی از فایل متن قابل انتخاب ندارد. متن صفحه‌های تصویری را وارد کن.');
       if (blank) warnings.push('یک یا چند صفحه خالی بود. کامل بودن متن را بررسی کن.');
@@ -308,7 +406,7 @@ const resumeReader = (() => {
     } catch (e) {
       check(signal);
       if (Object.hasOwn(messages, e?.code)) throw e;
-      if (e?.name === 'PasswordException') fail('encrypted');
+      if (e?.name === 'PasswordException') fail(options.password ? 'password_wrong' : 'encrypted');
       if (/worker|loading module|dynamic import|fetch/i.test(e?.message || '')) fail('offline');
       fail('damaged');
     } finally {
@@ -317,29 +415,65 @@ const resumeReader = (() => {
     }
   }
 
+  // A broken PDF ToUnicode map can emit NULs and control glyphs among
+  // recoverable words. This is a font mapping problem, not the TXT encoding.
+  function recoverPDF(raw, warnings) {
+    const controls = /[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f]/g;
+    const cleaned = raw.replace(controls, ch => ch === '\0' ? '' : ' ');
+    if (cleaned !== raw) warnings.push('بعضی نویسه‌های PDF خوانا نبودند. کلمات و فاصله‌ها را بررسی کن.');
+    const text = normalize(cleaned);
+    if (!/\p{L}/u.test(text)) fail('damaged');
+    return text;
+  }
+
   async function read(file, options = {}) {
     if (!file) return { text: '', format: '', warnings: [], confidence: 'high' };
-    const format = /\.(txt|docx|pdf)$/i.exec(file.name)?.[1].toLowerCase();
-    if (!format) fail('unsupported');
+    const hint = /\.([a-z0-9]+)$/i.exec((file.name || '').trim())?.[1].toLowerCase();
     if (!file.size) fail('empty');
     if (file.size > maxBytes) fail('too_large');
     const progress = text => { check(options.signal); options.onProgress?.(text); };
     const warnings = [];
     try {
       progress('در حال خواندن رزومه روی این دستگاه…');
-      if (format === 'txt' && file.size > maxChars * 4 + 4) fail('too_long');
       const bytes = new Uint8Array(await file.arrayBuffer());
       check(options.signal);
+      const prefix = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
+      const webPage = /^\s*(?:<!doctype\s+html|<html\b|<head\b|<body\b|<script\b)/i;
+      const isPDF = prefix.includes('%PDF-');
       let result;
-      if (format === 'pdf') result = await pdfText(bytes, options, progress, warnings);
-      else if (format === 'docx') result = { text: await docx(bytes, options.signal) };
-      else result = { text: decode(bytes) };
+      // A MIME type and filename supplied by a phone's share sheet are only
+      // hints. Never try to decode a PDF or a ZIP as plain UTF-8.
+      if (/^PK(?:\x03\x04|\x05\x06)|^\xd0\xcf\x11\xe0/.test(prefix)) {
+        result = await unpack(bytes, options.signal, warnings);
+      } else if (webPage.test(prefix)) fail('html');
+      else if (isPDF) {
+        result = { ...await pdfText(bytes, options, progress, warnings), format: 'pdf' };
+      } else {
+        if (hint === 'docx' || hint === 'zip') fail('damaged');
+        if (bytes.length > (hint === 'csv' ? 1500000 : maxChars * 4 + 4))
+          fail(hint === 'pdf' ? 'damaged' : 'too_long');
+        const binaryHint = hint === 'pdf' || file.type === 'application/pdf';
+        const csv = hint === 'csv' || file.type === 'text/csv';
+        const plain = hint === 'txt' || file.type === 'text/plain';
+        if (!csv && !binaryHint && !plain && hint) fail('unsupported');
+        const raw = decode(bytes, binaryHint ? 'damaged' : csv ? 'csv' : plain ? 'encoding' : 'unsupported');
+        if (webPage.test(raw)) fail('html');
+        if (/[\u0000-\u0008\u000b\u000e-\u001f]/.test(raw))
+          fail(binaryHint ? 'damaged' : csv ? 'csv' : plain ? 'encoding' : 'unsupported');
+        if (csv) {
+          result = { ...importHistory([[file.name || '', raw]], warnings), format: 'csv' };
+        } else {
+          if (binaryHint && (!/\p{L}{2,}\s+\p{L}{2,}/u.test(raw) || raw.trim().length < 12)) fail('damaged');
+          if (binaryHint) warnings.push('محتوا متن ساده بود، نه PDF. پیش از ادامه درستی آن را بررسی کن.');
+          result = { text: raw, format: 'txt' };
+        }
+      }
       check(options.signal);
+      const { format } = result;
       if (result.text.length > maxChars + 100) fail('too_long');
-      const text = normalize(result.text);
+      const text = format === 'pdf' ? recoverPDF(result.text, warnings) : normalize(result.text);
       if (!text) fail('empty');
       if (text.length > maxChars) fail('too_long');
-      if (/[\u0000-\u0008\u000b\u000e-\u001f]/.test(text)) fail('encoding');
       const letters = text.match(/\p{L}/gu)?.length || 0;
       const pieces = text.split(/\s+/);
       const fragments = pieces.filter(word => word.length === 1 && arabic.test(word)).length;
@@ -354,7 +488,7 @@ const resumeReader = (() => {
       fail('damaged');
     }
   }
-  return { read, layout };
+  return { read, layout, recoverPDF };
 })();
 
 async function readResume(file, options = {}) {
