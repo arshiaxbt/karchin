@@ -36,7 +36,13 @@ function publicSalary(value){
 function healthSummary(v){
  if(!v||!Array.isArray(v.alerts))return null;
  const limit=x=>Number.isFinite(x)?x:null;
- return {status:['ok','warning','critical'].includes(v.status)?v.status:'unknown',heartbeatAt:iso(v.heartbeatAt),backupAt:iso(v.backupAt),lastSelfTestAt:iso(v.lastSelfTestAt),
+ const c=v.coverage,groups=a=>Array.isArray(a)?a.slice(0,500).map(g=>({name:safe(g.name,100),total:limit(g.total),firstSeen:limit(g.firstSeen),published:limit(g.published),publicationUnknown:limit(g.publicationUnknown)})):[];
+ const coverage=c&&c.windowHours===24?{
+  asOf:iso(c.asOf),byCity:groups(c.byCity),byField:groups(c.byField),bySource:groups(c.bySource),
+  ...Object.fromEntries(['total','firstSeen','published','publicationUnknown','knownDeadline','checked','direct','board','attributed','detailCorroborated','explicitApplication'].map(k=>[k,limit(c[k])])),
+  sourcePolicies:Object.fromEntries(['registered','supplemental','held','limited','bulkGrantsVerified','review','restricted'].map(k=>[k,limit(c.sourcePolicies?.[k])]))
+ }:null;
+ return {coverage,status:['ok','warning','critical'].includes(v.status)?v.status:'unknown',heartbeatAt:iso(v.heartbeatAt),backupAt:iso(v.backupAt),lastSelfTestAt:iso(v.lastSelfTestAt),
  feeds:Array.isArray(v.feeds)?v.feeds.slice(0,400).map(f=>({source:safe(f.source,80),lastFailure:iso(f.lastFailure),recoveredAt:iso(f.recoveredAt),dueAt:iso(f.dueAt)})):[],
  alerts:v.alerts.slice(0,250).map(a=>({code:safe(a?.code,45),source:safe(a?.source,90),severity:a?.severity==='critical'?'critical':'warning',value:limit(a?.value),threshold:limit(a?.threshold)}))}
 }
@@ -45,13 +51,40 @@ const pdfHashes={
  '/assets/pdf.min.mjs':'J/wqBXoA+SpDNK0G4X29clmRKVTp+392QAvMpf0ZCpw=',
  '/assets/pdf.worker.min.mjs':'G6oYRMicgKWyeXyRbnWrKSVL5G2OnLU8tjZNeq2EvjY='
 };
-async function pdfModule(origin,pathname,ctx,method){
- const key=new Request(origin+pathname+'?v=4.10.38');
+/* KARCHIN_PDF_LICENSE */
+// Read only the two compile-time pins. Every cold read is rechecked before execution.
+async function pdfModule(origin,pathname,ctx,method,db){
+ const key=new Request(origin+pathname+'?v=4.10.38.d1');
  const cache=typeof caches==='undefined'?null:caches.default;
  const headOnly=r=>method==='HEAD'?new Response(null,{headers:r.headers}):r;
  try{const hit=await cache?.match(key);if(hit)return headOnly(hit)}catch{}
  const file=pathname.split('/').pop();
+ const size=file==='pdf.min.mjs'?352645:1375838;
  const status=[];
+ async function verified(bytes,source){
+  if(bytes.byteLength!==size)throw Error();
+  const hash=await crypto.subtle.digest('SHA-256',bytes);
+  if(btoa(String.fromCharCode(...new Uint8Array(hash)))!==pdfHashes[pathname])throw Error();
+  const response=new Response(bytes,{headers:{'Content-Type':'text/javascript; charset=utf-8','X-PDF-Source':source,'X-Content-Type-Options':'nosniff','Cache-Control':source==='d1'?'public, max-age=2592000, s-maxage=31536000, immutable':'public, max-age=300','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none';script-src 'self';connect-src 'self'"}});
+  if(cache&&ctx&&source==='d1')ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
+  return headOnly(response)
+ }
+ try{
+  const {results}=await db.prepare('SELECT part,payload FROM kc_pdf_assets WHERE asset=? AND digest=? ORDER BY part').bind(file,pdfHashes[pathname]).all();
+  if(results.length!==Math.ceil(size/98304))throw Error();
+  const bytes=new Uint8Array(size);
+  for(let i=0;i<results.length;i++){
+   const {part,payload}=results[i],offset=98304*i,remaining=Math.min(98304,size-offset);
+   if(part!==i||typeof payload!=='string'||payload.length!==4*Math.ceil(remaining/3))throw Error();
+   if(typeof Uint8Array.fromBase64==='function')bytes.set(Uint8Array.fromBase64(payload),offset);
+   else{
+    const chunk=atob(payload);
+    if(chunk.length!==remaining)throw Error();
+    for(let p=0;p<remaining;p++)bytes[offset+p]=chunk.charCodeAt(p)
+   }
+  }
+  return await verified(bytes,'d1')
+ }catch{status.push('local-unavailable')}
  for(const base of ['https://cdn.jsdelivr.net/npm/','https://unpkg.com/','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/']){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7500);
   let stage='response';
@@ -61,14 +94,8 @@ async function pdfModule(origin,pathname,ctx,method){
    stage=String(r.status);
    if(!r.ok||Number(r.headers.get('Content-Length'))>1800000){status.push(stage);continue}
    const bytes=await r.arrayBuffer();
-   if(bytes.byteLength>1800000){status.push('large');continue}
    stage='hash';
-   const hash=await crypto.subtle.digest('SHA-256',bytes);
-   if(btoa(String.fromCharCode(...new Uint8Array(hash)))!==pdfHashes[pathname]){status.push('digest');continue}
-   stage='cache';
-   const response=new Response(bytes,{headers:{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=2592000, s-maxage=31536000, immutable','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none';script-src 'self';connect-src 'self'"}});
-   if(cache&&ctx)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
-   return headOnly(response)
+   return await verified(bytes,'edge-fallback')
   }catch{status.push(stage+'-error')}finally{clearTimeout(timer)}
  }
  return respond(null,503,{'X-Asset-Status':status.join(',')})
@@ -102,7 +129,11 @@ function publicData(data){
    alternativeSkillGroups:Array.isArray(r.alternativeSkillGroups)?r.alternativeSkillGroups.map(arr).filter(x=>x.length):[],
    requirements:{minYears:limit(pair.minYears),maxYears:limit(pair.maxYears),seniority:['intern','junior','mid','senior','lead','manager'].includes(pair.seniority)?pair.seniority:null,employmentType:['full-time','part-time'].includes(pair.employmentType)?pair.employmentType:null}
   }:{};
-  const job={...extra,title,company,city,url,applyOnBoard,source:r.source,sourceName,workMode:['hybrid','onsite','remote'].includes(r.workMode)?r.workMode:null,remote:r.workMode==='hybrid'?null:r.workMode==='remote'?true:r.workMode==='onsite'?false:typeof r.remote==='boolean'?r.remote:null,lastSeen,postedAt,expiresAt,description,skills};
+  const e=r.sourceEvidence,sourceEvidence=e?{
+   confirmedTitle:e.confirmedTitle===true,companyBasis:['detail','index','posting','board'].includes(e.companyBasis)?e.companyBasis:null,
+   application:['action-and-form','action-text','action-link','detail-only','board-action','index-link'].includes(e.application)?e.application:null
+  }:null;
+  const job={...extra,sourceEvidence,brand:safe(r.brand,150)||null,occupation:safe(r.occupation,100)||null,title,company,city,url,applyOnBoard,source:r.source,sourceName,workMode:['hybrid','onsite','remote'].includes(r.workMode)?r.workMode:null,remote:r.workMode==='hybrid'?null:r.workMode==='remote'?true:r.workMode==='onsite'?false:typeof r.remote==='boolean'?r.remote:null,lastSeen,postedAt,expiresAt,description,skills};
   const ref=[normalizeJob(company),normalizeJob(title),normalizeJob(city),String(job.remote===true)].join('|');
   const existing=cross.get(ref);
   if(existing&&!/نامشخص|محرمانه|کارفرما$/.test(company)){
@@ -136,14 +167,15 @@ const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'se
 async function handle(req,env,ctx){
  const {pathname,origin}=new URL(req.url);
  const get=req.method==='GET'||req.method==='HEAD';
- if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/assets/pdfjs-license.txt')return get?respond(req.method==='HEAD'?null:pdfLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
+ if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method,env.OWNER_DB):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin);
  if(pathname==='/mcp-guide')return get?respond(mcpGuide):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/'||pathname==='/api/jobs'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
   if(pathname==='/')return respond(APP,200,{'Cache-Control':'public, max-age=60','X-Robots-Tag':'index, follow'});
   const cache=typeof caches==='undefined'?null:caches.default;
-  const cacheKey=new Request(origin+'/api/jobs?v=10');
+  const cacheKey=new Request(origin+'/api/jobs?v=11');
   try{
    const cached=await cache?.match(cacheKey);
    if(cached)return cached
