@@ -1,7 +1,7 @@
 /**
  * Karchin bilingual reranker, revision 1
  *
- * Opt-in in the match view. Only previously accepted candidates enter.
+ * Reversible within the match view. Only previously accepted candidates enter.
  * The 24-unit neural network learns 38 work domains from 471 original
  * Persian and English phrases. It projects positive skills and posting
  * evidence separately into a shared space of 38 class probabilities.
@@ -484,7 +484,7 @@ const semanticEngine = (() => {
     }catch{return rows}
   }
 
-  function create({container,getProfile,onChange,loadModel=load}){
+  function create({container,getProfile,onChange,loadModel=load,defaultOn=false}){
     let model=null,count=0,moves=0,failed=false;
     const button=container.ownerDocument.createElement('button');
     const info=container.ownerDocument.createElement('p');
@@ -496,7 +496,7 @@ const semanticEngine = (() => {
     status.setAttribute('role','status');
     container.replaceChildren(info,button,status);
     function refresh(){
-      button.textContent=model?'بازگشت به ترتیب پایه':'فعال‌سازی تطبیق معنایی';
+      button.textContent=model?'تطبیق معنایی روشن است · خاموش کن':'تطبیق معنایی خاموش است · روشن کن';
       button.setAttribute('aria-pressed',String(!!model));
       const num=n=>n.toLocaleString('fa-IR');
       status.textContent=failed?'مدل در دسترس نیست. ترتیب پایه حفظ شد.':
@@ -504,7 +504,8 @@ const semanticEngine = (() => {
         !count?'شباهت کافی در مهارت‌های ثبت‌شده پیدا نشد. ترتیب پایه حفظ شد.':
         num(count)+' فرصت با شباهت تخصصی. '+(moves?num(moves)+' ردیف جابه‌جا شد.':'ترتیب پایه مناسب بود و تغییری نکرد.');
     }
-    function reset(){model=null;count=moves=0;failed=false;refresh()}
+    // Clearing a profile discards its counters, not the current tab's display choice.
+    function reset(){count=moves=0;refresh()}
     function rerank(rows){
       count=moves=0;
       if(!model)return rows;
@@ -515,16 +516,21 @@ const semanticEngine = (() => {
         return ranked;
       }catch{model=null;failed=true;return rows}
     }
-    button.addEventListener('click',()=>{
-      if(model)reset();
-      else try{
+    function enable(){
+      try{
         const local=loadModel();
         if(typeof local?.embed!=='function'||!local.embed('React')?.vector?.length)throw new Error();
         model=local;failed=false;
       }catch{failed=true;model=null}
+    }
+    button.addEventListener('click',()=>{
+      if(model){model=null;failed=false}
+      else enable();
+      count=moves=0;
       onChange?.();
       refresh();
     });
+    if(defaultOn===true)enable();
     refresh();
     return {rerank,refresh,reset,close(){}};
   }
