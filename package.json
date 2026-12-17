@@ -8,8 +8,9 @@
   "scripts": {
     "build": "node scripts/build.js",
     "start": "npm run build && node scripts/preview.js",
-    "test": "npm run build && node --test",
+    "test": "npm run build:sites && node --test",
     "study": "node evaluation/run.js",
-    "seed:pdf": "node scripts/seed-pdf.js"
+    "seed:pdf": "node scripts/seed-pdf.js",
+    "build:sites": "npm run build && node sites/build.mjs"
   }
 }
