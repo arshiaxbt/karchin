@@ -2,7 +2,7 @@ name: Karchin checks
 
 on:
   push:
-    branches: [main, feature/karchin-reliability]
+    branches: [main, feature/karchin-profile-import]
   pull_request:
     branches: [main]
 

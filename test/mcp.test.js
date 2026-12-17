@@ -116,6 +116,8 @@ test('invalid limits, private fields and unknown tools cannot return listings', 
   for (const [name, args] of [
     ['search_jobs', { limit: 11 }],
     ['match_jobs', { role: 'Developer', resume: 'DO_NOT_ECHO_THIS_FIELD' }],
+    ['match_jobs', { role: 'Developer', linkedinUrl: 'DO_NOT_ECHO_THIS_FIELD' }],
+    ['import_profile', { profileUrl: 'DO_NOT_ECHO_THIS_FIELD' }],
     ['manage_sources', {}]
   ]) {
     const { data } = await rpc(f.env, 'tools/call', { name, arguments: args })
@@ -193,4 +195,27 @@ test('match_jobs returns the same ranked list as the browser for the same profil
   assert.ok(ranked.length > 0)
   assert.deepEqual(remote.jobs.map(j => j.url), ranked.slice(0, 5).map(r => r.j.url))
   browserJobs.length = 0
+})
+
+test('profile references have no upload route and stay outside feed requests', async () => {
+  const f = fixture()
+  const sentinel = 'KC_PROFILE_FIXTURE'
+  const payload = JSON.stringify({ profileUrl: 'https://www.linkedin.com/in/' + sentinel })
+  for (const [path, status] of [['/', 405], ['/api/jobs', 405], ['/api/profile', 404], ['/api/linkedin', 404]]) {
+    const response = await site.fetch(new Request('https://example.org' + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload
+    }), f.env)
+    assert.equal(response.status, status)
+    assert.ok(!(await response.text()).includes(sentinel))
+  }
+  assert.equal(f.calls.length, 0)
+  const app = await site.fetch(new Request('https://example.org/'), f.env)
+  assert.equal(app.headers.get('referrer-policy'), 'no-referrer')
+  assert.match(app.headers.get('content-security-policy'), /connect-src 'self';/)
+  const res = await site.fetch(new Request('https://example.org/api/jobs?fixture=' + sentinel), f.env)
+  assert.equal(res.status, 200)
+  assert.equal(f.calls.length, 1)
+  assert.equal(f.calls[0].url, 'https://internal/jobs')
+  assert.ok(!JSON.stringify(f.calls).includes(sentinel))
+  assert.equal(f.adminReads(), 0)
 })

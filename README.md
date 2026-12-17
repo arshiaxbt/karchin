@@ -8,7 +8,11 @@ Karchin is a Persian job search app built with JavaScript, Cloudflare Workers an
 
 ## Import a résumé or LinkedIn work history
 
-Choose a file or paste text. For encrypted PDFs enter the document password locally. Review the extracted text before searching. A LinkedIn profile URL lets you open the profile yourself. Karchin does not sign in to LinkedIn, request cookies or retrieve a personal profile from a URL. To use your experience for matching, paste profile text, export a PDF, or import your own LinkedIn ZIP, Positions.csv or Skills.csv. The archive reader only extracts the supported employment and skill records. Review imported dates and roles before combining sources.
+Use the LinkedIn panel to enter your own profile URL. On the first visit, enter a role, paste work history or select a PDF, a personal LinkedIn ZIP, Positions.csv or Skills.csv. Review the extracted text, correct dates and roles, then choose whether to save a short summary on this device.
+
+On a return visit in the same browser profile, the same URL can restore the saved summary for matching. This reads the local copy. It does not fetch the latest profile or verify a LinkedIn identity. Anyone who knows the link and uses the same browser profile could restore it. Leave the option off on shared devices. [How matching by URL works](docs/profile.md).
+
+For encrypted PDFs enter the document password locally. Review uncertain text before searching. The reader distinguishes a partly unreadable document from missing skill evidence.
 
 ## From a saved job to an interview
 
