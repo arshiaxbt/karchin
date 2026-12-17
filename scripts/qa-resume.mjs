@@ -368,6 +368,7 @@ export async function checkResume(browser, origin) {
     await page.evaluate(({ k, value }) => localStorage.setItem(k, value), { k:memoryKey, value:stored })
     await start()
     page.once('dialog', d => d.accept())
+    await page.locator('footer details').filter({has:el('wipe')}).locator('summary').click()
     await click('wipe')
     assert.equal(await remembered(), null)
     console.log('LinkedIn local opt-in, export mismatch, canonical repeat, privacy, expiry and deletion passed')
