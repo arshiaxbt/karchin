@@ -238,6 +238,22 @@ function createWorkspace(opts) {
     const next={...db,searches:[s,...db.searches.filter(x=>x.uid!==s.uid)]}
     return persist(next)
   }
+  // Browser alerts are local, opt-in and never include a title, query or employer.
+  function notificationControls(){
+    const canNotify=typeof globalThis.Notification==='function'&&typeof Notification.requestPermission==='function'
+    const enabled=db.browserAlerts===true&&canNotify&&Notification.permission==='granted'
+    const b=btn(enabled?'خاموش کردن اعلان مرورگر':'فعال کردن اعلان مرورگر',async()=>{
+      b.disabled=true
+      try{
+        if(!enabled&&await Notification.requestPermission()!=='granted'){say('اجازهٔ اعلان داده نشد. یادآوری داخل صفحه برقرار است.');return}
+        if(!b.isConnected)return
+        if(persist({...read(),browserAlerts:!enabled})){paint(false);say(enabled?'اعلان مرورگر خاموش شد.':'اعلان مرورگر برای یادآوری‌های فعال روشن شد.')}
+      }catch{say('اعلان در این مرورگر ممکن نیست. یادآوری داخل صفحه برقرار است.')}
+      finally{b.disabled=false}
+    })
+    b.id='kc-notify';b.disabled=!canNotify;b.setAttribute('aria-pressed',String(enabled))
+    root.append(box(b,p(canNotify?'اختیاری · هنگام بررسی فهرست در برگهٔ باز و فعال، فقط یک پیام عمومی روی این دستگاه نمایش می‌دهیم. زمان‌بندی و توقف هر جست‌وجو را جداگانه تنظیم کن.':'اعلان سیستم در این مرورگر پشتیبانی نمی‌شود. یادآوری داخل صفحه در دسترس است.')))
+  }
   function searches(){
     root.append(p('فقط معیارهایی که خودت می‌نویسی ذخیره می‌شوند. نام شخص، شماره تماس یا متن رزومه وارد نکن. یادآوری داخل همین صفحه و هنگام به‌روزرسانی فهرست انجام می‌شود. ایمیل یا پیام پس‌زمینه‌ای ارسال نمی‌شود.'))
     if(searchEdit){
@@ -257,6 +273,7 @@ function createWorkspace(opts) {
       return
     }
     root.append(btn('افزودن جست‌وجو',()=>{searchEdit={};paint()},'wk-primary'))
+    notificationControls()
     for(const s of db.searches){
       const hits=results(s),fresh=unseen(s),seen=hits.filter(j=>!stale(j)&&s.seen.includes(id(j))),expired=hits.filter(stale)
       const b=box(h(s.name),p([s.role,s.skill,s.city,s.remote?'فقط دورکاری':''].filter(Boolean).join(' · ')),p('ندیده '+num(fresh.length)+' · دیده‌شده '+num(seen.length)+' · منقضی در فهرست '+num(expired.length)),p('یادآوری · '+({off:'خاموش',daily:'روزانه',poll:'با هر بررسی',pause:'متوقف'})[s.alerts]))
@@ -292,7 +309,14 @@ function createWorkspace(opts) {
       notices.push(s.name+' · '+num(added.length)+' فرصت تازه')
       return {...s,date:day(),notified:[...s.notified,...added]}
     })
-    if(notices.length&&persist({...db,searches:next}))say(notices.join(' | '))
+    if(notices.length&&persist({...db,searches:next})){
+      say(notices.join(' | '))
+      if(db.browserAlerts===true&&!document.hidden){
+        try{
+          if(globalThis.Notification?.permission==='granted')new Notification('کارچین',{body:'فرصت تازه‌ای برای جست‌وجوهای ذخیره‌شده پیدا شد.',tag:'karchin-new-matches'})
+        }catch{say(notices.join(' | ')+' · اعلان سیستم در این مرورگر در دسترس نیست.')}
+      }
+    }
     if(!root.hidden&&tab===1&&!searchEdit&&!root.contains(document.activeElement)){paint(false);if(notices.length)status.textContent=notices.join(' | ')}
   }
   function copy(field){
