@@ -76,7 +76,12 @@ function reviewResume({text='', job={}, profile={}, match, analyzeProfile, clean
   const jd = String(job.description || '').slice(0,9000).replace(/\S{300,}/g,' ')
   const adLines = jd.split(/[\r\n;؛!?؟]+|\.(?=\s|$)/).slice(0,100).map(redact)
     .filter(x=>x.length>3 && x.length<=165).map(quote=>({quote,words:norm(quote)}))
-  const rows = [], seen=[]
+  // A role can have no dictionary skills. Use the posting's own wording as
+  // a writing prompt without turning an inferred duty into a requirement.
+  const duty = / (?:مسئولیت|وظایف|طراحی|بررسی|پاسخ ?گویی|مراقبت|پیگیری|هماهنگی|تهیه|تمیزکاری|فروش|نوشتن|برگزاری|انجام|مدیریت|تولید|کنترل|پشتیبانی|نگهداری|تعمیر|ثبت|جابجایی|حمل|ارائه|deliver|build|design|maintain|prepare|manage|review|coordinate|support|provide|assist|responsibilities|duties) /
+  const prompt = adLines.find(x=>x.words.trim().split(' ').length>=4 && duty.test(x.words) &&
+    !/ (?:مزایا|بیمه|تماس با|ارسال رزومه|حقوق توافقی|benefits|apply|compensation) /.test(x.words))?.quote
+  const rows = [], seen=[], quoted=new Set()
   const duplicate = s => seen.some(k=>norm(s)===norm(k) || (has(norm(s),k) && has(norm(k),s)))
   function add(kind, names) {
     if (rows.length>=18) return
@@ -92,6 +97,8 @@ function reviewResume({text='', job={}, profile={}, match, analyzeProfile, clean
       entry.options = hits.map(x=>x.skill+' («'+kcReviewStates[x.status]+'»)').join('، ')
     }
     entry.ad = adLines.find(x=>has(x.words,best.skill))?.quote
+    if (quoted.has(entry.ad)) entry.ad=undefined
+    if (entry.ad) quoted.add(entry.ad)
     rows.push(entry)
   }
   for (const s of labels(job.requiredSkills)) add('required',[s])
@@ -114,12 +121,12 @@ function reviewResume({text='', job={}, profile={}, match, analyzeProfile, clean
   }
   const first = required.find(r=>r.status==='mentioned') || required.find(r=>r.status!=='evidence') ||
     rows.find(r=>r.status==='mentioned') || rows.find(r=>r.status==='evidence')
-  const step = !first ? 'یک وظیفهٔ اصلی آگهی را انتخاب کن. نمونه‌ای واقعی از همان کار در پروژه یا سابقه‌ات بیاور.'
+  const step = !first ? 'یک وظیفهٔ اصلی آگهی را انتخاب کن. اگر آن را انجام داده‌ای، یک نمونهٔ واقعی از کار و نتیجه‌اش بنویس.'
     : first.status==='evidence' ? 'در سطر '+first.line.toLocaleString('fa-IR')+' سهم خودت و نتیجهٔ قابل‌بررسی را روشن کن. اگر عدد دقیقی نداری، نتیجه را با یک مثال واقعی توضیح بده.'
     : first.status==='mentioned' ? 'کنار «'+first.skill+'» یک مثال بیاور. در کدام کار از آن استفاده کردی و چه چیزی تغییر کرد؟'
     : first.status==='learning' ? '«'+first.name+'» را در بخش یادگیری یا پروژهٔ آموزشی نگه دار. آن را سابقهٔ شغلی حساب نکن.'
     : 'شرط «'+first.name+'» را با اصل سوابق تطبیق بده. فقط اگر تجربهٔ واقعی داری، نمونه‌اش را اضافه کن.'
-  return {title, rows, summary, warnings, step, external:!!job.external}
+  return {title, rows, summary, warnings, step, prompt:!first?prompt:undefined, external:!!job.external}
 }
 
 function reviewNote(report, note='') {
@@ -148,6 +155,7 @@ function createReview(opts) {
   heading.tabIndex = -1
   put(panel,'p',report.summary)
   for (const warning of report.warnings) put(panel,'p',warning,'hint')
+  if (report.prompt) put(panel,'p','از متن آگهی «'+report.prompt+'»','kc-review-duty')
   put(panel,'p',report.step,'why')
   if (report.rows.length) {
     put(panel,'p','این بررسی فقط از متن ورودی استفاده می‌کند. نبود شاهد، نداشتن مهارت را ثابت نمی‌کند.','sub')
