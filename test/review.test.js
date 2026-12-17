@@ -87,3 +87,12 @@ test('a detached review clears its draft and has no active export action',()=>{
   assert.equal(note.value,'')
   assert.equal(exportButton.onclick,null)
 })
+
+test('unstructured duties are writing prompts, never inferred requirements or export content',()=>{
+  const text = 'پرستار بیمارستان با سابقه خدمت در بخش اورژانس'
+  const {rows,prompt} = review(text,{title:'پرستار',description:'مراقبت از بیمار در بخش مراقبت‌های ویژه.'})
+  assert.match(prompt,/مراقبت از بیمار/)
+  assert.ok(rows.every(r=>r.kind==='context'))
+  const report = review(text,{description:'پیگیری سفارش مشتریان و پاسخگویی به تماس تلفنی.'})
+  assert.doesNotMatch(reviewNote(report),/پیگیری سفارش مشتریان/)
+})
