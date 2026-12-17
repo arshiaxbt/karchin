@@ -179,7 +179,7 @@ async function handle(req,env,ctx){
   if(pathname==='/'){
    const licensed=env.KC_LINKEDIN_APPROVAL==='licensed-ir-v1'&&env.KC_LINKEDIN_PROVIDER&&env.KC_LINKEDIN_KEY&&typeof env.KC_LINKEDIN_SERVICE?.fetch==='function'&&typeof env.KC_LINKEDIN_LIMIT?.limit==='function';
    const page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
-   return respond(page,200,{'Cache-Control':licensed?'private, no-store':'public, max-age=60','X-Robots-Tag':'index, follow'})
+   return respond(page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'index, follow'})
   }
   const cache=typeof caches==='undefined'?null:caches.default;
   const cacheKey=new Request(origin+'/api/jobs?v=11');
