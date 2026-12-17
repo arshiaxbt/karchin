@@ -164,6 +164,10 @@ export async function checkResume(browser, origin) {
     const heading = '<h2 dir="rtl">' + fa + '</h2>'
     const rtlPDF = file('persian.pdf', await printed(heading))
     const mixedPDF = file('bilingual.pdf', await printed(heading + '<p dir="ltr">' + en + '</p>'))
+    // A readable bilingual first page. The second version adds an image-only
+    // page with SQL, so the same visible text demands a different diagnosis.
+    const visibleCV = heading + '<p dir="ltr">' + en.replace(' SQL ', ' ') + '</p>'
+    const noSQL = file('clean-no-sql.pdf', await printed(visibleCV))
     // Raster only, without an accessible text layer.
     await print.setContent('<canvas width="600" height="120"></canvas>')
     await print.evaluate(() => {
@@ -180,6 +184,10 @@ export async function checkResume(browser, origin) {
       document.body.prepend(section)
     }, fa)
     const partial = file('partial.pdf', await print.pdf())
+    await print.evaluate(html => {
+      document.querySelector('div').innerHTML = html
+    }, visibleCV)
+    const partialMixed = file('partial-bilingual.pdf', await print.pdf())
     await print.close()
 
     await start()
@@ -302,6 +310,56 @@ export async function checkResume(browser, origin) {
     assert.equal(await page.evaluate(() => /QA6719|LocalFixture6719|IgnoredPrivateValue/.test(
       JSON.stringify([localStorage, sessionStorage]))), false)
 
+    // Separate extraction uncertainty from the absence of a required skill.
+    feed.jobs.forEach(j => {j.requiredSkills = ['SQL']})
+    await start()
+    const top = el('list').locator('article').first()
+    const inspectFirst = async () => {
+      await click('go')
+      await top.waitFor()
+      const details = top.locator('details').first()
+      if (!await details.evaluate(d => d.open)) await details.locator('summary').click()
+      return details.innerText()
+    }
+    const partialText = await upload(partialMixed)
+    assert.match(partialText, /مهندس داده/)
+    assert.match(partialText, /Data Engineer/)
+    assert.doesNotMatch(partialText, /\bSQL\b/i)
+    await el('review').check()
+    assert.match(await inspectFirst(), /الزامی، در متن شواهد کافی نیست.*SQL/)
+    assert.ok(await el('extractionnote').isVisible())
+    assert.match(await el('extractioninfo').innerText(), /تصویر|صفحه/)
+    await top.getByRole('button', {name:/پیگیری و آمادگی/}).click()
+    assert.match(await el('prepquality').innerText(), /تصویر|صفحه/)
+    const workspace = el('workspace')
+    await workspace.locator('textarea').first().fill(partialText)
+    await workspace.getByRole('button', {name:/مرتب‌سازی و بررسی خوانایی/}).click()
+    assert.ok(await el('prepquality').isVisible())
+    assert.match(await workspace.innerText(), /در متن پیدا نشد.*SQL/)
+    await workspace.getByRole('button', {name:'نامهٔ معرفی',exact:true}).click()
+    assert.match(await el('destination').innerText(), /شرکت نمونه/)
+    assert.equal(await el('destination').locator('bdi').innerText(), 'jobs.example.org')
+    assert.match(await el('destination').innerText(), /اجازهٔ ارسال تأیید نشده/)
+    assert.equal(await el('destination').locator('a, button, form').count(), 0)
+    await el('prepquality').getByRole('button').click()
+    assert.ok(await el('preview').evaluate(e => document.activeElement === e))
+    await el('preview').fill(partialText + '\nSQL')
+    assert.equal(await el('review').isChecked(), false)
+    await el('review').check()
+    assert.match(await inspectFirst(), /الزامی با شاهد در رزومه.*SQL/)
+    assert.ok(await el('extractionnote').isHidden())
+    await click('edit')
+    await upload(partialMixed)
+    await el('review').check()
+    await inspectFirst()
+    assert.ok(await el('extractionnote').isVisible())
+    await click('fixsource')
+    await upload(noSQL)
+    assert.ok(await el('review').isHidden())
+    assert.match(await inspectFirst(), /الزامی، در متن شواهد کافی نیست.*SQL/)
+    assert.ok(await el('extractionnote').isHidden())
+    assert.equal(await el('extractioninfo').innerText(), '')
+    console.log('Bilingual partly scanned PDF vs readable missing SQL, correction, reset and destination checks passed')
     // Reload clears the JS module registry. An offline dependency is not a bad CV.
     denyPDF = true
     await start()

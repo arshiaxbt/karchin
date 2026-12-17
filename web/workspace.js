@@ -357,6 +357,14 @@ function createWorkspace(opts) {
     const skills=tokens(j), req=j.requiredSkills||[]
     const header=box(h(name(j)),p(req.length?'الزامات ثبت‌شده · '+req.join('، '):'شرط الزامی مشخصی ثبت نشده است.'),p(skills.length?'عبارت‌های آگهی · '+skills.slice(0,14).join('، '):'تمرین بر اساس عنوان شغل انجام می‌شود.'),row(btn('ثبت وضعیت',()=>edit(j)),btn('تغییر آگهی',()=>{if(choose(null)){picker='';paint()}})))
     root.append(header,p('تمرین‌ها فقط در حافظهٔ همین صفحه‌اند. قبل از تغییر آگهی یا بستن صفحه، نسخهٔ نهایی را کپی کن. هیچ متن یا درخواستی برای کارفرما ارسال نمی‌شود.'))
+    const extraction=opts.getProfile?.()?.extraction
+    if(extraction){
+      const card=box(h('بازبینی خواندن فایل رزومه'),p(extraction.text),
+        p('سطرهای این تمرین را خودت وارد می‌کنی. نبود واژه در آن‌ها یا در متن ناقص فایل، نداشتن مهارت را ثابت نمی‌کند.'))
+      card.id='kc-prepquality'
+      if(opts.reviewSource)card.append(btn('بازبینی و اصلاح متن فایل',opts.reviewSource))
+      root.append(card)
+    }
     const section=draft.mode||0
     root.append(row(...['تنظیم رزومه','نامهٔ معرفی','تمرین مصاحبه'].map((s,i)=>btn(s,()=>{draft.mode=i;paint()},section===i?'wk-primary':''))))
     const approved=()=> (draft.lines||[]).filter(l=>l.ok).map(l=>l.text.trim()).filter(Boolean)
@@ -409,7 +417,20 @@ function createWorkspace(opts) {
         draft.letter=letter.e.value=['سلام به تیم جذب '+(j.company||'شرکت')+'،','مایلم برای موقعیت «'+j.title+'» درخواست بدهم.',point?'در ارتباط با «'+point+'» در آگهی، تجربهٔ زیر را برای بررسی آورده‌ام.':skills.length?'مایلم دربارهٔ انتظارتان از این نقش بیشتر بدانم.':'',lines.length?lines.join('\n'):'[یک تجربهٔ واقعی مرتبط را اینجا بنویسید.]','خوشحال می‌شوم در گفت‌وگویی دربارهٔ نیازهای تیم و جزئیات تجربه‌ام توضیح بدهم.\nبا سپاس'].filter(Boolean).join('\n\n')
       }
       if(draft.letter===undefined)build()
-      root.append(box(h('گیرندهٔ پیشنهادی · '+(j.company||'تیم جذب')),p('پیش از کپی، جای خالی و صحت هر ادعا را بررسی کن. پس از تغییر خط‌های تأییدشده، نامه را دوباره بساز.'),letter.wrap,reuse(letter),row(btn('ساخت دوباره از خط‌های تأییدشده',build),copy(letter)),link(j)))
+      // The posting domain describes a public application destination only.
+      // It does not prove the identity of a recipient or consent to send a message.
+      let host=''
+      const active=list().find(x=>id(x)===id(j)&&x.url===j.url&&x.company===j.company&&!stale(x))
+      if(active)try{
+        const address=new URL(active.url)
+        if(address.protocol==='https:'&&!address.username&&!address.password&&!address.port)host=address.hostname
+      }catch{}
+      const destination=box(h('گیرندهٔ پیشنهادی · '+(j.company||'تیم جذب')),
+        p(host?'دامنهٔ صفحهٔ درخواست در فهرست فعلی':'دامنهٔ درخواست در فهرست فعلی تأیید نشده است.'))
+      destination.id='kc-destination'
+      if(host){const domain=el('bdi',host);domain.dir='ltr';destination.append(domain)}
+      destination.append(p('هویت شخص گیرنده و اجازهٔ ارسال تأیید نشده‌اند. فقط متن را دستی کپی کن. پیامی فرستاده نمی‌شود.'))
+      root.append(box(destination,p('پیش از کپی، جای خالی و صحت هر ادعا را بررسی کن. پس از تغییر خط‌های تأییدشده، نامه را دوباره بساز.'),letter.wrap,reuse(letter),row(btn('ساخت دوباره از خط‌های تأییدشده',build),copy(letter)),link(j)))
     }
     if(section===2){
       const point=skills[0]||j.title

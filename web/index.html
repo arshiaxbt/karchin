@@ -177,14 +177,14 @@
 <p id="kc-imported" class="sub" role="status"></p>
 <label class="field" id="kc-textwrap" hidden>متن دستی، سوابق لینکدین یا عنوان و مهارت‌ها
 <textarea id="kc-text" rows="3" dir="auto" maxlength="200000" spellcheck="false" autocomplete="off" placeholder="مثلاً مهندس داده، پایتون و SQL"></textarea></label>
-<label id="kc-linkreviewwrap" hidden><input type="checkbox" id="kc-linkreview"> متن ورودی لینکدین را بازبینی و تأیید کردم</label>
+<label id="kc-linkreviewwrap" hidden><input type="checkbox" id="kc-linkreview"> <span id="kc-linkreviewlabel">متن ورودی لینکدین را بازبینی و تأیید کردم</span></label>
 <div hidden class="field" id="kc-locked"><label for="kc-pdfpass">رمز باز کردن PDF، فقط در همین مرورگر</label>
 <input id="kc-pdfpass" dir="auto" autocomplete="off" type="password" maxlength="1024"><button id="kc-unlock" class="minor">باز کردن فایل</button></div>
 <div id="kc-progress" role="status"></div><button hidden id="kc-ocr" class="minor">با اجازهٔ من متن تصویر را روی این دستگاه تشخیص بده</button>
 <div id="kc-filepanel" hidden class="inputstate">
 <label class="field">متن فایل، قابل ویرایش<textarea id="kc-preview" autocomplete="off" spellcheck="false" rows="4" maxlength="200000" dir="auto"></textarea></label>
 <p id="kc-check" class="error"></p>
-<label id="kc-reviewwrap" hidden><input type="checkbox" id="kc-review"> متن این فایل را خواندم و تأیید می‌کنم</label>
+<label id="kc-reviewwrap" hidden><input type="checkbox" id="kc-review"> <span id="kc-reviewlabel">متن این فایل را خواندم و تأیید می‌کنم</span></label>
 </div>
 <fieldset id="kc-combine" class="tray" hidden style="min-width:0;border:0;text-align:right">
 <legend>کدام سوابق بررسی شود؟</legend>
@@ -196,7 +196,7 @@
 <div hidden id="kc-combinedwrap">
 <label class="field">نسخهٔ نهایی، قابل ویرایش<textarea rows="6" dir="auto" autocomplete="off" spellcheck="false" id="kc-combined" maxlength="400000"></textarea></label>
 <p class="sub">موارد تکراری، سمت‌ها و تاریخ‌های متفاوت را اینجا اصلاح کن. تغییر هر یک از دو منبع، نسخهٔ ترکیبی را از نو می‌سازد.</p>
-<label><input type="checkbox" id="kc-approvecombined"> تاریخ و سمت‌ها را بازبینی کردم و این ترکیب را تأیید می‌کنم</label></div></fieldset>
+<label><input type="checkbox" id="kc-approvecombined"> تاریخ، سمت و کامل بودن متن ترکیبی را بررسی کردم و تأیید می‌کنم</label></div></fieldset>
 <details hidden class="sheet" id="kc-profile"><summary>بازبینی برداشت کارچین از رزومه</summary>
 <p class="sub" id="kc-extraction"></p><div class="grid">
 <label>عنوان هدف<input id="kc-prole" maxlength="120" autocomplete="off" type="text" dir="auto"></label>
@@ -215,6 +215,11 @@
 <section id="kc-results" class="results" hidden>
 <div class="row between headingline"><h2 id="kc-heading" tabindex="-1"></h2><button class="minor" id="kc-edit">ویرایش جست‌وجو</button></div>
 <p class="sub" id="kc-summary"></p>
+<aside id="kc-extractionnote" class="tray" hidden aria-labelledby="kc-extractiontitle">
+<strong id="kc-extractiontitle">دقت خواندن فایل را بررسی کن</strong>
+<p id="kc-extractioninfo" class="muted"></p>
+<p>ممکن است بخشی از سابقه خوانده نشده باشد. پیدا نشدن مهارت در متن به معنی نداشتن آن نیست.</p>
+<button id="kc-fixsource" class="minor">بازبینی و اصلاح متن</button></aside>
 <div class="bar row"><button id="kc-openfilter" aria-controls="kc-filters" aria-expanded="false">فیلترها</button><button id="kc-compare" hidden>مقایسه</button><button id="kc-history" hidden>کنارگذاشته‌ها</button><span class="sub" id="kc-total" role="status"></span></div>
 <div class="sheet" id="kc-filters" hidden>
 <p class="sub">شرط ضروری، موارد ناسازگار و نامشخص را حذف می‌کند. ترجیح فقط ترتیب را تغییر می‌دهد.</p>
@@ -273,6 +278,42 @@ function notice(s,undo){
  if(undo)$('notice').append(button('برگردان',()=>{undo();msg('notice','')}));
  if(s){noticeTimer=setTimeout(()=>msg('notice',''),9000);$('notice').scrollIntoView({block:'nearest'})}
 }
+// Keep the source warning separate from evidence matched against the user's text.
+const quality=new Map();
+function trackSource(id,data){
+ if(baseProfile.extraction?.id===id)delete baseProfile.extraction;
+ quality.delete(id);
+ const control=id==='text'?'linkreview':'review';
+ msg(control+'label',id==='text'?'متن ورودی لینکدین را بازبینی و تأیید کردم':'متن این فایل را خواندم و تأیید می‌کنم');
+ if(data?.confidence==='low')quality.set(id,{control,original:data.text,warning:data.warnings.join(' ')})
+}
+function changedSource(id){
+ const item=quality.get(id);
+ if(!item)return;
+ $(item.control).checked=false;
+ msg(item.control+'label',$(id).value!==item.original?'متن اصلاح‌شده را با اصل فایل مقایسه کردم و کامل بودن آن را تأیید می‌کنم.':'متن استخراج‌شده را بازبینی کردم و با همین متن ادامه می‌دهم.')
+}
+function sourceReview(){
+ const pending=[];
+ for(const [id,item] of quality){
+  if(!withoutLinks($(id).value)||!$('combine').hidden&&!$('merge').checked&&$('manualonly').checked!==(id==='text'))continue;
+  if($(item.control).checked&&$(id).value.trim()!==item.original.trim()){
+   $(item.control+'wrap').hidden=true;quality.delete(id);
+   msg(id==='text'?'imported':'check','متن اصلاح‌شده به تأیید تو رسید.');continue
+  }
+  pending.push({id,text:(id==='text'?'فایل لینکدین':'فایل رزومه')+' · '+item.warning})
+ }
+ if(!pending.length)return null;
+ if(!$('combinedwrap').hidden&&$('approvecombined').checked&&$('combined').value.trim()!==[$('preview').value.trim(),$('text').value.trim()].join('\n\n'))return null;
+ return {id:pending[0].id,text:pending.map(x=>x.text).join(' ')}
+}
+function reviewSource(){
+ const check=baseProfile.extraction;
+ home();if(!check)return;
+ if(check.id==='text')toggleText(true);
+ focus(check.id)
+}
+on('fixsource',reviewSource);
 const userInput=()=>{
  const file=withoutLinks($('preview').value),typed=withoutLinks($('text').value);
  if(!file||!typed)return file||typed;
@@ -318,7 +359,7 @@ function changed(editedCombined=false){
  if($('combine').hidden)for(const id of ['filefacts','textfacts','discrepancy'])msg(id,'');
  $('profile').hidden=!userInput();previewTimer=setTimeout(syncProfile,250)
 }
-for(const key of ['text','preview'])$(key).oninput=changed;
+$('preview').oninput=()=>{changedSource('preview');changed()};
 for(const id of ['merge','manualonly','fileonly'])$(id).onchange=()=>{changed();syncProfile()};
 $('combined').oninput=()=>changed(true);
 $('profile').oninput=()=>{clearTimeout(previewTimer);manualSettings=true};
@@ -353,7 +394,7 @@ function updateLink(){
  if(linkedURL&&linkedURL!==url){linkedURL='';msg('imported','متن قبلی را پیش از استفاده برای پروفایل جدید بازبینی کن.')}
 }
 function resetLinked(){
- linkedFile=null;linkedURL='';$('linkfile').value='';$('linkreviewwrap').hidden=true;$('linkreview').checked=false;msg('imported','')
+ trackSource('text');linkedFile=null;linkedURL='';$('linkfile').value='';$('linkreviewwrap').hidden=true;$('linkreview').checked=false;msg('imported','')
 }
 function pastedLink(){
  const raw=$('text').value.trim(),url=linkAddress(raw);
@@ -364,14 +405,14 @@ on('linkbtn',()=>{showLinks($('linkwrap').hidden);if(!$('linkwrap').hidden){togg
 $('link').oninput=()=>{msg('error','');updateLink()};
 $('link').onchange=()=>{const url=linkAddress($('link').value);if(url)$('link').value=url;updateLink()};
 on('paste',()=>{pastedLink();toggleText(true);msg('linkstatus','متن سوابق را در کادر متن دستی بچسبان. هیچ دسترسی به کلیپ‌بورد لازم نیست.')});
-$('text').oninput=()=>{if(!reader)pastedLink();if(!$('text').value.trim())resetLinked();$('linkreview').checked=false;changed()};
+$('text').oninput=()=>{if(!reader)pastedLink();if(!$('text').value.trim())resetLinked();$('linkreview').checked=false;changedSource('text');changed()};
 function fileStart(file,ocr=false,linked=false,password=''){
  reader?.abort();reader=null;readTask=null;pendingFile=null;
  $('text').readOnly=false;$('locked').hidden=true;$('pdfpass').value='';$('ocr').hidden=true;$('progress').textContent='';
  if(linked){
   resetLinked();$('text').value='';showLinks(true)
  }else{
-  lastFile=file;$('file').value='';$('preview').value='';$('filepanel').hidden=true;$('review').checked=false;$('reviewwrap').hidden=true;
+  trackSource('preview');lastFile=file;$('file').value='';$('preview').value='';$('filepanel').hidden=true;$('review').checked=false;$('reviewwrap').hidden=true;
   $('remove').hidden=!file;$('pdf').hidden=!/\.pdf$/i.test(file?.name||'');msg('filetitle',file?.name||'انتخاب فایل رزومه');msg('check','')
  }
  $('merge').checked=false;$('go').disabled=false;changed();
@@ -382,6 +423,7 @@ function fileStart(file,ocr=false,linked=false,password=''){
  const timeout=setTimeout(()=>{if(ctrl===reader){ctrl.abort();finish();msg('progress','');msg('error','خواندن فایل طول کشید. دوباره تلاش کن یا متن را وارد کن.');toggleText(true)}},60000);
  readTask=readResume(file,{signal:ctrl.signal,ocr,password:password||undefined,onProgress:s=>{if(reader===ctrl)msg('progress',s)}}).then(data=>{
   if(ctrl!==reader)return;
+  trackSource(linked?'text':'preview',data);
   if(linked){
    linkedFile=file;linkedURL=linkAtStart===linkAddress($('link').value)?linkAtStart:'';
    $('text').value=data.text;$('linkreviewwrap').hidden=data.confidence!=='low';toggleText(true);
@@ -431,7 +473,7 @@ function getProfile(){
 function clearResume(){
  fileStart(null);resetLinked();$('link').value='';updateLink();$('text').value='';$('preview').value='';$('merge').checked=false;
  $('clear').hidden=true;toggleText(false);$('linkwrap').hidden=true;$('profile').open=false;$('linkbtn').setAttribute('aria-expanded','false');
- syncProfile();msg('error','');query='';baseProfile={};isSample=false;search=[];rendered=[];selection=[];openKeys.clear();prefs={};$('list').replaceChildren();$('altbody').replaceChildren();$('report').replaceChildren();
+ syncProfile();$('extractionnote').hidden=true;msg('extractioninfo','');msg('error','');query='';baseProfile={};isSample=false;search=[];rendered=[];selection=[];openKeys.clear();prefs={};$('list').replaceChildren();$('altbody').replaceChildren();$('report').replaceChildren();
  for(const k of ['outside','outsiderole','outsidemust'])$(k).value='';
  endAI();msg('aisummary','');msg('aires','');$('aimodule').open=false;$('evaluate').open=false;filtersFrom(prefs)
 }
@@ -452,7 +494,7 @@ on('go',()=>{
  if(!$('manualonly').checked&&!$('reviewwrap').hidden&&!$('review').checked){msg('error','پیش از جست‌وجو، متن استخراج‌شده را اصلاح و تأیید کن.');$('review').focus();return}
  if(!analysis)syncProfile();const p=getProfile();
  if(p.years!=null&&(!Number.isFinite(p.years)||p.years<0||p.years>60)){msg('error','سابقه را به سال بین صفر و ۶۰ وارد کن.');$('profile').open=true;$('pyears').focus();return}
- p.edited=manualSettings;begin(text,p)
+ p.extraction=sourceReview();p.edited=manualSettings;begin(text,p)
 });
 on('sample',()=>begin(sample,analyzeProfile(sample),true));
 on('all',()=>{modeView='all';prefs={};max=5;openKeys.clear();filtersFrom({});showPrimary()});
@@ -535,6 +577,7 @@ function facts(r){
  lines.push([salary(j),types[j.requirements?.employmentType]||'قرارداد نامشخص',stages[r.jl||j.requirements?.seniority]||'سطح نامشخص'].join(' | '));
  list('هماهنگ با ترجیحات',r.good);list('تفاوت با ترجیحات',r.unmet);list('ترجیحات بدون داده',r.unknown);
  if(r.role){
+  if(baseProfile.extraction&&(r.reqGap?.length||r.prefGap?.length))lines.push('خواندن فایل نیاز به بازبینی دارد. شواهد زیر فقط از متن قابل‌خواندن آمده‌اند.');
   list('الزامی با شاهد در رزومه',r.reqHit);list('الزامی، در متن شواهد کافی نیست',r.reqGap);list('تعارض با گفتهٔ کارجو',r.conflicts);
   list('مزیت مشترک',r.prefHit);list('مزیت بدون شاهد',r.prefGap);
   list('شواهد',r.evidence?.map(x=>x.skill+(x.kind==='work'?' در تجربهٔ کاری':' در متن')));
@@ -606,6 +649,8 @@ function card(r,aux=false){
  more.append(buttons);wrap.append(more);return wrap
 }
 function paint(){
+ const check=modeView==='matches'?baseProfile.extraction:null;
+ $('extractionnote').hidden=!check;msg('extractioninfo',check?.text||'');
  rerank();stats();
  msg('heading',modeView==='matches'?(isSample?'پیشنهادهای نمونه':'فرصت‌های پیشنهادی'):'همهٔ آگهی‌ها');
  msg('summary',modeView==='matches'?(prefs.role||baseProfile.role||'براساس متن رزومه')+' · '+(baseProfile.skills?.length?fa(baseProfile.skills.length)+' مهارت':'عنوان و سابقه'):'بر اساس تازه‌ترین بررسی');
@@ -675,7 +720,7 @@ function renderAlt(){
   }else box.append(card(search.find(x=>x.j.saveKey===j.saveKey)||{j},true))
  }
 }
-const workspace=createWorkspace({container:$('workspace'),getJobs:()=>jobs,getMatches:()=>search,getProfile:()=>baseProfile,getSaved:()=>jobs.filter(j=>pins.has(j.saveKey)),notice,back,
+const workspace=createWorkspace({container:$('workspace'),getJobs:()=>jobs,getMatches:()=>search,getProfile:()=>baseProfile,reviewSource,getSaved:()=>jobs.filter(j=>pins.has(j.saveKey)),notice,back,
  runSearch:({role,skill,city,remote})=>{workspace.close();modeView='all';prefs={role,city,must:skill,remote:!!remote,citymode:'must',rolemode:'must'};filtersFrom(prefs);showPrimary()}});
 function openTool(j){remember();place('stage');workspace.open(j);focus('return')}
 on('desk',()=>openTool());
@@ -690,7 +735,7 @@ on('inspect',()=>{
  if(!title||!query){msg('report','عنوان آگهی و رزومه لازم است.');return}
  const p=profile(query,prefs.role||'',baseProfile.edited?{skills:baseProfile.skills}:{}),terms=analyzeProfile(body+' '+title).skills;
  const matches=terms.filter(k=>p.has(k)),missing=must.filter(k=>!p.has(k)),overlap=[...skillsOf(asWords(title)).keys()].some(k=>p.roles.has(k));
- msg('report',[(overlap?'عنوان با حوزهٔ رزومه هم‌خوان است.':'برای نزدیکی عنوان شاهد قطعی نداریم.'),'مهارت مشترک · '+[...new Set(matches.concat(must.filter(k=>p.has(k))))].join('، '),must.length?'الزام بی‌شاهد · '+(missing.join('، ')||'موردی نیست'):'مهارت‌های الزامی را جداگانه مشخص کن.'].join(' '))
+ msg('report',[baseProfile.extraction?'خواندن فایل نیاز به بازبینی دارد. نبود شاهد در متن به معنی نداشتن مهارت نیست.':'',(overlap?'عنوان با حوزهٔ رزومه هم‌خوان است.':'برای نزدیکی عنوان شاهد قطعی نداریم.'),'مهارت مشترک · '+[...new Set(matches.concat(must.filter(k=>p.has(k))))].join('، '),must.length?'الزام بی‌شاهد · '+(missing.join('، ')||'موردی نیست'):'مهارت‌های الزامی را جداگانه مشخص کن.'].join(' '))
 });
 function aiText(){
  if(modeView!=='matches')return '';
