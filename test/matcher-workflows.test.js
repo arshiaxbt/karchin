@@ -143,3 +143,36 @@ test('remote, city and compensation gates apply before any skill bonus',()=>{
     assert.equal(rs[0].j,common)
   })
 })
+
+test('quoted vacancy requirements and study plans never stand in for proficiency',()=>{
+  for(const text of [
+    'Requirements: Docker, AWS',
+    'AWS required by client, Docker optional',
+    'وظیفهٔ من پشتیبانی بود. در آگهی Docker و AWS خواسته شده.',
+    'I have not yet worked with Docker',
+    'Python را در حال یادگیری هستم',
+    'در حال یادگیری Python و R هستم'
+  ]){
+    const summary=analyzeProfile(text)
+    assert.ok(!summary.skills.some(k=>['Docker','AWS','Python','R'].includes(k)), text)
+  }
+  const p=analyzeProfile('Docker in production; planning to study AWS')
+  assert.deepEqual(p.skills,['Docker'])
+  assert.deepEqual(p.learning,['AWS'])
+  assert.equal(analyzeProfile('تحلیلگر داده، فقط غیرحضوری').remoteOnly,true)
+})
+
+test('distinct product, industrial, planning and training occupations survive mixed-language queries',()=>{
+  const examples=[
+    ['Industrial designer','طراح صنعتی'],
+    ['Product designer','طراح محصول'],
+    ['Production planning','برنامه‌ریز تولید'],
+    ['Production operator','کارگر خط تولید'],
+    ['CRM manager','مدیر ارتباط با مشتریان'],
+    ['Market researcher','کارشناس تحلیل بازار'],
+    ['Learning and Development Specialist','کارشناس آموزش و توسعه']
+  ]
+  withVacancies(examples.map(([,title])=>({title})),()=>{
+    for(const [query,title] of examples)assert.equal(rank(query)[0]?.j.title,title)
+  })
+})
