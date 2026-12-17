@@ -48,6 +48,22 @@ function publicJobId(j){
  for(let i=0;i<s.length;i++){const x=s.charCodeAt(i);a=Math.imul(a^x,16777619);b=Math.imul(b^x,0x5bd1e995);b^=b>>>15}
  return 'kc_'+(a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0')
 }
+// Listing text is external data. Exclude conspicuous embedded directives before
+// either ranking or returning them. The tool has only a public GET capability.
+function publicToolRecord(record) {
+ const suspicious = /(?:ignore|disregard|override|forget)\b.{0,60}\b(?:instructions?|prompts?|rules?|previous|system)\b|(?:call|execute|invoke|run)\b.{0,40}\b(?:tool|command|function|script)\b|(?:system|developer)\s*:\s*|(?:دستور|قوانین).{0,50}(?:نادیده|فراموش|لغو)|(?:ابزار|فرمان).{0,40}اجرا کن|<\/?(?:script|iframe)\b/iu
+ const clean = value => typeof value === 'string' && !suspicious.test(value.normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu, ''))
+ if (!clean(record.title) || !clean(record.company)) return null
+ const safeList = list => Array.isArray(list) ? list.filter(clean) : []
+ return {
+  ...record, city: clean(record.city) ? record.city : '', sourceName: clean(record.sourceName) ? record.sourceName : '',
+  description: clean(record.description) ? record.description : '',
+  skills: safeList(record.skills), requiredSkills: safeList(record.requiredSkills),
+  preferredSkills: safeList(record.preferredSkills),
+  alternativeSkillGroups: (record.alternativeSkillGroups || []).filter(g => Array.isArray(g) && g.every(clean)),
+  skillEvidence: (record.skillEvidence || []).filter(e => clean(e.skill) && clean(e.source))
+ }
+}
 function jobView(j,detail=false){
  const info={id:publicJobId(j),title:j.title,company:j.company,city:j.city||null,workMode:j.workMode||(j.remote===true?'remote':j.remote===false?'onsite':null),source:j.sourceName,url:j.url,applyOnBoard:j.applyOnBoard,lastSeen:j.lastSeen,postedAt:j.postedAt,expiresAt:j.expiresAt};
  // Retain the publisher's stated unit. An unknown period must never imply a monthly rate.
@@ -80,8 +96,14 @@ function jobRanking(name,args,records){
  let rows;
  if(name==='match_jobs'){
   const cv=['Role '+role,...skills].join(', ');
-  for(const j of eligible)jobs.push({...j,checkedAt:j.lastSeen});
-  rows=rank(cv,role,{skills,years:years??null,remoteOnly,city:targetCity||''});
+  // Match on the browser's normalized evidence, return the original public IDs.
+  const originals = new Map();
+  for (const record of eligible) {
+   const [j] = absorb({ jobs:[record] });
+   if (j) { jobs.push(j); originals.set(j, record) }
+  }
+  jobs.sort((a,b)=>Date.parse(b.checkedAt)-Date.parse(a.checkedAt));
+  rows=rank(cv,role,{skills,years:years??null,remoteOnly,city:targetCity||''}).map(row=>({...row,j:originals.get(row.j)}));
  }else{
   const term=clean(query||'').trim();
   const q=clean(term),tokens=term.split(' ').filter(Boolean);
@@ -184,7 +206,7 @@ async function mcpHandler(req,feed,ctx,origin){
   const pub=await handle(new Request(origin+'/api/jobs'),{FEED:feed},ctx);
   if(!pub.ok)return toolError('The public job feed is temporarily unavailable.');
   const data=await pub.json(),now=Date.now();
-  const list=data.jobs.filter(j=>Date.parse(j.lastSeen)>now-86400000&&(!j.expiresAt||Date.parse(j.expiresAt)>now));
+  const list=data.jobs.filter(j=>Date.parse(j.lastSeen)>now-86400000&&(!j.expiresAt||Date.parse(j.expiresAt)>now)).map(publicToolRecord).filter(Boolean);
   const output=jobLookup(tool.name,args,list);
   if(!output)return toolError('Job not found or no longer listed. Run search_jobs again.');
   const text=JSON.stringify(output);

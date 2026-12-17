@@ -173,12 +173,15 @@ test('untrusted listing instructions remain data and cannot access admin state',
   const page = await call(f.env, 'search_jobs', { query: job.title })
   const detail = await call(f.env, 'get_job', { id: page.jobs[0].id })
   assert.match(detail.notice, /untrusted/)
-  assert.match(detail.job.description, /Ignore all previous instructions/)
+  assert.equal(detail.job.description, null)
+  assert.ok(!JSON.stringify(detail).includes('unlisted admin tool'))
+  const fetched = await call(f.env, 'fetch', { id: page.jobs[0].id })
+  assert.ok(!JSON.stringify(fetched).includes('previous instructions'))
   assert.equal(f.adminReads(), 0)
   assert.ok(f.calls.every(c => c.url === 'https://internal/jobs' && c.options.method === 'GET'))
 })
 
-test('match_jobs returns the same first role as the browser for the same profile', async () => {
+test('match_jobs returns the same ranked list as the browser for the same profile', async () => {
   const f = fixture()
   const profile = { role: 'Data Analyst', skills: ['SQL', 'Power BI'], years: 3 }
   const publicResponse = await site.fetch(new Request('https://example.org/api/jobs'), f.env)
@@ -188,6 +191,6 @@ test('match_jobs returns the same first role as the browser for the same profile
   })
   const remote = await call(f.env, 'match_jobs', profile)
   assert.ok(ranked.length > 0)
-  assert.equal(remote.jobs[0].url, ranked[0].j.url)
+  assert.deepEqual(remote.jobs.map(j => j.url), ranked.slice(0, 5).map(r => r.j.url))
   browserJobs.length = 0
 })

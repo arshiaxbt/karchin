@@ -45,9 +45,11 @@ const worker = await read('workers/public.js')
 if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !== 2) {
   throw new Error('Check shared matcher and MCP insertion points')
 }
-const tools = mcp.replace(shared, () => ranking.slice(0, end))
+const tools = mcp.replace(shared, () => ranking.slice(0, end) + '\n' + ingestion)
 const guide = await read('web/mcp-guide.html')
+const pdfLicense = await read('docs/licenses/pdfjs.txt')
 const routes = worker.replace(service, () => tools)
+  .replace('/* KARCHIN_PDF_LICENSE */', () => 'const pdfLicense=' + JSON.stringify(pdfLicense) + ';')
   .replace('/* KARCHIN_GUIDE */', () => 'const mcpGuide=' + JSON.stringify(guide) + ';')
 
 await mkdir('dist', { recursive: true })
