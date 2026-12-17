@@ -301,6 +301,13 @@ export async function checkUX(browser, origin) {
     assert.doesNotMatch(JSON.stringify(alertStats.deliveries),/یادآور آزمون|فروش|KCPrivateMarker/)
     await enter('notify')
     assert.equal(await q('#kc-notify').getAttribute('aria-pressed'),'false')
+    await click('ویرایش')
+    await frequency.selectOption('poll')
+    await click('ذخیره در مرورگر')
+    await work.getByRole('button',{name:'توقف یادآوری'}).first().waitFor()
+    added=3
+    await poll()
+    assert.deepEqual(await page.evaluate(()=>[window.fixtureAlert.hits,window.fixtureAlert.permissions]),[1,2])
     console.log('UX mock browser alerts: denied then consented; unique generic delivery, repeat suppressed, pause and opt-out')
     assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/KCPrivateMarker|kc-synthetic-fixture/)
     console.log('UX explicit local alert, no duplicates, pause, no unsolicited permission request')

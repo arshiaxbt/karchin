@@ -92,3 +92,22 @@ test('fresh schema and private feed read work together', async t => {
     assert.equal(jobs[0].city, 'تهران')
   }
 })
+
+test('fresh, stale, renamed and closed employer evidence stay separate', async () => {
+  const bundle = readFileSync('dist/sync.js', 'utf8') + '\nexport { reviewedRole, reconcile };'
+  const { reviewedRole, reconcile } = await import('data:text/javascript;base64,' + Buffer.from(bundle).toString('base64'))
+  const now = Date.now()
+  const ts = new Date(now).toISOString()
+  const row = { title: 'Developer', url: 'https://jobs.example.org/jobs/2', source: 'demo', company: 'Example' }
+  const evidence = reviewedRole(row, '<main><h1>Developer</h1><form>Apply now</form></main>', ts)
+  const merge = (proof, changes = {}) => reconcile({ ...row, proof: JSON.stringify(proof), ...changes }, now)
+  assert.equal(evidence.state, 'matched')
+  assert.equal(merge(evidence).sourceEvidence.confirmedTitle, true)
+  assert.equal(merge(evidence).sourceEvidence.application, 'action-and-form')
+  const stale = { ...evidence, checkedAt: new Date(now - 25 * 3600000).toISOString() }
+  assert.equal(merge(stale).sourceEvidence.confirmedTitle, false)
+  assert.equal(merge(evidence, { title: 'Designer' }).sourceEvidence.confirmedTitle, false)
+  const closed = reviewedRole(row, '<main><h1>Developer</h1>position is closed</main>', ts)
+  assert.equal(closed.state, 'closed')
+  assert.equal(merge(closed), null)
+})
