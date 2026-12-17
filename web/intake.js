@@ -1,8 +1,10 @@
 // The original source controls stay untouched. A new source discards all overrides.
 function createIntake({$,msg,fa,node,parse,withoutLinks,splitSkills,digits,changed}) {
   const sections={
-    header:['سربرگ',''],summary:['خلاصه','Summary'],experience:['سوابق شغلی','Work Experience'],
-    skills:['مهارت‌ها','Skills'],education:['تحصیلات','Education'],projects:['پروژه‌ها','Projects'],
+    header:['سربرگ',''],summary:['خلاصه','Summary'],objective:['هدف شغلی','Objective'],
+    experience:['سوابق شغلی','Work Experience'],
+    skills:['مهارت‌ها','Skills'],learning:['در حال یادگیری','Learning'],
+    education:['تحصیلات','Education'],projects:['پروژه‌ها','Projects'],
     certifications:['گواهی‌ها','Certificates'],languages:['زبان‌ها','Languages'],other:['سایر','Other']
   };
   const names=Object.keys(sections),fields=['prole','pskills','pyears','pcity','plevel'];
@@ -19,7 +21,7 @@ function createIntake({$,msg,fa,node,parse,withoutLinks,splitSkills,digits,chang
     const a=data,language={fa:'فارسی',en:'انگلیسی',mixed:'فارسی و انگلیسی'}[a.language];
     const fieldsNow={prole:a.role||'',pskills:(a.skills||[]).join('، '),pyears:a.years??'',pcity:a.city||'',plevel:a.seniority||''};
     for(const id of fields)if(!touched.has(id))$(id).value=fieldsNow[id];
-    msg('extraction',[language,...(a.warnings||[])].filter(Boolean).join(' · '));
+    msg('extraction',[language,a.approximateYears&&!touched.has('pyears')?'سابقهٔ مرتبط تقریبی است':'',...(a.warnings||[])].filter(Boolean).join(' · '));
     msg('readout',raw?[$('prole').value.trim()||'عنوان نامشخص',fa(splitSkills($('pskills').value).length)+' مهارت'].join(' · '):'');
     const ranges=a.intervals||[];
     msg('dates',raw?(ranges.length?'بازه‌ها · '+ranges.map(v=>[v.role,v.start+' تا '+v.end,v.approximate?'تقریبی':''].filter(Boolean).join(' ')).join('، '):'بازهٔ مطمئن پیدا نشد. سابقهٔ مرتبط را خودت وارد کن.'):'');
@@ -62,7 +64,8 @@ function createIntake({$,msg,fa,node,parse,withoutLinks,splitSkills,digits,chang
     changed()
   }
   function reparse(){
-    touched.clear();rebuild();data=raw?parse(raw):{};draw();
+    touched.clear();
+    if(dirty)rebuild();else{data=raw?parse(raw):{};draw()}
     msg('sectionNote','عنوان، مهارت و سابقه دوباره از متن خوانده شدند.')
   }
   function current(){
@@ -135,7 +138,9 @@ function createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint}){
       if(active!==ctrl||body!==payload)return;
       const why=ctrl.signal.aborted||error.message==='timeout'?'مهلت بررسی تمام شد.':error.message==='limited'?'سهمیهٔ بررسی فعلاً در دسترس نیست.':error.message==='stale'?'آگهی‌ها تغییر کرده‌اند.':'بررسی معنایی در دسترس نیست.';
       scores=null;msg('semanticStatus',why+' ترتیب عادی حفظ شد.');
-      $('semanticOpt').disabled=false;if(document.activeElement===$('semanticReset'))$('semanticOpt').focus({preventScroll:true});$('semanticReset').hidden=true
+      $('semanticOpt').disabled=false;
+      if(document.activeElement===$('semanticReset'))$('semanticOpt').focus({preventScroll:true});
+      $('semanticReset').hidden=true
     }finally{
       clearTimeout(timeout);if(active===ctrl)active=null
     }
