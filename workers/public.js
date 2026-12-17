@@ -163,6 +163,7 @@ async function readFeed(env,path){
 }
 const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':publicRead?'public, max-age=60, s-maxage=120':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
 const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';connect-src 'self'",'Referrer-Policy':'same-origin'};
+/* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
 /* KARCHIN_GUIDE */
 async function handle(req,env,ctx){
@@ -170,11 +171,16 @@ async function handle(req,env,ctx){
  const get=req.method==='GET'||req.method==='HEAD';
  if(pathname==='/assets/pdfjs-license.txt')return get?respond(req.method==='HEAD'?null:pdfLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
  if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method,env.OWNER_DB):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
  if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin);
  if(pathname==='/mcp-guide')return get?respond(mcpGuide):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/'||pathname==='/api/jobs'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
-  if(pathname==='/')return respond(APP,200,{'Cache-Control':'public, max-age=60','X-Robots-Tag':'index, follow'});
+  if(pathname==='/'){
+   const licensed=env.KC_LINKEDIN_APPROVAL==='licensed-ir-v1'&&env.KC_LINKEDIN_PROVIDER&&env.KC_LINKEDIN_KEY&&typeof env.KC_LINKEDIN_SERVICE?.fetch==='function'&&typeof env.KC_LINKEDIN_LIMIT?.limit==='function';
+   const page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
+   return respond(page,200,{'Cache-Control':licensed?'private, no-store':'public, max-age=60','X-Robots-Tag':'index, follow'})
+  }
   const cache=typeof caches==='undefined'?null:caches.default;
   const cacheKey=new Request(origin+'/api/jobs?v=11');
   try{
