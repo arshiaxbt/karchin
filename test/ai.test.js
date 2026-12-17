@@ -204,7 +204,7 @@ test('model or input failure preserves the base shortlist',()=>{
   assert.equal(semanticEngine.order(rows,{},null),rows);
   assert.deepEqual(order([]),[]);
 });
-test('the opt-in control is reversible and a failed model load does not disable matching',()=>{
+test('the local control is reversible and a failed model load does not disable matching',()=>{
   function mount(options={}){
     const container={
       ownerDocument:{createElement:()=>({style:{},setAttribute(k,v){this[k]=v},addEventListener(k,fn){this[k]=fn}})},
@@ -227,8 +227,19 @@ test('the opt-in control is reversible and a failed model load does not disable 
   button.click();
   assert.equal(ui.rerank(rows),rows);
   assert.equal(count(),2);
-  button.click();ui.reset();
+  ui.reset();
   assert.equal(button['aria-pressed'],'false');
+  const active=mount({defaultOn:true});
+  assert.equal(active.button['aria-pressed'],'true');
+  assert.equal(active.ui.rerank(rows)[0].j,rows[1].j);
+  active.ui.reset();
+  assert.equal(active.button['aria-pressed'],'true');
+  active.button.click();active.ui.reset();
+  assert.equal(active.button['aria-pressed'],'false');
+  assert.equal(active.ui.rerank(rows),rows);
+  const unavailable=mount({defaultOn:true,loadModel:()=>{throw Error('test')}});
+  assert.equal(unavailable.button['aria-pressed'],'false');
+  assert.equal(unavailable.ui.rerank(rows),rows);
   const broken=mount({loadModel:()=>{throw Error('test')}});
   broken.button.click();
   assert.equal(broken.button['aria-pressed'],'false');
