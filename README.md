@@ -6,6 +6,13 @@ Karchin is a Persian job search app built with JavaScript, Cloudflare Workers an
 
 **Try it without signing up.** Paste `کارشناس فروش تلفنی با تجربه کار با CRM و Excel`. Look at which requirements match, then change the city or remote filter. Open the employer's page to verify details and apply.
 
+## From a saved job to an interview
+
+- Keep application stages, follow-up dates and notes on this browser. A click on an employer link never marks a job as submitted.
+- Save searches and review fresh matches on the page. Reminders run when Karchin refreshes in an open tab. A calendar file can carry an individual follow-up. There is no background email service.
+- Review résumé lines, prepare a letter and rehearse interview answers locally. Review each statement before copying. Karchin does not submit applications.
+- Export or remove local records from the workspace. Anyone using the same browser profile could see local notes. Keep private details out of searches and protect exported files.
+
 ## AI assistants
 
 Connect an MCP client to `https://karchin.arshiaxbt.workers.dev/mcp` over Streamable HTTP. The read-only server offers job search, details and matching. Send a short role and skills summary. Tool arguments travel to the AI client and Karchin server, so keep résumés and contact details out of calls.
@@ -30,6 +37,8 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | Component | Responsibility |
 | --- | --- |
 | [Browser](web/index.html) | Reads pasted text and supported PDF, DOCX and TXT files. Filters roles and remembers saved job links locally. |
+| [Résumé reader](web/resume.js) | Reads PDF, DOCX and TXT files, handles Persian text order and flags unreliable extraction. |
+| [Workspace](web/workspace.js) | Tracks application stages, saved searches, local reminders and draft review. |
 | [Matcher](web/matcher.js) | Normalizes Persian and English terms, compares skills and role evidence, and ranks relevant openings. |
 | [Public Worker](workers/public.js) | Serves the UI and `GET /api/jobs`, checks freshness and link destinations, removes duplicates and gates the admin UI. |
 | [MCP service](workers/mcp.js) | Exposes five read-only tools over Streamable HTTP and uses the same matcher as the browser. |
@@ -37,7 +46,7 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Fact extraction](workers/facts.js) | Separates required, alternative and preferred skills. Reads experience, work mode and other fields when available. |
 | [D1 schemas](migrations/) | Separate job data, archival snapshots and owner authentication state. |
 
-The public Worker reads the feed through `FEED`. In the web app, résumé matching runs in the browser. MCP matching processes the supplied profile on the server. Loading the page can contact Google Fonts, and opening a PDF loads PDF.js from jsDelivr. Applying takes you to another site with its own privacy policy.
+The public Worker reads the feed through `FEED`. In the web app, résumé matching runs in the browser. MCP matching processes the supplied profile on the server. The browser may contact Google Fonts. PDF.js loads from two same-origin asset routes. The Worker checks pinned SHA-256 hashes on cache misses and can use jsDelivr or unpkg for the fixed library files. These requests contain no résumé bytes. Both upstreams being unavailable on a cache miss can interrupt PDF reading. Text recognition for scans needs a compatible browser and a separate choice. Applying takes you to another site with its own privacy policy.
 
 Coverage is partial. Karchin only indexes selected sources that its parsers can validate. The feed excludes postings that have gone unverified for a day or have a known expiration in the past. Short-lived caches can delay changes. A matching score is a ranking signal, never a hiring probability. Missing requirements, uncommon job titles, scanned PDFs and inconsistent source markup can reduce coverage. Paste text if document extraction fails.
 
@@ -54,3 +63,17 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 ## Test coverage
 
 [Tests](test/) use synthetic inputs to check matching, requirement extraction, duplicate and stale listing removal, feed failures, fresh SQLite schemas and MCP calls. They do not contact publishers or exercise production credentials.
+
+## Release checks
+
+Run `npm test` to build both bundles and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The checks launch the local preview on port 8787 and block external browser requests.
+
+```sh
+npm run build
+npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund playwright-core@1.58.2
+CHROME_PATH=/usr/bin/google-chrome node scripts/browser-check.js
+```
+
+The two private databases serve separate feed and snapshot roles. The admin overview also reports pipeline health. Check source status, heartbeat, latest backup and changes in volume before enabling new sources. Test recovery on isolated storage and compare counts and ID/URL pairs before considering a live restore. The [synthetic rehearsal](test/archive.test.js) checks an isolated schema and never contacts production.
+
+[Paired quality evaluation](evaluation/README.md) provides optional local A/B assignments and anonymous numeric scoring. It separates coverage from the first 30 eligible pairs. Passing synthetic tests does not establish real-world recommendation quality.

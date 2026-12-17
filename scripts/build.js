@@ -1,12 +1,22 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const read = path => readFile(path, 'utf8')
-const app = await read('web/index.html')
-// The two pure modules also run directly in Node tests via their final export list.
+let app = await read('web/index.html')
+// Keep module exports for native tests. Remove them only from inline copies.
 async function inline(path) {
   const source = await read(path)
   if (!/\nexport \{[^}]+\}\s*$/.test(source)) throw new Error('Expected final named exports in ' + path)
   return source.replace(/\nexport \{[^}]+\}\s*$/, '')
+}
+for (const module of ['resume', 'workspace']) {
+  const label = 'KARCHIN_' + module.toUpperCase()
+  const marker = '/* ' + label + ' */'
+  const source = await inline('web/' + module + '.js')
+  if (app.split(marker).length !== 2 || /<\/script/i.test(source)) {
+    throw new Error('Check insertion point or script boundary for ' + module)
+  }
+  const wrapped = '/* BEGIN ' + label + ' */\n' + source + '\n/* END ' + label + ' */'
+  app = app.replace(marker, () => wrapped)
 }
 const matcher = await inline('web/matcher.js')
 const slot = '/* KARCHIN_MATCHER */'
