@@ -142,6 +142,7 @@ function publicData(data){
    if(description.length>existing.description.length)existing.description=description;
    continue
   }
+  job.id=publicJobId(job);
   jobs.push(job);cross.set(ref,job);
  }
  return {jobs}
@@ -165,6 +166,7 @@ const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'
 const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';connect-src 'self'",'Referrer-Policy':'same-origin'};
 /* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
+/* KARCHIN_SEMANTIC_GATEWAY */
 /* KARCHIN_GUIDE */
 async function handle(req,env,ctx){
  const {pathname,origin}=new URL(req.url);
@@ -172,17 +174,20 @@ async function handle(req,env,ctx){
  if(pathname==='/assets/pdfjs-license.txt')return get?respond(req.method==='HEAD'?null:pdfLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
  if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method,env.OWNER_DB):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
+ if(pathname==='/api/semantic')return handleSemantic(req,env,ctx);
  if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin);
  if(pathname==='/mcp-guide')return get?respond(mcpGuide):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/'||pathname==='/api/jobs'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
   if(pathname==='/'){
    const licensed=env.KC_LINKEDIN_APPROVAL==='licensed-ir-v1'&&env.KC_LINKEDIN_PROVIDER&&env.KC_LINKEDIN_KEY&&typeof env.KC_LINKEDIN_SERVICE?.fetch==='function'&&typeof env.KC_LINKEDIN_LIMIT?.limit==='function';
-   const page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
+   const semantic=env.KC_AI_FREE==='bge-m3-v1'&&typeof env.AI?.run==='function'&&typeof env.KC_AI_LIMIT?.limit==='function'&&typeof env.FEED?.fetch==='function';
+   let page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
+   if(semantic)page=page.replace('<html ', '<html data-kc-semantic="enabled" ');
    return respond(page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'index, follow'})
   }
   const cache=typeof caches==='undefined'?null:caches.default;
-  const cacheKey=new Request(origin+'/api/jobs?v=11');
+  const cacheKey=new Request(origin+'/api/jobs?v=12');
   try{
    const cached=await cache?.match(cacheKey);
    if(cached)return cached
