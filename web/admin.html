@@ -39,6 +39,9 @@ function makeStats(data){
    const card=mk('div','','src'), head=mk('div','','row');
    head.append(mk('strong',nameOf(s.source)+' · '+num(items.filter(j=>j.source===s.source).length)),mk('span',s.label,s.status==='ok'?'ok':'warn'));
    card.append(head,mk('p','آخرین تلاش · '+date(s.lastAttempt),'hint'),mk('p','آخرین موفقیت · '+date(s.lastSuccess),'hint'));
+   const feed=op?.feeds?.find(f=>f.source===s.source);
+   if(feed?.recoveredAt)card.append(mk('p','آخرین بازگشت · '+date(feed.recoveredAt),'hint'));
+   if(feed?.dueAt)card.append(mk('p','نوبت بررسی · '+date(feed.dueAt),'hint'));
    if(s.detail)card.append(mk('p',s.detail,'detail'));return card
  }));
 }
