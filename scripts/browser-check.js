@@ -178,3 +178,8 @@ try {
   await browser?.close()
   if (process.env.GITHUB_ACTIONS === 'true' || process.env.CHECK_LIVE_ASSETS === '1') await checkAssets()
 }
+
+// Only trusted pushes run the deployed tool checks. Pull requests stay on synthetic jobs.
+if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_EVENT_NAME === 'push') {
+  await import('./check-mcp.js')
+}

@@ -78,6 +78,8 @@ npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund pl
 CHROME_PATH=/usr/bin/google-chrome node scripts/browser-check.js
 ```
 
+On pushes, CI also runs [a read-only live MCP check](scripts/check-mcp.js). Run it separately with `node scripts/check-mcp.js`. It uses generic search terms and public IDs to exercise five tools. It sends no credentials or résumé and prints no job records. An empty or unavailable live feed can fail this integration check while the synthetic unit tests still pass.
+
 The two private databases serve separate feed and snapshot roles. The admin overview also reports pipeline health. Check source status, heartbeat, latest backup and changes in volume before enabling new sources. Test recovery on isolated storage and compare counts and ID/URL pairs before considering a live restore. The [synthetic rehearsal](test/archive.test.js) checks an isolated schema and never contacts production.
 
 [Paired quality evaluation](evaluation/README.md) provides optional local A/B assignments and anonymous numeric scoring. It separates coverage from the first 30 eligible pairs. Passing synthetic tests does not establish real-world recommendation quality.
