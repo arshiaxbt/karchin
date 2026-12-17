@@ -155,3 +155,73 @@ check('Hard filters', filter, p => {
   const result = rank('Data Analyst','',p)
   return result.length === eligible.length && result.every(r => eligible.includes(r.j))
 })
+
+// A second set was held back after the first diagnostic had been shared.
+const otherVacancies = [
+  "کارشناس بازاریابی دیجیتال",
+  "کارشناس تحلیل بازار",
+  "طراح صنعتی",
+  "کارشناس خرید و تدارکات",
+  "مدیر دفتر",
+  "پشتیبان مشتریان",
+  "رئیس حسابداری",
+  "کارشناس حقوقی",
+  "متخصص جذب و استخدام",
+  "مدیر ارتباط با مشتریان",
+  "مدیر انبار",
+  "کارشناس آموزش و توسعه",
+  "کارشناس فروش بیمه",
+  "مدیر فروش منطقه‌ای",
+  "برنامه‌ریز تولید",
+  "کارشناس برند"
+]
+const otherQueries = [
+  ["Digital Marketing Specialist, email campaigns",0],
+  ["Market researcher, مصرف‌کننده و تحقیقات بازار",1],
+  ["industrial designer, product prototypes",2],
+  ["متخصص تدارکات و تامین کالا، آشنا با Excel",3],
+  ["Office Manager and executive assistant",4],
+  ["Customer support agent for online orders",5],
+  ["سرپرست حسابداری، حساب‌های دریافتنی و اکسل",6],
+  ["legal counsel for contracts",7],
+  ["Talent Acquisition Specialist",8],
+  ["CRM manager, customer retention",9],
+  ["مدیر انبارداری و کنترل موجودی",10],
+  ["Learning and Development Specialist",11],
+  ["نماینده فروش بیمه عمر",12],
+  ["Regional Sales Manager in FMCG",13],
+  ["Production planner, inventory planning",14],
+  ["Brand specialist, advertising",15],
+  ["مربی شنا، مسلط به ارتباط با مشتری",-1],
+  ["Emergency medical technician with Microsoft Office",-1],
+  ["فقط طراح لباس می‌خواهم، قبلاً در فروش بوده‌ام",-1],
+  ["استاد دانشگاه علوم تربیتی، سابقه تدریس و آموزش",-1],
+  ["کارشناس تغذیه، تجربه مشاوره بیمار و پاسخگویی",-1],
+  ["مهندس کشاورزی با سابقه کشت گلخانه‌ای",-1]
+]
+const otherSkills = [
+  ["I deploy Docker, but I have not worked with AWS","docker"],
+  ["مسلط به Docker. قصد دارم AWS را بعداً یاد بگیرم","docker"],
+  ["بدون تجربه در داکر، مسلط به AWS","aws"],
+  ["آشنایی با AWS و Docker ندارم",""],
+  ["Docker in production; planning to study AWS","docker"],
+  ["کار با داکر را دوست دارم یاد بگیرم. در AWS سرویس راه‌اندازی کردم.","aws"],
+  ["AWS required by client, Docker optional",""],
+  ["کار عملی با AWS ندارم اما Docker را هر روز استفاده می‌کنم","docker"],
+  ["درک خوبی از AWS و Docker دارم","aws+docker"],
+  ["Docker and AWS, 4 years experience","aws+docker"],
+  ["Requirements: Docker, AWS",""],
+  ["تجربه با AWS و بدون تجربه در Docker","aws"]
+]
+
+jobs.length=0
+jobs.push(...otherVacancies.map((title,index) => vacancy(title,{index})))
+for (const n of [1,5]) {
+  check('Second set expected role in top '+n, otherQueries.filter(q => q[1] >= 0),
+    ([q,id]) => rank(q).slice(0,n).some(row => row.j.index === id))
+}
+check('Second set unrelated queries', otherQueries.filter(q => q[1] === -1), ([q]) => !rank(q).length)
+jobs.length = 0
+jobs.push(vacancy('DevOps Engineer',{requiredSkills:['Docker','AWS']}))
+check('Second set supported skills', otherSkills, ([q,expected]) =>
+  rank('DevOps Engineer. '+q)[0]?.reqHit.map(k => k.toLowerCase()).sort().join('+') === expected)

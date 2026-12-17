@@ -62,12 +62,19 @@ async function scenario(browser, origin, width, height) {
     })
     assert.ok(layout.scroll <= width + 1 && !layout.clipped, stage+' '+width+' '+JSON.stringify(layout))
   }
-  async function picture(name) {
-    // Capture only a fresh guest page with fabricated vacancies, before any file or text entry.
+  const record = 'Data Analyst\nتجربه کاری\nبا SQL زمان گزارش را ۲۰ درصد کاهش دادم.\nKCExampleMarker'
+  async function picture(name, anchor) {
+    // All four views use the same synthetic context. No file, pasted note or live URL is allowed.
     assert.equal(page.url(), origin + '/')
     assert.deepEqual(errors, [])
-    assert.ok(await page.evaluate(() => !document.querySelector('input[type=file]')?.files.length &&
-      !document.querySelector('#kc-text').value && !document.querySelector('#kc-preview').value))
+    const candidate = name === 'review' ? record : ''
+    assert.equal(await el('text').inputValue(),candidate)
+    assert.ok(await page.evaluate(() => [...document.querySelectorAll('input[type=file]')].every(e=>!e.files.length) &&
+      !document.querySelector('#kc-preview').value && !document.body.innerText.includes('KCPrivateWorkflow')))
+    if (anchor) await anchor.evaluate(e => {
+      e.scrollIntoView({block:'start',behavior:'instant'})
+      window.scrollBy(0,-24)
+    })
     const session = await context.newCDPSession(page)
     const { data } = await session.send('Page.captureScreenshot', { format:'webp', quality:87, fromSurface:true })
     await session.detach()
@@ -119,7 +126,7 @@ async function scenario(browser, origin, width, height) {
 
     await begin()
     await activate(el('textbtn'))
-    await el('text').fill('Data Analyst\nتجربه کاری\nبا SQL زمان گزارش را ۲۰ درصد کاهش دادم.\nKCExampleMarker')
+    await el('text').fill(record)
     await activate(el('go'))
     await first.waitFor()
     const details = first.locator('details.extra')
@@ -130,6 +137,7 @@ async function scenario(browser, origin, width, height) {
     assert.match(await proof.innerText(), /زمان گزارش/)
     assert.match((await proof.locator('[data-status="missing"]').allTextContents()).join(' '), /Tableau/i)
     await fits('posting review')
+    if (width === 390) await picture('review', proof)
     if (!await el('evaluate').evaluate(d => d.open)) await activate(el('evaluate').locator('summary').first())
     await el('outsiderole').fill('Data Analyst')
     await el('outside').fill('SQL reporting, Tableau and Power BI')
@@ -149,6 +157,17 @@ async function scenario(browser, origin, width, height) {
     await download.delete()
     await fits('external review')
     await activate(el('edit'))
+    await el('quickrole').fill('Data Analyst')
+    await activate(el('go'))
+    await first.waitFor()
+    if (!await el('evaluate').evaluate(d => d.open)) await activate(el('evaluate').locator('summary').first())
+    await activate(el('inspect'))
+    assert.equal(await external.locator('.kc-review-note').inputValue(),'KCPrivateWorkflow')
+    await activate(el('edit'))
+    await el('text').fill('Data Analyst with new experience in Excel and Power BI.')
+    assert.equal(await el('outside').inputValue(), '')
+    assert.equal(await el('outsidemust').inputValue(), '')
+    assert.equal(await el('list').locator('article').count(), 0)
     await activate(el('clear'))
     assert.ok(!await page.evaluate(() => [...document.querySelectorAll('.kc-review')].some(node =>
       node.textContent.includes('زمان گزارش') || node.querySelector('textarea')?.value.includes('KCPrivateWorkflow'))))
@@ -169,6 +188,7 @@ async function scenario(browser, origin, width, height) {
     const before = await saved()
     assert.equal(before.stage,2)
     await fits('board')
+    if (width === 1280) await picture('board', board)
     await card.locator('[data-board-stage]').selectOption('3')
     assert.equal((await saved()).stage,2)
     await activate(card.locator('[data-board-move]'))

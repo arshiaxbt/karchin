@@ -184,7 +184,7 @@ function createReview(opts) {
   note.placeholder='چه کاری انجام دادی، با چه ابزاری و با چه نتیجه‌ای؟'
   note.autocomplete='off'
   note.spellcheck=false
-  put(panel,'p','با بستن این بخش یادداشت پاک می‌شود. فایل فقط گزارش و یادداشت تو را دارد و نقل‌قول‌های رزومه در آن نمی‌آید.','sub')
+  put(panel,'p','این یادداشت فقط در همین برگه می‌ماند و با تغییر رزومه یا پاک کردن ورودی‌ها حذف می‌شود. فایل فقط گزارش و یادداشت تو را دارد و نقل‌قول‌های رزومه در آن نمی‌آید.','sub')
   const button = put(panel,'button','دریافت برگهٔ اصلاح و یادداشت (TXT)','minor kc-review-export')
   button.type='button'
   button.onclick = () => {
