@@ -192,6 +192,18 @@ function cityFor(cv){
  }
  return city;
 }
+// A role objective directs retrieval. Only stated skills in the remaining
+// text (or the user's explicit override) qualify as evidence in a draft.
+function evidenceOnly(text){
+ const focus=/ (?:به دنبال|دنبال|در جست ?و?جوی?|شغل هدف|موقعیت (?:هدف|مورد نظر)|عنوان شغلی هدف|هدف شغلی|هدفم|شغل دلخواه|خواهان|علاقه مند به|متقاضی|looking for|seeking|targeting|target (?:role|position|job)|interested in|applying for|aspiring|aiming for) /;
+ return String(text).split(/[،,؛;\n]/).map(part=>{
+  const s=clean(part),hit=focus.exec(s);
+  if(!hit)return / می ?خوا(?:هم|م) /.test(s)?'':part;
+  const rest=s.slice(hit.index+hit[0].length);
+  const proof=rest.search(/ (?:مسلط به|تجربه دارم|سابقه دارم|تسلط دارم|من با|i have|i built|i developed|my skills|proficient in|skilled in) /);
+  return s.slice(0,hit.index)+(proof>=0?rest.slice(proof):'')
+ }).join(' ، ')
+}
 function profile(raw,forced='',prefs={}){
  const parts=cvSegments(raw);
  const cv=clean(parts.text),focus=clean(forced||targetIn(parts.text));
@@ -211,7 +223,7 @@ function profile(raw,forced='',prefs={}){
  const remoteOnly=prefs.remoteOnly??onlyRemote.test(cv);
  const internshipOnly=prefs.internshipOnly??(seniority==='intern'&&(!/ (?:سابقه کاراموزی|internship experience|former intern) /.test(cv)||targeted));
  const override=Array.isArray(prefs.skills);
- const skillsText=override?clean(listOf(prefs.skills).join(' , ')):cv;
+ const skillsText=override?clean(listOf(prefs.skills).join(' , ')):clean(evidenceOnly(parts.text));
  const blocked=clean(listOf(prefs.excludedSkills).join(' '));
  const has=s=>skillMatch(skillsText,s)&&!skillMatch(blocked,s);
  const denied=s=>skillMatch(blocked,s)||(!override&&skillMatch(parts.negative,s)&&!has(s));

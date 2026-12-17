@@ -222,7 +222,7 @@ async function exercise(browser, origin, width, height) {
     await privateJob.waitFor()
     assert.equal(await privateJob.locator('.kc-company').count(), 0)
     await enter(privateJob.locator('.kc-intro'))
-    assert.match(await intro.inputValue(), /سلام به تیم جذب/)
+    assert.match(await intro.inputValue(), /^سلام،/)
     assert.doesNotMatch(await intro.inputValue(), /نمونه یک|فناوری سبز پارس|KCManual/)
     assert.match(await el('destination').innerText(), /نام کارفرما اعلام نشده/)
     assert.equal(await page.evaluate(() => window.qaAction.sends), 0)

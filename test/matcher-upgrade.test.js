@@ -92,3 +92,14 @@ test('guest corrections can set or clear skills and override years', () => {
 test('learning roles, trailing NET and hyphenation do not break literal title retrieval', () => {
   for (const title of variants) assert.equal(rank(title)[0]?.j.title,title)
 })
+
+test('a target requirement is distinct from evidence of an acquired skill', () => {
+  const ad = { ...feed[1], title: 'کارشناس فروش', skills: ['SQL','CRM'], requiredSkills: ['SQL','CRM'] }
+  jobs.push(ad)
+  try {
+    const row = rank('به دنبال کارشناس فروش با SQL، مسلط به CRM').find(r => r.j === ad)
+    assert.ok(row)
+    assert.deepEqual(row.reqHit, ['CRM'])
+    assert.deepEqual(row.reqGap, ['SQL'])
+  } finally { jobs.pop() }
+})

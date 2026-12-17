@@ -784,7 +784,7 @@ function introduction(j){
  const row=modeView==='matches'?search.find(x=>x.j.saveKey===j.saveKey):null;
  const brief={employer:employer(j),shared:[],missing:[],sample:!!row&&isSample,hasProfile:!!row};
  if(!row)return brief;
- const evidence=baseProfile.edited?(baseProfile.skills||[]).join('، '):cvSegments(query).text.split(/[،,؛;\n]/).filter(s=>!targetIn(s)&&!/(?:هدف|به دنبال|علاقه مند به|خواهان|در جستجو|می خواهم|target|seeking|aspiring|looking for|interested in|learning)/i.test(clean(s))).join('، ');
+ const evidence=baseProfile.edited?(baseProfile.skills||[]).join('، '):evidenceOnly(cvSegments(query).text);
  const proof=clean(evidence);
  const mentions=items=>(items||[]).filter(s=>typeof s==='string'&&s.length<=42&&!/[@:\n\r]|https?:|www\.|\d{6}/i.test(s));
  brief.shared=[...new Set(mentions(row.hit).filter(s=>skillMatch(proof,s)))].slice(0,3);
