@@ -100,3 +100,19 @@ test('a cleared field stays cleared and an edited search is independent of the e
     jobs.splice(0,jobs.length,...original)
   }
 })
+
+test('flattened PDF headings, degree lines and desired roles are not work dates', () => {
+  const cases=[
+    ['Data Analyst\nWork History\nData Analyst Nov 2019 - Dec 2021\nEducation 2014/01 - 2018/01',25],
+    ['Data Analyst\nWork Experience\nData Analyst | January 2022 – January 2024\nCertifications 2020/01 - 2021/01',24],
+    ['تحلیلگر داده\nکارشناسی ۱۳۹۰ تا ۱۳۹۴\nتحلیلگر داده ۱۴۰۰ تا ۱۴۰۲',24],
+    ['تحلیلگر داده\nکارشناسی ارشد حسابداری ۱۳۹۰ تا ۱۳۹۴\n۱۴۰۰ تا ۱۴۰۲',24],
+    ['Data Analyst\nBSc in Economics 2016/01 - 2020/01\n2021/01 - 2022/01',12],
+    ['Interested in Data Analyst 2010 - 2015',null]
+  ]
+  for (const [source,months] of cases) {
+    const result=parse(source)
+    assert.equal(result.months,months)
+    assert.equal(result.intervals.length,months===null?0:1)
+  }
+})
