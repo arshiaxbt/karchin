@@ -74,6 +74,7 @@ function createWorkspace(opts) {
   ).replace(/@/g,ns)
   root.classList.add('kc-workspace')
   function paint(focus=true){
+    clearOutreach()
     const title=el('h2',tabs[tab]);title.tabIndex=-1
     const nav=row(...tabs.map((s,i)=>{const b=btn(s,()=>go(i),i===tab?'wk-primary':'');if(i===tab)b.setAttribute('aria-current','page');return b}))
     root.replaceChildren(style,row(btn('بازگشت به کارچین',()=>{close();opts.back()})),title,nav,status)
@@ -95,13 +96,28 @@ function createWorkspace(opts) {
   const name=j=>[j.title,j.company,j.city].filter(Boolean).join(' · ')
   // One in-memory draft per posting, never persisted with tracker records.
   const drafts=new Map()
+  let outreach=null
+  function clearOutreach(){outreach?.clear();outreach=null}
+  function trackChange(j,expected,change){
+    const saved=read()
+    const previous=saved.tracks.find(t=>id(t)===id(j))
+    if(readFailed||JSON.stringify(previous)!==JSON.stringify(expected)){
+      say('وضعیت تغییر کرده یا حافظه در دسترس نیست. بخش پیگیری را دوباره باز کن.')
+      return false
+    }
+    const tracks=saved.tracks.filter(t=>id(t)!==id(j))
+    if(change)tracks.unshift(change)
+    return persist({...saved,tracks})
+  }
   const canFollow=stage=>Number(stage)<3
   function blankTrack(j){
     return {title:j.title,company:j.company,city:j.city,url:j.url,saveKey:id(j),applyOnBoard:!!j.applyOnBoard,stage:0,dates:[]}
   }
   function clearDrafts(){
+    clearOutreach()
     drafts.clear();draft={};job=null;snippets=[]
     if(root.hidden)root.replaceChildren()
+    else if(tab===2)paint(false)
   }
   function choose(j){
     if(job&&Object.keys(draft).length)drafts.set(id(job),draft)
@@ -218,13 +234,15 @@ function createWorkspace(opts) {
         const reference=fileReference(ref.get())
         if(reference===null)return say('نام فایل PDF، DOCX یا TXT یا نشانی امن و مستقیم سند را وارد کن. لینک پروفایل، رمز و پارامتر مجاز نیست.')
         if(reference&&reference!==t.fileReference&&!consent.get())return say('اجازهٔ ذخیره را بزن یا کادر ارجاع را خالی کن.')
-        const rec={...t,fileReference:reference,stage,dates:values,follow:canFollow(stage)?follow.get():'',version:version.get(),note:note.get()}
+        const rec={...t,fileReference:reference,stage,dates:values,follow:canFollow(stage)?follow.get():'',nextFollow:stage===2&&t.stage===2&&t.follow===follow.get()&&t.dates[2]===values[2]?t.nextFollow||'':'',version:version.get(),note:note.get()}
         if(persist({...db,tracks:[rec,...db.tracks.filter(x=>id(x)!==id(t))]})){go(0);say('وضعیت در همین مرورگر ذخیره شد.')}
       }
       root.append(box(h(name(t)),st.wrap,p('تاریخ مراحل انجام‌شده را وارد کن. تاریخ‌ها در ورودی میلادی‌اند. تاریخ‌های خالی در آمار شمرده نمی‌شوند. با ثبت پاسخ، مصاحبه، پیشنهاد، انصراف یا بستن درخواست، یادآور کارچین متوقف می‌شود. رویدادهای تقویم شخصی را جداگانه تغییر بده.'),grid,version.wrap,ref.wrap,p('کارچین فایل را دریافت یا باز نمی‌کند. نشانی محرمانه وارد نکن. برای حذف، کادر را خالی و ذخیره کن.'),consent.wrap,note.wrap,p('با ذخیره، این موارد روی همین دستگاه نگهداری می‌شوند. در دستگاه مشترک یادداشت حساس وارد نکن.'),row(btn('ذخیره در مرورگر',save,'wk-primary'),btn('انصراف',()=>go(0)))))
       return
     }
     root.append(pick(),conversion())
+    const dueNow=db.tracks.filter(t=>canFollow(t.stage)&&t.follow&&t.follow<=day())
+    if(dueNow.length)root.append(box(h(num(dueNow.length)+' پیگیری سررسیدشده'),p('پیش از پیگیری دوباره، پاسخ‌های جدیدت را بررسی کن.')))
     if(!db.tracks.length){root.append(p('هنوز درخواستی ثبت نکرده‌ای. یک آگهی انتخاب کن تا مرحله و موعد پیگیری را مشخص کنی.'));return}
     const sent=db.tracks.filter(t=>t.dates[2]), interviewed=sent.filter(t=>t.dates[3])
     root.append(box(h('روند شخصی · تمام تاریخ‌های ثبت‌شده'),p(stages.map((s,i)=>s+' '+num(db.tracks.filter(t=>t.stage===i).length)).join(' · ')),p(sent.length?'از '+num(sent.length)+' ارسال ثبت‌شده، '+num(interviewed.length)+' مورد تاریخ مصاحبه دارند ('+num(Math.round(100*interviewed.length/sent.length))+'٪).':'برای محاسبهٔ نرخ مصاحبه، تاریخ ارسال را ثبت کن.')))
@@ -233,6 +251,19 @@ function createWorkspace(opts) {
       const b=box(h(name(t)),p(stages[t.stage]+' · '+dt(t.dates[t.stage])))
       if(!current)b.append(p('در فهرست فعال نیست. وضعیت را از کارفرما بررسی کن.'))
       if(t.follow&&canFollow(t.stage))b.append(p((t.follow<=day()&&canFollow(t.stage)?'موعد رسیده · ':'پیگیری · ')+dt(t.follow)))
+      if(t.follow&&t.stage===2&&typeof outreachAction==='function'){
+        if(t.nextFollow)b.append(p('موعد دوم · '+dt(t.nextFollow)))
+        function finish(action){
+          const changed=outreachAction(t,action,day())
+          if(changed&&trackChange(t,t,changed)){
+            go(0);say(changed.follow?'موعد بعدی · '+dt(changed.follow):'موعدهای کارچین متوقف شدند. تغییر تقویم شخصی جداگانه است.')
+          }
+        }
+        const controls=row()
+        if(t.follow<=day())controls.append(btn('پیگیری انجام شد',()=>finish('done')))
+        controls.append(btn('توقف موعدها',()=>{if(confirm('موعدهای این درخواست متوقف شوند؟'))finish('stop')}))
+        b.append(controls)
+      }
       if(t.follow&&t.follow>=day()&&canFollow(t.stage))b.append(btn('دریافت یادآور تقویم پیگیری (ICS)',()=>reminder(t)))
       if(t.version)b.append(p('نسخهٔ رزومه · '+t.version))
       if(t.fileReference&&fileReference(t.fileReference)){
@@ -364,7 +395,7 @@ function createWorkspace(opts) {
     return wrapper
   }
 
-  function followPanel(j,brief){
+  function followPanel(j,brief,letter){
     const panel=box(h('پیگیری بعدی'))
     panel.id='kc-followpanel';panel.hidden=!draft.showFollow
     const previous=db.tracks.find(t=>id(t)===id(j))
@@ -389,9 +420,9 @@ function createWorkspace(opts) {
       if(follow&&follow<day())return say('برای پیگیری، امروز یا یک تاریخ بعد از آن را انتخاب کن.')
       const dates=before.dates.slice()
       if(!dates[value])dates[value]=day()
-      const rec={...before,stage:value,dates,follow}
+      const rec={...before,stage:value,dates,follow,nextFollow:value===2&&before.stage===2&&before.follow===follow?before.nextFollow||'':''}
       if(persist({...saved,tracks:[rec,...saved.tracks.filter(t=>id(t)!==id(j))]})){
-        reflect();say(follow?'موعد پیگیری روی همین دستگاه ثبت شد.':'مرحله ثبت شد. یادآور فعالی در کارچین نیست.')
+        current=rec;undo=null;outreach?.update();reflect();say(follow?'موعد پیگیری روی همین دستگاه ثبت شد.':'مرحله ثبت شد. یادآور فعالی در کارچین نیست.')
       }
     },'wk-primary');save.id='kc-savefollow'
     const message=input('پیام پیگیری قابل‌ویرایش',draft.followText??[
@@ -412,6 +443,25 @@ function createWorkspace(opts) {
     }
     stage.e.onchange=reflect;due.e.oninput=reflect;reflect()
     panel.append(p('ارسال فقط وقتی ثبت می‌شود که خودت آن مرحله را انتخاب و ذخیره کنی. نام فرصت، شرکت، نشانی آگهی و تاریخ‌ها در این مرورگر می‌مانند. متن پیام ذخیره نمی‌شود.'),stage.wrap,due.wrap,presets,explanation,row(save,calendar),note)
+    let current=previous,undo=null
+    if(typeof createOutreach==='function'){
+      outreach=createOutreach({el,row,box,p,btn,input,select,copy,letter,
+        canSend:()=>!current||(current.stage<2&&!current.dates.slice(2).some(Boolean)),
+        canReply:()=>!current||current.stage<3,
+        apply(action){
+          if(action==='undo'&&!undo)return false
+          const changed=action==='undo'?undo.previous:outreachAction(current||blankTrack(j),action,day())
+          if(action!=='undo'&&!changed)return false
+          if(!trackChange(j,current,changed))return false
+          undo=action==='undo'?null:{previous:current}
+          current=changed
+          stage.e.value=String(current?.stage??0)
+          due.e.value=current?.follow||''
+          reflect();outreach.update(!!undo)
+          return true
+        }
+      })
+    }
     return panel
   }
   function evidenceBox(brief){
@@ -493,6 +543,7 @@ function createWorkspace(opts) {
         const lines=approved(),point=skills.find(s=>lines.some(t=>has(t,s)))
         const shared=brief.shared.slice(0,2)
         const interest=shared.length&&!brief.sample?'در آگهی به '+shared.join(' و ')+' اشاره کرده‌اید. همین بخش توجهم را جلب کرد. تیم شما در این زمینه روی چه مسئله‌ای کار می‌کند؟':'مایلم بدانم در شروع همکاری کدام مسئله برای تیم اولویت دارد.'
+        outreach?.invalidate()
         draft.letter=letter.e.value=[
           'سلام'+(brief.employer?' به تیم جذب '+brief.employer:'')+'،',
           'موقعیت «'+j.title+'»'+(j.city&&j.city!=='شهر نامشخص'?' در '+j.city:'')+' را دیدم و علاقه‌مندم برای آن درخواست بدهم.',
@@ -528,11 +579,12 @@ function createWorkspace(opts) {
         const parts=letter.get().split('\n\n')
         parts.splice(parts.length>1?parts.length-1:parts.length,0,text)
         if(parts.join('\n\n').length>12000)return say('متن پیام را کمی کوتاه کن.')
+        outreach?.invalidate()
         draft.letter=letter.e.value=parts.join('\n\n');draft.fact=achievement.e.value=''
         letter.e.focus();say('متن تأییدشده به پیش‌نویس اضافه شد.')
       })
       appendFact.id='kc-addproof'
-      const panel=followPanel(j,brief)
+      const panel=followPanel(j,brief,letter)
       const toggle=btn('پیگیری و یادآور',()=>{
         draft.showFollow=panel.hidden;panel.hidden=!draft.showFollow
         toggle.setAttribute('aria-expanded',String(!panel.hidden))
@@ -541,6 +593,7 @@ function createWorkspace(opts) {
       const compose=box(title,company)
       if(brief.sample)compose.append(p('این پیش‌نمایش بر اساس نمونه است. پیش از استفاده، مشخصات واقعی خودت را جایگزین کن.'))
       compose.append(p('پیش از کپی، متن و مخاطب را بررسی کن. هیچ پیامی ارسال نمی‌شود.'),letter.wrap,row(copyIntro,toggle,link(j)))
+      if(outreach)compose.append(outreach.area)
       root.append(compose,panel,evidenceBox(brief),box(achievement.wrap,appendFact),destination,
         box(reuse(letter),p('بازسازی، ویرایش‌ها را با سطرهای تأییدشده در «تنظیم رزومه» جایگزین می‌کند.'),btn('ساخت دوباره از خط‌های تأییدشده',build)))
     }
@@ -580,12 +633,12 @@ function createWorkspace(opts) {
   }
   function reset(){
     try{localStorage.removeItem(key);localStorage.removeItem(returnKey)}catch{say('حذف انجام نشد. دسترسی مرورگر به حافظه را بررسی کن.');return false}
-    db=vacant();drafts.clear();draft={};snippets=[];job=editing=searchEdit=null;view=picker='';tab=0;readFailed=false
+    clearOutreach();db=vacant();drafts.clear();draft={};snippets=[];job=editing=searchEdit=null;view=picker='';tab=0;readFailed=false
     root.replaceChildren()
     if(!root.hidden)paint(false)
     return true
   }
-  function close(){root.hidden=true;root.replaceChildren()}
+  function close(){clearOutreach();root.hidden=true;root.replaceChildren()}
   function open(j,direct=false){
     if(j&&valid(j)){choose(j);draft.mode=direct?1:0;draft.showFollow=false}
     root.hidden=false;db=read();go(j&&valid(j)?2:0)
@@ -593,6 +646,9 @@ function createWorkspace(opts) {
   window.addEventListener('storage',e=>{
     if(e.key!==key&&e.key!==null)return
     db=read()
+    if(!root.hidden&&tab===2&&outreach){
+      paint(false);say('داده‌ها در برگهٔ دیگری تغییر کرده‌اند. پیش از ادامه وضعیت را بازبینی کن.')
+    }
     if(!root.hidden&&tab!==2){editing=searchEdit=null;paint(false);say('داده‌ها در برگهٔ دیگری تغییر کرده‌اند.')}
   })
   return {open,close,refresh,reset,clearDrafts}
