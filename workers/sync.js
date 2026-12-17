@@ -619,14 +619,12 @@ async function accept(e,row,jobs,ts){
 }
 function validateBoardDetail(row,doc,hints){
  const norm=v=>clean(v).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s‌\u200e\u200f]+/g,'');
- const title=norm(doc.match(/<title\b[^>]*>([\s\S]{1,500}?)<\/title>/i)?.[1]||'');
- const lead=norm(doc.split(/<h[34][^>]*>\s*(?:آگهی|فرصت|موقعیت).{0,25}(?:مشابه|مرتبط)/i)[0].replace(/<(?:style|script|nav|header)\b[^>]*>[\s\S]*?<\/(?:style|script|nav|header)>/ig,'')).slice(0,2600);
- if(/آگهیمنقضی|تکمیلظرفیت|پایانمهلت|آگهیغیرفعال/.test(lead))throw Error('no_job_schema');
- const headings=[...doc.matchAll(/<h[12]\b[^>]*>([\s\S]{1,350}?)<\/h[12]>/ig)].slice(0,3).map(x=>norm(x[1]));
+ const body=norm(doc.replace(/<(?:style|script|nav|header)\b[^>]*>[\s\S]*?<\/(?:style|script|nav|header)>/ig,''));
+ const heading=norm(doc.match(/<h1\b[^>]*>([\s\S]{1,650}?)<\/h1>/i)?.[1]);
  const candidates=hints.filter(({title:t,company:c})=>{
  t=norm(t);c=norm(c);
- const heading=headings.some(h=>h===t||h==='استخدام'+t)||title.startsWith(t)||title.startsWith('استخدام'+t);
- return heading&&(lead.includes(c)||title.includes(c))&&lead.includes(t);
+ const pos=body.indexOf('موقعیتشغلی'+t+'در'+c);
+ return pos!==-1&&(heading===t||heading==='استخدام'+t||body.includes('استخدام'+t))&&!/آگهیمنقضی|تکمیلظرفیت|پایانمهلت|آگهیغیرفعال/.test(body.slice(pos,pos+550));
  });
  if(candidates.length===1){
  const {title,company,city}=candidates[0];
