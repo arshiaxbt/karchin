@@ -98,3 +98,9 @@ test('installer preserves a separate manifest and the standalone Worker rebuilds
   install('--project-id', 'synthetic-only')
   assert.deepEqual(JSON.parse(await readFile(path, 'utf8')), { project_id: 'synthetic-only' })
 })
+
+test('the single-file download is byte-for-byte the tested standalone Worker', async () => {
+  const output = await readFile('dist/server/index.js')
+  const portable = await readFile('sites/karchin-worker.mjs')
+  assert.ok(output.equals(portable), 'Regenerate the download with npm run package:sites')
+})

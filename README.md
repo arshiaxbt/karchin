@@ -87,7 +87,7 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 
 ## ChatGPT Sites
 
-[Download the public source ZIP](https://github.com/arshiaxbt/karchin/archive/refs/heads/main.zip) and see [the standalone Sites build](sites/README.md). `npm run build:sites` produces an ES module in `dist/server/index.js`. It embeds the actual public interface, uses a fixed read-only feed and verifies the PDF modules. No administrator routes, session forwarding, publisher configuration or Site identity is included. Preparing a package does not publish a Site.
+[Download the standalone Worker](https://raw.githubusercontent.com/arshiaxbt/karchin/main/sites/karchin-worker.mjs) or [download the public source ZIP](https://github.com/arshiaxbt/karchin/archive/refs/heads/main.zip) and see [the standalone Sites build](sites/README.md). `npm run build:sites` produces an ES module in `dist/server/index.js`. It embeds the actual public interface, uses a fixed read-only feed and verifies the PDF modules. No administrator routes, session forwarding, publisher configuration or Site identity is included. Preparing a package does not publish a Site.
 
 ## Build and deploy your own instance
 

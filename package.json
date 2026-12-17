@@ -11,6 +11,7 @@
     "test": "npm run build:sites && node --test",
     "study": "node evaluation/run.js",
     "seed:pdf": "node scripts/seed-pdf.js",
-    "build:sites": "npm run build && node sites/build.mjs"
+    "build:sites": "npm run build && node sites/build.mjs",
+    "package:sites": "npm run build:sites && node -e \"require('node:fs').copyFileSync('dist/server/index.js','sites/karchin-worker.mjs')\""
   }
 }
