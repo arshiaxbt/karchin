@@ -11,18 +11,31 @@ let browser
 
 // Public, read-only digest check. Never send application data to deployed endpoints.
 async function checkAssets() {
+  let errors = 0
   for (const [filename, expected] of [
     ['pdf.min.mjs', 'J/wqBXoA+SpDNK0G4X29clmRKVTp+392QAvMpf0ZCpw='],
     ['pdf.worker.min.mjs', 'G6oYRMicgKWyeXyRbnWrKSVL5G2OnLU8tjZNeq2EvjY=']
   ]) {
+    const info = await fetch('https://unpkg.com/pdfjs-dist@4.10.38/build/?meta', { signal: AbortSignal.timeout(15000) })
+    if (info.ok) {
+      const entry = (await info.json()).files.find(f => f.path === '/build/' + filename)
+      console.log('Public registry metadata', filename, entry?.size, entry?.integrity)
+    }
+    for (const upstream of ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/']) {
+      const file = await fetch(upstream + 'pdfjs-dist@4.10.38/build/' + filename, { signal: AbortSignal.timeout(15000) })
+      const data = Buffer.from(await file.arrayBuffer())
+      console.log('Public module digest', filename, upstream, file.status, data.length, createHash('sha256').update(data).digest('base64'))
+    }
     const response = await fetch('https://karchin.arshiaxbt.workers.dev/assets/' + filename,
       { redirect: 'error', signal: AbortSignal.timeout(30000) })
-    assert.equal(response.status, 200)
+    console.log('Live module', filename, response.status)
+    if (response.status !== 200) { errors++; continue }
     assert.match(response.headers.get('content-type'), /javascript/)
     const bytes = Buffer.from(await response.arrayBuffer())
     assert.equal(createHash('sha256').update(bytes).digest('base64'), expected)
     console.log('Verified the deployed digest of ' + filename)
   }
+  assert.equal(errors, 0, 'One or more deployed PDF modules were unavailable')
 }
 
 async function check(width, height) {
