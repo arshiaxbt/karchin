@@ -235,3 +235,18 @@ test('the opt-in control is reversible and a failed model load does not disable 
   assert.equal(broken.ui.rerank(rows),rows);
   assert.match(broken.status.textContent,/ترتیب پایه/);
 });
+
+test('protect direct technical titles, executive boundaries and position stability',()=>{
+  const base=makeRow('unknown');
+  base.j.title='Python backend';
+  const rows=[base,makeRow('Node.js',99)];
+  const p={skills:['Python','Django']};
+  assert.equal(order(rows,p)[0].j,base.j);
+  base.j.title='بک اند با پایتون';
+  assert.equal(order(rows,p)[0].j,base.j);
+  const exec=makeRow('Android');
+  exec.j.title='Chief Technology Officer';
+  assert.deepEqual(order([exec]),[exec]);
+  const long=Array.from({length:20},(_,i)=>makeRow(i<10?'Linux':'Android'));
+  assert.ok(order(long).every((row,i)=>Math.abs(i-long.findIndex(old=>old.j===row.j))<=2));
+});
