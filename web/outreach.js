@@ -53,9 +53,9 @@ function outreachReply(text){
     .replace(/[\u200c\s_-]+/g,' ').replace(/[’]/g,"'").trim()
   if(!s)return 'unknown'
   if(/out of (the )?office|auto responder|autoreply|automated acknowledgement|auto(matic|mated)? (reply|response|email|message)|do not reply|no reply|delivery status notification|mail delivery failed|پاسخ (خودکار|اتوماتیک)|به صورت خودکار|خودکار ارسال|پیام (خودکار|سیستمی)|به این (ایمیل|پیام) پاسخ ندهید|خارج از (دفتر|شرکت)|در مرخصی/.test(s))return 'automatic'
-  if(/regret to inform|unfortunately.{0,60}(unable|cannot|can't|not|another|other)|not (be )?(moving|going|proceeding|selected|shortlisted|interested|successful|a fit|able|inviting)|can't (offer|move|proceed)|cannot (offer|move|proceed)|decided (not|to (go|move|proceed) (ahead )?(forward )?with (another|other))|position (has been |is )?(filled|closed)|reject(ed|ion)|unsuccessful|won't (be )?(move|moving|proceed|invite)|do not (wish|want)|عدم (پذیرش|تایید|امکان همکاری)|رد شد|منتفی|پذیرفته نشد|انتخاب نشد|تایید نشد|تأیید نشد|عدم تمایل|رد شده|ترتیب اثر داده نخواهد شد|امکان.{0,50}(نیست|ندار|وجود ندارد)|قادر به.{0,40}نیست|نمی توانیم|دعوت نمی|ادامه نمی|تمایل.{0,24}ندار|گزینه دیگری|موقعیت.{0,30}(تکمیل|بسته) شد/.test(s))return 'negative'
+  if(/not (?:an? )?(?:interview|invitation|offer)|not currently (?:hiring|accepting)|not going to|not able to|not able|unable to (?:invite|offer|proceed|move|schedule)|regret to inform|unfortunately.{0,60}(unable|cannot|can't|not|another|other)|not (be )?(moving|going|proceeding|selected|shortlisted|interested|successful|a fit|able|inviting)|can't (offer|move|proceed)|cannot (offer|move|proceed)|decided (not|to (go|move|proceed) (ahead )?(forward )?with (another|other))|position (has been |is )?(filled|closed)|reject(ed|ion)|unsuccessful|won't (be )?(move|moving|proceed|invite)|do not (wish|want)|عدم (پذیرش|تایید|امکان همکاری)|رد شد|منتفی|پذیرفته نشد|انتخاب نشد|تایید نشد|تأیید نشد|عدم تمایل|ت[اأ]یید قرار نگرفت|انتخاب نکرد|رد شده|تکمیل شده است|همکاری مقدور نیست|ترتیب اثر داده نخواهد شد|امکان.{0,50}(نیست|ندار|وجود ندارد)|قادر به.{0,40}نیست|نمی توانیم|دعوت نمی|دعوت به مصاحبه نیست|ادامه نمی|تمایل.{0,24}ندار|گزینه دیگری|موقعیت.{0,30}(تکمیل|بسته) شد/.test(s))return 'negative'
   if(/(?:invite|schedule|book|arrange|availability|available|time|join|set up|confirm).{0,64}(interview|phone screen|call|meeting)|interview invitation|interview.{0,60}(invite|schedule|availability|available|slot|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|[0-9])|(?:دعوت|هماهنگ|زمان|تعیین وقت|حضور).{0,45}مصاحبه|مصاحبه.{0,50}(دعوت|ساعت|هماهنگ|فردا|زمان|برگزار|تشریف)/.test(s))return 'interview'
-  if(/shortlisted|(?:would|'d) (love|like) to (learn|move forward|discuss|talk|proceed)|interested in (your|speaking|learning)|please (send|share|provide).{0,48}(cv|resume|portfolio|work samples)|happy to proceed|move forward with your|مایلیم|مشتاقیم|علاقه مند.{0,32}(همکاری|گفتگو|گفت و گو)|تایید شد|تأیید شد|پذیرفته شد|وارد مرحله بعد|(?:نمونه کار|رزومه).{0,30}(بفرستید|ارسال کنید)/.test(s))return 'positive'
+  if(/shortlisted|(?:would|'d) (love|like) to (learn|move forward|discuss|talk|proceed)|interested in (your|speaking|learning)|please (send|share|provide).{0,48}(cv|resume|portfolio|work samples)|happy to proceed|move forward with your|مایلیم|مشتاقیم|علاقه مند.{0,32}(همکاری|گفتگو|گفت و گو)|ادامه (?:فرایند|فرآیند) استخدام موافق|تایید شد|تأیید شد|پذیرفته شد|وارد مرحله بعد|(?:نمونه کار|رزومه).{0,30}(بفرستید|ارسال کنید)/.test(s))return 'positive'
   if(/we (have )?received your application|application (has been )?received|درخواست شما دریافت شد|رزومه شما دریافت شد/.test(s))return 'automatic'
   return 'unknown'
 }
@@ -64,12 +64,12 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
   const area=box(),email=el('details'),reply=el('details'),feedback=p('')
   area.setAttribute('data-outreach','')
   feedback.setAttribute('role','status')
-  feedback.tabIndex=-1
+  feedback.tabIndex=-1;feedback.id='kc-outreach-info'
   const info=s=>{feedback.textContent=s;feedback.focus()}
   const tag=(node,key)=>{node.id='kc-'+key;return node}
   const first=tag(el('summary','بازبینی و باز کردن ایمیل'),'email-open')
   const to=input('ایمیل رسمی گیرنده را خودت وارد کن','','text',254)
-  tag(to.e,'email-to');to.e.dir='ltr';to.e.inputMode='email';to.e.spellcheck=false
+  tag(to.e,'email-to');to.e.setAttribute('aria-describedby','kc-outreach-info');to.e.dir='ltr';to.e.inputMode='email';to.e.spellcheck=false
   const review=input('گیرنده و متن بالا را بررسی کردم.',false,'checkbox')
   tag(review.e,'email-review')
   const sent=input('خودم درخواست را در برنامهٔ ایمیل فرستادم.',false,'checkbox')
@@ -91,6 +91,7 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
     return true
   }
   review.e.onchange=()=>{
+    sent.e.checked=false
     if(!review.e.checked||!valid()){invalidate();return}
     checkedBody=letter.e.value;checkedTo=to.e.value
   }
