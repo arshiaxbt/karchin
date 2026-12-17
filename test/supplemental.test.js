@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs'
 
 // Keep the Worker entry point private. Expose only test bindings in this process.
 const bundle = readFileSync('dist/sync.js', 'utf8') +
-  '\nexport { indexLinks, detailBatch, supplementalRole, supplementalKey, supplemental };'
-const { indexLinks, detailBatch, supplementalRole, supplementalKey, supplemental } =
+  '\nexport { indexLinks, detailBatch, supplementalRole, supplementalKey, appendSnapshot, supplemental };'
+const { indexLinks, detailBatch, supplementalRole, supplementalKey, appendSnapshot, supplemental } =
   await import('data:text/javascript;base64,' + Buffer.from(bundle).toString('base64'))
 
 const config = { kind: 'agency', source: 'demo', employer: 'Example',
@@ -22,7 +22,7 @@ test('supplemental source list is empty, public links are bounded, filtered and 
   const items = indexLinks(listing(paths), config, p => p !== '/jobs/6')
   assert.deepEqual(items.map(u => new URL(u).pathname), paths.slice(0, 5))
   const first = detailBatch(items, 0), rest = detailBatch(items, first.cursor)
-  assert.deepEqual([first.next.length, rest.next.length, rest.cursor], [3, 2, 5])
+  assert.deepEqual([first.next.length, rest.next.length, rest.cursor], [4, 1, 5])
   assert.equal(indexLinks(listing(Array.from({ length: 180 }, (_, i) => '/jobs/' + i)), config, () => true).length, 140)
 })
 
@@ -58,4 +58,15 @@ test('employer detail fallback requires the same role and an active application 
   assert.equal(read(heading + action, 'Developer'), undefined)
   assert.equal(read(heading), undefined)
   assert.equal(read(ld({ directApply: true })), undefined)
+})
+
+test('supplemental batches extend a daily snapshot without rewriting prior observations', () => {
+  const first = {id:'first', url, title:'Original'}
+  const other = {id:'next', url:url + '2', title:'Another vacancy'}
+  const baseline = { source:{source:'demo'}, jobs:[first] }
+  const merged = appendSnapshot(baseline,[{ ...first,title:'Updated title' },
+    { ...first,id:'changed-id' },other,other])
+  assert.deepEqual(merged.jobs,[first,other])
+  assert.deepEqual(appendSnapshot(merged,[other]),merged)
+  assert.deepEqual(baseline.jobs,[first])
 })

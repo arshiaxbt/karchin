@@ -509,15 +509,28 @@ const config=supplemental.map(s=>[s.source,s.employer,s.baseURL,'supplemental',s
 async function monitor(e,id,data,ts){
  await e.DB.prepare("INSERT OR REPLACE INTO monitor VALUES(?,?,?)").bind(id,JSON.stringify(data),ts).run();
 }
+function appendSnapshot(previous,incoming){
+ const jobs=[...previous.jobs], ids=new Set(jobs.map(j=>j.id)), urls=new Set(jobs.map(j=>j.url));
+ for(const j of incoming){
+  if(ids.has(j.id)||urls.has(j.url))continue;
+  ids.add(j.id);urls.add(j.url);jobs.push(j);
+ }
+ return {source:previous.source,jobs};
+}
 async function backup(e,source,ts){
  const day=ts.slice(0,10);
- if(await e.ARCHIVE.prepare("SELECT 1 FROM snapshots WHERE day=? AND source=?").bind(day,source).first())return;
+ const prior=await e.ARCHIVE.prepare("SELECT ts,payload FROM snapshots WHERE day=? AND source=?").bind(day,source).first();
+ if(prior&&!supplemental.some(s=>s.source===source))return;
  const [s,j]=await e.DB.batch([e.DB.prepare("SELECT * FROM sources WHERE source=?").bind(source),e.DB.prepare("SELECT * FROM jobs WHERE source=? AND misses<3 ORDER BY id").bind(source)]);
  if(!s.results.length||!j.results.length)return;
- const payload=JSON.stringify({source:s.results[0],jobs:j.results});
+ const snapshot=prior?appendSnapshot(JSON.parse(prior.payload),j.results):{source:s.results[0],jobs:j.results};
+ const payload=JSON.stringify(snapshot);
+ if(prior&&payload===prior.payload)return;
  if(new TextEncoder().encode(payload).length>1900000)throw Error('archive_full');
- await e.ARCHIVE.batch([e.ARCHIVE.prepare("INSERT OR IGNORE INTO snapshots VALUES(?,?,?,?)").bind(day,source,ts,payload),e.ARCHIVE.prepare("DELETE FROM snapshots WHERE source=? AND day<date(?, '-29 days')").bind(source,day)]);
- await monitor(e,'backup:'+source,{count:j.results.length},ts);
+ const write=prior?e.ARCHIVE.prepare("UPDATE snapshots SET payload=?,ts=? WHERE day=? AND source=? AND ts=?").bind(payload,ts,day,source,prior.ts):e.ARCHIVE.prepare("INSERT OR IGNORE INTO snapshots VALUES(?,?,?,?)").bind(day,source,ts,payload);
+ const [outcome]=await e.ARCHIVE.batch([write,e.ARCHIVE.prepare("DELETE FROM snapshots WHERE source=? AND day<date(?, '-29 days')").bind(source,day)]);
+ if(outcome.meta?.changes===0)throw Error('archive_retry');
+ await monitor(e,'backup:'+source,{count:snapshot.jobs.length},ts);
 }
 async function sync(e,row,ts){
  const source=row.source,cfg=config.find(x=>x[0]===source),url=new URL(cfg[2]);
@@ -1078,7 +1091,7 @@ function supplementalRole(spec,doc,url,ts,expectedTitle='') {
 
 const supplementalKey=(kind,url,company,title,city)=>kind==='agency'?url:vacancyKey(company,title,city);
 function detailBatch(items,cursor) {
- const next=items.slice(cursor,cursor+3);
+ const next=items.slice(cursor,cursor+4);
  return {next,cursor:cursor+next.length};
 }
 
@@ -1100,7 +1113,7 @@ async function checkSupplement(e,spec,ts) {
   const blocked=code=>[401,403,429].includes(code);
   if(!state.refresh||state.refresh<=ts){
    const listing=await visit(base.href);
-   if(listing.status!==200)return pause(blocked(listing.status)?24:6);
+   if(listing.status!==200)return pause(blocked(listing.status)?48:6);
    state.items=indexLinks(listing.text,spec,allowed).map(url=>({url}));
    if(!state.items.length&&spec.kind==='employer'){
     const known=await e.DB.prepare('SELECT url,title FROM jobs WHERE source=? AND misses=0 AND lastSeen>? LIMIT 140').bind(spec.source,iso(ts,-24)).all();
@@ -1114,7 +1127,7 @@ async function checkSupplement(e,spec,ts) {
    const url=detailURL(item.url,spec,allowed);
    if(!url)continue;
    const page=await visit(url);
-   if(blocked(page.status))return pause(24);
+   if(blocked(page.status))return pause(48);
    if(page.status!==200)continue;
    const job=supplementalRole(spec,page.text,url,ts,item.title);
    if(job)jobs.push(job);
@@ -1132,7 +1145,7 @@ async function checkSupplement(e,spec,ts) {
 async function supplementalCycle(e,ts) {
  const seen=new Set(),tasks=[];
  const start=Math.floor(Date.parse(ts)/60000);
- for(let i=0;i<supplemental.length&&seen.size<4;i++){
+ for(let i=0;i<supplemental.length&&seen.size<5;i++){
   const spec=supplemental[(start+i)%supplemental.length];
   try {
    const host=new URL(spec.baseURL).hostname;

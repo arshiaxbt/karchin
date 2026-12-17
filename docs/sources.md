@@ -16,10 +16,10 @@ const supplemental = [{
 }]
 ```
 
-The scheduled Worker rotates through at most four hosts per tick and reads up to three eligible detail pages per host, separated by 2.3 seconds. Discovery is limited to 140 same-origin links per index every six hours. The adapter rechecks robots rules, ignores query strings and fragments by rejecting those URLs, rejects redirects, and pauses after denial or rate limiting. Errors do not replace prior records with an empty snapshot. Public visibility still requires a fresh observation within 24 hours.
+The scheduled Worker rotates through at most five hosts per tick and reads up to four eligible detail pages per host, separated by 2.3 seconds. Discovery is limited to 140 same-origin links per index every six hours. The adapter rechecks robots rules, ignores query strings and fragments by rejecting those URLs, rejects redirects, and pauses for 48 hours after access denial or rate limiting. Errors do not replace prior records with an empty snapshot. Public visibility still requires a fresh observation within 24 hours.
 
 * `employer` supports a matching structured job or a role heading and application action. On an empty index, only recent known URLs are eligible for a title and action recheck.
 * `ats` expects a structured posting. Multiple conflicting matches, future dates, closed roles and expired deadlines are rejected.
 * `agency` also requires a publication date, a supported Iranian city and a configured recruiter name. The hiring employer is marked undisclosed. Distinct listing URLs keep same-title vacancies separate.
 
-Only selected metadata and normalized facts enter the existing D1 and archive path. Full descriptions stay out of storage. The public implementation cannot cover every publisher layout or establish that a recruiter will respond. Run `npm test` before enabling your own authorized configuration.
+Only selected metadata and normalized facts enter the existing D1 and archive path. Full descriptions stay out of storage. Later batches append new IDs and URLs to each daily snapshot without replacing earlier job records. The public implementation cannot cover every publisher layout or establish that a recruiter will respond. Run `npm test` before enabling your own authorized configuration.
