@@ -1,5 +1,9 @@
 // Invoked by scripts/browser-check.js against the loopback preview only.
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { crc32, deflateRawSync } from 'node:zlib'
 
 const fa = 'مهندس داده و برنامه‌نویس پایتون در تهران'
@@ -21,6 +25,10 @@ function wordDocument() {
     '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
     'word/document.xml': '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>' + fa + '</w:t></w:r></w:p><w:p><w:r><w:t>' + en + '</w:t></w:r></w:p></w:body></w:document>'
   }
+  return zip(entries)
+}
+
+function zip(entries) {
   const local = [], directory = []
   let offset = 0
   for (const [path, text] of Object.entries(entries)) {
@@ -52,6 +60,21 @@ function wordDocument() {
   return Buffer.concat([...local, index, end])
 }
 
+// qpdf is a CI prerequisite. Only this test's generated PDF touches temp storage.
+const syntheticPassword = 'LocalFixture6719'
+function lockPDF(pdf) {
+  const dir = mkdtempSync(join(tmpdir(), 'kc-fixture-'))
+  try {
+    const input = join(dir, 'open.pdf'), output = join(dir, 'locked.pdf')
+    writeFileSync(input, pdf)
+    execFileSync('qpdf', ['--encrypt', syntheticPassword, 'OwnerFixture6719', '256', '--', input, output],
+      { timeout: 15000 })
+    return readFileSync(output)
+  } finally {
+    rmSync(dir, { force: true, recursive: true })
+  }
+}
+
 function fixture() {
   const lastSeen = new Date().toISOString()
   return { jobs: [
@@ -72,7 +95,7 @@ export async function checkResume(browser, origin) {
   try {
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url())
-      if (req.method() !== 'GET' || req.postData() || JSON.stringify(req.headers()).includes('QA6719')) {
+      if (req.method() !== 'GET' || req.postData() || /QA6719|LocalFixture6719|IgnoredPrivateValue/.test(req.url() + JSON.stringify(req.headers()))) {
         blocked.push('Non-GET or unexpected content')
         return route.abort()
       }
@@ -149,6 +172,14 @@ export async function checkResume(browser, origin) {
       ctx.fillText('Data engineer, Python and SQL', 20, 50)
     })
     const scan = file('scan.pdf', await print.pdf())
+    await print.evaluate(source => {
+      const section = document.createElement('div')
+      section.style.breakAfter = 'page'
+      section.dir = 'rtl'
+      section.textContent = source
+      document.body.prepend(section)
+    }, fa)
+    const partial = file('partial.pdf', await print.pdf())
     await print.close()
 
     await start()
@@ -161,6 +192,35 @@ export async function checkResume(browser, origin) {
     assert.match(rtl, /مهندس داده/)
     assert.match(rtl, /تهران/)
     assert.deepEqual(await result('Persian PDF'), expected)
+
+    // Share sheets and download managers may mislabel a byte-identical PDF.
+    for (const f of [file('cv.pdf.txt', rtlPDF.buffer),
+      { ...file('download', rtlPDF.buffer), mimeType: 'application/octet-stream' },
+      { ...file('CV.PDF (1)', rtlPDF.buffer), mimeType: '' }]) {
+      assert.equal(await upload(f), rtl)
+      assert.deepEqual(await result(f.name), expected)
+    }
+    await upload(partial)
+    assert.ok(await el('review').isVisible(), 'Missing review for partly scanned PDF')
+    assert.match(await el('check').innerText(), /تصویر|صفحه/)
+    await upload(file('download.pdf', '<!doctype html><html>Login</html>'), /وب/)
+    assert.equal(await upload(file('plain.pdf', fa)), fa)
+    assert.ok(await el('review').isVisible(), 'Plain text mislabeled as PDF needs review')
+
+    const locked = file('password.pdf', lockPDF(rtlPDF.buffer))
+    await el('file').setInputFiles(locked)
+    await el('pdfpass').waitFor()
+    assert.equal(await el('pdfpass').getAttribute('type'), 'password')
+    await el('pdfpass').fill('incorrect-fixture')
+    await click('unlock')
+    await page.waitForFunction(() => document.querySelector('#kc-error').textContent.includes('درست نبود'))
+    await el('pdfpass').fill(syntheticPassword)
+    await click('unlock')
+    await page.waitForFunction(() => !document.querySelector('#kc-go').disabled &&
+      document.querySelector('#kc-preview').value.includes('مهندس داده'))
+    assert.equal(await el('pdfpass').inputValue(), '')
+    assert.equal(await el('preview').inputValue(), rtl)
+    assert.deepEqual(await result('encrypted PDF after retry'), expected)
 
     await click('clear')
     await paste(mixed)
@@ -190,9 +250,24 @@ export async function checkResume(browser, origin) {
     await click('clear')
     await click('linkbtn')
     assert.ok(await el('linkwrap').isVisible())
-    await paste('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
+    await el('link').fill('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
     await click('go')
     assert.match(await el('error').textContent(), /لینک|نشانی/)
+    const positions = 'Company Name,Title,Description,Started On,Finished On\r\n"Demo, Inc.",Data Engineer,IgnoredPrivateValue,Jan 2020,Feb 2024'
+    const history = zip({ 'Export/Positions.csv': positions, 'Export/Skills.csv': 'Name\nSQL\nPython',
+      'Export/Messages.csv': 'Message\nIgnoredPrivateValue', 'Connections.csv': 'Name\nIgnoredPrivateValue' })
+    await el('linkfile').setInputFiles({ ...file('personal.zip', history), mimeType: 'application/zip' })
+    await page.waitForFunction(() => document.querySelector('#kc-text').value.includes('Python'))
+    const imported = await el('text').inputValue()
+    for (const piece of ['Demo, Inc.', 'Data Engineer', 'Jan 2020', 'Feb 2024', 'SQL', 'Python']) {
+      assert.ok(imported.includes(piece), 'Missing field ' + piece)
+    }
+    assert.doesNotMatch(imported, /IgnoredPrivateValue/)
+    await click('clear')
+    await upload(file('invalid.zip', zip({ '../Positions.csv': positions })), /ZIP|آرشیو/)
+    await upload(file('other.zip', zip({ 'Messages.csv': positions })), /ZIP|آرشیو/)
+    await upload(file('bomb-limit.zip', zip({ 'Positions.csv': 'X'.repeat(1500001) })), /بزرگ/)
+    await click('clear')
     await paste(firstCV)
     await upload(android)
     assert.ok(await el('merge').isVisible())
@@ -211,7 +286,21 @@ export async function checkResume(browser, origin) {
     await upload(scan, /تصویر|متن قابل انتخاب/)
     await paste(fa)
     assert.deepEqual(await result('manual after failed upload'), expected)
-    assert.equal(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes('QA6719')), false)
+    // An explicit city filter must survive a failed read and retry.
+    await click('go')
+    await click('openfilter')
+    await el('city').selectOption({ label: 'شیراز' })
+    await el('citymode').selectOption('must')
+    await click('apply')
+    const beforeRetry = await el('list').locator('article h3').allTextContents()
+    assert.ok(beforeRetry.length && beforeRetry.length < expected.titles.length)
+    await click('edit')
+    await upload(file('invalid.pdf', '%PDF-1.5\ntruncated'), /ساختار|خراب/)
+    await upload(rtlPDF)
+    assert.deepEqual((await result('retry with explicit city')).titles, beforeRetry)
+    assert.equal(await el('city').inputValue(), 'شیراز')
+    assert.equal(await page.evaluate(() => /QA6719|LocalFixture6719|IgnoredPrivateValue/.test(
+      JSON.stringify([localStorage, sessionStorage]))), false)
 
     // Reload clears the JS module registry. An offline dependency is not a bad CV.
     denyPDF = true
