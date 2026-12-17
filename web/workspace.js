@@ -1,0 +1,339 @@
+// Browser-only workspace. No resume, draft or interview text is persisted.
+function createWorkspace(opts) {
+  const root=opts.container, key='karchin-workspace-1'
+  const tabs=['پیگیری درخواست‌ها','جست‌وجوهای من','آمادگی درخواست','داده‌های من']
+  const stages=['ذخیره‌شده','آمادهٔ درخواست','ارسال‌شده','مصاحبه','پیشنهاد','بسته‌شده']
+  const day=(d=new Date())=>new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  const dt=s=>s?new Date(s+'T12:00:00').toLocaleDateString('fa-IR'):'—'
+  const num=n=>n.toLocaleString('fa-IR')
+  const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s‌-]+/g,' ').trim()
+  const id=j=>String(j.saveKey||j.url||j.id||'')
+  const valid=j=>j&&j.title&&/^https:\/\/[^/\s]+[/?#]/i.test(j.url)
+  const stale=j=>!!j.expiresAt&&Date.parse(j.expiresAt)<=Date.now()
+  const list=()=>Array.from(new Map((opts.getJobs()||[]).filter(valid).map(j=>[id(j),j])).values())
+  const tokens=j=>[...new Set([...(j.requiredSkills||[]),...(j.skills||[]),...(j.preferredSkills||[])].filter(s=>typeof s==='string'&&s.trim()))]
+  const has=(s,w)=>(' '+norm(s).replace(/[،؛,()؛:/]/g,' ')+' ').includes(' '+norm(w)+' ')
+  const matches=(s,j)=>(!s.remote||j.remote===true)&&(!s.city||norm(s.city)===norm(j.city))&&norm(j.title).includes(norm(s.role))&&(!s.skill||has([j.title,...tokens(j),j.description].join(' '),s.skill))
+  const vacant=()=>({tracks:[],searches:[]})
+  let readFailed=false
+  function read(){
+    try{
+      const a=JSON.parse(localStorage.getItem(key)||'null')||vacant()
+      if(!Array.isArray(a.tracks)||!Array.isArray(a.searches))throw Error()
+      return a
+    }catch{readFailed=true;return vacant()}
+  }
+  let db=read(), tab=0, job=null, editing=null, searchEdit=null, view='', draft={}, picker=''
+  function say(s){status.textContent=s;opts.notice?.(s)}
+  function persist(next){
+    try{if(readFailed)throw Error();localStorage.setItem(key,JSON.stringify(next));db=next;return true}
+    catch{say('ذخیره انجام نشد. فضای مرورگر یا دسترسی به حافظه را بررسی کن.');return false}
+  }
+  function el(tag,txt,cls){
+    const e=document.createElement(tag)
+    if(txt!=null)e.textContent=txt
+    if(cls)e.className=cls
+    return e
+  }
+  const box=(...nodes)=>{const b=el('div',null,'wk-box');b.append(...nodes);return b}
+  const row=(...nodes)=>{const b=el('div',null,'wk-row');b.append(...nodes);return b}
+  const p=t=>el('p',t)
+  const h=t=>el('h3',t)
+  function btn(t,fn,cls=''){
+    const e=el('button',t,cls);e.type='button';e.onclick=fn;return e
+  }
+  function input(label,v='',kind='text',max=100){
+    const wrap=el('label'), e=el(kind==='area'?'textarea':'input')
+    if(kind!=='area')e.type=kind
+    if(kind==='checkbox')e.checked=!!v
+    else{e.value=v||'';e.maxLength=max;e.dir='auto';e.autocomplete='off'}
+    if(kind==='checkbox'){wrap.className='wk-check';wrap.append(e,label)}
+    else wrap.append(label,e)
+    return {wrap,e,get:()=>kind==='checkbox'?e.checked:e.value.trim()}
+  }
+  function select(label,items,v){
+    const wrap=el('label'),e=el('select')
+    for(const [value,text] of items){const option=el('option',text);option.value=value;e.append(option)}
+    e.value=v;wrap.append(label,e);return {wrap,e}
+  }
+  const status=el('p');status.setAttribute('role','status')
+  const style=el('style')
+  const ns='#karchin .kc-workspace'
+  style.textContent=(
+    '@{max-width:820px;margin:0 auto;padding:12px 2px 48px;line-height:1.85;overflow-wrap:anywhere;color:#163936}'+
+    '@ .wk-box{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:clamp(12px,3vw,23px);background:white;border:1px solid #ccdeda;border-radius:18px;margin:14px 0}'+
+    '@ .wk-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}'+
+    '@ :is(p,h2,h3){margin:0;text-align:start;line-height:1.85} @ h2{font-size:1.44rem} @ h3{font-size:1.1rem} @ p{font-size:.94rem;color:#375951}'+
+    '@ :is(button,a){display:inline-flex;justify-content:center;align-items:center;color:#08574a;min-height:44px;background:white;border:1px solid #bad5ce;font:inherit;font-weight:600;font-size:.93rem;border-radius:12px;padding:7px 12px;cursor:pointer}'+
+    '@ :is(button,a):hover{background:#e4f6ed} @ button.wk-primary{background:#084f43;color:white} @ button.wk-delete{color:#962c26}'+
+    '@ label{display:grid;gap:4px;min-width:0;font-weight:600;font-size:.94rem} @ label.wk-check{display:flex;align-items:center;gap:8px;min-height:44px}'+
+    '@ :is(input:not([type=checkbox]),select,textarea){margin:0;width:100%;min-width:0;max-width:100%;box-sizing:border-box;background:#fbfdfc;color:#153e35;font:inherit;font-size:16px;font-weight:400;border:1px solid #83a8a1;border-radius:10px;min-height:46px;padding:9px}'+
+    '@ input[type=checkbox]{width:20px;height:20px} @ textarea{min-height:112px;resize:vertical} @ :focus-visible{outline:3px solid #148269;outline-offset:3px}'+
+    '@ .wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px} @ .wk-active{border-inline-start:4px solid #007459} @ [role=status]:not(:empty){padding:10px;background:#edf9d9;border-radius:10px} @ [hidden]{display:none!important}'
+  ).replace(/@/g,ns)
+  root.classList.add('kc-workspace')
+  function paint(focus=true){
+    const title=el('h2',tabs[tab]);title.tabIndex=-1
+    const nav=row(...tabs.map((s,i)=>{const b=btn(s,()=>go(i),i===tab?'wk-primary':'');if(i===tab)b.setAttribute('aria-current','page');return b}))
+    root.replaceChildren(style,row(btn('بازگشت به کارچین',()=>{close();opts.back()})),title,nav,status)
+    status.textContent=readFailed?'حافظهٔ مرورگر در دسترس نیست. ذخیره‌سازی غیرفعال است.':''
+    if(tab===0)tracker()
+    if(tab===1)searches()
+    if(tab===2)prep()
+    if(tab===3)privacy()
+    if(focus){title.focus({preventScroll:true});root.scrollIntoView({block:'start'})}
+  }
+  function go(i){tab=i;editing=null;searchEdit=null;view='';paint()}
+  function link(j){
+    if(!valid(j))return p('پیوند آگهی در دسترس نیست.')
+    const a=el('a',j.applyOnBoard?'مشاهده در صفحهٔ استخدام شرکت ↗':'مشاهدهٔ آگهی ↗')
+    a.href=j.url;a.target='_blank';a.rel='noopener noreferrer'
+    a.setAttribute('aria-label',a.textContent+' '+j.title+' در پنجرهٔ جدید')
+    return a
+  }
+  const name=j=>[j.title,j.company,j.city].filter(Boolean).join(' · ')
+  function choose(j){
+    if(job&&(!j||id(job)!==id(j))&&Object.keys(draft).length&&!confirm('با تغییر آگهی، تمرین و پیش‌نویس فعلی پاک می‌شود. ادامه می‌دهی؟'))return false
+    if(!job||!j||id(job)!==id(j))draft={}
+    job=j;return true
+  }
+  function pick(){
+    const query=input('یافتن آگهی با عنوان یا نام شرکت',picker)
+    const sel=select('انتخاب آگهی، نشان‌شده‌ها در ابتدای فهرست',[],'')
+    const items=[...new Map([...(opts.getSaved?.()||[]),...list()].filter(j=>valid(j)&&!stale(j)).map(j=>[id(j),j])).values()]
+    function update(){
+      picker=query.get();sel.e.replaceChildren()
+      for(const j of items.filter(j=>norm(name(j)).includes(norm(picker)))){
+        const o=el('option',name(j));o.value=id(j);sel.e.append(o)
+      }
+      if(job&&Array.from(sel.e.options).some(o=>o.value===id(job)))sel.e.value=id(job)
+      if(!sel.e.options.length)sel.e.append(el('option','موردی پیدا نشد'))
+    }
+    query.e.oninput=update;update()
+    const use=fn=>()=>{const j=items.find(x=>id(x)===sel.e.value);if(j&&choose(j))fn(j);else if(!j)say('یک آگهی انتخاب کن.')}
+    return box(query.wrap,sel.wrap,row(btn('ثبت یا ویرایش وضعیت',use(edit),'wk-primary'),btn('آمادگی برای این شغل',use(()=>go(2)))))
+  }
+  function edit(j){
+    editing=db.tracks.find(t=>id(t)===id(j))||{title:j.title,company:j.company,city:j.city,url:j.url,saveKey:id(j),applyOnBoard:!!j.applyOnBoard,stage:0,dates:[]}
+    tab=0;paint()
+  }
+  function tracker(){
+    root.append(p('باز کردن آگهی به معنی ارسال درخواست نیست. فقط ثبت دستی تو وضعیت را تغییر می‌دهد.'))
+    if(editing){
+      const t=editing, st=select('مرحلهٔ فعلی',stages.map((s,i)=>[String(i),s]),String(t.stage))
+      const dates=stages.map((s,i)=>input(s,t.dates[i]||(i===t.stage?day():''),'date'))
+      st.e.onchange=()=>{const d=dates[+st.e.value].e;if(!d.value)d.value=day()}
+      const follow=input('موعد پیگیری',t.follow,'date')
+      const version=input('برچسب نسخهٔ رزومه، اختیاری',t.version)
+      const note=input('یادداشت خصوصی، اختیاری',t.note,'area',2000)
+      const grid=row(...dates.map(d=>d.wrap),follow.wrap);grid.className='wk-grid'
+      function save(){
+        const stage=+st.e.value, values=dates.map(d=>d.get())
+        if(!values[stage]||values.some(s=>s&&s>day()))return say('تاریخ مرحلهٔ فعلی و رویدادهای انجام‌شده باید امروز یا پیش‌تر باشد.')
+        if(!t.dates.length&&stage>0&&values[0]===day()&&values[stage]<day())values[0]=''
+        const known=values.filter(Boolean)
+        if(known.some((d,i)=>i&&d<known[i-1]))return say('ترتیب تاریخ‌های مراحل را بررسی کن.')
+        const rec={...t,stage,dates:values,follow:follow.get(),version:version.get(),note:note.get()}
+        if(persist({...db,tracks:[rec,...db.tracks.filter(x=>id(x)!==id(t))]})){go(0);say('وضعیت در همین مرورگر ذخیره شد.')}
+      }
+      root.append(box(h(name(t)),st.wrap,p('تاریخ مراحل انجام‌شده را وارد کن. تاریخ‌ها در ورودی میلادی‌اند. تاریخ‌های خالی در آمار شمرده نمی‌شوند.'),grid,version.wrap,note.wrap,p('با ذخیره، این موارد روی همین دستگاه نگهداری می‌شوند. در دستگاه مشترک یادداشت حساس وارد نکن.'),row(btn('ذخیره در مرورگر',save,'wk-primary'),btn('انصراف',()=>go(0)))))
+      return
+    }
+    root.append(pick())
+    if(!db.tracks.length){root.append(p('هنوز درخواستی ثبت نکرده‌ای. یک آگهی انتخاب کن تا مرحله و موعد پیگیری را مشخص کنی.'));return}
+    const sent=db.tracks.filter(t=>t.dates[2]), interviewed=sent.filter(t=>t.dates[3])
+    root.append(box(h('روند شخصی · تمام تاریخ‌های ثبت‌شده'),p(stages.map((s,i)=>s+' '+num(db.tracks.filter(t=>t.stage===i).length)).join(' · ')),p(sent.length?'از '+num(sent.length)+' ارسال ثبت‌شده، '+num(interviewed.length)+' مورد تاریخ مصاحبه دارند ('+num(Math.round(100*interviewed.length/sent.length))+'٪).':'برای محاسبهٔ نرخ مصاحبه، تاریخ ارسال را ثبت کن.')))
+    for(const t of [...db.tracks].sort((a,b)=>(a.follow||'z').localeCompare(b.follow||'z'))){
+      const current=list().find(j=>id(j)===id(t)&&!stale(j))
+      const b=box(h(name(t)),p(stages[t.stage]+' · '+dt(t.dates[t.stage])))
+      if(!current)b.append(p('در فهرست فعال نیست. وضعیت را از کارفرما بررسی کن.'))
+      if(t.follow)b.append(p((t.follow<=day()&&t.stage!==5?'موعد رسیده · ':'پیگیری · ')+dt(t.follow)))
+      if(t.version)b.append(p('نسخهٔ رزومه · '+t.version))
+      if(t.note)b.append(p(t.note))
+      b.append(row(btn('ویرایش',()=>edit(t)),btn('آمادگی',()=>{if(choose(current||t))go(2)}),link(t),btn('حذف',()=>{if(confirm('این پیگیری و یادداشت حذف شود؟')&&persist({...db,tracks:db.tracks.filter(x=>x!==t)}))go(0)},'wk-delete')))
+      root.append(b)
+    }
+  }
+
+  const results=s=>list().filter(j=>matches(s,j))
+  const unseen=s=>results(s).filter(j=>!stale(j)&&!s.seen.includes(id(j)))
+  function saveSearch(s){
+    const next={...db,searches:[s,...db.searches.filter(x=>x.uid!==s.uid)]}
+    return persist(next)
+  }
+  function searches(){
+    root.append(p('فقط معیارهایی که خودت می‌نویسی ذخیره می‌شوند. نام شخص، شماره تماس یا متن رزومه وارد نکن. یادآوری داخل همین صفحه و هنگام به‌روزرسانی فهرست انجام می‌شود. ایمیل یا پیام پس‌زمینه‌ای ارسال نمی‌شود.'))
+    if(searchEdit){
+      const s=searchEdit,n=input('نام جست‌وجو',s.name),role=input('عبارت در عنوان شغل',s.role),skill=input('مهارت در آگهی',s.skill),city=input('نام دقیق شهر',s.city),remote=input('فقط دورکاری قطعی',s.remote,'checkbox')
+      const alerts=select('یادآوری داخل کارچین',[['off','خاموش'],['poll','در هر بررسی با نتیجهٔ تازه'],['daily','حداکثر یک بار در روز'],['pause','توقف موقت']],s.alerts||'off')
+      function save(){
+        const c={name:n.get(),role:role.get(),skill:skill.get(),city:city.get(),remote:remote.get(),alerts:alerts.e.value}
+        if(!c.name||!(c.role||c.city||c.skill||c.remote))return say('نام و دست‌کم یک شرط جست‌وجو را مشخص کن.')
+        if([c.name,c.role,c.city,c.skill].some(v=>/@|https?:|www\.|[0-9۰-۹٠-٩]{7}/i.test(v)))return say('نشانی یا شمارهٔ تماس را حذف کن.')
+        if(db.searches.some(x=>x.uid!==s.uid&&norm(x.name)===norm(c.name)))return say('برای هر جست‌وجو نام متفاوتی انتخاب کن.')
+        const same=['role','city','remote','skill'].every(k=>c[k]===s[k])
+        const rec={...c,uid:s.uid||crypto.randomUUID(),seen:same?s.seen:[],notified:same?s.notified:[],date:same?s.date:''}
+        if(!same||s.alerts==='off'||s.alerts==='pause')rec.notified=[...new Set([...rec.notified,...results(rec).map(id)])]
+        if(saveSearch(rec)){go(1);say('ذخیره شد. یادآوری برای آگهی‌های بعدی است.')}
+      }
+      root.append(box(h(s.uid?'ویرایش جست‌وجو':'جست‌وجوی تازه'),n.wrap,role.wrap,skill.wrap,city.wrap,remote.wrap,alerts.wrap,p('جست‌وجو بر اساس همین واژه‌هاست. تغییر شرط‌ها، فهرست دیده‌شدهٔ این جست‌وجو را از نو می‌سازد.'),row(btn('ذخیره در مرورگر',save,'wk-primary'),btn('انصراف',()=>go(1)))))
+      return
+    }
+    root.append(btn('افزودن جست‌وجو',()=>{searchEdit={};paint()},'wk-primary'))
+    for(const s of db.searches){
+      const hits=results(s),fresh=unseen(s),seen=hits.filter(j=>!stale(j)&&s.seen.includes(id(j))),expired=hits.filter(stale)
+      const b=box(h(s.name),p([s.role,s.skill,s.city,s.remote?'فقط دورکاری':''].filter(Boolean).join(' · ')),p('ندیده '+num(fresh.length)+' · دیده‌شده '+num(seen.length)+' · منقضی در فهرست '+num(expired.length)),p('یادآوری · '+({off:'خاموش',daily:'روزانه',poll:'با هر بررسی',pause:'متوقف'})[s.alerts]))
+      const actions=row(btn(view===s.uid?'بستن':'دیدن آگهی‌ها',()=>{view=view===s.uid?'':s.uid;paint(false)},'wk-primary'),btn('ویرایش',()=>{searchEdit=s;paint()}))
+      if(s.alerts==='poll'||s.alerts==='daily')actions.append(btn('توقف یادآوری',()=>{if(saveSearch({...s,alerts:'pause'}))go(1)}))
+      actions.append(btn('حذف',()=>{if(confirm('این جست‌وجو حذف شود؟')&&persist({...db,searches:db.searches.filter(x=>x!==s)}))go(1)},'wk-delete'))
+      b.append(actions)
+      if(view===s.uid){
+        if(!hits.length)b.append(p('هیچ آگهی‌ای با این شرط‌ها نیست. عبارت کوتاه‌تری را امتحان کن.'))
+        if(fresh.length)b.append(btn('همهٔ این نتایج را دیدم',()=>{if(saveSearch({...s,seen:[...new Set([...s.seen,...fresh.map(id)])]}))paint(false)}))
+        for(const j of [...fresh,...seen,...expired]){
+          const old=stale(j),known=s.seen.includes(id(j)),a=box(h(name(j)),p(old?'منقضی':known?'دیده‌شده':'ندیده'))
+          if(!old){
+            const mark=()=>{if(!known&&saveSearch({...s,seen:[...s.seen,id(j)]}))paint(false)}
+            const dest=link(j)
+            if(!known)dest.addEventListener('click',()=>setTimeout(mark,0))
+            a.append(row(dest,btn('آمادگی',()=>{if(choose(j))go(2)}),btn('پیگیری',()=>edit(j))))
+          }
+          b.append(a)
+        }
+      }
+      root.append(b)
+    }
+  }
+  function refresh(){
+    if(readFailed)return
+    db=read()
+    const notices=[]
+    const next=db.searches.map(s=>{
+      if(!['daily','poll'].includes(s.alerts)||(s.alerts==='daily'&&s.date===day()))return s
+      const added=unseen(s).map(id).filter(k=>!s.notified.includes(k))
+      if(!added.length)return s
+      notices.push(s.name+' · '+num(added.length)+' فرصت تازه')
+      return {...s,date:day(),notified:[...s.notified,...added]}
+    })
+    if(notices.length&&persist({...db,searches:next}))say(notices.join(' | '))
+    if(!root.hidden&&tab===1&&!searchEdit&&!root.contains(document.activeElement)){paint(false);if(notices.length)status.textContent=notices.join(' | ')}
+  }
+  function copy(field){
+    return btn('کپی متن بازبینی‌شده',async()=>{
+      if(!field.get())return say('ابتدا متن را بازبینی کن.')
+      try{await navigator.clipboard.writeText(field.get());say('کپی شد. چیزی ارسال نشده است.')}
+      catch{field.e.focus();field.e.select();say('متن انتخاب شد. از فرمان کپی دستگاه استفاده کن.')}
+    })
+  }
+  function prep(){
+    if(!job){root.append(p('برای تمرین، یک فرصت شغلی را انتخاب کن.'),pick());return}
+    const j=job
+    const skills=tokens(j), req=j.requiredSkills||[]
+    const header=box(h(name(j)),p(req.length?'الزامات ثبت‌شده · '+req.join('، '):'شرط الزامی مشخصی ثبت نشده است.'),p(skills.length?'عبارت‌های آگهی · '+skills.slice(0,14).join('، '):'تمرین بر اساس عنوان شغل انجام می‌شود.'),row(btn('ثبت وضعیت',()=>edit(j)),btn('تغییر آگهی',()=>{if(choose(null)){picker='';paint()}})))
+    root.append(header,p('تمرین‌ها فقط در حافظهٔ همین صفحه‌اند. قبل از تغییر آگهی یا بستن صفحه، نسخهٔ نهایی را کپی کن. هیچ متن یا درخواستی برای کارفرما ارسال نمی‌شود.'))
+    const section=draft.mode||0
+    root.append(row(...['تنظیم رزومه','نامهٔ معرفی','تمرین مصاحبه'].map((s,i)=>btn(s,()=>{draft.mode=i;paint()},section===i?'wk-primary':''))))
+    const approved=()=> (draft.lines||[]).filter(l=>l.ok).map(l=>l.text.trim()).filter(Boolean)
+    if(section===0){
+      const src=input('چند سطر واقعی از سابقه و مهارت‌ها، هر مورد در یک خط',draft.src,'area',5000)
+      src.e.placeholder='نمونهٔ ساختار: چه کاری انجام دادی؟ با چه ابزاری؟ چه نتیجه‌ای داشت؟'
+      src.e.oninput=()=>{draft.src=src.e.value}
+      function analyze(){
+        const lines=src.get().split(/\n+/).map(s=>s.trim()).filter(Boolean)
+        if(!lines.length)return say('حداقل یک خط از تجربهٔ واقعی‌ات را وارد کن.')
+        if(lines.length>40)return say('هر بار تا ۴۰ خط را بررسی کن.')
+        if(draft.lines&&!confirm('بازبینی قبلی و پیش‌نویس نامه از نو ساخته شوند؟'))return
+        const wanted=[...new Set([...req,...skills,...j.title.split(/\s+/).filter(s=>s.length>3)])]
+        draft.lines=lines.map((orig,i)=>{
+          const hits=wanted.filter(s=>has(orig,s))
+          return {orig,i,hits,score:hits.reduce((n,s)=>n+(req.includes(s)?3:1),0),text:orig.replace(/^[•●◦*-]\s*/,'').replace(/[ \t]+/g,' ')}
+        }).sort((a,b)=>b.score-a.score||a.i-b.i)
+        delete draft.letter;draft.reviewed=src.e.value;paint(false)
+        root.querySelector('.wk-review')?.focus()
+      }
+      root.append(box(src.wrap,p('واژه‌های مشترک برای مرتب‌سازی خط‌ها به کار می‌روند. متن تازه یا تجربهٔ ساختگی اضافه نمی‌شود.'),btn('مرتب‌سازی و بررسی خوانایی',analyze,'wk-primary')))
+      if(!draft.lines)return
+      const intro=h('پیشنهاد ترتیب · '+num(draft.lines.length)+' سطر');intro.className='wk-review';intro.tabIndex=-1
+      const missing=req.filter(s=>!has(draft.reviewed,s)), long=draft.lines.filter(l=>l.orig.split(/\s+/).length>30)
+      const sections=draft.lines.slice().sort((a,b)=>a.i-b.i).map(l=>l.orig).filter(s=>/^(مهارت|سوابق|تجربه|تحصیلات|skills|experience|education)/i.test(s))
+      root.append(box(intro,p('ترتیب اولیهٔ بخش‌های قابل تشخیص · '+(sections.map(v=>v.slice(0,42)).join(' ← ')||'تیتر جداگانه پیدا نشد.')),p('خط‌های بالای ۳۰ واژه · '+num(long.length)+'؛ هر خط را به یک اقدام و نتیجهٔ واقعی محدود کن.'),p(missing.length?'در متن پیدا نشد · '+missing.join('، ')+'؛ متن استخراج‌شده و املای فارسی و انگلیسی را بررسی کن. این نشانهٔ نداشتن مهارت نیست.':'خط‌های اصلی را با فایل خودت تطبیق بده. وجود واژه مدرک تسلط نیست.')))
+      const final=input('متن پیشنهادی از موارد پذیرفته‌شده',approved().join('\n'),'area',8000)
+      final.e.readOnly=true
+      for(const [i,l] of draft.lines.entries()){
+        const field=input('نسخهٔ قابل ویرایش '+num(i+1),l.text,'area',5000)
+        const flag=p(''),b=box(h('اصل · خط '+num(l.i+1)),p(l.orig),p(l.hits.length?'اشتراک لفظی · '+l.hits.join('، '):'واژهٔ مشترک مشخصی ندارد.'),field.wrap,flag)
+        function sync(){
+          flag.textContent=l.ok?'پذیرفته شد':l.ok===false?'کنار گذاشته شد':'در انتظار بازبینی'
+          b.classList.toggle('wk-active',!!l.ok)
+          final.e.value=approved().join('\n')
+        }
+        field.e.oninput=()=>{l.text=field.e.value;l.ok=null;sync()}
+        b.append(row(btn('تأیید',()=>{if(field.get()){l.ok=true;sync()}else say('متن خالی است.')},'wk-primary'),btn('رد',()=>{l.ok=false;sync()}),btn('بازگرداندن اصل',()=>{l.text=field.e.value=l.orig;l.ok=null;sync()})))
+        sync();root.append(b)
+      }
+      root.append(box(final.wrap,copy(final),btn('نوشتن نامه با موارد تأییدشده',()=>{draft.mode=1;paint()})))
+    }
+    if(section===1){
+      const letter=input('پیش‌نویس قابل ویرایش',draft.letter,'area',12000)
+      letter.e.rows=10
+      letter.e.oninput=()=>{draft.letter=letter.e.value}
+      const build=()=>{
+        if(letter.get()&&!confirm('پیش‌نویس فعلی جایگزین شود؟'))return
+        const lines=approved(),point=skills.find(s=>lines.some(t=>has(t,s)))
+        draft.letter=letter.e.value=['سلام به تیم جذب '+(j.company||'شرکت')+'،','مایلم برای موقعیت «'+j.title+'» درخواست بدهم.',point?'در ارتباط با «'+point+'» در آگهی، تجربهٔ زیر را برای بررسی آورده‌ام.':skills.length?'در آگهی به «'+skills[0]+'» اشاره شده است. مایلم دربارهٔ انتظارتان از این بخش بیشتر بدانم.':'',lines.length?lines.join('\n'):'[یک تجربهٔ واقعی مرتبط را اینجا بنویسید.]','خوشحال می‌شوم در گفت‌وگویی دربارهٔ نیازهای تیم و جزئیات تجربه‌ام توضیح بدهم.\nبا سپاس'].filter(Boolean).join('\n\n')
+      }
+      if(draft.letter===undefined)build()
+      root.append(box(h('گیرندهٔ پیشنهادی · '+(j.company||'تیم جذب')),p('پیش از کپی، جای خالی و صحت هر ادعا را بررسی کن. پس از تغییر خط‌های تأییدشده، نامه را دوباره بساز.'),letter.wrap,row(btn('ساخت دوباره از خط‌های تأییدشده',build),copy(letter)),link(j)))
+    }
+    if(section===2){
+      const point=skills[0]||j.title
+      const questions=['برای نقش «'+j.title+'» نمونه‌ای از کار با «'+point+'» تعریف کن. سهم خودت چه بود؟','در کاری مرتبط با «'+(skills[1]||point)+'» چه محدودیتی داشتی و چرا این راه‌حل را انتخاب کردی؟','اگر مسئول «'+j.title+'» باشی، موفقیت در ماه اول را با چه شاخصی می‌سنجی؟']
+      draft.answers ||= []
+      questions.forEach((q,i)=>{
+        const a=input(q,draft.answers[i],'area',3000),fb=p('')
+        fb.setAttribute('role','status')
+        a.e.oninput=()=>{draft.answers[i]=a.e.value;fb.textContent=''}
+        function feedback(){
+          const t=a.get(),tips=[]
+          if(!t){fb.textContent='ابتدا پاسخت را بنویس.';return}
+          if(!has(t,skills[i]||point))tips.push('ارتباط مثال با «'+(skills[i]||point)+'» را به زبان خودت روشن کن.')
+          if(i===0&&!/کردم|ساختم|دادم|بودم|\bI\b/i.test(t))tips.push('یک جمله دربارهٔ کاری که خودت انجام دادی اضافه کن.')
+          if(i===1&&!/زیرا|چون|دلیل|because|trade.off/i.test(t))tips.push('دلیل انتخاب و یک گزینهٔ دیگر را توضیح بده.')
+          if(i===2&&!/شاخص|نرخ|درصد|زمان|metric|rate|time/i.test(t))tips.push('نام یک معیار قابل‌اندازه‌گیری و روش سنجش آن را بنویس.')
+          if(t.split(/\s+/).length>110)tips.push('پاسخ را به سه بخش مسئله، اقدام و نتیجه کوتاه کن.')
+          fb.textContent='بازبینی واژه‌ها · '+(tips.join(' ')||['یک نتیجهٔ واقعی و قابل بررسی را اضافه کن.','هزینه یا ریسک گزینهٔ جایگزین را هم بگو.','بگو برای سنجش شاخص، داده را از کجا به دست می‌آوری.'][i])
+        }
+        root.append(box(a.wrap,row(btn('بازبینی پاسخ',feedback,'wk-primary'),copy(a)),fb))
+      })
+    }
+    root.append(btn('پاک کردن تمرین و پیش‌نویس',()=>{if(confirm('همهٔ متن‌های تمرین این آگهی پاک شوند؟')){draft={};paint() }},'wk-delete'))
+  }
+
+  function privacy(){
+    function download(){
+      const url=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}))
+      const a=el('a');a.href=url;a.download='karchin-private-'+day()+'.json';a.click()
+      setTimeout(()=>URL.revokeObjectURL(url),2000)
+    }
+    root.append(box(h('فقط در همین مرورگر'),p(num(db.tracks.length)+' پیگیری و '+num(db.searches.length)+' جست‌وجو روی دستگاه ذخیره شده است. پاک کردن دادهٔ مرورگر آن‌ها را حذف می‌کند. در دستگاه مشترک هر کاربر این مرورگر ممکن است به آن‌ها دسترسی داشته باشد.'),p('فایل خروجی خواناست و شامل یادداشت‌ها، معیارهای جست‌وجو و شناسه‌های آگهی است. متن تمرین، رزومه و نشان‌های صفحهٔ اصلی در آن نیست.'),row(btn('دریافت فایل شخصی JSON',download),btn('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها',()=>{if(confirm('همهٔ داده‌های این بخش در این مرورگر حذف شوند؟ نشان‌ها و جست‌وجوی صفحهٔ اصلی تغییری نمی‌کنند.')&&reset()){go(3);say('داده‌های این بخش پاک شدند.')}},'wk-delete'))))
+  }
+  function reset(){
+    try{localStorage.removeItem(key)}catch{say('حذف انجام نشد. دسترسی مرورگر به حافظه را بررسی کن.');return false}
+    db=vacant();draft={};job=editing=searchEdit=null;view=picker='';tab=0;readFailed=false
+    root.replaceChildren()
+    if(!root.hidden)paint(false)
+    return true
+  }
+  function close(){root.hidden=true;root.replaceChildren()}
+  function open(j){
+    if(j&&valid(j)&&!choose(j))j=job
+    root.hidden=false;db=read();go(j&&valid(j)?2:0)
+  }
+  window.addEventListener('storage',e=>{
+    if(e.key!==key&&e.key!==null)return
+    db=read()
+    if(!root.hidden&&tab!==2){editing=searchEdit=null;paint(false);say('داده‌ها در برگهٔ دیگری تغییر کرده‌اند.')}
+  })
+  return {open,close,refresh,reset}
+}
+export { createWorkspace }
