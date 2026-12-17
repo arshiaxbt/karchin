@@ -2,11 +2,28 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { createHash } from 'node:crypto'
 import { chromium } from 'playwright-core'
 
 const origin = 'http://127.0.0.1:8787'
 const server = spawn(process.execPath, ['scripts/preview.js'], { stdio: ['ignore', 'pipe', 'inherit'] })
 let browser
+
+// Public, read-only digest check. Never send application data to deployed endpoints.
+async function checkAssets() {
+  for (const [filename, expected] of [
+    ['pdf.min.mjs', 'J/wqBXoA+SpDNK0G4X29clmRKVTp+392QAvMpf0ZCpw='],
+    ['pdf.worker.min.mjs', 'G6oYRMicgKWyeXyRbnWrKSVL5G2OnLU8tjZNeq2EvjY=']
+  ]) {
+    const response = await fetch('https://karchin.arshiaxbt.workers.dev/assets/' + filename,
+      { redirect: 'error', signal: AbortSignal.timeout(30000) })
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('content-type'), /javascript/)
+    const bytes = Buffer.from(await response.arrayBuffer())
+    assert.equal(createHash('sha256').update(bytes).digest('base64'), expected)
+    console.log('Verified the deployed digest of ' + filename)
+  }
+}
 
 async function check(width, height) {
   const context = await browser.newContext({
@@ -36,6 +53,51 @@ async function check(width, height) {
     document.documentElement.scrollWidth <= window.innerWidth + 1), 'Horizontal overflow at ' + width)
   await fits()
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl')
+  await page.locator('#kc-sample').press('Enter')
+  const card = page.locator('#kc-list article').first()
+  const action = card.locator('a').first()
+  await action.waitFor()
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-heading')
+  const title = await card.locator('h3').innerText()
+  const name = await action.getAttribute('aria-label')
+  assert.ok(name.includes(title) && name.includes('شرکت نمونه') && name.includes('jobs.example.org'))
+  assert.equal(await page.locator('#kc-openfilter').getAttribute('aria-expanded'), 'false')
+  const rect = await action.boundingBox()
+  console.log('First action bottom at width', width, Math.ceil(rect.y + rect.height))
+  assert.ok(rect.y >= 0 && rect.y + rect.height <= height, 'First action must fit on screen')
+  await fits()
+  await page.locator('#kc-edit').click()
+  await page.locator('#kc-all').click()
+  await page.locator('#kc-openfilter').click()
+  await page.locator('#kc-city').selectOption({ label: 'تهران' })
+  await page.locator('#kc-citymode').selectOption('must')
+  await page.locator('#kc-apply').click()
+  const cards = page.locator('#kc-list article')
+  const count = await cards.count()
+  assert.ok(count > 0 && count < 5)
+  await card.locator('summary').first().click()
+  await page.waitForFunction(() => document.querySelector('#kc-list details')?.open)
+  await page.locator('#kc-saved').click()
+  await page.locator('#kc-back').click()
+  assert.equal(await cards.count(), count)
+  assert.ok(await card.locator('details').first().evaluate(d => d.open))
+  await page.locator('#kc-openfilter').click()
+  assert.equal(await page.locator('#kc-city').inputValue(), 'تهران')
+  await page.locator('#kc-reset').click()
+  await page.locator('#kc-edit').click()
+
+  if (width === 1440) {
+    const print = await context.newPage()
+    await print.setContent('<p>Data Analyst with SQL and Power BI</p><p>Three years of experience</p>')
+    const buffer = await print.pdf()
+    await print.close()
+    await page.locator('#kc-file').setInputFiles({ name: 'synthetic.pdf', mimeType: 'application/pdf', buffer })
+    await page.waitForFunction(() => document.querySelector('#kc-preview').value.includes('Data Analyst'),
+      null, { timeout: 50000 })
+    assert.ok((await page.locator('#kc-preview').inputValue()).includes('SQL'))
+    console.log('Parsed synthetic Chromium PDF through both same-origin modules')
+  }
+
   async function upload(text) {
     await page.locator('#kc-file').setInputFiles({
       name: 'synthetic.txt', mimeType: 'text/plain', buffer: Buffer.from(text, 'utf8')
@@ -85,6 +147,7 @@ try {
   server.stdout.on('data', chunk => { if (String(chunk).includes(origin)) listening = true })
   for (let i = 0; i < 100 && !listening && server.exitCode === null; i++) await sleep(100)
   assert.ok(listening && server.exitCode === null, 'The preview needs an available loopback port 8787')
+  if (process.env.GITHUB_ACTIONS === 'true' || process.env.CHECK_LIVE_ASSETS === '1') await checkAssets()
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
   for (const [width, height] of [[360, 800], [390, 844], [1440, 900]]) await check(width, height)
 } finally {
