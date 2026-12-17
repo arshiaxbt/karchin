@@ -8,10 +8,57 @@ const skillGroups = [
 ].map(v=>v.split('|'));
 const knownTerms=new Set(skillGroups.flat().map(clean));
 for(const term of skillTerms)if(!knownTerms.has(clean(term)))skillGroups.push([term]);
-const aliases=skillGroups.map(group=>group.map(clean));
-const dict=new Map();
-for(const group of aliases)for(const v of group)dict.set(v,group);
-const roleText="android:اندروید|android|کاتلین|kotlin|Jetpack Compose\nios:برنامه نویس ios|ios developer|swiftui|توسعه دهنده آی او اس\nmobile:برنامه نویس موبایل|توسعه دهنده موبایل|mobile developer|mobile engineer|mobile app|موبایل دولوپر|react native|فلاتر|flutter\nfrontend:فرانت اند|فرانتند|صفحه آرایی وب|frontend|front end|React|reactjs|vue|vuejs|angular|next js|nextjs|ری اکت|ریکت|انگولار\nbackend:بک اند|بکند|سمت سرور|backend|back end|server side|asp net|django|laravel|nodejs|node js|spring boot|جنگو|لاراول|نود جی اس\nfullstack:فول استک|فولستک|تمام پشته|full stack|fullstack|فول استک وب\ndotnet:دات نت|داتنت|dotnet|csharp|asp net\nsoftware:مهندسی نرم افزار|مهندس نرم افزار|توسعه نرم افزار|توسعه دهنده نرم افزار|برنامه نویس|برنامه نویسی|software engineer|software developer|programmer|software development\nqa:تست نرم افزار|آزمون نرم افزار|کنترل کیفیت نرم افزار|تضمین کیفیت نرم افزار|تست اتوماسیون|تستر|تست خودکار|تست دستی|qa|sdet|software testing|quality assurance|test engineer|test automation|software tester|selenium|playwright\nembedded:امبدد|میکروکنترلر|میکرو کنترلر|سیستم نهفته|سیستم تعبیه شده|embedded|firmware|stm32|میکروکنترولر\ndesktop:برنامه نویس دسکتاپ|توسعه دسکتاپ|desktop|ide engineer|توسعه ابزار برنامه نویسی|محیط توسعه یکپارچه\nvision:پردازش تصویر|بینایی ماشین|بینایی کامپیوتر|computer vision|image processing|opencv\ndata:تحلیلگر داده|تحلیل گر داده|تحلیل داده|آنالیز داده|دیتا آنالیست|دیتا انالیست|data analyst|data analytics|data analysis|تحلیلگر دیتا|آنالیست داده|کسب و کار تحلیلی|business analytics\nbi:هوش تجاری|هوش کسب و کار|business intelligence|bi developer|bi analyst|bi engineer|توسعه دهنده bi|کارشناس bi|داده نمایی|گزارش سازی|تحلیل داشبورد\ndataeng:مهندسی داده|مهندس داده|مهندسی دیتا|مهندس دیتا|دیتا انجینیر|data engineering|data engineer|data pipeline|زیرساخت داده|پردازش کلان داده\nscience:دانشمند داده|دانشمند علم داده|علم داده|علوم داده|دیتا ساینس|data scientist|data science\nml:یادگیری ماشین|یادگیری ماشینی|مهندس یادگیری عمیق|machine learning|ml engineer|deep learning|مهندس مدل سازی\nai:هوش مصنوعی|هوش ماشینی|artificial intelligence|ai engineer|applied ai|مهندس ai|برنامه نویس ai|مدل زبانی بزرگ|پردازش زبان طبیعی|nlp engineer\nmlops:پلتفرم یادگیری ماشین|ml platform|mlops|ml ops|استقرار مدل\nquant:کوانت|مالی کمی|تحلیلگر کمی|quantitative|quant analyst|quant researcher\ndba:پایگاه داده|ادمین دیتابیس|دیتابیس|بانک اطلاعاتی|dba|database administrator|database admin|database engineer\nsql:sql developer|توسعه دهنده sql|برنامه نویس sql|توسعه sql\ndevops:دواپس|دواپز|دو اپس|دو اپز|دیواپس|دیو اپس|دیو اپز|دوآپس|devops|dev ops|دِو اُپس|دوآپس\nsre:پایداری سایت|قابلیت اطمینان سایت|پایداری سرویس|مهندس پایداری|sre|site reliability|reliability engineer\ninfra:زیرساخت|زیر ساخت|infrastructure|مهندسی ابر|cloud engineer|platform engineer\nsysadmin:ادمین سیستم|مدیر سیستم|مدیریت سرور|راهبر سیستم|سیستم ادمین|sysadmin|system administrator|systems administrator|system admin|linux administrator\nnetwork:مهندس شبکه|کارشناس شبکه|مدیر شبکه|زیرساخت شبکه|مدیریت شبکه|بهینه سازی شبکه|مهندسی شبکه|شبکه کامپیوتری|network engineer|network specialist|network administrator|network optimization|ccna|ccnp\nsecurity:امنیت اطلاعات|امنیت شبکه|امنیت نرم افزار|امنیت سایبری|عملیات امنیت|امنیت فناوری|امنیت سیستم|cyber security|cybersecurity|information security|security engineer|appsec|soc|siem|تحلیلگر امنیت\nit:فناوری اطلاعات|کارشناس it|it specialist|it support|کارشناس فناوری\ncloudsupport:پشتیبان ابری|پشتیبانی فنی مشتریان خدمات ابری|پشتیبانی ابری|پشتیبانی خدمات ابری|پشتیبانی فنی ابر|cloud support|cloud technical support\nhelpdesk:پشتیبانی فنی|هلپ دسک|هلپدسک|help desk|helpdesk|technical support|service desk|پشتیبان فنی|پشتیبانی نرم افزار|پشتیبان نرم افزار\nproduct:مدیر محصول|مدیریت محصول|مالک محصول|صاحب محصول|کارشناس محصول|پروداکت منیجر|پروداکت اونر|product manager|product owner|product management|مدیر تولید نرم افزار\nux:طراح محصول|طراحی محصول|تجربه کاربری|تجربه کاربر|رابط کاربری|طراحی رابط|ui ux|ux ui|product designer|product design|ux designer|ui designer|ux researcher|user experience\ndesign:گرافیست|طراح گرافیک|طراحی گرافیک|graphic designer|graphic design|creative designer|مدیر هنری|art director\nvideo:ویدیوگرافر|ویدئوگرافر|تدوین ویدیو|تدوینگر|فیلمبردار|videographer|video editor|video production\nproject:مدیریت پروژه|مدیر پروژه|کنترل پروژه|پروژه چابک|pmo|project manager|project management|project control|مدیر طرح\nscrum:اسکرام|scrum master|agile coach|scrum|مدیریت پروژه چابک\nprocess:سیستم ها و روش ها|سیستم و روش|بهبود فرایند|بهبود فرآیند|مدیریت فرایند|مدیریت فرآیند|bpms|process improvement|systems and methods\nbusiness:تحلیل کسب و کار|تحلیلگر کسب و کار|تحلیل گر کسب و کار|business analyst|business analysis|تحلیل کسب وکار\nsystem:تحلیل سیستم|تحلیلگر سیستم|تحلیل گر سیستم|system analyst|systems analyst\nhr:منابع انسانی|سرمایه انسانی|اچ ار|human resources|human resource|hr|hrbp|people operations\nrecruit:جذب و استخدام|استخدام و جذب|جذب نیرو|کارشناس استخدام|جذب استعداد|recruitment|talent acquisition|recruiter|recruiting|headhunter\npayroll:حقوق و دستمزد|محاسبه حقوق|حقوق دستمزد|payroll|جبران خدمات|compensation and benefits\npeople:توسعه سازمانی|مدیریت عملکرد|آموزش سازمانی|organization development|organizational development|learning development|learning and development|performance management\nexecutive:دستیار اجرایی|منشی|مسئول دفتر|مدیر دفتر|دستیار مدیرعامل|office manager|executive assistant|secretary\nadmin:امور اداری|کارمند اداری|کارشناس اداری|office administrator|admin specialist|administrative assistant|administrative officer|امور دفتری\nlegal:کارشناس قراردادها|کارشناس قرارداد|واحد حقوقی|مشاوره حقوقی|کارشناس امور حقوقی|پیگیری دعاوی|مشاور قراردادها|contract specialist|contract manager|legal counsel|کارشناس حقوقی|حقوقی و قرارداد|مدیریت قرارداد|وکیل|مشاور حقوقی|legal|lawyer|contracts specialist\naccounting:حسابداری|حسابدار|دفتر داری|دفترداری|دفاتر قانونی|ثبت اسناد مالی|accountant|accounting|bookkeeping|bookkeeper\nfinance:مدیر مالی|مدیریت مالی|کارشناس مالی|سرپرست مالی|تحلیل مالی|تامین مالی|تأمین مالی|برنامه و بودجه|مالی و اجراییات|financial analyst|financial manager|finance|financial planning|cfo|fp a\ntreasury:خزانه|خزانه داری|treasury|cash management\ninvestment:سرمایه گذاری|بازار سرمایه|اوراق بدهی|تحلیل سهام|معامله گر|securities|investment|portfolio manager|trader\naudit:حسابرسی|حسابرس|internal audit|auditor\nrisk:مدیریت ریسک|ریسک اعتباری|risk|مبارزه با پولشویی|مبارزه با پول شویی|compliance|aml\nsales:فروش|فروشنده|ویزیتور|بازاریاب حضوری|sales|فروشندگی|telesales|telemarketing|بازاریاب تلفنی|کارشناس بازرگانی\nfield:فروش مویرگی|فروش حضوری|ویزیتور|فروش میدانی|field sales|فروش عمده|فروشگاه ها\nphone:فروش تلفنی|بازاریابی تلفنی|بازاریاب تلفنی|telesales|telemarketing|inside sales|phone sales\nclient:مدیریت حساب|اکانت منیجر|مدیر حساب مشتری|مدیر ارتباط با مشتریان|مدیر مشتری|account manager|account management|account executive|key account\nserviceops:Consigner Support|service support\ncall:مرکز تماس|کال سنتر|تماس ورودی|پاسخگویی تلفنی|call center|contact center|تلفن ورودی\nsupport:کارشناس پشتیبانی|مرکز تماس|کال سنتر|کال‌سنتر|پشتیبانی مشتریان|پشتیبان مشتریان|پشتیبانی کاربران|خدمات مشتریان|امور مشتریان|ارتباط با مشتریان|ارتباط با مشتری|مرکز ارتباط|پاسخگویی تلفنی|customer service|customer support|customer care|call center|contact center|customer relations|customer success|پشتیبانی مشتری\ngrowth:بازاریابی رشد|رشد کسب و کار|growth marketing|growth marketer|community growth|growth manager\nmarketing:بازاریابی|مارکتینگ|تبلیغات|marketing|marketing manager|بازاریاب\ncampaign:کمپین|کمپین تبلیغاتی|campaign|partnership|پرفورمنس مارکتینگ|performance marketing\nsocial:شبکه اجتماعی|شبکه های اجتماعی|سوشال مدیا|social media|ادمین اینستاگرام\ncontent:محتوا|نویسنده تبلیغاتی|کپی رایتر|content writer|content marketing|copywriter|content creation\nbrand:برند|branding|brand|مدیر خلاقیت|creative manager\nseo:سئو|seo|search engine optimization|رشد ترافیک وب\nbizdev:توسعه کسب و کار|توسعه بازار|business development|business developer\nlogistics:لجستیک|زنجیره تامین|زنجیره تأمین|حمل و نقل|logistics|supply chain|last mile|supply planning|مدیریت پخش\ndistribution:توزیع|سرپرست پخش|مدیر پخش|distribution|dispatch|last mile|تحویل مرسوله\nfleet:ناوگان|fleet|هماهنگی رانندگان|برنامه ریزی حمل\nwarehouse:انباردار|انبارداری|انبار|انبار دار|warehouse|inventory management\ndriver:راننده|رانندگی|driver|پیک موتوری\nservice:نیروی خدمات|کارمند خدمات|کارگر خدمات|نظافت|خدمات عمومی|general services|cleaner\nmechanic:مهندسی مکانیک|مهندس مکانیک|کارآموز مکانیک|کارآموزی مکانیک|مهندسی مکانيک|mechanical engineering|mechanical engineer|مکانیک صنعتی\nelectric:تکنسین برق|مهندسی برق|مهندس برق|electrical engineer|electrician\nelectronics:الکترونیک|مهندس سخت افزار|طراحی سخت افزار|مدار چاپی|pcb|electronics engineer|hardware engineer\nhardware:سخت افزار|hardware|تعمیرات کامپیوتر\nassembly:مونتاژ کار|مونتاژکار|مونتاژ|assembly|assembler\nproduction:اپراتور تولید|production operator|اپراتور خط تولید\ntechnician:تکنسین فنی|تاسیسات|نگهداری تجهیزات|maintenance technician\noptical:فیبر نوری|fiber optic\ntextile:ریسندگی|بافندگی|نساجی|spinning operator|textile worker|weaving operator|textile production\ndevrel:مدافع توسعه دهندگان|مدافع توسعه|روابط توسعه دهندگان|developer advocate|developer relations|devrel\nquality:کنترل کیفیت|کنترل کیفی|quality control|بازرسی کیفیت|بازرسی محصولات|qc inspector\nmedical:پزشک|physician|doctor|general practitioner|hospitalist\ndental:دندانپزشک|دندان پزشک|dentist\nnurse:پرستار|پرستاری|nurse|nursing\npharma:داروساز|pharmacist\nvet:دامپزشک|veterinarian\ntherapy:فیزیوتراپی|physiotherapist\npsych:روانشناس|psychologist\ncnc:تراشکار CNC|تراش کار CNC|CNC machinist|اپراتور CNC|CNC operator|CNC machining|فرزکار CNC|سی ان سی|CNC\ncto:مدیر ارشد فناوری|مدیر فناوری|مدیر تکنولوژی|cto|chief technology officer\ncore:Core System Engineer|Core Systems Engineer|مهندس سیستم های هسته|مهندس سیستم هسته\nteaching:معلم|آموزگار|دبیر ریاضی|مدرس|teacher|tutor\nfood:آشپز|سرآشپز|شیرینی پز|باریستا|chef|cook|barista\ncivil:مهندس عمران|مهندسی عمران|معمار ساختمان|civil engineer|architectural designer\ntranslate:مترجم|ترجمه|translator|interpreter";
+// Equivalence, not relatedness. A short spelling is accepted only at a token boundary.
+// Merge overlapping groups before deciding coverage, including repeated feed aliases.
+skillGroups.push(
+ ['.NET','dotnet','دات نت','داتنت'],['ASP.NET','asp dotnet','ای اس پی دات نت'],
+ ['React','React.js','ری اکت جی اس'],['Vue','Vue.js'],['Node.js','نودجی اس'],
+ ['JavaScript','Java Script'],['TypeScript','Type Script'],['Kubernetes','کیوبرنتیز'],
+ ['PostgreSQL','postgre sql','پستگرس کیوال'],['MySQL','مای اس کیو ال','مای اسکیوال'],
+ ['SQL Server','MSSQL','Microsoft SQL Server','اس کیو ال سرور'],['SQLite','اس کیو لایت'],
+ ['HTML','HTML5'],['CSS','CSS3'],['Spring Boot','اسپرینگ بوت'],['FastAPI','فست ای پی آی'],
+ ['GraphQL','گراف کیو ال'],['Redis','ردیس'],['AWS','Amazon Web Services'],['Azure','آژور'],
+ ['Terraform','ترافورم'],['Ansible','انسیبل'],['Jenkins','جنکینز'],['Grafana','گرافانا'],
+ ['GitLab','گیت لب'],['GitHub','گیت هاب'],['Jira','جیرا'],['Selenium','سلنیوم'],
+ ['R','زبان آر'],['C','زبان سی'],['Pandas','پانداس'],['NumPy','نامپای'],['DAX','دکس'],
+ ['Linux','لینوکس'],['Power BI','پاور بیای','پاوربیای'],['Deep Learning','یادگیری عمیق'],
+ ['ثبت اسناد حسابداری','ثبت سند حسابداری','journal entries'],['دفترداری','دفتر داری','bookkeeping'],
+ ['سپیدار','Sepidar'],['مغایرت‌گیری بانکی','مغایرت بانکی','bank reconciliation'],
+ ['صورت‌های مالی','financial statements'],['بهای تمام‌شده','cost accounting'],
+ ['انبارداری','warehouse management'],['کنترل موجودی','inventory control'],
+ ['زنجیره تأمین','supply chain'],['خرید و تدارکات','procurement'],
+ ['کنترل کیفیت','quality control','QC'],['مونتاژ','assembly'],['جوشکاری','welding'],
+ ['ماشینکاری','ماشین کاری','machining'],['نقشه‌خوانی','نقشه خوانی صنعتی','blueprint reading'],
+ ['فروش سازمانی','B2B sales','فروش B2B'],['فروش تلفنی','inside sales'],
+ ['پشتیبانی مشتری','customer care'],['مدیریت ارتباط با مشتریان','CRM'],
+ ['بازاریابی تلفنی','telemarketing'],['فروش حضوری','ویزیتوری'],
+ ['طراحی گرافیک','graphic design'],['تولید محتوا','content production'],
+ ['پشتیبانی فنی','technical support'],['مصاحبه شغلی','مصاحبه استخدامی','candidate interviewing']
+);
+const aliases=[],dict=new Map(),canonicalSkillIndex=new Map();
+for(const names of skillGroups){
+ const group=[...new Set(names.map(clean).filter(k=>k.trim()))];
+ const found=group.map(k=>dict.get(k)).find(Boolean);
+ const target=found||[];
+ if(!found)aliases.push(target);
+ const key=found?canonicalSkillIndex.get(found[0]):names[0];
+ for(const item of group){
+  if(!target.includes(item))target.push(item);
+  dict.set(item,target);
+  canonicalSkillIndex.set(item,key);
+ }
+}
+function skillKey(value){const key=clean(value);return canonicalSkillIndex.get(key)||key.trim()}
+function uniqueSkills(items,skip=new Set()){
+ const out=[],seen=new Set(skip);
+ for(const label of listOf(items)){
+  const key=skillKey(label);
+  if(!key||seen.has(key))continue;
+  seen.add(key);out.push(label.trim());
+ }
+ return out;
+}
+const roleText="android:اندروید|android|کاتلین|kotlin|Jetpack Compose\nios:برنامه نویس ios|ios developer|swiftui|توسعه دهنده آی او اس|ios engineer|برنامه نویس آی او اس|توسعه دهنده ios\nmobile:برنامه نویس موبایل|توسعه دهنده موبایل|mobile developer|mobile engineer|mobile app|موبایل دولوپر|react native|فلاتر|flutter\nfrontend:فرانت اند|فرانتند|صفحه آرایی وب|frontend|front end|React|reactjs|vue|vuejs|angular|next js|nextjs|ری اکت|ریکت|انگولار|فرانت|طراح صفحات وب|frontend engineer|web frontend developer\nbackend:بک اند|بکند|سمت سرور|backend|back end|server side|asp net|django|laravel|nodejs|node js|spring boot|جنگو|لاراول|نود جی اس|توسعه دهنده سرور|برنامه نویس سرور|بک اند دولوپر|server side developer\nfullstack:فول استک|فولستک|تمام پشته|full stack|fullstack|فول استک وب\ndotnet:دات نت|داتنت|dotnet|csharp|asp net\nsoftware:مهندسی نرم افزار|مهندس نرم افزار|توسعه نرم افزار|توسعه دهنده نرم افزار|برنامه نویس|برنامه نویسی|software engineer|software developer|programmer|software development|برنامه نویس نرم افزار|کارشناس توسعه نرم افزار|کارشناس نرم افزار|کارشناس برنامه نویسی|software programmer\nqa:تست نرم افزار|آزمون نرم افزار|کنترل کیفیت نرم افزار|تضمین کیفیت نرم افزار|تست اتوماسیون|تستر|تست خودکار|تست دستی|qa|sdet|software testing|quality assurance|test engineer|test automation|software tester|selenium|playwright\nembedded:امبدد|میکروکنترلر|میکرو کنترلر|سیستم نهفته|سیستم تعبیه شده|embedded|firmware|stm32|میکروکنترولر\ndesktop:برنامه نویس دسکتاپ|توسعه دسکتاپ|desktop|ide engineer|توسعه ابزار برنامه نویسی|محیط توسعه یکپارچه\nvision:پردازش تصویر|بینایی ماشین|بینایی کامپیوتر|computer vision|image processing|opencv\ndata:تحلیلگر داده|تحلیل گر داده|تحلیل داده|آنالیز داده|دیتا آنالیست|دیتا انالیست|data analyst|data analytics|data analysis|تحلیلگر دیتا|آنالیست داده|کسب و کار تحلیلی|business analytics|data analytics specialist|متخصص تحلیل داده|تحلیلگر اطلاعات|آنالیزور داده|تحلیل گر دیتا\nbi:هوش تجاری|هوش کسب و کار|business intelligence|bi developer|bi analyst|bi engineer|توسعه دهنده bi|کارشناس bi|داده نمایی|گزارش سازی|تحلیل داشبورد|تحلیل هوش کسب و کار|power bi developer|کارشناس هوش سازمانی\ndataeng:مهندسی داده|مهندس داده|مهندسی دیتا|مهندس دیتا|دیتا انجینیر|data engineering|data engineer|data pipeline|زیرساخت داده|پردازش کلان داده|مهندسی کلان داده|مهندس کلان داده|etl developer\nscience:دانشمند داده|دانشمند علم داده|علم داده|علوم داده|دیتا ساینس|data scientist|data science\nml:یادگیری ماشین|یادگیری ماشینی|مهندس یادگیری عمیق|machine learning|ml engineer|deep learning|مهندس مدل سازی\nai:هوش مصنوعی|هوش ماشینی|artificial intelligence|ai engineer|applied ai|مهندس ai|برنامه نویس ai|مدل زبانی بزرگ|پردازش زبان طبیعی|nlp engineer\nmlops:پلتفرم یادگیری ماشین|ml platform|mlops|ml ops|استقرار مدل\nquant:کوانت|مالی کمی|تحلیلگر کمی|quantitative|quant analyst|quant researcher\ndba:پایگاه داده|ادمین دیتابیس|دیتابیس|بانک اطلاعاتی|dba|database administrator|database admin|database engineer|database specialist|راهبر بانک اطلاعات|مدیر بانک اطلاعات\nsql:sql developer|توسعه دهنده sql|برنامه نویس sql|توسعه sql\ndevops:دواپس|دواپز|دو اپس|دو اپز|دیواپس|دیو اپس|دیو اپز|دوآپس|devops|dev ops|دِو اُپس|دوآپس\nsre:پایداری سایت|قابلیت اطمینان سایت|پایداری سرویس|مهندس پایداری|sre|site reliability|reliability engineer\ninfra:زیرساخت|زیر ساخت|infrastructure|مهندسی ابر|cloud engineer|platform engineer\nsysadmin:ادمین سیستم|مدیر سیستم|مدیریت سرور|راهبر سیستم|سیستم ادمین|sysadmin|system administrator|systems administrator|system admin|linux administrator\nnetwork:مهندس شبکه|کارشناس شبکه|مدیر شبکه|زیرساخت شبکه|مدیریت شبکه|بهینه سازی شبکه|مهندسی شبکه|شبکه کامپیوتری|network engineer|network specialist|network administrator|network optimization|ccna|ccnp\nsecurity:امنیت اطلاعات|امنیت شبکه|امنیت نرم افزار|امنیت سایبری|عملیات امنیت|امنیت فناوری|امنیت سیستم|cyber security|cybersecurity|information security|security engineer|appsec|soc|siem|تحلیلگر امنیت\nit:فناوری اطلاعات|کارشناس it|it specialist|it support|کارشناس فناوری\ncloudsupport:پشتیبان ابری|پشتیبانی فنی مشتریان خدمات ابری|پشتیبانی ابری|پشتیبانی خدمات ابری|پشتیبانی فنی ابر|cloud support|cloud technical support\nhelpdesk:پشتیبانی فنی|هلپ دسک|هلپدسک|help desk|helpdesk|technical support|service desk|پشتیبان فنی|پشتیبانی نرم افزار|پشتیبان نرم افزار|کارشناس میز خدمت|میز خدمت فناوری اطلاعات|پشتیبان سیستم\nproduct:مدیر محصول|مدیریت محصول|مالک محصول|صاحب محصول|کارشناس محصول|پروداکت منیجر|پروداکت اونر|product manager|product owner|product management|مدیر تولید نرم افزار\nux:طراح محصول|طراحی محصول|تجربه کاربری|تجربه کاربر|رابط کاربری|طراحی رابط|ui ux|ux ui|product designer|product design|ux designer|ui designer|ux researcher|user experience\ndesign:گرافیست|طراح گرافیک|طراحی گرافیک|graphic designer|graphic design|creative designer|مدیر هنری|art director\nvideo:ویدیوگرافر|ویدئوگرافر|تدوین ویدیو|تدوینگر|فیلمبردار|videographer|video editor|video production\nproject:مدیریت پروژه|مدیر پروژه|کنترل پروژه|پروژه چابک|pmo|project manager|project management|project control|مدیر طرح\nscrum:اسکرام|scrum master|agile coach|scrum|مدیریت پروژه چابک\nprocess:سیستم ها و روش ها|سیستم و روش|بهبود فرایند|بهبود فرآیند|مدیریت فرایند|مدیریت فرآیند|bpms|process improvement|systems and methods\nbusiness:تحلیل کسب و کار|تحلیلگر کسب و کار|تحلیل گر کسب و کار|business analyst|business analysis|تحلیل کسب وکار\nsystem:تحلیل سیستم|تحلیلگر سیستم|تحلیل گر سیستم|system analyst|systems analyst\nhr:منابع انسانی|سرمایه انسانی|اچ ار|human resources|human resource|hr|hrbp|people operations|کارگزینی|کارشناس پرسنلی|employee relations|people partner\nrecruit:جذب و استخدام|استخدام و جذب|جذب نیرو|کارشناس استخدام|جذب استعداد|recruitment|talent acquisition|recruiter|recruiting|headhunter|کارشناس جذب|مصاحبه استخدامی|استخدام نیرو|جذب منابع انسانی|talent sourcing\npayroll:حقوق و دستمزد|محاسبه حقوق|حقوق دستمزد|payroll|جبران خدمات|compensation and benefits|لیست حقوق|کارشناس دستمزد|compensation benefits|compensation specialist\npeople:توسعه سازمانی|مدیریت عملکرد|آموزش سازمانی|organization development|organizational development|learning development|learning and development|performance management\nexecutive:دستیار اجرایی|منشی|مسئول دفتر|مدیر دفتر|دستیار مدیرعامل|office manager|executive assistant|secretary\nadmin:امور اداری|کارمند اداری|کارشناس اداری|office administrator|admin specialist|administrative assistant|administrative officer|امور دفتری\nlegal:کارشناس قراردادها|کارشناس قرارداد|واحد حقوقی|مشاوره حقوقی|کارشناس امور حقوقی|پیگیری دعاوی|مشاور قراردادها|contract specialist|contract manager|legal counsel|کارشناس حقوقی|حقوقی و قرارداد|مدیریت قرارداد|وکیل|مشاور حقوقی|legal|lawyer|contracts specialist\naccounting:حسابداری|حسابدار|دفتر داری|دفترداری|دفاتر قانونی|ثبت اسناد مالی|accountant|accounting|bookkeeping|bookkeeper|ثبت اسناد حسابداری|کمک حسابدار|معین حسابداری|حسابداری صنعتی|مغایرت گیری بانکی|accounts payable|accounts receivable|accounting clerk|general ledger\nfinance:مدیر مالی|مدیریت مالی|کارشناس مالی|سرپرست مالی|تحلیل مالی|تامین مالی|تأمین مالی|برنامه و بودجه|مالی و اجراییات|financial analyst|financial manager|finance|financial planning|cfo|fp a|تحلیلگر مالی|تحلیل گر مالی|تحلیلگری مالی|کارشناس بودجه|financial analysis|budget analyst|مدیر امور مالی\ntreasury:خزانه|خزانه داری|treasury|cash management\ninvestment:سرمایه گذاری|بازار سرمایه|اوراق بدهی|تحلیل سهام|معامله گر|securities|investment|portfolio manager|trader\naudit:حسابرسی|حسابرس|internal audit|auditor|auditing|internal control specialist|کنترل داخلی|بازرس مالی\nrisk:مدیریت ریسک|ریسک اعتباری|risk|مبارزه با پولشویی|مبارزه با پول شویی|compliance|aml\nsales:فروش|فروشنده|ویزیتور|بازاریاب حضوری|sales|فروشندگی|telesales|telemarketing|بازاریاب تلفنی|کارشناس بازرگانی|فروش سازمانی|مدیریت فروش|نماینده فروش|بازاریابی تلفنی|salesperson|salesman|فروشگاه دار\nfield:فروش مویرگی|فروش حضوری|ویزیتور|فروش میدانی|field sales|فروش عمده|فروشگاه ها|کارشناس فروش خارج از دفتر|کارشناس ویزیت|فروش منطقه ای|outside sales\nphone:فروش تلفنی|بازاریابی تلفنی|بازاریاب تلفنی|telesales|telemarketing|inside sales|phone sales|تماس فروش|کارشناس فروش غیرحضوری|فروش غیر حضوری|outbound sales|telephone sales\nclient:مدیریت حساب|اکانت منیجر|مدیر حساب مشتری|مدیر ارتباط با مشتریان|مدیر مشتری|account manager|account management|account executive|key account|مدیریت مشتریان کلیدی|مدیر حساب های کلیدی|کارشناس مشتریان کلیدی|key accounts\nserviceops:Consigner Support|service support\ncall:مرکز تماس|کال سنتر|تماس ورودی|پاسخگویی تلفنی|call center|contact center|تلفن ورودی\nsupport:کارشناس پشتیبانی|مرکز تماس|کال سنتر|کال‌سنتر|پشتیبانی مشتریان|پشتیبان مشتریان|پشتیبانی کاربران|خدمات مشتریان|امور مشتریان|ارتباط با مشتریان|ارتباط با مشتری|مرکز ارتباط|پاسخگویی تلفنی|customer service|customer support|customer care|call center|contact center|customer relations|customer success|پشتیبانی مشتری|خدمات پس از فروش|customer experience specialist|پاسخگوی مشتریان|مرکز ارتباط با مشتری\ngrowth:بازاریابی رشد|رشد کسب و کار|growth marketing|growth marketer|community growth|growth manager\nmarketing:بازاریابی|مارکتینگ|تبلیغات|marketing|marketing manager|بازاریاب\ncampaign:کمپین|کمپین تبلیغاتی|campaign|partnership|پرفورمنس مارکتینگ|performance marketing\nsocial:شبکه اجتماعی|شبکه های اجتماعی|سوشال مدیا|social media|ادمین اینستاگرام|مدیر شبکه اجتماعی|مدیر شبکه های اجتماعی|کارشناس اینستاگرام\ncontent:محتوا|نویسنده تبلیغاتی|کپی رایتر|content writer|content marketing|copywriter|content creation|تولید محتوای متنی|تولید محتوای دیجیتال|content creator|content specialist\nbrand:برند|branding|brand|مدیر خلاقیت|creative manager\nseo:سئو|seo|search engine optimization|رشد ترافیک وب\nbizdev:توسعه کسب و کار|توسعه بازار|business development|business developer\nlogistics:لجستیک|زنجیره تامین|زنجیره تأمین|حمل و نقل|logistics|supply chain|last mile|supply planning|مدیریت پخش|supply chain specialist|عملیات حمل|مدیریت حمل|برنامه ریزی حمل و نقل\ndistribution:توزیع|سرپرست پخش|مدیر پخش|distribution|dispatch|last mile|تحویل مرسوله\nfleet:ناوگان|fleet|هماهنگی رانندگان|برنامه ریزی حمل\nwarehouse:انباردار|انبارداری|انبار|انبار دار|warehouse|inventory management|کنترل موجودی|انبارگردانی|اپراتور انبار|inventory control|stock clerk|storekeeper\ndriver:راننده|رانندگی|driver|پیک موتوری\nservice:نیروی خدمات|کارمند خدمات|کارگر خدمات|نظافت|خدمات عمومی|general services|cleaner\nmechanic:مهندسی مکانیک|مهندس مکانیک|کارآموز مکانیک|کارآموزی مکانیک|مهندسی مکانيک|mechanical engineering|mechanical engineer|مکانیک صنعتی\nelectric:تکنسین برق|مهندسی برق|مهندس برق|electrical engineer|electrician\nelectronics:الکترونیک|مهندس سخت افزار|طراحی سخت افزار|مدار چاپی|pcb|electronics engineer|hardware engineer\nhardware:سخت افزار|hardware|تعمیرات کامپیوتر\nassembly:مونتاژ کار|مونتاژکار|مونتاژ|assembly|assembler\nproduction:اپراتور تولید|production operator|اپراتور خط تولید|کارگر تولید|کارگر خط تولید|کارگر کارخانه|تکنسین تولید|اپراتور دستگاه تولید|manufacturing operator|production line operator|production worker|machine operator\ntechnician:تکنسین فنی|تاسیسات|نگهداری تجهیزات|maintenance technician|تعمیر و نگهداری|نگهداری و تعمیرات|تعمیرکار صنعتی|تعمیرات صنعتی|industrial maintenance\noptical:فیبر نوری|fiber optic\ntextile:ریسندگی|بافندگی|نساجی|spinning operator|textile worker|weaving operator|textile production\ndevrel:مدافع توسعه دهندگان|مدافع توسعه|روابط توسعه دهندگان|developer advocate|developer relations|devrel\nquality:کنترل کیفیت|کنترل کیفی|quality control|بازرسی کیفیت|بازرسی محصولات|qc inspector|بازرس کنترل کیفیت|بازرس کیفی|کنترل کیفیت تولید|quality inspector|quality assurance inspector|qc specialist\nmedical:پزشک|physician|doctor|general practitioner|hospitalist\ndental:دندانپزشک|دندان پزشک|dentist\nnurse:پرستار|پرستاری|nurse|nursing|کارشناس پرستاری|پرستار بخش|registered nurse|staff nurse\npharma:داروساز|pharmacist\nvet:دامپزشک|veterinarian\ntherapy:فیزیوتراپی|physiotherapist\npsych:روانشناس|psychologist\ncnc:تراشکار CNC|تراش کار CNC|CNC machinist|اپراتور CNC|CNC operator|CNC machining|فرزکار CNC|سی ان سی|CNC\ncto:مدیر ارشد فناوری|مدیر فناوری|مدیر تکنولوژی|cto|chief technology officer\ncore:Core System Engineer|Core Systems Engineer|مهندس سیستم های هسته|مهندس سیستم هسته\nteaching:معلم|آموزگار|دبیر ریاضی|مدرس|teacher|tutor\nfood:آشپز|سرآشپز|شیرینی پز|باریستا|chef|cook|barista\ncivil:مهندس عمران|مهندسی عمران|معمار ساختمان|civil engineer|architectural designer|کارشناس عمران|نظارت ساختمان|مهندس سازه|مدیر کارگاه ساختمانی|structural engineer\ntranslate:مترجم|ترجمه|translator|interpreter\ntax:مشاور مالیاتی|کارشناس مالیاتی|کارشناس مالیات|اظهارنامه مالیاتی|مالیات بر ارزش افزوده|tax accountant|tax analyst|tax specialist|tax advisor\nprocurement:کارشناس خرید|مدیر خرید|خرید و تدارکات|خرید خارجی|خرید داخلی|مسئول تدارکات|کارشناس تدارکات|تامین کالا|مدیریت تامین کنندگان|procurement|purchasing specialist|purchasing manager|procurement buyer\nwelding:جوشکاری|جوشکار|welder|welding technician\nplanning:برنامه ریزی تولید|مدیر تولید|سرپرست تولید|production planning|production planner|production supervisor|manufacturing manager|production manager";
 const asWords=x=>clean(x).replace(/ (?:ارشد|سینیور|جونیور|senior|junior|sr|jr|lead|تازه کار) /g,' ');
 const asLocation=x=>clean(x).replace(/ /g,'');
 const locations={tehran:'تهران',mashhad:'مشهد',isfahan:'اصفهان',esfahan:'اصفهان',tabriz:'تبریز',shiraz:'شیراز',karaj:'کرج',ahvaz:'اهواز',kerman:'کرمان',rasht:'رشت',bandarabbas:'بندرعباس',zahedan:'زاهدان'};
@@ -26,7 +73,7 @@ const nearby={
  devops:['sre','infra','sysadmin'],sre:['devops','infra'],infra:['sre','sysadmin','devops','network'],sysadmin:['infra','network','helpdesk'],network:['infra','sysadmin','security'],security:['network'],it:['helpdesk','network','sysadmin'],helpdesk:['it'],
  project:['scrum','process'],scrum:['project'],system:['business','process'],business:['system','process','data'],product:['scrum'],ux:['design'],
  hr:['recruit','people','payroll'],recruit:['hr'],people:['hr'],payroll:['hr','accounting'],executive:['admin'],admin:['executive'],
- accounting:['finance','audit','treasury'],finance:['accounting','treasury','investment'],investment:['finance','quant'],audit:['accounting'],treasury:['finance','accounting'],
+ accounting:['finance','audit','treasury','tax'],tax:['accounting','audit'],finance:['accounting','treasury','investment'],investment:['finance','quant'],audit:['accounting'],treasury:['finance','accounting'],
  sales:['field','phone','client'],field:['sales'],phone:['sales'],client:['sales','bizdev'],support:['helpdesk','serviceops'],serviceops:['support'],bizdev:['sales','client'],
  marketing:['growth','campaign','social','brand','seo','content'],campaign:['growth','marketing'],brand:['marketing','content'],social:['content','campaign'],content:['social','brand'],growth:['marketing','campaign'],
  logistics:['distribution','fleet','warehouse'],distribution:['logistics','fleet'],fleet:['logistics','distribution'],warehouse:['logistics'],
@@ -55,6 +102,8 @@ function skillsOf(cv){
     if(!found||at<found.pos)facts.set(id,{pos:at,label,term:word.trim(),combo:false})
    }
  }
+ if(cv.includes(' خدمات پس از فروش '))facts.delete('sales');
+ if(cv.includes(' مدیر تولید نرم افزار '))facts.delete('planning');
  if(facts.has('dental')||facts.has('vet'))facts.delete('medical');
   const drop=(field,...others)=>{if(facts.has(field))for(const o of others)facts.delete(o)};
  drop('helpdesk','support');
@@ -70,13 +119,22 @@ function skillsOf(cv){
  if(facts.has('data')&&facts.get('data').pos<20)drop('data','sales','marketing');
  if(facts.has('admin')&&cv.includes(' جذب ')){facts.delete('driver');facts.delete('fleet')}
  if(/ فروشگاه ها /.test(cv)&&!cv.includes(' فروش '))facts.delete('field');
+ // A language alone cannot imply a role. Require an adjacent programmer title.
+ const languages=[['java','java|جاوا(?! اسکریپت)'],['js','javascript|java script|جاوا اسکریپت|جاوااسکریپت'],
+   ['python','python|پایتون'],['php','php|پی اچ پی'],['cpp','cpp|سی پلاس پلاس'],['go','golang|گولنگ']];
+ if(/ (?:developer|engineer|programmer|برنامه نویس|توسعه دهنده|مهندس نرم افزار) /.test(cv)){
+  for(const [id,names] of languages){
+   const match=new RegExp(' (?:('+names+') (?:software )?(?:developer|engineer|programmer)|(?:برنامه نویس|توسعه دهنده|مهندس نرم افزار) (?:زبان )?('+names+')) ').exec(cv);
+   if(match)facts.set('lang_'+id,{pos:match.index,label:match[0].trim(),term:match[0].trim(),combo:false});
+  }
+ }
  if(facts.size>1)facts.delete('software');
  return facts
 }
 function roleHints(cv,roles){
  if(roles.size&&!(roles.size===1&&(roles.has('software')||roles.has('infra'))))return;
  for(const [id,rules] of Object.entries(suggest)){
-  const clues=rules.split('|').filter(k=>cv.includes(clean(k)));
+  const clues=uniqueSkills(rules.split('|').filter(k=>cv.includes(clean(k))));
   if(clues.length>=2){
    roles.set(id,{pos:cv.indexOf(clean(clues[0])),label:clues.slice(0,2).join(' + '),combo:true});
    roles.delete('software');if(id==='devops'&&clues.length>=3)roles.delete('infra')
@@ -89,22 +147,44 @@ const hardIgnore=/^(?:word|ورد|اکسل|excel|office|microsoft office|powerpo
 // Preserve explicit denials and future study separately from demonstrated work.
 // Treat a conjunction as a boundary when the next phrase changes intent,
 // keeping lists such as "no experience with SQL and Python" together.
-const negativeCue=/(?: فاقد | بدون (?:تجربه|تسلط|سابقه|مهارت|اشنایی|دانش)| نه (?!سال )| به جز | غیر از | نمی ?(?:خواهم|خوام|دانم|دونم|پسندم|توانم)| ندارم | نیستم | مدنظر نیست | بلد نیستم | (?:no|not|never|except|excluding|avoid|without|lacking|lack of|don t|do not|can t|cannot) )/;
-const studyCue=/(?: یادگیری (?!ماشین |ماشینی |عمیق )| در حال اموزش | می ?اموزم | دارم یاد می ?گیرم | قصد دارم .{0,60} یاد |در حال یاد گرفتن |برنامه دارم .{0,60} یاد | (?:learning (?!development |and development )|studying |want to learn |plan to learn |beginning to learn ))/;
-const workCue=/ (?:پیاده سازی|طراحی کردم|ساختم|کار کردم|استفاده کردم|ساخته ام|توسعه دادم|built|developed|delivered|implemented|deployed|maintained|using|used|managed) /;
+const negativeCue=/(?: (?:کار |استفاده |تجربه |برنامه نویسی |اجرا |پیاده سازی |تمرین )?نکرد(?:ه ام|ه|م|یم)| (?:نشناسم|نخوانده ام|نبلدم|نمی شناسم|نمی نویسم|نداشتم|نداشته ام|نیستم|نداریم|نیست) | (?:lack|haven t|hasn t|didn t|wasn t|isn t|aren t|unfamiliar|inexperienced|non user) | فاقد | بدون (?:تجربه|تسلط|سابقه|مهارت|اشنایی|دانش)| نه (?!سال )| به جز | غیر از | نمی ?(?:خواهم|خوام|دانم|دونم|پسندم|توانم)| ندارم | نیستم | مدنظر نیست | بلد نیستم | (?:no|not|never|except|excluding|avoid|without|lacking|lack of|don t|do not|can t|cannot) )/;
+const studyCue=/(?: (?:در حال فراگیری|هنوز در حال|می خواهم یاد|یاد می ?گیرم|یاد بگیرم|یاد بگیریم|یاد خواهم گرفت|اموزش می بینم|در حال اموختن|به تازگی شروع به یادگیری) | (?:learning|studying|exploring|training in|training on|new to|want to learn|hoping to learn|planning to learn|will learn|interested in learning|trying to learn|taking a course in|enrolled in) (?!development |and development )| یادگیری (?!ماشین |ماشینی |عمیق )| در حال اموزش | می ?اموزم | دارم یاد می ?گیرم | قصد دارم .{0,60} یاد |در حال یاد گرفتن |برنامه دارم .{0,60} یاد )/;
+const workCue=/ (?:کارکردم|کار کرده ام|به کار بردم|استفاده کرده ام|انجام دادم|توسعه داده ام|طراحی کرده ام|ساخته ام|worked with|implemented with|delivered|پیاده سازی|طراحی کردم|ساختم|کار کردم|استفاده کردم|ساخته ام|توسعه دادم|built|developed|delivered|implemented|deployed|maintained|using|used|managed) /;
 const listOf=x=>Array.isArray(x)?x.filter(s=>typeof s==='string'&&s.trim()):[];
+// Separate a new affirmative assertion from the preceding denial or study.
+// A bare conjunction does not end the scope of "no SQL or Python".
+function splitClaims(chunk){
+ const out=[];
+ let start=0,negative=false,learning=false;
+ for(const part of chunk.split(/(?:[,،]|\s+(?:و|and)\s+)/i)){
+   const index=chunk.indexOf(part,start);
+   const term=clean(part);
+   const denies=negativeCue.test(term),studies=studyCue.test(term);
+   const confirms=/ (?:دارم|بلدم|می دانم|مسلطم|کار کردم|تجربه دارم|تسلط دارم|استفاده کردم|هستم|پیاده کردم|مسلط|تسلط|کار کرده ام|طراحی کردم|worked with|know|use|using|built|used|experienced in|work with|proficient in) /.test(term);
+   if(out.length&&((negative||learning)&&!denies&&!studies&&confirms||negative&&studies||learning&&denies)){
+     out.push(part);
+     negative=learning=false;
+   }else if(!out.length)out.push(part);
+   else out[out.length-1]+=chunk.slice(start,index)+part;
+   start=index+part.length;negative||=denies;learning||=studies;
+ }
+ return out;
+}
 function cvSegments(raw){
- const good=[],denied=[],study=[],work=[];
+ const good=[],denied=[],study=[],work=[],claims=[];
  const parts=String(raw??'').normalize('NFKC').slice(0,100000)
    .replace(/(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/\S+|https?:\/\/\S+|\S+@\S+/gi,' ')
+   .replace(/\bnot\s+(?:only|just)\b|نه\s*تنها/gi,' ')
    .replace(/\bNET\.(?=\s|$)/gi,' dotnet ')
    .replace(/[\u200c\u200d]/g,' ').replace(/\b(?:machine|deep) learning\b/gi,m=>m.toLowerCase().startsWith('machine')?'یادگیری ماشین':'یادگیری عمیق')
-   .replace(/\s+(?=(?:فاقد |بدون (?:تسلط|مهارت|اشنایی|آشنایی|سابقه|تجربه)|در حال (?:یادگیری|آموزش|اموزش)|قصد یادگیری|علاقه مند به یادگیری|(?:with )?(?:no (?:experience|background|knowledge)|not (?:interested|seeking|looking|proficient)|currently learning|without experience|want to learn|planning to learn)\b))/gi,'؛')
-   .split(/[\n;؛!؟]+|\.(?=\s|$)|\s+(?:ولی|اما|بلکه|درحالی که|but|however|yet|whereas)\s+/i);
+   .replace(/\s+(?=(?:دارم [^،,؛;\n]{1,55} یاد می|در حال فراگیری |فاقد |بدون (?:تسلط|مهارت|اشنایی|آشنایی|سابقه|تجربه)|در حال (?:یادگیری|آموزش|اموزش)|قصد یادگیری|علاقه مند به یادگیری|(?:with )?(?:no (?:experience|background|knowledge)|not (?:interested|seeking|looking|proficient)|currently learning|without experience|want to learn|planning to learn)\b))/gi,'؛')
+   .replace(/(\b[a-z][\w+#.]{0,20})\s+not\s+([a-z][\w+#.]{0,20})/gi,(v,a,b)=>dict.has(clean(a))&&dict.has(clean(b))?a+'؛not '+b:v)
+   .split(/[\n;؛!؟]+|\.(?=\s|$)|\s+(?:ولی|اما|بلکه|درحالی که|در عوض|but|however|yet|instead|whereas)\s+/i);
  for(const part of parts){
+   const start=good.length;
    // Remove leading sentiment markers from the preceding clause only.
-   const chunks=part.split(/(?:[,،]\s*|\s+(?:و|and)\s+)(?=(?:(?:برای|فاقد|قصد|بدون|تمایل|علاقه|نه |اشنا|آشنا|دنبال|فقط|مسلط|دارای|دارم|با |در حال|بلد|به |سابقه|در جستجو|تجربه|مهارت|هدف|no\b|not\b|avoid\b|learning\b|currently\b|seeking\b|looking\b|proficient|experienced|skilled|i |want to|using |built |working )))/i);
-   for(const chunk of chunks){
+   const chunks=part.split(/(?:[,،]\s*|\s+(?:و|and)\s+)(?=(?:(?:فقط برای|تسلط|تجربه ام|برای|فاقد|قصد|بدون|تمایل|علاقه|نه |اشنا|آشنا|دنبال|فقط|مسلط|دارای|دارم|با |در حال|بلد|به |سابقه|در جستجو|تجربه|مهارت|هدف|no\b|not\b|never\b|without\b|lack\b|avoid\b|unfamiliar\b|studying\b|exploring\b|currently\b|seeking\b|aspiring\b|hoping\b|targeting\b|aiming\b|used\b|know\b|have\b|managed\b|learning\b|looking\b|proficient|experienced|skilled|i |want to|using |built |working )))/i);
+   for(const chunk of chunks.flatMap(splitClaims)){
      const lines=chunk.split(/[,،]|\s+(?:و|and)\s+/i);
      const text=clean(chunk);
      const sink=negativeCue.test(text)&&!/^ (?:بدون سابقه|بدون تجربه|no experience) $/.test(text)?denied:studyCue.test(text)?study:good;
@@ -112,7 +192,7 @@ function cvSegments(raw){
      while(sink!==good&&lines.length>1){
        const first=clean(lines[0]);
        if(!negativeCue.test(first)&&!studyCue.test(first)&&
-          (/ (?:بلدم|اموختم|کارکردم|اشنا|هستم|دارم|مسلط|تجربه|سابقه|کارشناس|مهندس|مدیر|تحلیلگر|analyst|engineer|developer|accountant|proficient|skilled|experienced) /.test(first)||skillsOf(first).size&&/ (?:کار در|تمایل|علاقه|برای|نمی خواهم) /.test(text))){
+          (/ (?:بلدم|اموختم|کارکردم|اشنا|هستم|کردم|کرده ام|میدانم|می دانم|know|using|used|built|use|worked with|implemented|دارم|مسلط|تسلط|تجربه|سابقه|کارشناس|مهندس|مدیر|تحلیلگر|analyst|engineer|developer|accountant|proficient|skilled|experienced) /.test(first)||skillsOf(first).size&&/ (?:کار در|تمایل|علاقه|برای|نمی خواهم) /.test(text))){
          good.push(lines.shift());
        }else break;
      }
@@ -120,15 +200,16 @@ function cvSegments(raw){
      sink.push(body);
      if(sink===good&&workCue.test(text))work.push(body);
    }
+   if(good.length>start)claims.push(good.slice(start).join(' ، '));
  }
- return {text:good.join(' ، '),negative:clean(denied.join(' ')),learning:clean(study.join(' ')),work:clean(work.join(' '))};
+ return {claims,text:good.join(' ، '),negative:clean(denied.join(' ، ')),learning:clean(study.join(' ، ')),work:clean(work.join(' ، '))};
 }
 const remoteTerm='(?:دور ?کار(?:ی)?|از راه دور|از خانه|remote|work from home|fully remote)';
 const onlyRemote=new RegExp(' (?:فقط|صرفا|تنها|only) (?:کار |همکاری |موقعیت |به صورت |شغل )?'+remoteTerm+' | '+remoteTerm+' (?:only|فقط) ');
 function targetIn(text){
  const candidates=[];
  for(const item of text.split(/[،,;\n]/)){
-   const s=clean(item);
+   const s=clean(item.replace(/(?:هدف|goal|target|objective)\s*[:：]/gi,' هدف شغلی '));
    const cue=s.match(/ (?:به دنبال|دنبال|در جست ?و?جو[ی]?|شغل هدف|موقعیت (?:هدف|مورد نظر)|عنوان شغلی هدف|علاقه مند به|هدف شغلی|هدفم|شغل دلخواه|فقط|صرفا|خواهان|looking for|seeking|target(?:ing)?(?: role)?|interested in|applying for) (.{1,140})/);
    let part=cue?.[1]||(/ می ?خوا(?:هم|م) /.test(s)?s:'');
    part=part.replace(/ (?:می ?خواهم|می ?خوام|هستم|با سابقه|با تجربه|with experience|with skills|با مهارت) .*/,'').trim();
@@ -195,14 +276,25 @@ function cityFor(cv){
 // A role objective directs retrieval. Only stated skills in the remaining
 // text (or the user's explicit override) qualify as evidence in a draft.
 function evidenceOnly(text){
- const focus=/ (?:به دنبال|دنبال|در جست ?و?جوی?|شغل هدف|موقعیت (?:هدف|مورد نظر)|عنوان شغلی هدف|هدف شغلی|هدفم|شغل دلخواه|خواهان|علاقه مند به|متقاضی|looking for|seeking|targeting|target (?:role|position|job)|interested in|applying for|aspiring|aiming for) /;
- return String(text).split(/[،,؛;\n]/).map(part=>{
-  const s=clean(part),hit=focus.exec(s);
-  if(!hit)return / می ?خوا(?:هم|م) /.test(s)?'':part;
-  const rest=s.slice(hit.index+hit[0].length);
-  const proof=rest.search(/ (?:مسلط به|تجربه دارم|سابقه دارم|تسلط دارم|من با|i have|i built|i developed|my skills|proficient in|skilled in) /);
-  return s.slice(0,hit.index)+(proof>=0?rest.slice(proof):'')
- }).join(' ، ')
+ const focus=/ (?:به دنبال|دنبال|در جست ?و?جوی?|شغل هدف|موقعیت (?:هدف|مورد نظر)|عنوان شغلی هدف|هدف شغلی|هدفم|شغل مورد علاقه|شغل مورد نظر|قصد ورود به|علاقه دارم|تمایل به|شغل دلخواه|خواهان|علاقه مند به|متقاضی|looking for|looking to|seeking|targeting|career goal|desired role|want to become|want to work|target (?:role|position|job)|interested in|applying for|aspiring|aiming for) /;
+ const proof=/ (?:مسلط به|تسلط بر|بلدم|کار کردم|تجربه دارم|سابقه دارم|تسلط دارم|من با|مهارت های من|مهارت ها|i have|i built|i know|i use|i developed|my skills|proficient in|skilled in) /;
+ // Keep a comma-separated wish list out of the evidence. A new sentence,
+ // a skills heading or an explicit statement of experience ends that list.
+ let goal=false;
+ return String(text).replace(/(?:هدف|goal|target|objective)\s*[:：]/gi,' هدف شغلی ')
+  .split(/([؛;\n]|[.](?=\s|$)|[،,])/).map(part=>{
+   if(/^[؛;\n.]$/.test(part)){goal=false;return ''}
+   const s=clean(part),hit=focus.exec(s);
+   if(!hit){
+    if(/ می ?خوا(?:هم|م) /.test(s)){goal=true;return ''}
+    if(proof.test(s)||/^\s*(?:skills|مهارت(?:‌ها| ها)?)\s*[:：]/i.test(part))goal=false;
+    return goal?'':part;
+   }
+   const rest=' '+s.slice(hit.index+hit[0].length);
+   const at=rest.search(proof);
+   goal=at<0;
+   return s.slice(0,hit.index)+(at>=0?rest.slice(at):'')
+  }).join(' ، ')
 }
 function profile(raw,forced='',prefs={}){
  const parts=cvSegments(raw);
@@ -223,9 +315,13 @@ function profile(raw,forced='',prefs={}){
  const remoteOnly=prefs.remoteOnly??onlyRemote.test(cv);
  const internshipOnly=prefs.internshipOnly??(seniority==='intern'&&(!/ (?:سابقه کاراموزی|internship experience|former intern) /.test(cv)||targeted));
  const override=Array.isArray(prefs.skills);
- const skillsText=override?clean(listOf(prefs.skills).join(' , ')):clean(evidenceOnly(parts.text));
+ const skillsText=override?clean(evidenceOnly(cvSegments(listOf(prefs.skills).join('; ')).text)):clean(parts.claims.map(evidenceOnly).join(' ، '));
  const blocked=clean(listOf(prefs.excludedSkills).join(' '));
- const has=s=>skillMatch(skillsText,s)&&!skillMatch(blocked,s);
+ const known=new Map();
+ const has=s=>{
+  if(!known.has(s))known.set(s,skillMatch(skillsText,s)&&!skillMatch(blocked,s));
+  return known.get(s)
+ };
  const denied=s=>skillMatch(blocked,s)||(!override&&skillMatch(parts.negative,s)&&!has(s));
  const exactJob=jobs.find(j=>j.title&&clean(j.title)===jobText);
  const label=exactJob?.title||(targeted?jobText.trim():primary?.[1].label||'');
@@ -235,7 +331,7 @@ function profile(raw,forced='',prefs={}){
 }
 function analyzeProfile(raw){
  const p=profile(raw);
- const read=check=>[...new Set(skillGroups.filter(g=>check(g[0])).map(g=>g[0]))];
+ const read=check=>[...new Set(aliases.map(g=>canonicalSkillIndex.get(g[0])).filter(check))];
  const duration=p.yearsFor(p.primary?.[0]);
  return {role:p.label,skills:read(p.has),years:duration.years,roleYears:duration.years,approximateYears:duration.approximate,
    intervals:p.history.spans.map(({role,start,end,approximate})=>({role:roleIndex.find(([id])=>id===role)?.[1][0][0]||role,start,end,approximate})),
@@ -245,10 +341,47 @@ function analyzeProfile(raw){
 function skillMatch(cv,skill){
  const k=clean(skill);
  if(!k.trim())return false;
- if(dict.get(k)?.includes(' javascript '))cv=cv.replace(/ (?:node|next|vue|react|express|nuxt) js /g,' ');
- if(dict.get(k)?.includes(' java '))cv=cv.replace(/ جاوا اسکریپت /g,' ');
- if(dict.get(k)?.includes(' word '))cv=cv.replace(/ ورد پرس /g,' ');
+ const key=skillKey(skill);
+ // Look ahead at separators so adjacent framework names cannot leak a JS match.
+ if(key==='JavaScript')cv=cv.replace(/ (?:node|next|vue|react|angular|express|nuxt|nest|electron|svelte|backbone|ember|d3) js(?= )/g,' ');
+ if(key==='Java')cv=cv.replace(/ (?:جاوا اسکریپت|java script)(?= )/g,' ');
+ if(key==='Word')cv=cv.replace(/ ورد پرس(?= )/g,' ');
+ if(key==='R')cv=cv.replace(/ r (?:d|and d)(?= )/g,' ');
+ if(key==='C')cv=cv.replace(/ (?:objective c|c (?:suite|level|drive)|زبان سی (?:پلاس پلاس|شارپ|ان سی))(?= )/g,' ');
+ if(key==='Go')cv=cv.replace(/ (?:go (?:to|live|ahead|through|beyond|back|forward|on|out|market)|to go|let s go|i go)(?= )/g,' ');
  return (dict.get(k)||[k]).some(word=>cv.includes(word))
+}
+
+function assessRequirements(job,p){
+ const required=uniqueSkills(job.requiredSkills);
+ const occupied=new Set(required.map(skillKey));
+ const alternatives=[],seen=new Set(),mandatory=new Set(occupied);
+ const reqHit=required.filter(p.has),reqGap=required.filter(s=>!p.has(s));
+ const conflicts=required.filter(p.denied);
+ for(const raw of Array.isArray(job.alternativeSkillGroups)?job.alternativeSkillGroups:[]){
+  const options=uniqueSkills(raw);
+  if(!options.length)continue;
+  const keys=options.map(skillKey);
+  const groupKey=JSON.stringify(keys.slice().sort());
+  // A AND (A OR B) only imposes A. No extra points for B in the same requirement.
+  if(seen.has(groupKey)||keys.some(k=>mandatory.has(k)))continue;
+  seen.add(groupKey);
+  for(const key of keys)occupied.add(key);
+  const matched=options.find(p.has)||null;
+  const denied=options.filter(p.denied);
+  const learning=options.filter(s=>!p.has(s)&&!p.denied(s)&&skillMatch(p.parts.learning,s));
+  const state=matched?'met':denied.length===options.length?'conflict':learning.length?'learning':'unknown';
+  const display=options.join(' یا ');
+  if(matched)reqHit.push(matched);else reqGap.push(display);
+  if(state==='conflict')conflicts.push(display);
+  alternatives.push({options,matched,denied,learning,state});
+ }
+ const preferred=uniqueSkills(job.preferredSkills,occupied);
+ for(const s of preferred)occupied.add(skillKey(s));
+ const prefHit=preferred.filter(p.has),prefGap=preferred.filter(s=>!p.has(s));
+ const contextual=uniqueSkills(job.skills,occupied).filter(k=>!generic.test(clean(k).trim())&&!hardIgnore.test(clean(k).trim())&&p.has(k));
+ const hit=uniqueSkills([...reqHit,...prefHit,...contextual]);
+ return {alternatives,reqHit,reqGap,prefHit,prefGap,conflicts,hit};
 }
 function isRoleSecondary(role,roles,priority){const ev=roles.get(role.id);return ev&&ev.pos-priority>95&&priority<32&&roles.size>1}
 function relevantEvidence(hit,title){return hit.filter(x=>!title.includes(clean(x))).length}
@@ -301,17 +434,8 @@ function rank(raw,forced='',prefs={}){
      role={label:phrase,target:phrase,direct:true,weight:94}
     }
   }
-  const required=listOf(j.requiredSkills),preferred=listOf(j.preferredSkills).filter(s=>!required.includes(s));
-  const alternatives=Array.isArray(j.alternativeSkillGroups)?j.alternativeSkillGroups.map(listOf).filter(g=>g.length):[];
-  const reqHit=required.filter(s=>p.has(s)),reqGap=required.filter(s=>!p.has(s));
-  for(const group of alternatives){
-   const matched=group.find(k=>p.has(k));
-   if(matched)reqHit.push(matched);else reqGap.push(group.join(' یا '))
-  }
-  const prefHit=preferred.filter(s=>p.has(s));
-  const contextual=listOf(j.skills).filter(k=>!generic.test(clean(k).trim())&&!hardIgnore.test(clean(k).trim())&&!required.includes(k)&&!preferred.includes(k)&&p.has(k));
-  const hit=Array.from(new Set([...reqHit,...prefHit,...contextual]));
-  if(!role&&!(reqHit.length>=2&&reqHit.length>reqGap.length&&!roles.size&&!p.targeted))continue;
+  const {alternatives,reqHit,reqGap,prefHit,prefGap,conflicts,hit}=assessRequirements(j,p);
+  if(!role&&!(new Set(reqHit.map(skillKey)).size>=2&&reqHit.length>reqGap.length&&!roles.size&&!p.targeted))continue;
   if(!role)role={label:reqHit.join(' + '),target:'مهارت‌های الزامی',direct:false,weight:55,combo:true};
   if(!role.direct&&(prefs.allowRelated===false||(p.targeted&&!prefs.allowRelated)))continue;
   if(role.direct&&!exactTitle&&isRoleSecondary(role,roles,p.priority)&&!hit.length)continue;
@@ -328,14 +452,13 @@ function rank(raw,forced='',prefs={}){
   const location=cityNames.has(j.city),remote=p.remote&&(j.remote===true||j.workMode==='remote');
   const {years,approximate:approximateYears}=p.yearsFor(role.id||p.primary?.[0]);
   const min=j.requirements?.minYears,yearsKnown=Number.isFinite(min)&&Number.isFinite(years),short=yearsKnown&&years<min;
-  const prefGap=preferred.filter(s=>!p.has(s));
-  const conflicts=required.filter(p.denied);
+
   const evidence=hit.map(skill=>({skill,kind:skillMatch(p.parts.work,skill)?'work':'mention'}));
   const levelAdjustment=sameLevel?14:isIntern&&!entry?-18:high&&entry?-23:high&&years!==null&&years<2?-13:mismatch?-6:0;
   const coverage=reqHit.length+reqGap.length;
   const score=role.weight+(role.direct?0:-3)+(location?12:0)+(remote?12:0)+levelAdjustment+(short?-15:yearsKnown?5:0)+(coverage?(reqHit.length-reqGap.length)*20/coverage:0)+Math.min(6,prefHit.length*3)+Math.min(9,relevant.length*3)+Math.min(8,evidence.filter(e=>e.kind==="work").length*4)-Math.min(18,conflicts.length*9);
   if(score<42)continue;
-  out.push({j,role,hit,reqHit,reqGap,prefHit,location,remote,sameLevel,mismatch,jl,score,yearsKnown,short,min,seniority:p.seniority,years,approximateYears,prefGap,conflicts,evidence,exactTitle,targeted:p.targeted});
+  out.push({j,role,hit,alternatives,reqHit,reqGap,prefHit,location,remote,sameLevel,mismatch,jl,score,yearsKnown,short,min,seniority:p.seniority,years,approximateYears,prefGap,conflicts,evidence,exactTitle,targeted:p.targeted});
  }
  const directCount=out.filter(x=>x.role.direct).length;
  return out.filter(x=>x.role.direct||directCount<5||x.hit.length>=2).sort((a,b)=>b.score-a.score||Date.parse(b.j.postedAt||b.j.checkedAt)-Date.parse(a.j.postedAt||a.j.checkedAt))
@@ -366,4 +489,4 @@ function absorb(payload){
  return [...unique.values()].sort((a,b)=>Date.parse(b.checkedAt)-Date.parse(a.checkedAt))
 }
 
-export { jobs, rank, absorb, filterJobs, analyzeProfile }
+export { jobs, rank, absorb, filterJobs, analyzeProfile, clean, skillMatch, cvSegments, evidenceOnly, skillKey }
