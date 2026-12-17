@@ -15,8 +15,7 @@
  * No runtime I/O, third-party model, personal training examples, or telemetry.
  * Reproduce training and compare against base rank with node --test test/ai.test.js.
  */
-// Karchin semantic reranker v1. Original bilingual training examples under
-// this repository's license. One occupation per line, one utterance per '|'.
+// Karchin semantic reranker v1. Original bilingual training examples. One occupation per line, one utterance per '|'.
 const semanticEngine = (() => {
   const corpus = `توسعهٔ سمت کاربر|frontend developer|فرانت اند|توسعه سمت کاربر|front end engineer|برنامه نویسی فرانت|React TypeScript|JavaScript DOM CSS|Next.js React|Angular Vue|تایپ اسکریپت ری اکت|جاوااسکریپت رابط وب|اچ تی ام ال مرورگر|HTML CSS frontend
 توسعهٔ سمت سرور|backend developer|back end programmer|بک اند|سمت سرور|سرویس های وب|Django FastAPI|Node.js express|Golang microservices|طراحی میکروسرویس|Java Spring Boot|Python Django|PHP Laravel|REST API development|C# ASP.NET|بک اند لاراول|جنگو پایتون|API web services
@@ -378,6 +377,14 @@ const semanticEngine = (() => {
   }
 
   const known=new Set(fields.flatMap(([, ...texts])=>texts.flatMap(s=>[normalize(s),...features(s)])));
+  // These literal aliases are used only as a safeguard against displacement.
+  const literalTerms = new Map([
+    ['django','جنگو'],['python','پایتون'],['react','ری اکت'],['docker','داکر'],
+    ['java','جاوا'],['kotlin','کاتلین'],['android','اندروید'],['vue','ویو'],
+    ['angular','انگولار'],['kubernetes','کوبرنتیز'],['typescript','تایپ اسکریپت'],
+    ['javascript','جاوااسکریپت'],['nodejs','نود جی اس'],['laravel','لاراول'],
+    ['postgresql','پستگرس'],['linux','لینوکس'],['figma','فیگما']
+  ].flatMap(([a,b])=>[[a,b],[b,a]]));
   const list=v=>Array.isArray(v)?v.filter(t=>typeof t==='string'&&t.length<=80).slice(0,48):[];
   const disallowed=/\b(?:not|no|without|seeking|goal|aspiring|interested|want|studying|learn|target|looking|currently learning)\b|^(?:learning|در حال|قصد|نیاز به|بدون|فاقد)|ندار|نیست|بلد نیست|دنبال|می خواهم|علاقه|هدف|یاد می گیر|در حال یادگیری/;
   const affirmative=s=>s&&s.length<=80&&!disallowed.test(s)&&!/\blearning\b/.test(s.replace(/\b(?:machine|deep) learning\b/g,''));
@@ -418,6 +425,9 @@ const semanticEngine = (() => {
           row.conflicts?.length||row.reqGap?.length||row.unmet?.length||
           j.expired||j.closed||j.stale||j.validated===false)return neutral;
         const title=normalize(j.title);
+        // A broad finance/HR link alone should not move a director or
+        // executive vacancy ahead of a practitioner role.
+        if(/\b(?:chief|c[a-z]{1,2}o|vp|director|president|head of|vice president)\b|مدیر ?عامل|معاون|مدیر کل/.test(title))return neutral;
         const stated=[...list(j.requiredSkills),...list(j.preferredSkills),
           ...list(Array.isArray(j.skillEvidence)?j.skillEvidence.map(t=>t?.skill):[])].map(normalize);
         const deny=[...omit].some(key=>key&&((' '+title+' ').includes(' '+key+' ')||stated.includes(key)));
@@ -442,11 +452,35 @@ const semanticEngine = (() => {
         const term=(s,fallback)=>known.has(s)?'«'+s+'»':fallback;
         const left=term(source,'مهارت شما');
         const right=skillAffinity?term(target,'مهارت آگهی'):'عنوان شغل';
-        const reason=left+' و '+right+' به حوزهٔ '+domain+' نزدیک‌اند.';
+        const reason=source===target
+          ?'مهارت مشترک در حوزهٔ '+domain+(known.has(source)?'، '+left:'')+'.'
+          :left+' و '+right+' به حوزهٔ '+domain+' نزدیک‌اند.';
         const boost=Math.min(8,Math.round(6*skillAffinity+2*titleAffinity));
         return boost?{row:{...row,aiReason:reason},index,base,order:base+boost}:neutral;
       });
-      return scored.sort((a,b)=>b.order-a.order||a.index-b.index).map(x=>x.row);
+
+      // Never leapfrog stronger literal evidence with a merely related
+      // technology. Bound displacement in both directions even in a long tie.
+      const literal=row=>{
+        const title=' '+normalize(row.j?.title)+' ';
+        const inTitle=skills.some(s=>s.length>1&&(title.includes(' '+s+' ')||
+          (literalTerms.has(s)&&title.includes(' '+literalTerms.get(s)+' '))));
+        return (inTitle?2:0)+(row.exactTitle||row.reqHit?.length||row.hit?.length?1:0);
+      };
+      const output=[];
+      for(const candidate of scored){
+        let pos=output.length;
+        while(pos>0&&candidate.index-pos<2){
+          const prev=output[pos-1];
+          if(candidate.order<=prev.order||candidate.order<=candidate.base||pos-prev.index>2||
+            literal(prev.row)>literal(candidate.row)||
+            (prev.row.pref||0)>(candidate.row.pref||0)||
+            (prev.row.reqHit?.length||0)>(candidate.row.reqHit?.length||0))break;
+          pos--;
+        }
+        output.splice(pos,0,candidate);
+      }
+      return output.map(x=>x.row);
     }catch{return rows}
   }
 
