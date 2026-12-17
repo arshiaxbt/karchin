@@ -2,7 +2,7 @@ name: Karchin checks
 
 on:
   push:
-    branches: [main, fix/karchin-base-ranking]
+    branches: [main, feature/karchin-workflows]
   pull_request:
     branches: [main]
 
@@ -24,6 +24,7 @@ jobs:
       - name: Assemble Workers and run synthetic unit tests
         run: |
           npm test
+          node scripts/check-ranking.mjs
           node scripts/review-signals.mjs --self-test
       - name: Prepare the local PDF reader and official MCP client
         run: |
@@ -39,4 +40,5 @@ jobs:
       - name: Exercise the browser with a cold cache and disabled server egress
         env:
           KARCHIN_OFFLINE: '1'
+          KARCHIN_DEMO_IMAGES: '1'
         run: node scripts/browser-check.js

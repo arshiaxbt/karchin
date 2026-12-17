@@ -1,0 +1,157 @@
+// Offline diagnosis only. Assesses the shared matcher on fabricated examples.
+// The examples and expected outcomes were fixed before testing this revision.
+// Indices in roleQueries refer to the zero-based synthetic vacancy list.
+import { rank, jobs } from '../web/matcher.js'
+
+const roles = [
+  ["کارشناس توسعه کسب‌وکار","CRM,Excel"],
+  ["فروشنده حضوری","CRM"],
+  ["مدیر پروژه نرم‌افزار","Scrum,Jira"],
+  ["طراح محصول دیجیتال","Figma"],
+  ["Product Owner","Agile,Scrum"],
+  ["طراح گرافیک","Photoshop"],
+  ["کنترل کیفیت نرم‌افزار","Selenium,Python"],
+  ["بازرس کنترل کیفیت مواد غذایی","HACCP"],
+  ["مدیر حساب مشتریان","CRM,Excel"],
+  ["حسابدار مالیاتی","Excel"],
+  ["کارشناس مدیریت منابع انسانی","Excel"],
+  ["مهندس شبکه","Cisco,Linux"],
+  ["Site Reliability Engineer","Docker,Kubernetes"],
+  ["توسعه‌دهنده بک‌اند","Python,Django"],
+  ["مهندس داده","SQL,Airflow"],
+  ["تحلیلگر کسب‌وکار","BPMN"],
+  ["تحلیلگر داده","SQL,Excel"],
+  ["کارشناس امنیت شبکه","Cisco,SIEM"],
+  ["کارشناس محتوای دیجیتال","SEO"],
+  ["کارشناس سئوی فنی","SEO"],
+  ["پشتیبان نرم‌افزار","SQL"],
+  ["کارشناس خرید خارجی","Excel"],
+  ["تدوینگر ویدیو","Premiere"],
+  ["کارشناس لجستیک","Excel"]
+]
+
+const roleQueries = [
+  ["Business Development Specialist, CRM and partner acquisition",0],
+  ["فروش حضوری در فروشگاه سابقه دارم و فقط فروشنده حضوری می‌خواهم.",1],
+  ["مدیر پروژه نرم‌افزاری، آشنا به اسکرام و جیرا",2],
+  ["UX/UI Designer with Figma, experienced in product design",3],
+  ["مالک محصول با تجربهٔ کار در تیم اسکرام",4],
+  ["طراح گرافیک، فتوشاپ و طراحی بنر، علاقه‌ای به طراحی محصول ندارم",5],
+  ["Software QA specialist, manual and automated testing using Selenium",6],
+  ["بازرس کنترل کیفیت در کارخانه صنایع غذایی HACCP",7],
+  ["Key account manager with 4 years CRM experience",8],
+  ["حسابدار با سابقهٔ تهیهٔ اظهارنامهٔ مالیاتی در Excel",9],
+  ["HR specialist, recruiting, onboarding and payroll",10],
+  ["کارشناس شبکه‌های کامپیوتری با مدرک Cisco",11],
+  ["SRE - Kubernetes, Docker, monitoring and incident management",12],
+  ["Python backend engineer, Django REST API",13],
+  ["Data Engineer, SQL pipelines, Airflow",14],
+  ["تحلیلگر فرایندهای کسب و کار، آشنا با BPMN",15],
+  ["Data Analyst سابقه کار در فروش دارم. فقط تحلیل داده می‌خواهم. SQL",16],
+  ["کارشناس امنیت شبکۀ سازمانی SIEM",17],
+  ["تولید کننده محتوای سایت با رعایت اصول سئو",18],
+  ["Technical SEO specialist, search console",19],
+  ["کارشناس پشتیبانی نرم افزار با دو سال تجربه SQL",20],
+  ["کارشناس بازرگانی خارجی، خرید خارجی و واردات",21],
+  ["Video editor, Adobe Premiere",22],
+  ["کارشناس لجستیک، اکسل و حمل‌ونقل",23],
+  ["داروساز دارای پروانه، مسلط به نرم افزار پخش و Excel، متقاضی فقط داروخانه",-1],
+  ["Dentist, Excel, Word. No sales roles.",-1],
+  ["فقط موقعیت شغلی مربی یوگا می‌خواهم، سابقه تولید محتوا داشته‌ام",-1],
+  ["جراح عمومی، به کار در حوزه فروش تمایل ندارم",-1],
+  ["مهندس کشاورزی با سابقه در باغبانی، مسلط به اکسل",-1],
+  ["پیشخدمت رستوران با تجربهٔ خدمات مشتریان",-1]
+]
+
+const evidence = [
+  ["پایتون بلد نیستم؛ سه سال با SQL کار کرده‌ام","sql"],
+  ["با Python و SQL آشنایی ندارم",""],
+  ["تجربهٔ SQL دارم ولی هنوز Python کار نکرده‌ام","sql"],
+  ["No Python experience; production SQL dashboards","sql"],
+  ["strong SQL, interested in learning Python","sql"],
+  ["تسلط کامل به Python و SQL","python+sql"],
+  ["در حال فراگیری Python هستم. کار با SQL","sql"],
+  ["Python: beginner learning, SQL: advanced","sql"],
+  ["Seeking a role using Python and SQL.",""],
+  ["دنبال کار با SQL و Python هستم",""],
+  ["Python یا SQL در آگهی خواسته شده.",""],
+  ["Not proficient in SQL or Python",""],
+  ["مسلط به SQL ولی فاقد تجربه Python","sql"],
+  ["برنامه‌نویسی پایتون انجام داده‌ام، SQL نمی‌دانم","python"],
+  ["Experienced in Python but not SQL","python"],
+  ["I have used SQL and Python daily for reporting","python+sql"]
+]
+
+const group = [
+  ["SQL and Tableau",2],
+  ["Python and Power BI",1],
+  ["SQL",1],
+  ["Tableau",1],
+  ["SQL، مسلط به Power BI و Tableau",2],
+  ["SQL, no experience with Tableau or Power BI",1]
+]
+
+const pairs = [
+  ["Java Developer","JavaScript Developer"],
+  ["C Developer","C++ Developer"],
+  ["C# Developer","C Developer"],
+  ["Go Engineer","Django Engineer"],
+  ["R Developer","React Developer"],
+  ["UI Designer","UI/UX Researcher"],
+  ["Product Designer","Product Manager"],
+  ["مهندس فروش","کارشناس پیش فروش"],
+  ["SQL Developer","NoSQL Developer"],
+  ["توسعه‌دهنده React","توسعه‌دهنده React Native"]
+]
+
+const filter = [
+  {"remoteOnly":true},
+  {"minSalary":30000000},
+  {"city":"مشهد"},
+  {"remoteOnly":true,"city":"مشهد","minSalary":30000000}
+]
+
+function check(name, samples, qualifies) {
+  const passed = samples.filter(qualifies).length
+  console.log(name, passed + '/' + samples.length)
+}
+const vacancy = (title, extra={}) => ({ title, company:'نمونه', city:'تهران', ...extra })
+jobs.length = 0
+jobs.push(...roles.map(([title,list],index) => vacancy(title,{skills:list.split(','), index})))
+for (const n of [1,5]) {
+  check('Expected role in top '+n, roleQueries.filter(q => q[1] >= 0),
+    ([q,id]) => rank(q).slice(0,n).some(row => row.j.index === id))
+}
+check('No result on unrelated input', roleQueries.filter(q => q[1] === -1), ([q]) => !rank(q).length)
+
+jobs.length = 0
+jobs.push(vacancy('Data Analyst',{requiredSkills:['Python','SQL']}))
+check('Exact supported skills', evidence, ([q,expected]) =>
+  rank('Data Analyst. '+q)[0]?.reqHit.map(k => k.toLowerCase()).sort().join('+') === expected)
+
+jobs.length = 0
+jobs.push(vacancy('Data Analyst',{requiredSkills:['SQL'],alternativeSkillGroups:[['Power BI','Tableau']]}))
+check('Number of satisfied requirement groups', group, ([q,expected]) =>
+  rank('Data Analyst. '+q)[0]?.reqHit.length === expected)
+
+check('Exact title beats similar title', pairs, ([title,other]) => {
+  jobs.length = 0
+  jobs.push(vacancy(other),vacancy(title))
+  return rank(title)[0]?.j.title === title
+})
+
+jobs.length = 0
+for (const city of ['تهران','مشهد']) {
+  for (const workMode of ['remote','onsite',null]) {
+    for (const max of [15000000,40000000,null]) {
+      jobs.push(vacancy('Data Analyst',{city,workMode,
+        compensation:max ? {max,currency:'IRT',period:'month'} : null}))
+    }
+  }
+}
+check('Hard filters', filter, p => {
+  const eligible = jobs.filter(j => (!p.city || p.city === j.city) &&
+    (!p.remoteOnly || j.workMode === 'remote') && (!p.minSalary || j.compensation?.max >= p.minSalary))
+  const result = rank('Data Analyst','',p)
+  return result.length === eligible.length && result.every(r => eligible.includes(r.j))
+})
