@@ -268,7 +268,12 @@ function careerDates(text,initial,clock){
    const safe=cvSegments(raw).text;
    for(const line of safe.split(/[،,;]|[.](?=\s|$)|\s+(?:و|and)\s+(?=(?:به مدت )?(?:\d|یک |دو |سه |چهار |پنج |شش |هفت |هشت |نه |ده ))/i)){
     const part=clean(line);
-    if(!part.trim())continue;
+    // PDF exports can flatten the heading and dates onto one line.
+    // Skip qualifications as a unit, before a degree subject can become
+    // the occupation associated with a subsequent work interval.
+    if(!part.trim()||!evidenceOnly(line).trim())continue;
+    const academic=/^ (?:education(?! (?:specialist|manager|officer|director|consultant) )|academic (?:history|background|qualifications)|تحصیلات|سوابق (?:تحصیلی|اموزشی)|certifications?|certificates?|courses?|training(?! (?:specialist|manager|officer|director|consultant) )|گواهی ?نامه|گواهی|دوره (?:اموزشی|تخصصی)|کارشناسی(?: ارشد)?|کاردانی|دکترا|دکتری|لیسانس|فوق لیسانس|دیپلم|bachelor s|bachelors?|master s|masters|bsc|b sc|msc|m sc|mba|phd|ph d) /;
+    if(academic.test(part))continue;
     const found=[...skillsOf(asWords(part))].sort((a,b)=>a[1].pos-b[1].pos);
     const role=found[0]?.[0]||heading;
     if(found.length){heading=role;headingLabel=found[0][1].label}
