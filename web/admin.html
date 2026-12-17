@@ -25,6 +25,23 @@ function makeStats(data){
  else{
   const labels={missed_heartbeat:'توقف پردازش',backup_overdue:'تأخیر پشتیبان',backup_incomplete:'پشتیبان ناقص',source_overdue:'تأخیر منبع',source_failed:'خطای دریافت',schema_changed:'تغییر ساختار',listing_drop:'افت تعداد آگهی',selftest_overdue:'تأخیر آزمون',selftest_failed:'شکست آزمون',empty_feed:'بدون آگهی',unknown_growth:'افزایش مقادیر نامشخص'};
   box.append(mk('p','آخرین اجرا · '+date(op.heartbeatAt)+' | آخرین پشتیبان · '+date(op.backupAt)+' | آزمون · '+date(op.lastSelfTestAt),'hint'));
+  const c=op.coverage;
+  if(c){
+   const value=x=>Number.isFinite(x)?num(x):'نامعلوم';
+   const overview=mk('details','');
+   overview.append(mk('summary','پوشش و کیفیت آگهی‌ها در ۲۴ ساعت اخیر'));
+   overview.append(mk('p','مبنای دادهٔ همگام‌سازی پیش از ادغام نتایج · '+date(c.asOf)+' | '+value(c.total)+' رکورد · '+value(c.firstSeen)+' اولین مشاهده · '+value(c.published)+' انتشار در این بازه · '+value(c.publicationUnknown)+' تاریخ انتشار نامشخص'));
+   overview.append(mk('p','اولین مشاهده، زمان ورود آگهی به کارچین است. اعداد انتشار بر اساس تاریخ اعلام‌شده در منبع هستند. دسته‌بندی حوزه تقریبی است.','hint'));
+   overview.append(mk('p',value(c.knownDeadline)+' مهلت مشخص · '+value(c.explicitApplication)+' نشانهٔ درخواست · '+value(c.direct)+' پیوند اختصاصی · '+value(c.board)+' صفحهٔ مشترک · '+value(c.detailCorroborated)+' تطبیق جزئیات'));
+   for(const [title,groups] of [['شهر',c.byCity],['حوزه',c.byField],['منبع',c.bySource]]){
+    const d=mk('details','');d.append(mk('summary','به تفکیک '+title));
+    for(const g of groups)d.append(mk('p',g.name+' · کل '+value(g.total)+' | ورود '+value(g.firstSeen)+' | انتشار '+value(g.published)+' | تاریخ نامشخص '+value(g.publicationUnknown)));
+    overview.append(d)
+   }
+   const p=c.sourcePolicies;
+   overview.append(mk('p','مجوز گروهی تأییدشده '+value(p.bulkGrantsVerified)+' · در انتظار بررسی '+value(p.review)+' · محدودیت دسترسی '+value(p.restricted)+' · فعال بودن منبع تأیید مجوز بازنشر نیست.','hint'));
+   box.append(overview)
+  }
   for(const a of op.alerts)box.append(mk('p',[a.severity==='critical'?'فوری':'نیازمند بررسی',a.source?nameOf(a.source):'',Object.hasOwn(labels,a.code)?labels[a.code]:a.code,Number.isFinite(a.value)?num(a.value):'',Number.isFinite(a.threshold)?'آستانه '+num(a.threshold):''].filter(Boolean).join(' · '),'warn'));
   if(!op.alerts.length)box.append(mk('p',op.status==='ok'?'هشداری ثبت نشده است.':'سلامت کلی نامشخص است.',op.status==='ok'?'ok':'hint'))
  }
