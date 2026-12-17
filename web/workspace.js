@@ -127,6 +127,17 @@ function createWorkspace(opts) {
     setTimeout(()=>URL.revokeObjectURL(url),2000)
     say('فایل را در تقویم دلخواهت باز کن و زمان اعلان را بررسی کن. نام شرکت و یادداشت‌ها در آن نیست.')
   }
+  function fileReference(text){
+    if(typeof text!=='string'||!text)return ''
+    if(/^[^:\\/<>@?*|\u0000-\u001f]{1,140}\.(?:pdf|docx|txt)$/i.test(text))return text
+    let url
+    try{url=new URL(text)}catch{return null}
+    if(url.protocol!=='https:'||url.port||url.username||url.password||url.search||url.hash||text.length>500||/[@\\]|%40/i.test(text))return null
+    if(!/^[A-Za-z0-9.-]+\.[a-z]{2,}$/.test(url.hostname)||/(^|\.)(linkedin\.com|localhost|local)$/.test(url.hostname))return null
+    const doc=/\.(pdf|docx|txt)$/i.test(url.pathname)
+    const drive=/^(?:drive|docs)\.google\.com$/.test(url.hostname)&&/^\/(?:document|file)\/d\/[\w-]+(?:\/(?:view|edit))?\/?$/.test(url.pathname)
+    return doc||drive?url.href:null
+  }
   function tracker(){
     root.append(p('باز کردن آگهی به معنی ارسال درخواست نیست. فقط ثبت دستی تو وضعیت را تغییر می‌دهد.'))
     if(editing){
@@ -135,6 +146,10 @@ function createWorkspace(opts) {
       st.e.onchange=()=>{const d=dates[+st.e.value].e;if(!d.value)d.value=day()}
       const follow=input('موعد پیگیری یا مصاحبهٔ بعدی',t.follow,'date')
       const version=input('برچسب نسخهٔ رزومه، اختیاری',t.version)
+      const ref=input('نام فایل یا نشانی HTTPS سند، اختیاری',t.fileReference,'text',500)
+      ref.e.placeholder='resume-v2.pdf'
+      ref.e.spellcheck=false
+      const consent=input('اجازه می‌دهم این ارجاع در همین مرورگر و خروجی شخصی ذخیره شود.',false,'checkbox')
       const note=input('یادداشت خصوصی، اختیاری',t.note,'area',2000)
       const grid=row(...dates.map(d=>d.wrap),follow.wrap);grid.className='wk-grid'
       function save(){
@@ -143,10 +158,13 @@ function createWorkspace(opts) {
         if(!t.dates.length&&stage>0&&values[0]===day()&&values[stage]<day())values[0]=''
         const known=values.filter(Boolean)
         if(known.some((d,i)=>i&&d<known[i-1]))return say('ترتیب تاریخ‌های مراحل را بررسی کن.')
-        const rec={...t,stage,dates:values,follow:follow.get(),version:version.get(),note:note.get()}
+        const reference=fileReference(ref.get())
+        if(reference===null)return say('نام فایل PDF، DOCX یا TXT یا نشانی امن و مستقیم سند را وارد کن. لینک پروفایل، رمز و پارامتر مجاز نیست.')
+        if(reference&&reference!==t.fileReference&&!consent.get())return say('اجازهٔ ذخیره را بزن یا کادر ارجاع را خالی کن.')
+        const rec={...t,fileReference:reference,stage,dates:values,follow:follow.get(),version:version.get(),note:note.get()}
         if(persist({...db,tracks:[rec,...db.tracks.filter(x=>id(x)!==id(t))]})){go(0);say('وضعیت در همین مرورگر ذخیره شد.')}
       }
-      root.append(box(h(name(t)),st.wrap,p('تاریخ مراحل انجام‌شده را وارد کن. تاریخ‌ها در ورودی میلادی‌اند. تاریخ‌های خالی در آمار شمرده نمی‌شوند.'),grid,version.wrap,note.wrap,p('با ذخیره، این موارد روی همین دستگاه نگهداری می‌شوند. در دستگاه مشترک یادداشت حساس وارد نکن.'),row(btn('ذخیره در مرورگر',save,'wk-primary'),btn('انصراف',()=>go(0)))))
+      root.append(box(h(name(t)),st.wrap,p('تاریخ مراحل انجام‌شده را وارد کن. تاریخ‌ها در ورودی میلادی‌اند. تاریخ‌های خالی در آمار شمرده نمی‌شوند.'),grid,version.wrap,ref.wrap,p('کارچین فایل را دریافت یا باز نمی‌کند. نشانی محرمانه وارد نکن. برای حذف، کادر را خالی و ذخیره کن.'),consent.wrap,note.wrap,p('با ذخیره، این موارد روی همین دستگاه نگهداری می‌شوند. در دستگاه مشترک یادداشت حساس وارد نکن.'),row(btn('ذخیره در مرورگر',save,'wk-primary'),btn('انصراف',()=>go(0)))))
       return
     }
     root.append(pick())
@@ -160,6 +178,10 @@ function createWorkspace(opts) {
       if(t.follow)b.append(p((t.follow<=day()&&t.stage!==5?'موعد رسیده · ':'پیگیری · ')+dt(t.follow)))
       if(t.follow&&t.follow>=day()&&t.stage!==5)b.append(btn('دریافت یادآور تقویم پیگیری (ICS)',()=>reminder(t)))
       if(t.version)b.append(p('نسخهٔ رزومه · '+t.version))
+      if(t.fileReference&&fileReference(t.fileReference)){
+        const label=p('ارجاع محلی به نسخه · '+t.fileReference)
+        label.dir='auto';label.style.overflowWrap='anywhere';b.append(label)
+      }
       if(t.note)b.append(p(t.note))
       b.append(row(btn('ویرایش',()=>edit(t)),btn('آمادگی',()=>{if(choose(current||t))go(2)}),link(t),btn('حذف',()=>{if(confirm('این پیگیری و یادداشت حذف شود؟')&&persist({...db,tracks:db.tracks.filter(x=>x!==t)}))go(0)},'wk-delete')))
       root.append(b)
@@ -291,7 +313,7 @@ function createWorkspace(opts) {
       const build=()=>{
         if(letter.get()&&!confirm('پیش‌نویس فعلی جایگزین شود؟'))return
         const lines=approved(),point=skills.find(s=>lines.some(t=>has(t,s)))
-        draft.letter=letter.e.value=['سلام به تیم جذب '+(j.company||'شرکت')+'،','مایلم برای موقعیت «'+j.title+'» درخواست بدهم.',point?'در ارتباط با «'+point+'» در آگهی، تجربهٔ زیر را برای بررسی آورده‌ام.':skills.length?'در آگهی به «'+skills[0]+'» اشاره شده است. مایلم دربارهٔ انتظارتان از این بخش بیشتر بدانم.':'',lines.length?lines.join('\n'):'[یک تجربهٔ واقعی مرتبط را اینجا بنویسید.]','خوشحال می‌شوم در گفت‌وگویی دربارهٔ نیازهای تیم و جزئیات تجربه‌ام توضیح بدهم.\nبا سپاس'].filter(Boolean).join('\n\n')
+        draft.letter=letter.e.value=['سلام به تیم جذب '+(j.company||'شرکت')+'،','مایلم برای موقعیت «'+j.title+'» درخواست بدهم.',point?'در ارتباط با «'+point+'» در آگهی، تجربهٔ زیر را برای بررسی آورده‌ام.':skills.length?'مایلم دربارهٔ انتظارتان از این نقش بیشتر بدانم.':'',lines.length?lines.join('\n'):'[یک تجربهٔ واقعی مرتبط را اینجا بنویسید.]','خوشحال می‌شوم در گفت‌وگویی دربارهٔ نیازهای تیم و جزئیات تجربه‌ام توضیح بدهم.\nبا سپاس'].filter(Boolean).join('\n\n')
       }
       if(draft.letter===undefined)build()
       root.append(box(h('گیرندهٔ پیشنهادی · '+(j.company||'تیم جذب')),p('پیش از کپی، جای خالی و صحت هر ادعا را بررسی کن. پس از تغییر خط‌های تأییدشده، نامه را دوباره بساز.'),letter.wrap,row(btn('ساخت دوباره از خط‌های تأییدشده',build),copy(letter)),link(j)))
@@ -326,7 +348,7 @@ function createWorkspace(opts) {
       const a=el('a');a.href=url;a.download='karchin-private-'+day()+'.json';a.click()
       setTimeout(()=>URL.revokeObjectURL(url),2000)
     }
-    root.append(box(h('فقط در همین مرورگر'),p(num(db.tracks.length)+' پیگیری و '+num(db.searches.length)+' جست‌وجو روی دستگاه ذخیره شده است. پاک کردن دادهٔ مرورگر آن‌ها را حذف می‌کند. در دستگاه مشترک هر کاربر این مرورگر ممکن است به آن‌ها دسترسی داشته باشد.'),p('فایل خروجی خواناست و شامل یادداشت‌ها، معیارهای جست‌وجو و شناسه‌های آگهی است. متن تمرین، رزومه و نشان‌های صفحهٔ اصلی در آن نیست.'),row(btn('دریافت فایل شخصی JSON',download),btn('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها',()=>{if(confirm('همهٔ داده‌های این بخش در این مرورگر حذف شوند؟ نشان‌ها و جست‌وجوی صفحهٔ اصلی تغییری نمی‌کنند.')&&reset()){go(3);say('داده‌های این بخش پاک شدند.')}},'wk-delete'))))
+    root.append(box(h('فقط در همین مرورگر'),p(num(db.tracks.length)+' پیگیری و '+num(db.searches.length)+' جست‌وجو روی دستگاه ذخیره شده است. پاک کردن دادهٔ مرورگر آن‌ها را حذف می‌کند. در دستگاه مشترک هر کاربر این مرورگر ممکن است به آن‌ها دسترسی داشته باشد.'),p('فایل خروجی خواناست و شامل ارجاع‌های سند، یادداشت‌ها، معیارهای جست‌وجو و شناسه‌های آگهی است. متن تمرین، رزومه و نشان‌های صفحهٔ اصلی در آن نیست.'),row(btn('دریافت فایل شخصی JSON',download),btn('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها',()=>{if(confirm('همهٔ داده‌های این بخش در این مرورگر حذف شوند؟ نشان‌ها و جست‌وجوی صفحهٔ اصلی تغییری نمی‌کنند.')&&reset()){go(3);say('داده‌های این بخش پاک شدند.')}},'wk-delete'))))
   }
   function reset(){
     try{localStorage.removeItem(key)}catch{say('حذف انجام نشد. دسترسی مرورگر به حافظه را بررسی کن.');return false}
