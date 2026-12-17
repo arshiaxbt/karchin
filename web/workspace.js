@@ -93,7 +93,7 @@ function createWorkspace(opts) {
     a.setAttribute('aria-label',a.textContent+' '+j.title+' در پنجرهٔ جدید')
     return a
   }
-  const name=j=>[j.title,j.company,j.city].filter(Boolean).join(' · ')
+  const name=j=>[j.facts?.title||j.title,j.company,j.facts?.city||j.city].filter(Boolean).join(' · ')
   // One in-memory draft per posting, never persisted with tracker records.
   const drafts=new Map()
   let outreach=null
@@ -270,6 +270,9 @@ function createWorkspace(opts) {
     if(!board)for(const t of db.tracks)root.append(trackCard(t,list().find(j=>id(j)===id(t)&&!stale(j))))
     function trackCard(t,current,onAccept){
       const b=box(h(name(t)),p(stages[t.stage]+' · '+dt(t.dates[t.stage])))
+      // Accepted listing facts can change. Keep the original application intact.
+      const original=[t.title,t.company,t.city].filter(Boolean).join(' · ')
+      if(norm(original)!==norm(name(t)))b.append(p('هنگام ثبت درخواست · '+original))
       if(!current)b.append(p('در فهرست فعال نیست. وضعیت را از کارفرما بررسی کن.'))
       if(current&&onAccept&&typeof jobChangesControl==='function'){
         const changes=jobChangesControl({track:t,current,onAccept})

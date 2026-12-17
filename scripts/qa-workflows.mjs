@@ -203,7 +203,7 @@ async function scenario(browser, origin, width, height) {
     await fits('restored board')
     console.log('Workflow QA tracker, explicit stage change, undo and filters',width)
     assert.ok(before.facts.city)
-    for (const row of feed.jobs) row.city = 'کرمان'
+    for (const row of feed.jobs) { row.city = 'کرمان'; row.title = 'Senior Data Analyst' }
     await begin()
     await activate(el('desk'))
     const changes = work.locator('details[data-job-changes]').first()
@@ -211,9 +211,23 @@ async function scenario(browser, origin, width, height) {
     const evidence = await changes.innerText()
     assert.ok(evidence.includes(before.facts.city) && evidence.includes('کرمان'))
     assert.deepEqual(await saved(),before)
+    const header = card.locator('h3').first()
+    assert.ok((await header.innerText()).includes(before.city))
+    assert.doesNotMatch(await header.innerText(), /کرمان|Senior/)
     await activate(changes.locator('[data-accept-changes]'))
     const after = await saved()
     assert.equal(after.facts.city,'کرمان')
+    assert.equal(after.facts.title,'Senior Data Analyst')
+    assert.equal(after.city,before.city)
+    assert.equal(after.title,before.title)
+    assert.match(await header.innerText(), /کرمان/)
+    assert.match(await header.innerText(), /Senior Data Analyst/)
+    assert.match(await card.innerText(), /هنگام ثبت درخواست/)
+    for (const term of [before.city, 'کرمان','Senior']) {
+      await board.locator('[data-board-search]').fill(term)
+      assert.equal(await card.count(),1)
+    }
+    await activate(board.locator('[data-board-reset]'))
     assert.equal(after.stage,before.stage)
     assert.equal(after.follow,before.follow)
     await fits('acknowledged change')

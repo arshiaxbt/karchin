@@ -82,3 +82,11 @@ test('filters compose, sorting never drops rows or searches private notes', () =
   assert.equal(groups([],{}).size, 0)
   assert.deepEqual(rows,[c,a,b])
 })
+
+test('board search matches original and accepted titles and cities, excluding unsaved details',()=>{
+  const listing = row({facts:{title:'سرپرست داده',city:'شیراز'}}, {title:'پیشنهاد تازه',city:'رشت'})
+  for (const search of ['تهران','شیراز','مهندس داده','سرپرست داده']) {
+    assert.equal(groups([listing],{search}).get(2).length,1)
+  }
+  for (const search of ['رشت','پیشنهاد تازه','test']) assert.equal(groups([listing],{search}).size,0)
+})

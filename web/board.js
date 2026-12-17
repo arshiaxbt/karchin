@@ -48,7 +48,8 @@ function boardColumns(rows, { filter, search, sort, stage }, norm) {
   const filtered = rows.filter(r =>
     (stage === '' || String(r.track.stage) === stage) &&
     (filter === 'all' || r[filter] === true) &&
-    (!query || norm([r.track.company, r.track.title, r.track.city].join(' ')).includes(query)))
+    (!query || norm([r.track.company, r.track.title, r.track.city,
+      r.track.facts?.title, r.track.facts?.city].filter(Boolean).join(' ')).includes(query)))
   const compare = (a, b) => {
     if (sort === 'recent') return b.updated.localeCompare(a.updated)
     if (sort === 'company') return String(a.track.company || '').localeCompare(b.track.company || '', 'fa')

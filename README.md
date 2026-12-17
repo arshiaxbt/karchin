@@ -16,7 +16,7 @@ Chromium previews use synthetic openings served on loopback. Run the [workflow c
 
 1. Enter a role and press Enter to search without a file. You can compare up to three vacancies side by side. A target title only guides the search.
 2. With a résumé, open a listing’s details to trace requirements back to the lines that support them. For a job outside the feed, paste its description and specify the required skills. Review gaps before editing your résumé. A private TXT export includes your notes and references to line numbers. Source quotations stay out of the download.
-3. Save an application in the local tracker, then filter the board and move the application to a new stage. Undo restores the previous state. If a listing changes, inspect the previous and current facts before accepting an update. A listing change leaves your application stage intact.
+3. Save an application in the local tracker, then filter the board and move the application to a new stage. Undo restores the previous state. If a listing changes, inspect the previous and current facts before accepting an update. The card shows the accepted title and city alongside the original details. You can search both versions. Your application stage stays intact.
 
 [Implementation references](docs/open-source.md) · [Persian walkthrough](README.fa.md)
 
