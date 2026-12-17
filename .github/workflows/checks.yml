@@ -2,7 +2,7 @@ name: Karchin checks
 
 on:
   push:
-    branches: [main, feature/karchin-profile-import]
+    branches: [main, feature/karchin-outreach]
   pull_request:
     branches: [main]
 

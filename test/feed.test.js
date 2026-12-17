@@ -111,3 +111,21 @@ test('fresh, stale, renamed and closed employer evidence stay separate', async (
   assert.equal(closed.state, 'closed')
   assert.equal(merge(closed), null)
 })
+
+test('public cards preserve undisclosed companies and allow only supported work modes', async () => {
+  const feed = sampleFeed()
+  feed.jobs[0].employerDisclosed = false
+  feed.jobs[0].sourceEvidence = {
+    availableModes: ['onsite', 'remote', 'remote', 'unknown', { private: true }]
+  }
+  feed.jobs[1].employerDisclosed = 'true'
+  feed.jobs[2].employerDisclosed = true
+  const response = await site.fetch(request(), { FEED: { fetch: () => Response.json(feed) } })
+  assert.equal(response.status, 200)
+  const { jobs } = await response.json()
+  const byURL = original => jobs.find(job => job.url === original.url)
+  assert.equal(byURL(feed.jobs[0]).employerDisclosed, false)
+  assert.deepEqual(byURL(feed.jobs[0]).sourceEvidence.availableModes, ['onsite', 'remote'])
+  assert.equal(byURL(feed.jobs[1]).employerDisclosed, null)
+  assert.equal(byURL(feed.jobs[2]).employerDisclosed, true)
+})

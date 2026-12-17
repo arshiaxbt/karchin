@@ -2,9 +2,9 @@
 
 [Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](web/matcher.js)
 
-Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can see why a role was suggested and which skills a posting asks for.
+Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
 
-**Try it without signing up.** Paste `کارشناس فروش تلفنی با تجربه کار با CRM و Excel`. Look at which requirements match, then change the city or remote filter. Open the employer's page to verify details and apply.
+**Try the sample.** Choose **رزومهٔ نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
 
 ## Import a résumé or LinkedIn work history
 
@@ -13,6 +13,13 @@ Use the LinkedIn panel to enter your own profile URL. On the first visit, enter 
 On a return visit in the same browser profile, the same URL can restore the saved summary for matching. This reads the local copy. It does not fetch the latest profile or verify a LinkedIn identity. Anyone who knows the link and uses the same browser profile could restore it. Leave the option off on shared devices. [How matching by URL works](docs/profile.md).
 
 For encrypted PDFs enter the document password locally. Review uncertain text before searching. The reader distinguishes a partly unreadable document from missing skill evidence.
+
+## From the shortlist to a conversation
+
+- The first three matches are marked when available. Inspect the evidence for the match. A target role guides ranking, but a target by itself proves no skills. Use the employer filter to explore other matching openings when the company is disclosed.
+- The introduction uses the selected role, company when known, and matching skills supported by the input. Add an achievement only if it is yours. Review the recipient and destination independently before sharing anything. The app does not identify recruiters or send messages.
+- Keep separate drafts for different openings while reviewing the same results. Message edits stay in memory. Copying uses the system clipboard and can make text available to other apps. Save the stage and date explicitly to keep them in this browser.
+- A follow-up can be copied or edited. The calendar file contains a generic private reminder. Mark a reply to stop new reminders for that application. A reminder already imported into another calendar must be changed there.
 
 ## From a saved job to an interview
 
@@ -50,7 +57,7 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | --- | --- |
 | [Browser](web/index.html) | Reads pasted text and supported PDF, DOCX and TXT files. Filters roles and remembers saved job links locally. |
 | [Résumé reader](web/resume.js) | Reads PDF, DOCX, TXT and supported LinkedIn exports, handles Persian text order and flags unreliable extraction. |
-| [Workspace](web/workspace.js) | Tracks application stages, saved searches, local reminders and draft review. |
+| [Workspace](web/workspace.js) | Builds editable job-specific introductions and follow-ups, records user-selected stages and offers local calendar reminders. |
 | [Matcher](web/matcher.js) | Normalizes Persian and English terms, compares skills and role evidence, and ranks relevant openings. |
 | [Public Worker](workers/public.js) | Serves the UI and `GET /api/jobs`, checks freshness and link destinations, removes duplicates and gates the admin UI. |
 | [MCP service](workers/mcp.js) | Exposes five read-only tools over Streamable HTTP and uses the same matcher as the browser. |
@@ -78,7 +85,7 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 
 ## Release checks
 
-Run `npm test` to build both bundles and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install qpdf for the encrypted PDF fixture and use the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The [résumé suite](scripts/qa-resume.mjs) generates Persian and bilingual PDFs, a DOCX and failure cases. The [UX suite](scripts/qa-ux.mjs) exercises keyboard use, filters, saved-list restoration and evidence review. The checks launch the local preview on port 8787 and block external browser requests. The preview reads pre-seeded modules with Worker network access disabled during CI. In GitHub Actions, a separate Node check also fetches the two public library files from the deployed site and verifies the pinned SHA-256 digests. To include those two GET requests locally, set `CHECK_LIVE_ASSETS=1`.
+Run `npm test` to build both bundles and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install qpdf for the encrypted PDF fixture and use the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The [résumé suite](scripts/qa-resume.mjs) generates Persian and bilingual PDFs, a DOCX and failure cases. The [job action suite](scripts/qa-action.mjs) checks a fabricated application journey on two mobile viewports and a desktop viewport. Clipboard writes are simulated and private markers are checked against requests, storage and calendar output. The [UX suite](scripts/qa-ux.mjs) exercises keyboard use, filters, saved-list restoration and evidence review. The checks launch the local preview on port 8787 and block external browser requests. The preview reads pre-seeded modules with Worker network access disabled during CI. In GitHub Actions, a separate Node check also fetches the two public library files from the deployed site and verifies the pinned SHA-256 digests. To include those two GET requests locally, set `CHECK_LIVE_ASSETS=1`.
 
 ```sh
 npm run build
