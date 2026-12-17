@@ -8,7 +8,7 @@ async function inline(path) {
   if (!/\nexport \{[^}]+\}\s*$/.test(source)) throw new Error('Expected final named exports in ' + path)
   return source.replace(/\nexport \{[^}]+\}\s*$/, '')
 }
-for (const module of ['resume', 'workspace', 'linkedin', 'daily', 'outreach', 'coach']) {
+for (const module of ['resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach']) {
   const label = 'KARCHIN_' + module.toUpperCase()
   const marker = '/* ' + label + ' */'
   const source = await inline('web/' + module + '.js')
