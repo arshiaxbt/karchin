@@ -2,7 +2,7 @@ name: Karchin checks
 
 on:
   push:
-    branches: [main, feature/karchin-assistant]
+    branches: [main, fix/karchin-base-ranking]
   pull_request:
     branches: [main]
 

@@ -10,7 +10,7 @@ Karchin is a Persian job search app built with JavaScript, Cloudflare Workers an
 
 Try the Persian job coach with «کارشناس فروش تلفنی در تهران می‌خواهم. فقط دورکاری.» Review the suggested title, city, work arrangement, seniority and must-have terms before applying them. The coach uses local rules. A goal is a preference, never evidence of past work.
 
-[Local semantic ranking](web/ai.js) starts enabled. The results page has a switch to disable or restore it during the session. A small neural classifier trained on 471 curated Persian and English examples across 38 work domains compares positive skills with posting evidence. It can add up to eight points and move an eligible, closely ranked role up to two places. Turning it off recovers the base order. The model cannot verify a qualification, infer missing experience or override a hard filter. Synthetic regression cases exercise these limits. The model has no external inference service.
+The [bilingual ranker](web/matcher.js) applies your filters and compares role, experience and skill evidence in this browser. Résumé text stays on the device during matching.
 
 The daily view selects up to three matching roles, using relevance, publication dates when known and your reading history. Seen IDs stay in the tab unless you choose to remember them on this device. A separate panel offers [curated public company news](web/daily.js). These dated references are leads for research. They are not counted as jobs. Calendar reminders require a manual import. There is no background digest delivery. The [editorial helper](scripts/review-signals.mjs) only contacts selected official RSS feeds when explicitly run in review mode. It never publishes a result. Run `node scripts/review-signals.mjs --self-test` for offline fixtures.
 
@@ -44,10 +44,6 @@ After sending outside Karchin, confirm the action to record follow-ups four and 
 - Review résumé lines, prepare a letter and rehearse interview answers locally. Review each statement before copying. Karchin does not submit applications.
 - Export or remove local records from the workspace. Anyone using the same browser profile could see local notes. Keep private details out of searches and protect exported files.
 
-## Optional second opinion
-
-If an on-device language model is already available in the browser, review the displayed summary and opt in to request a second opinion. The rules-based ordering stays in place. Stop the request or continue with the ordinary results when the model is unavailable. This feature does not require an external model key.
-
 ## AI assistants
 
 Connect an MCP client to `https://karchin.arshiaxbt.workers.dev/mcp` over Streamable HTTP. The read-only server offers job search, details and matching. Send a short role and skills summary. Tool arguments travel to the AI client and Karchin server, so keep résumés and contact details out of calls.
@@ -74,7 +70,6 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Browser](web/index.html) | Reads pasted text and supported PDF, DOCX and TXT files. Filters roles and remembers saved job links locally. |
 | [Résumé reader](web/resume.js) | Reads PDF, DOCX, TXT and supported LinkedIn exports, handles Persian text order and flags unreliable extraction. |
 | [Job coach](web/coach.js) | Extracts editable job preferences locally. |
-| [Related skills](web/ai.js) | Reorders eligible results with an optional bilingual classifier. |
 | [Daily view](web/daily.js) | Selects roles and distinguishes company announcements from openings. |
 | [Email handoff](web/outreach.js) | Gates composer actions, records user-confirmed outcomes and clears follow-ups. |
 | [Profile import](web/linkedin.js) | Presents local data for review and conditionally enables a licensed gateway. |

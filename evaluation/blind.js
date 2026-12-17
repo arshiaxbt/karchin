@@ -155,6 +155,5 @@ export function compare(study, assigned, responses) {
   return { gate: summarize(numeric, assigned.order), all: group(rows), firstEligible: group(eligible),
     reviewSecondsTotal: rows.reduce((n,r) => n + r.reviewSeconds,0),
     byCity:by(rows,'city'), byRole:by(rows,'role'), byLanguage:by(rows,'language'),
-    // Overall gate evaluates the delivered experience including fallback, not model efficacy.
     byDeviceState:study.device ? by(rows,'deviceState') : null }
 }

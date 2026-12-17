@@ -161,40 +161,26 @@ async function scenario(browser, origin, width, height) {
     assert.deepEqual(errors, [])
     console.log('Assistant mock composer, manual confirmation, +4/+8, local reply and reminder cancellation', width)
 
-    feed.jobs = ['تست پذیرش نرم افزار','پردازش متن با یادگیری ماشین'].map((skill,i) => ({
+    // Two equally qualified vacancies stay in the order produced by the shared ranker.
+    feed.jobs = [0,1].map(i => ({
       ...feed.jobs[3], title:'Software Engineer', company:'نمونه '+i, url:'https://jobs.example.org/match/' + i,
-      skills:[skill], skillEvidence:[{skill,kind:'mentioned'}]
+      skills:[], skillEvidence:[]
     }))
     await start()
     await use('textbtn')
     await el('text').fill('Software Engineer\nDeveloped an LLM for support tickets')
     await use('go')
     await first.waitFor()
-    assert.equal(await cards.count(), 2)
-    const toggle = el('semantic-toggle')
-    assert.ok(await toggle.isVisible())
-    assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-    assert.match(await first.textContent(), /علم داده و یادگیری ماشین/)
-    await use('semantic-toggle')
-    assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
     const order = () => cards.evaluateAll(items => items.map(item => item.querySelector('a').href))
-    const initialOrder = await order()
-    assert.ok(initialOrder[0].endsWith('/0'))
-    await use('semantic-toggle')
-    assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-    assert.ok((await order())[0].endsWith('/1'))
-    assert.match(await first.textContent(), /علم داده و یادگیری ماشین/)
-    await fit('semantic')
-    await use('semantic-toggle')
-    assert.deepEqual(await order(), initialOrder)
+    const expected = feed.jobs.map(job => job.url)
+    assert.deepEqual(await order(), expected)
+    await fit('ordinary search')
     offline = true
     await use('sync')
     await el('offline').waitFor()
-    await use('semantic-toggle')
-    assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-    assert.ok((await order())[0].endsWith('/1'))
+    assert.deepEqual(await order(), expected)
     assert.deepEqual(errors, [])
-    console.log('Assistant semantic order, rationale, base restore and offline reuse', width)
+    console.log('Assistant standard ranking and offline stability', width)
   } finally {
     await context.close()
   }

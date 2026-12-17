@@ -19,17 +19,6 @@ export async function checkUX(browser, origin) {
     }))
 
     await ctx.addInitScript(() => {
-      const ai = window.fixtureAI = {calls:0,sent:[],mode:'unavailable'}
-      Object.defineProperty(window,'LanguageModel',{configurable:true,value:{
-        availability:async()=>{ai.calls++;return ai.mode},
-        create:async()=>({
-          prompt:(text,{signal})=>new Promise((resolve,reject)=>{
-            ai.sent.push(text)
-            signal.addEventListener('abort',()=>reject(new DOMException('Stopped','AbortError')),{once:true})
-          }),
-          destroy(){}
-        })
-      }})
       const alerts=window.fixtureAlert={permissions:0,hits:0,deliveries:[]}
       Object.defineProperty(window,'Notification',{configurable:true,value:class {
         static permission='default'
@@ -243,27 +232,7 @@ export async function checkUX(browser, origin) {
     assert.equal(await q('#kc-text').inputValue(),cv)
     assert.equal(await q('#kc-city').inputValue(),'تبریز')
     assert.equal(await q('#kc-citymode').inputValue(),'prefer')
-    await q('#kc-aimodule summary').press('Enter')
-    assert.ok((await q('#kc-aisummary').innerText()).length>0)
-    assert.doesNotMatch(await q('#kc-aisummary').innerText(),/KCPrivateMarker|kc-synthetic-fixture/i)
-    assert.equal(await page.evaluate(()=>window.fixtureAI.calls),0)
-    await enter('ai')
-    await page.waitForFunction(()=>!document.querySelector('#kc-ai').disabled)
-    assert.match(await q('#kc-aires').innerText(),/آماده نیست|دسترس نیست/)
-    assert.equal(await page.evaluate(()=>window.fixtureAI.sent.length),0)
-    await page.evaluate(()=>{window.fixtureAI.mode='available'})
-    await enter('ai')
-    await page.waitForFunction(()=>window.fixtureAI.sent.length===1)
-    await enter('aistop')
-    assert.match(await q('#kc-aires').innerText(),/متوقف/)
-    await enter('ai')
-    await page.waitForFunction(()=>document.querySelector('#kc-aires').innerText.includes('زمان پاسخ مدل تمام شد'),null,{timeout:16000})
-    assert.ok(await q('#kc-ai').isEnabled())
-    const prompts=await page.evaluate(()=>window.fixtureAI.sent)
-    assert.equal(prompts.length,2)
-    assert.ok(prompts.every(t=>!(/KCPrivateMarker|kc-synthetic-fixture/i.test(t))))
-    assert.equal(await hit.locator('h3').innerText(),heading)
-    console.log('UX isolated LinkedIn handoff, preference removal, retry, AI opt-in, unavailable, cancellation and timeout passed')
+    console.log('UX isolated LinkedIn handoff, preference removal and retry passed')
     await enter('desk')
     await click('جست‌وجوهای من')
     await click('افزودن جست‌وجو')
