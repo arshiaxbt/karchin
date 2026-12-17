@@ -7,7 +7,7 @@ const age=12*60*60;
 const common={
  'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive',
  'X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Permissions-Policy':'camera=(), microphone=(), geolocation=()',
- 'Content-Security-Policy':"default-src 'none';base-uri 'none';frame-ancestors 'none';form-action 'self';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;script-src 'unsafe-inline' https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/;worker-src blob:;connect-src 'self';img-src 'self' data:"
+ 'Content-Security-Policy':"default-src 'none';base-uri 'none';frame-ancestors 'none';form-action 'self';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;script-src 'self' 'unsafe-inline';worker-src 'self' blob:;connect-src 'self';img-src 'self' data:"
 };
 const respond=(body,status=200,extra={})=>new Response(body,{status,headers:{...common,'Content-Type':'text/html; charset=utf-8',...extra}});
 const redirect=(value,seconds)=>respond(null,303,{Location:'/admin','Set-Cookie':cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds});
@@ -26,12 +26,51 @@ const iso=v=>typeof v==='string'&&Number.isFinite(Date.parse(v))?new Date(v).toI
 const validSource=s=>!!s&&/^[a-z0-9_-]{1,80}$/i.test(s.source)&&/^(?:[a-z0-9-]+\.)+[a-z]{2,30}$/i.test(s.hostname);
 
 const normalizeJob=v=>String(v).normalize('NFKC').toLowerCase().replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[أإآ]/g,'ا').replace(/[^\p{L}\p{N}+#]/gu,'');
+function publicSalary(value){
+ if(!value||!['IRT','IRR','USD','EUR'].includes(value.currency))return null;
+ const valid=x=>Number.isFinite(x)&&x>0&&x<=1e15?x:null;
+ const min=valid(value.min),max=valid(value.max);
+ if(!min&&!max||min&&max&&min>max)return null;
+ return {min,max,currency:value.currency,period:['month','year','day','hour','week'].includes(value.period)?value.period:null}
+}
+function healthSummary(v){
+ if(!v||!Array.isArray(v.alerts))return null;
+ const limit=x=>Number.isFinite(x)?x:null;
+ return {status:['ok','warning','critical'].includes(v.status)?v.status:'unknown',heartbeatAt:iso(v.heartbeatAt),backupAt:iso(v.backupAt),lastSelfTestAt:iso(v.lastSelfTestAt),
+ alerts:v.alerts.slice(0,250).map(a=>({code:safe(a?.code,45),source:safe(a?.source,90),severity:a?.severity==='critical'?'critical':'warning',value:limit(a?.value),threshold:limit(a?.threshold)}))}
+}
+// Only verified, immutable PDF.js 4.10.38 files are served. Requests contain no file, document URL or referrer.
+const pdfHashes={
+ '/assets/pdf.min.mjs':'J/wqBXoA+SpDNK0G4X29clmRKVTp+392QAvMpf0ZCpw=',
+ '/assets/pdf.worker.min.mjs':'G6oYRMicgKWyeXyRbnWrKSVL5G2OnLU8tjZNeq2EvjY='
+};
+async function pdfModule(origin,pathname,ctx,method){
+ const key=new Request(origin+pathname+'?v=4.10.38');
+ const cache=typeof caches==='undefined'?null:caches.default;
+ const headOnly=r=>method==='HEAD'?new Response(null,{headers:r.headers}):r;
+ try{const hit=await cache?.match(key);if(hit)return headOnly(hit)}catch{}
+ const file=pathname.split('/').pop();
+ for(const base of ['https://cdn.jsdelivr.net/npm/','https://unpkg.com/']){
+  try{
+   const r=await fetch(base+'pdfjs-dist@4.10.38/build/'+file,{redirect:'error',signal:AbortSignal.timeout(9000)});
+   if(!r.ok||Number(r.headers.get('Content-Length'))>1800000)continue;
+   const bytes=await r.arrayBuffer();
+   if(bytes.byteLength>1800000)continue;
+   const hash=await crypto.subtle.digest('SHA-256',bytes);
+   if(btoa(String.fromCharCode(...new Uint8Array(hash)))!==pdfHashes[pathname])continue;
+   const response=new Response(bytes,{headers:{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=2592000, s-maxage=31536000, immutable','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none';script-src 'self';connect-src 'self'"}});
+   if(cache&&ctx)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
+   return headOnly(response)
+  }catch{}
+ }
+ return respond(null,503)
+}
 function publicData(data){
  const catalogs=new Map((data.sources||[]).filter(validSource).map(s=>[s.source,s]));
  const jobs=[],seen=new Set(),cross=new Map();
  const now=Date.now();
  for(const r of data.jobs||[]){
-  if(r.validated!==true||r.stale||r.discoveryOnly||r.closed===true||r.active===false||r.source==='divar')continue;
+  if(r.validated!==true||r.stale||r.suspect||r.suspicious||r.discoveryOnly||r.closed===true||r.active===false||r.source==='divar')continue;
   const src=catalogs.get(r.source);const host=src?.hostname;if(!host||/(?:^|\.)divar\.ir$/i.test(host))continue;
   const lastSeen=iso(r.lastSeen),postedAt=iso(r.postedAt),expiresAt=iso(r.expiresAt);
   if(!lastSeen||now-Date.parse(lastSeen)>=86400000||(expiresAt&&Date.parse(expiresAt)<=now))continue;
@@ -44,11 +83,14 @@ function publicData(data){
   seen.add(key);
   const description=safe(r.description,1600).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
   const skills=Array.isArray(r.skills)?Array.from(new Set(r.skills.map(x=>safe(x,80)).filter(Boolean))):[];
-  const pair=r.requirements||{},hasProof=r.evidenceVersion===2;
+  const pair=r.requirements||{},hasProof=[2,3].includes(r.evidenceVersion);
   const arr=v=>Array.isArray(v)?Array.from(new Set(v.map(x=>safe(x,80)).filter(Boolean))):[];
   const limit=v=>Number.isFinite(v)&&v>=0&&v<=60?v:null;
   const extra=hasProof?{
-   evidenceVersion:2,requiredSkills:arr(r.requiredSkills),preferredSkills:arr(r.preferredSkills),
+   evidenceVersion:r.evidenceVersion,
+   compensation:publicSalary(r.compensation),freshness:{verifiedAt:lastSeen,dated:!!postedAt,ageHours:Math.max(0,Math.floor((now-Date.parse(lastSeen))/3600000))},
+   skillEvidence:Array.isArray(r.skillEvidence)?r.skillEvidence.slice(0,60).filter(e=>['required','preferred','mentioned','alternative'].includes(e?.kind)).map(e=>({skill:safe(e.skill,80),kind:e.kind,source:safe(e.source,96)})):[],
+   requiredSkills:arr(r.requiredSkills),preferredSkills:arr(r.preferredSkills),
    alternativeSkillGroups:Array.isArray(r.alternativeSkillGroups)?r.alternativeSkillGroups.map(arr).filter(x=>x.length):[],
    requirements:{minYears:limit(pair.minYears),maxYears:limit(pair.maxYears),seniority:['intern','junior','mid','senior','lead','manager'].includes(pair.seniority)?pair.seniority:null,employmentType:['full-time','part-time'].includes(pair.employmentType)?pair.employmentType:null}
   }:{};
@@ -86,13 +128,14 @@ const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'se
 async function handle(req,env,ctx){
  const {pathname,origin}=new URL(req.url);
  const get=req.method==='GET'||req.method==='HEAD';
+ if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin);
  if(pathname==='/mcp-guide')return get?respond(mcpGuide):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/'||pathname==='/api/jobs'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
   if(pathname==='/')return respond(APP,200,{'Cache-Control':'public, max-age=60','X-Robots-Tag':'index, follow'});
   const cache=typeof caches==='undefined'?null:caches.default;
-  const cacheKey=new Request(origin+'/api/jobs?v=8');
+  const cacheKey=new Request(origin+'/api/jobs?v=10');
   try{
    const cached=await cache?.match(cacheKey);
    if(cached)return cached
@@ -141,7 +184,7 @@ async function newAuth(req,env,pathname,origin,get){
   if(!granted)return respond(null,401);
   try{
    const [data,health]=await Promise.all([readFeed(env,'jobs'),readFeed(env,'health')]);
-   return json({...publicData(data),sources:health.sources.filter(validSource).map(adminSource),coverage:Object.fromEntries(['registered','enabled','active','unsupported','blocked','pending','partial','supported','available','covered','total','live'].map(k=>[k,health.registryCoverage?.[k]]).filter(([,value])=>Number.isSafeInteger(value)))})
+   return json({...publicData(data),operations:healthSummary(health.operations),sources:health.sources.filter(validSource).map(adminSource),coverage:Object.fromEntries(['registered','enabled','active','unsupported','blocked','pending','partial','supported','available','covered','total','live'].map(k=>[k,health.registryCoverage?.[k]]).filter(([,value])=>Number.isSafeInteger(value)))})
   }catch{return respond(null,503)}
  }
  const mode=pathname==='/admin/password'?'password':active?'login':'setup';
