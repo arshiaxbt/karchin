@@ -161,6 +161,12 @@
 #karchin #kc-companychip{background:var(--wash);color:var(--green);white-space:normal;max-width:100%}
 @container(max-width:480px){#karchin .post .foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#karchin .post .foot a,#karchin .post .foot .kc-intro{font-size:.86rem}#karchin .post .foot .kc-compare{grid-column:span 2;justify-self:start;padding:5px 7px;min-height:36px}#karchin .post .title{gap:7px}#karchin .post .why{margin-top:8px}#karchin .intro .lead{font-size:.94rem;line-height:1.8}}
 #karchin .explore{display:flex;flex-wrap:wrap;gap:6px;margin:1px 0 12px}
+#karchin #kc-semantic-toggle{min-height:44px;font-size:.88rem;padding:6px 10px;flex:1 1 auto;border-radius:15px;border:1px solid var(--line)}
+#karchin #kc-semantic-toggle[aria-pressed=true]{background:var(--deep);color:#fff}
+#karchin .model-privacy{display:flex;align-items:center;font-size:.8rem;color:var(--dim);margin-inline:5px}
+#karchin .explore>details{max-width:100%}
+@container(max-width:720px){#karchin #kc-semantic-toggle{flex:1 1 55%}#karchin .model-privacy{max-width:8rem;flex:1 1 4rem;line-height:1.5}#karchin .explore>details{flex:1 1 42%}}
+@container(max-width:390px){#karchin .model-privacy{font-size:.75rem;max-width:6rem}#karchin #kc-semantic-toggle{font-size:.84rem}}
 #karchin .explore details{flex:1 1 8rem;min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--paper)}
 #karchin .explore details[open]{flex-basis:100%;padding:0 12px 10px}
 #karchin .explore>details>summary{font-size:.9rem;font-weight:700;color:var(--green);padding:9px 12px;min-height:44px}
@@ -289,8 +295,9 @@
 <div class="row"><button id="kc-apply" class="action">اعمال فیلترها</button><button class="minor" id="kc-reset">حذف فیلترها</button></div><p id="kc-filtererror" class="error" role="alert"></p>
 </div>
 <div id="kc-chips" class="row"></div><div class="explore" id="kc-explore" hidden>
+<span id="kc-localmodel" class="model-privacy">پردازش محلی، بدون ارسال رزومه</span>
 <details id="kc-dailywrap"><summary>پیشنهاد روزانه</summary><div id="kc-daily"></div></details>
-<details id="kc-smartwrap"><summary>تطبیق معنایی</summary><div id="kc-aiextra"></div></details></div>
+<details id="kc-smartwrap"><summary>دربارهٔ مدل محلی</summary><div id="kc-aiextra"></div></details></div>
 <div id="kc-list"></div><button class="minor" id="kc-more">نمایش بیشتر</button>
 <details class="sheet" id="kc-evaluate"><summary>بررسی خصوصی یک آگهی دیگر</summary><label class="field">عنوان آگهی<input id="kc-outsiderole" type="text" maxlength="120" autocomplete="off"></label><label class="field">شرح وظایف و شرایط آگهی<textarea id="kc-outside" rows="5" dir="auto" maxlength="12000" autocomplete="off" spellcheck="false"></textarea></label><label class="field">مهارت‌های الزامی آگهی، جدا با ویرگول<input type="text" id="kc-outsidemust" dir="auto" autocomplete="off" maxlength="600"></label>
 <button id="kc-inspect" class="minor">مقایسه با رزومه در مرورگر</button><div id="kc-report" role="status"></div></details>
@@ -605,7 +612,7 @@ function updateLink(){
  a.hidden=!url;
  if(url)a.href=url;else a.removeAttribute('href');
  $('link').setAttribute('aria-invalid',String(!!raw&&!url));
- msg('linkstatus',!raw?'فقط نشانی شخصی با مسیر /in/':url?'نشانی آمادهٔ باز کردن است. هیچ سابقه‌ای از روی نشانی خوانده نمی‌شود.':'نشانی معتبر نیست. مثال: linkedin.com/in/name');
+ msg('linkstatus',!raw?'فقط نشانی شخصی با مسیر /in/':url?(document.documentElement.dataset.kcLinkedin==='enabled'?'نشانی آمادهٔ باز کردن است. بدون اجازهٔ خودت شناسه‌ای ارسال نمی‌شود.':'نشانی آمادهٔ باز کردن است. هیچ سابقه‌ای از روی نشانی خوانده نمی‌شود.'):'نشانی معتبر نیست. مثال: linkedin.com/in/name');
  $('clear').hidden=!raw&&!lastFile&&!linkedFile&&!$('text').value&&!$('preview').value;
  if(linkedURL&&linkedURL!==url){linkedURL='';msg('imported','متن قبلی را پیش از استفاده برای پروفایل جدید بازبینی کن.')}
 }
@@ -1088,7 +1095,9 @@ const featureProfile=()=>{
  return {role,skills,negated,learning,years,seniority,city,edited}
 };
 const getTarget=()=>prefs.role||'';
-const semantic=createAI({container:$('aiextra'),getProfile:featureProfile,onChange:()=>paint()});
+const semantic=createAI({container:$('aiextra'),defaultOn:true,getProfile:featureProfile,onChange:()=>paint()});
+$('explore').prepend($('semantic-toggle'));
+$('semantic-toggle').setAttribute('aria-describedby','kc-localmodel');
 const daily=createDaily({container:$('daily'),getProfile:featureProfile,getTarget,employer,notice,getJobs:()=>jobs,getMatches:()=>rendered,
  openJob(j){
   const i=rendered.findIndex(x=>x.j.saveKey===j.saveKey);if(i<0)return;
