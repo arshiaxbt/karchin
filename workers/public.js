@@ -37,6 +37,7 @@ function healthSummary(v){
  if(!v||!Array.isArray(v.alerts))return null;
  const limit=x=>Number.isFinite(x)?x:null;
  return {status:['ok','warning','critical'].includes(v.status)?v.status:'unknown',heartbeatAt:iso(v.heartbeatAt),backupAt:iso(v.backupAt),lastSelfTestAt:iso(v.lastSelfTestAt),
+ feeds:Array.isArray(v.feeds)?v.feeds.slice(0,400).map(f=>({source:safe(f.source,80),lastFailure:iso(f.lastFailure),recoveredAt:iso(f.recoveredAt),dueAt:iso(f.dueAt)})):[],
  alerts:v.alerts.slice(0,250).map(a=>({code:safe(a?.code,45),source:safe(a?.source,90),severity:a?.severity==='critical'?'critical':'warning',value:limit(a?.value),threshold:limit(a?.threshold)}))}
 }
 // Only verified, immutable PDF.js 4.10.38 files are served. Requests contain no file, document URL or referrer.
@@ -88,7 +89,7 @@ function publicData(data){
   const limit=v=>Number.isFinite(v)&&v>=0&&v<=60?v:null;
   const extra=hasProof?{
    evidenceVersion:r.evidenceVersion,
-   compensation:publicSalary(r.compensation),freshness:{verifiedAt:lastSeen,dated:!!postedAt,ageHours:Math.max(0,Math.floor((now-Date.parse(lastSeen))/3600000))},
+   compensation:publicSalary(r.compensation),freshness:{refreshDelayed:r.freshness?.refreshDelayed===true,verifiedAt:lastSeen,dated:!!postedAt,ageHours:Math.max(0,Math.floor((now-Date.parse(lastSeen))/3600000))},
    skillEvidence:Array.isArray(r.skillEvidence)?r.skillEvidence.slice(0,60).filter(e=>['required','preferred','mentioned','alternative'].includes(e?.kind)).map(e=>({skill:safe(e.skill,80),kind:e.kind,source:safe(e.source,96)})):[],
    requiredSkills:arr(r.requiredSkills),preferredSkills:arr(r.preferredSkills),
    alternativeSkillGroups:Array.isArray(r.alternativeSkillGroups)?r.alternativeSkillGroups.map(arr).filter(x=>x.length):[],
