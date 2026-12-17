@@ -1,0 +1,76 @@
+{
+  "sources": [
+    {
+      "source": "JODGEW/resume-job-fit",
+      "commit": "cbbcbefb96fbc494c97997d8f13325b2b1c36b4e",
+      "entry": "SKILL.md",
+      "upstreamBlob": "8f6680bc917fcbeb668e6adad6390962f205b7e4",
+      "notices": {
+        "resume-job-fit/LICENSE": "35cc7afe3c2b6426134772ffef4fcef335d17a8a"
+      }
+    },
+    {
+      "source": "greenblacked/AI",
+      "commit": "26b995fd7264577aaabd8ef339f7c359f831a5b2",
+      "entry": "plugins/coding/skills/retrieval-evaluation/SKILL.md",
+      "upstreamBlob": "87c05d32c79740ee1052e4f64de4c8a4c29724cb",
+      "notices": {
+        "retrieval-evaluation/LICENSE": "8e08e7b8a1597425aaba3e9b9b3a24cd972965b8",
+        "retrieval-evaluation/NOTICE": "f0216269fd93e72cdc48a6b7c2d91dba6da7b5b9"
+      }
+    },
+    {
+      "source": "hosam382/arabic-claude-skills",
+      "commit": "0f7ec68c24a303a01b26d93cd3cc88848d238f33",
+      "entry": "arabic-rtl-web/SKILL.md",
+      "upstreamBlob": "54f830bb89073dd74fa01e837874aaa5fddb28b9",
+      "notices": {
+        "karchin-rtl/LICENSE-hosam382": "03f7f7991da7a016fe8b91518b562d027201dc5c"
+      }
+    },
+    {
+      "source": "globalize-now/globalize-skills",
+      "commit": "38826406067bf69961084b1afdbcd24d39010a4b",
+      "entry": "skills/css-i18n/SKILL.md",
+      "upstreamBlob": "9bd2bd3668180f561a21c037f1331edf07461090",
+      "notices": {
+        "karchin-rtl/LICENSE-globalize-now": "edbadb10496ee72a30738f75f5b84d554036af01"
+      }
+    },
+    {
+      "source": "addyosmani/web-quality-skills",
+      "commit": "afa8da942115f2961fdbfa80807ea0b232ff6c00",
+      "entry": "skills/accessibility/SKILL.md",
+      "upstreamBlob": "22a244430f890fe44cbd7a50590d5cbf8528c77b",
+      "notices": {
+        "karchin-accessibility/LICENSE": "90715bb429f374dcc4e05c35535b049d3c077313"
+      }
+    },
+    {
+      "source": "addyosmani/agent-skills",
+      "commit": "57d90c8b288b6d87787e6451f24af6e095ef4488",
+      "entry": "skills/api-and-interface-design/SKILL.md",
+      "upstreamBlob": "ce58d72ed0ee6568400f36564c94becfaeede717",
+      "notices": {
+        "karchin-api-contracts/LICENSE": "d67778ada6b9cda6227e9130da182c13e73c8b2e"
+      }
+    }
+  ],
+  "files": {
+    "karchin-accessibility/LICENSE": "90715bb429f374dcc4e05c35535b049d3c077313",
+    "karchin-accessibility/SKILL.md": "615e511e3b1d3c21e4917181927a37c8268fcbbe",
+    "karchin-api-contracts/LICENSE": "d67778ada6b9cda6227e9130da182c13e73c8b2e",
+    "karchin-api-contracts/SKILL.md": "3a05344340bf1995ca77513eddcd784bca711bf0",
+    "karchin-rtl/LICENSE-globalize-now": "edbadb10496ee72a30738f75f5b84d554036af01",
+    "karchin-rtl/LICENSE-hosam382": "03f7f7991da7a016fe8b91518b562d027201dc5c",
+    "karchin-rtl/SKILL.md": "493a16c2ab87ee08b4c53f12008194ff8a47e2ea",
+    "resume-job-fit/LICENSE": "35cc7afe3c2b6426134772ffef4fcef335d17a8a",
+    "resume-job-fit/SKILL.md": "2b29c8b20fdd8735a97a484be70df6f2a4a6a365",
+    "resume-job-fit/references/evaluation-rubric.md": "fa03d5ae57cdd18ad7148a9dab8c8024e1648eb8",
+    "resume-job-fit/references/evidence-policy.md": "69597a7ee33a2095728f9c1688d8555445c289ce",
+    "resume-job-fit/references/output-format.md": "5abb6c004614b0598043038ac8ab75eb77aa0a7f",
+    "retrieval-evaluation/LICENSE": "8e08e7b8a1597425aaba3e9b9b3a24cd972965b8",
+    "retrieval-evaluation/NOTICE": "f0216269fd93e72cdc48a6b7c2d91dba6da7b5b9",
+    "retrieval-evaluation/SKILL.md": "ac1ed36efb2d191cd61ec5a1a51e40dadcd84414"
+  }
+}

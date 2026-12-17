@@ -77,6 +77,10 @@ npm start
 
 Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic jobs](scripts/fixtures.js) on reserved example domains. It runs the public Worker with a simulated feed. It needs no Cloudflare credentials and has no admin access or scheduled ingestion.
 
+## Developer skills
+
+[Project skills and practice cases](docs/README.md) cover evidence review, ranking evaluation, Persian layout, accessibility and API contracts. The five document-only skills live in this checkout and are excluded from all deployed bundles.
+
 ## How it works
 
 | Component | Responsibility |
