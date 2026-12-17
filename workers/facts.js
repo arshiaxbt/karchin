@@ -30,7 +30,36 @@ function tokensForSkills(f){
  skill,kind:f.requiredSkills?.includes(skill)?'required':f.preferredSkills?.includes(skill)?'preferred':opt.includes(skill)?'alternative':'mentioned',source:f.evidenceSource||'job'
  }));
 }
-function factual(job,raw,meta={},evidenceSource='posting'){
+// Structured labels can add mentions only. Require one explicitly enabled,
+// already validated posting and an independently observed matching title.
+function addPostingLabels(skills, raw, meta, job) {
+ if(!Array.isArray(meta.skills)||!meta.skills.length||meta.skills.length>64||meta.skills.some(v=>typeof v!=='string'))return;
+ if(!job.url||!meta.url||!job.title||normalizeFacts(job.title)!==normalizeFacts(meta.title))return;
+ try {
+  const absolute=new URL(meta.url,job.url);
+  if(absolute.username||absolute.password||absolute.search||absolute.hash||absolute.protocol!=='https:')return;
+  if(absolute.href.replace(/\/$/,'')!==job.url.replace(/\/$/,''))return;
+ } catch {return}
+ const excluded=new Set();
+ for(const clause of jobLines(raw).flatMap(line=>line.split(/(?:[؛;!?؟]|[.](?=\s|$))/))){
+  if(/not (?:required|needed|mandatory)|no (?:experience|need)|(?:الزامی|نیاز|لازم|ضروری) نیست|بدون نیاز|عدم نیاز/.test(clause)){
+   for(const word of skillTerms(clause))excluded.add(word);
+  }
+ }
+ const aliases=new Map([['go','golang'],['powerbi','power bi'],['پایتون','python'],['لینوکس','linux'],['اکسل','excel'],['داکر','docker']]);
+ for(const label of meta.skills){
+  if(label.length>60||/[<>\r\n]/.test(label))continue;
+  const normalized=normalizeFacts(label);
+  const exact=aliases.get(normalized)||normalized;
+  const terms=skillTerms(normalized);
+  if(terms.length===1&&normalizeFacts(terms[0])===exact&&!excluded.has(terms[0]))skills.add(terms[0]);
+ }
+}
+
+function factual(job,raw,meta={},evidenceSource='posting',allowPostingLabels=false){
+ if(allowPostingLabels===true&&typeof raw==='string'){
+  raw=raw.replace(/\s+(?:but|اما)\s+(?=\S+\s+(?:(?:is |are )?not (?:required|needed|mandatory)|(?:الزامی|لازم|ضروری) نیست))/gi,'. ');
+ }
  const title=normalizeFacts(job.title), lines=jobLines(raw).flatMap(t=>t.split(/(?:[؛;!?؟。]|[.](?=\s|$)|(?:،|,|\s+و\s+|\s+and\s+)\s*(?=(?:ترجیحا|ترجیح|مزیت|optional\b|preferred\b|nice to have|but\s+not\s+required|(?:[\w.+#-]+)\s+(?:الزامی|ضروری|ترجیحی|مزیت|is (?:preferred|required|optional)))))/i).map(v=>v.trim()).filter(Boolean));
  const pos=new Set(),pre=new Set(),skills=new Set(),alts=[];
  let section='',minYears=null,maxYears=null;
@@ -81,6 +110,7 @@ function factual(job,raw,meta={},evidenceSource='posting'){
  const modeValue=normalizeFacts([meta.workplace,meta.workplace_type,meta.workplace_type_code,meta.jobLocationType].join(' '));
  const modeLine=lines.slice(0,8).find(v=>/workplace|نوع همکاری|تمام وقت|پاره وقت|محل کار|شیوه همکاری|نوع حضور/.test(v))||'';
  const workMode=modeValue.includes('hybrid')||/\bhybrid\b|هیبرید/.test(modeLine)?'hybrid':meta.jobLocationType==='TELECOMMUTE'||modeValue==='remote'||/دورکاری|\bremote\b/.test(modeLine)&&!/بدون|عدم|not remote|نیست/.test(modeLine)?'remote':/on[ _-]?site/.test(modeValue)||/(?:^|\s)حضوری(?:\s|$)/.test(modeLine)&&!/غیر\s*حضوری|عدم|نیست/.test(modeLine)?'onsite':null;
+ if(allowPostingLabels===true)addPostingLabels(skills,raw,meta,job);
  const postedAt=asDate(meta.datePosted||meta.published_at);
  return {evidenceVersion:3,evidenceSource,requiredSkills:[...pos].slice(0,20),preferredSkills:[...pre].slice(0,20),alternativeSkillGroups:alts.slice(0,5),skills:[...skills].slice(0,25),requirements:{minYears,maxYears,seniority,employmentType},compensation,workMode,postedAt:postedAt&&Date.parse(postedAt)<=Date.now()?postedAt:null};
 }

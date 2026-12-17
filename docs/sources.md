@@ -23,3 +23,7 @@ The scheduled Worker rotates through at most five hosts per tick and reads up to
 * `agency` also requires a publication date, a supported Iranian city and a configured recruiter name. The hiring employer is marked undisclosed. Distinct listing URLs keep same-title vacancies separate.
 
 Only selected metadata and normalized facts enter the existing D1 and archive path. Full descriptions stay out of storage. Later batches append new IDs and URLs to each daily snapshot without replacing earlier job records. The public implementation cannot cover every publisher layout or establish that a recruiter will respond. Run `npm test` before enabling your own authorized configuration.
+
+## Explicit skill labels
+
+Set `explicitSkills: true` on a permitted source only when its job pages reliably identify a posting. This opt-in accepts a bounded list of known skill labels from a uniquely matched JobPosting object. It requires matching page and posting URLs and a consistent independently observed title. Tags alone are mentions. A label does not turn a preferred skill or an alternative into a requirement. A negative clause can block a label. Unrelated postings, arbitrary page text and markup are excluded. See the [synthetic examples](../test/supplemental.test.js).

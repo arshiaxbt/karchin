@@ -1083,7 +1083,9 @@ function supplementalRole(spec,doc,url,ts,expectedTitle='') {
  if(agency&&(!spec.employer||knownCity==='دورکاری'||![...cityNames.values()].includes(knownCity)))return;
  const company=roleText(agency?spec.employer+' · کارفرمای اعلام‌نشده':p?.hiringOrganization?.name||spec.employer,110);
  if(!company)return;
- const facts=factual({title},[p?.description,p?.qualifications].filter(v=>typeof v==='string').join('\n'),p||{},'structured-posting');
+ const confirmedTitle=roleText(heading)||expectedTitle;
+ const useTags=spec.explicitSkills===true&&!!confirmedTitle&&normalizeFacts(confirmedTitle)===normalizeFacts(title);
+ const facts=factual({title,url},[p?.description,p?.qualifications].filter(v=>typeof v==='string').join('\n'),p||{},'structured-posting',useTags);
  facts.applicationEvidence=cta?'action-text':'detail-only';
  return {source:spec.source,id:spec.source+':'+hash(url),url,title,company,city:knownCity,
   posted,expires,skills:facts.skills,facts,basis:p?'JobPosting':'employer-detail',mode:workMode(title,p)};

@@ -70,3 +70,45 @@ test('supplemental batches extend a daily snapshot without rewriting prior obser
   assert.deepEqual(appendSnapshot(merged,[other]),merged)
   assert.deepEqual(baseline.jobs,[first])
 })
+
+test('structured labels preserve stronger clauses and ignore unrelated postings and markup', () => {
+  const active = { ...config, explicitSkills: true }
+  const heading = '<h1>Data Engineer</h1>'
+  const skills = ['SQL', 'Python', 'R', 'Docker', 'React', 'Git', 'Linux', 'junk <b>HTML</b>', 'Azure expert']
+  const description = 'SQL required. Python or R required. Docker preferred. React not required.'
+  const other = ld({ url: 'https://jobs.example.org/jobs/2', skills: ['Java'] })
+  const html = heading + ld({ description, skills }) + other + action
+  const { facts } = supplementalRole(active, html, url, ts)
+  assert.deepEqual(facts.requiredSkills, ['sql'])
+  assert.deepEqual(facts.preferredSkills, ['docker'])
+  assert.deepEqual(facts.alternativeSkillGroups, [['python','r']])
+  assert.deepEqual([...facts.skills].sort(), ['docker','git','linux','python','r','sql'])
+  assert.ok(!supplementalRole(config, html, url, ts).skills.includes('linux'))
+  const mixed = heading + ld({ skills: ['Git','AWS'], description: 'Git is required but AWS is not required.' }) + action
+  assert.deepEqual(supplementalRole(active, mixed, url, ts).facts.requiredSkills, ['git'])
+  assert.ok(!supplementalRole(active, mixed, url, ts).skills.includes('aws'))
+  const persian = heading + ld({ skills: ['SQL','Python'], description: 'SQL الزامی است، Python مزیت است.' }) + action
+  const fa = supplementalRole(active, persian, url, ts).facts
+  assert.deepEqual(fa.requiredSkills, ['sql'])
+  assert.deepEqual(fa.preferredSkills, ['python'])
+  const banned = heading + ld({ skills: ['Python'], description: 'پایتون الزامی نیست.' }) + action
+  assert.ok(!supplementalRole(active, banned, url, ts).skills.includes('python'))
+})
+
+test('explicit skill arrays require unique URL, title, and a bounded list of strings', () => {
+  const active = { ...config, explicitSkills: true }
+  const heading = '<h1>Data Engineer</h1>'
+  const base = { skills: ['Git', 'Linux'], description: '' }
+  const parse = doc => supplementalRole(active, doc + action, url, ts)
+  const plain = parse(heading + ld(base))
+  assert.deepEqual(plain.skills, ['git', 'linux'])
+  assert.deepEqual(plain.facts.requiredSkills, [])
+  assert.deepEqual(plain.facts.preferredSkills, [])
+  for (const invalid of [
+    ld(base), '<h1>Other role</h1>' + ld(base), heading + ld({ ...base, url: undefined }),
+    heading + ld({ ...base, url: 'https://other.example.org/jobs/1' }),
+    heading + ld(base) + ld(base), heading + ld({ ...base, skills: 'Git' }),
+    heading + ld({ ...base, skills: ['Git', 42] }),
+    heading + ld({ ...base, skills: Array(65).fill('Git') })
+  ]) assert.ok(!parse(invalid)?.skills.includes('git'))
+})
