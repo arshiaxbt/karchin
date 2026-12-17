@@ -97,4 +97,25 @@ async function handleLinkedIn(request, env = {}) {
   }
 }
 
-export { handleLinkedIn }
+// Offline mapping example for the separately deployed private service. Never
+// called by the public HTTP handler. Permission must be checked independently.
+function mapCoreEmployee(record, id) {
+  if (!id || record?.is_deleted !== 0 || record.professional_network_canonical_shorthand_name !== id ||
+      !Array.isArray(record.experience)) throw Error('Unusable or ambiguous record')
+  const date = (year, month) => {
+    if (!Number.isInteger(year) || year < 1900 || year > 2099) return ''
+    return String(year) + (Number.isInteger(month) && month >= 1 && month <= 12 ? '-' + String(month).padStart(2,'0') : '')
+  }
+  const positions = record.experience
+    .filter(x => typeof x?.position_title === 'string' && x.position_title.trim())
+    .sort((a,b) => (a.order_in_profile ?? Infinity) - (b.order_in_profile ?? Infinity))
+    .slice(0,15)
+    .map(x => ({
+      title:x.position_title.trim(), start:date(x.date_from_year, x.date_from_month),
+      end:x.active_experience === 1 ? 'present' : date(x.date_to_year, x.date_to_month)
+    }))
+  // Inferred and historical skills are not evidence of current proficiency.
+  return { id, positions, skills:[] }
+}
+
+export { handleLinkedIn, mapCoreEmployee }
