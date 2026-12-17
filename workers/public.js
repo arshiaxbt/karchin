@@ -130,10 +130,11 @@ function publicData(data){
    requirements:{minYears:limit(pair.minYears),maxYears:limit(pair.maxYears),seniority:['intern','junior','mid','senior','lead','manager'].includes(pair.seniority)?pair.seniority:null,employmentType:['full-time','part-time'].includes(pair.employmentType)?pair.employmentType:null}
   }:{};
   const e=r.sourceEvidence,sourceEvidence=e?{
+   availableModes:Array.isArray(e.availableModes)?[...new Set(e.availableModes.filter(x=>['onsite','remote','hybrid'].includes(x)))]:[],
    confirmedTitle:e.confirmedTitle===true,companyBasis:['detail','index','posting','board'].includes(e.companyBasis)?e.companyBasis:null,
    application:['action-and-form','action-text','action-link','detail-only','board-action','index-link'].includes(e.application)?e.application:null
   }:null;
-  const job={...extra,sourceEvidence,brand:safe(r.brand,150)||null,occupation:safe(r.occupation,100)||null,title,company,city,url,applyOnBoard,source:r.source,sourceName,workMode:['hybrid','onsite','remote'].includes(r.workMode)?r.workMode:null,remote:r.workMode==='hybrid'?null:r.workMode==='remote'?true:r.workMode==='onsite'?false:typeof r.remote==='boolean'?r.remote:null,lastSeen,postedAt,expiresAt,description,skills};
+  const job={...extra,employerDisclosed:typeof r.employerDisclosed==='boolean'?r.employerDisclosed:null,sourceEvidence,brand:safe(r.brand,150)||null,occupation:safe(r.occupation,100)||null,title,company,city,url,applyOnBoard,source:r.source,sourceName,workMode:['hybrid','onsite','remote'].includes(r.workMode)?r.workMode:null,remote:r.workMode==='hybrid'?null:r.workMode==='remote'?true:r.workMode==='onsite'?false:typeof r.remote==='boolean'?r.remote:null,lastSeen,postedAt,expiresAt,description,skills};
   const ref=[normalizeJob(company),normalizeJob(title),normalizeJob(city),String(job.remote===true)].join('|');
   const existing=cross.get(ref);
   if(existing&&!/نامشخص|محرمانه|کارفرما$/.test(company)){
