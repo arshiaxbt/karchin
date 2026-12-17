@@ -2,7 +2,7 @@ name: Karchin checks
 
 on:
   push:
-    branches: [main, feature/karchin-upgrade]
+    branches: [main, feature/karchin-reliability]
   pull_request:
     branches: [main]
 
@@ -23,7 +23,18 @@ jobs:
           package-manager-cache: false
       - name: Assemble Workers and run synthetic unit tests
         run: npm test
-      - name: Install the optional browser test driver
-        run: npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund playwright-core@1.58.2
-      - name: Exercise mobile and desktop flows on loopback
+      - name: Prepare the local PDF reader and official MCP client
+        run: |
+          if ! command -v qpdf >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends qpdf
+          fi
+          npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund --omit=optional playwright-core@1.58.2 pdfjs-dist@4.10.38 @modelcontextprotocol/sdk@1.32.2
+          npm run seed:pdf
+      - name: Validate the five deployed tools via the official MCP client
+        if: github.event_name == 'push'
+        run: node scripts/check-mcp.js
+      - name: Exercise the browser with a cold cache and disabled server egress
+        env:
+          KARCHIN_OFFLINE: '1'
         run: node scripts/browser-check.js

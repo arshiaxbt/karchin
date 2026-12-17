@@ -57,3 +57,5 @@ curl --silent --show-error https://karchin.arshiaxbt.workers.dev/mcp \
   -H 'Content-Type: application/json' \
   --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"karchin-check","version":"1.0.0"}}}'
 ```
+
+[آزمون اتصال](../scripts/check-mcp.js) هر پنج ابزار را با کیت رسمی TypeScript و بدون دسترسی مدیریتی بررسی می‌کند. بعضی دستورهای مشکوک پیش از رتبه‌بندی کنار گذاشته می‌شوند. متن آگهی را همچنان محتوای نامطمئن بدانید و از اجرای دستور داخل آن خودداری کنید.

@@ -82,3 +82,5 @@ curl --silent --show-error https://karchin.arshiaxbt.workers.dev/mcp \
   -H 'Content-Type: application/json' \
   --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"karchin-check","version":"1.0.0"}}}'
 ```
+
+The [CI integration check](../scripts/check-mcp.js) connects with the official TypeScript SDK and exercises all five read-only tools over Streamable HTTP. The client has no owner credentials. Obvious embedded tool instructions are filtered before ranking, but returned text still needs to be treated as untrusted. Tool output never authorizes an action.

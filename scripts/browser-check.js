@@ -20,7 +20,7 @@ async function checkAssets() {
   ]) {
     const response = await fetch('https://karchin.arshiaxbt.workers.dev/assets/' + filename,
       { redirect: 'error', signal: AbortSignal.timeout(30000) })
-    console.log('Live module', filename, response.status, response.headers.get('x-asset-status'))
+    console.log('Live module', filename, response.status, response.headers.get('x-pdf-source'))
     if (response.status !== 200) { failed = true; continue }
     assert.match(response.headers.get('content-type'), /javascript/)
     const bytes = Buffer.from(await response.arrayBuffer())
@@ -100,8 +100,14 @@ async function check(width, height) {
     const print = await context.newPage()
     await print.setContent('<p>Data Analyst with SQL and Power BI</p><p>Three years of experience</p>')
     const buffer = await print.pdf()
+    const verified = ['pdf.min.mjs', 'pdf.worker.min.mjs'].map(filename =>
+      page.waitForResponse(response => response.url() === origin + '/assets/' + filename, { timeout: 45000 }))
     await print.close()
     await page.locator('#kc-file').setInputFiles({ name: 'synthetic.pdf', mimeType: 'application/pdf', buffer })
+    for (const response of await Promise.all(verified)) {
+      assert.equal(response.status(), 200)
+      if (process.env.KARCHIN_OFFLINE === '1') assert.equal(response.headers()['x-pdf-source'], 'd1')
+    }
     await page.waitForFunction(() => document.querySelector('#kc-preview').value.includes('Data Analyst'),
       null, { timeout: 50000 })
     assert.ok((await page.locator('#kc-preview').inputValue()).includes('SQL'))
@@ -185,9 +191,4 @@ try {
   server.kill()
   await browser?.close()
   if (process.env.GITHUB_ACTIONS === 'true' || process.env.CHECK_LIVE_ASSETS === '1') await checkAssets()
-}
-
-// Only trusted pushes run the deployed tool checks. Pull requests stay on synthetic jobs.
-if (process.env.GITHUB_ACTIONS === 'true' && process.env.GITHUB_EVENT_NAME === 'push') {
-  await import('./check-mcp.js')
 }
