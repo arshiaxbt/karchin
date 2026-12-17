@@ -139,6 +139,8 @@ export async function checkUX(browser, origin) {
     assert.match(await q('#kc-list').innerText(),/شواهد کافی/)
     await enter('edit')
     await enter('all')
+    // Fresh server fixtures can be newer than the synthetic extensions.
+    if (!await cards.filter({ hasText: longTitle }).count()) await enter('more')
     const unknown = cards.filter({hasText:longTitle}).first()
     await unknown.locator('summary').first().press('Enter')
     assert.match(await unknown.innerText(),/مهارت الزامی ثبت نشده/)
