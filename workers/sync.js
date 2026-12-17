@@ -311,7 +311,7 @@ async function api(req,e){
  const candidate=reconcile(row,Date.now());if(!candidate)continue;
  const {title,company,brand,city,expiresAt,postedAt,facts,sourceEvidence}=candidate;
  if(!jobAllowed(row,canonical.get(source),Date.now()))continue;
- const key=vacancyKey(company,title,city==='دورکاری'?'':city);
+ const key=supplementalKey(supplemental.find(x=>x.source===source)?.kind,url,company,title,city==='دورکاری'?'':city);
  if(seen.has(key)||basis!=='board'&&urls.has(url))continue;
  seen.add(key);urls.add(url);active.add(source);
  const mode=facts.workMode||row.workMode||(/دورکاری|\bremote\b/i.test(title+' '+city)&&!/غیر[‌ ]?دورکاری|not remote/i.test(title+' '+city)?'remote':null);
@@ -504,7 +504,8 @@ async function discover(cfg,doc,allowed){
  return Array.from(out.values());
 }
 // Opt in only after confirming permission. See README.
-const config=[];
+const supplemental=[];
+const config=supplemental.map(s=>[s.source,s.employer,s.baseURL,'supplemental',s.pattern]);
 async function monitor(e,id,data,ts){
  await e.DB.prepare("INSERT OR REPLACE INTO monitor VALUES(?,?,?)").bind(id,JSON.stringify(data),ts).run();
 }
@@ -553,7 +554,7 @@ async function sync(e,row,ts){
  }
 }
 
-const firstParty=[];
+const firstParty=supplemental.map(s=>s.source);
 const indexOverrides={};
 const iso=(ts,h)=>new Date(Date.parse(ts)+h*3600000).toISOString();
 function skillsOf(s){
@@ -978,7 +979,7 @@ function reviewedRole(row,doc,ts){
 async function verifyEmployerPages(e,ts){
  const marker=await e.DB.prepare("SELECT ts FROM monitor WHERE id='reviewedBatch'").first();
  if(marker&&marker.ts>ts)return;
- const active=config.filter(c=>firstParty.includes(c[0])).map(c=>c[0]);
+ const active=config.filter(c=>c[3]!=='supplemental'&&firstParty.includes(c[0])).map(c=>c[0]);
  const pending=(await e.DB.prepare("SELECT j.id,j.source,j.title,j.url FROM jobs j JOIN sources s ON s.source=j.source LEFT JOIN monitor m ON m.id='proof:'||j.id WHERE j.source IN (SELECT value FROM json_each(?)) AND j.misses=0 AND j.lastSeen>=? AND s.error IS NULL AND NOT EXISTS(SELECT 1 FROM registry r WHERE r.source=j.source AND r.method<>'alias' AND r.status IN ('restricted','needs_review','access_blocked')) AND (m.ts IS NULL OR m.ts<? OR json_extract(m.data,'$.state')='retry' AND m.ts<?) ORDER BY COALESCE(m.ts,''), j.id LIMIT 260").bind(JSON.stringify(active),iso(ts,-24),iso(ts,-18),iso(ts,-2)).all()).results;
  if(!pending.length){await monitor(e,'reviewedBatch',{},iso(ts,0.5));return}
  const groups=new Map();
@@ -1013,16 +1014,145 @@ async function verifyEmployerPages(e,ts){
  }));
 }
 
+// Public reference implementation for licensed employer and recruiter indexes.
+// The private release has separate publisher-specific layouts and configuration.
+function detailURL(input, spec, allowed) {
+ try {
+  if(!input||/[?#\\]|%(?:00|25|2e|2f|5c)/i.test(input))return;
+  const u=new URL(input,spec.baseURL);
+  if(u.protocol!=='https:'||u.origin!==new URL(spec.baseURL).origin||u.username||u.password||u.search||u.hash)return;
+  if(!spec.pattern.startsWith('^')||!spec.pattern.endsWith('$')||!new RegExp(spec.pattern,'i').test(u.pathname))return;
+  if(allowed(u.pathname))return u.href;
+ } catch {}
+}
+
+function indexLinks(doc,spec,allowed) {
+ const links=new Set();
+ const html=doc.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
+ for(const a of html.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"']{1,850})["']/gi)){
+  const url=detailURL(a[1],spec,allowed);
+  if(url)links.add(url);
+  if(links.size>=140)break;
+ }
+ return [...links];
+}
+
+function supplementalRole(spec,doc,url,ts,expectedTitle='') {
+ const markup=doc.replace(/<(script|style|template|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,' ');
+ const plain=clean(markup);
+ if(/منقضی|تکمیل ظرفیت|پایان مهلت|غیرفعال|لغو استخدام|no longer accepting|job (?:has )?expired|position (?:is |has been )?closed/i.test(plain))return;
+ const postings=extracted(doc);
+ const matches=postings.filter(p=>{
+  if(!p.url)return postings.length===1;
+  try {
+   const u=new URL(p.url,url), target=new URL(url);
+   const path=v=>v.pathname.replace(/^\/(?:fa|en)\//i,'/').replace(/\/$/,'');
+   return u.origin===target.origin&&!u.username&&!u.password&&!u.search&&!u.hash&&path(u)===path(target);
+  } catch {return false}
+ });
+ if(postings.length&&matches.length!==1)return;
+ const p=matches[0],agency=spec.kind==='agency';
+ if(!p&&spec.kind!=='employer')return;
+ const heading=markup.match(/<h1\b[^>]*>([\s\S]{1,380}?)<\/h1>/i)?.[1];
+ const title=roleText(p?p.title:heading);
+ if(!validTitle(title)||expectedTitle&&normalizeFacts(title)!==normalizeFacts(expectedTitle))return;
+ const cta=/<(?:button|a)\b(?![^>]*\bdisabled\b)[^>]*>[\s\S]{0,120}?(?:ارسال رزومه|درخواست (?:همکاری|استخدام)|ثبت درخواست|\bapply\b)[\s\S]{0,60}?<\/(?:button|a)>/i.test(markup);
+ if(!cta&&(p?.directApply!==true||expectedTitle))return;
+ const posted=asDate(p?.datePosted),expires=asDate(p?.validThrough);
+ if((p?.datePosted&&!posted)||(p?.validThrough&&!expires)||expires&&expires<=ts||posted&&posted>ts)return;
+ if((agency&&!posted)||(!expires&&posted&&posted<iso(ts,-24*90)))return;
+ const loc=Array.isArray(p?.jobLocation)?p.jobLocation[0]:p?.jobLocation;
+ const city=roleText(loc?.address?.addressLocality,70);
+ const country=loc?.address?.addressCountry;
+ const nation=String(country?.name||country||'');
+ if(nation&&!/^(?:ایران|iran|ir|irn)$/i.test(nation))return;
+ const knownCity=cityNames.get(city.toLowerCase())||city;
+ if(agency&&(!spec.employer||knownCity==='دورکاری'||![...cityNames.values()].includes(knownCity)))return;
+ const company=roleText(agency?spec.employer+' · کارفرمای اعلام‌نشده':p?.hiringOrganization?.name||spec.employer,110);
+ if(!company)return;
+ const facts=factual({title},[p?.description,p?.qualifications].filter(v=>typeof v==='string').join('\n'),p||{},'structured-posting');
+ facts.applicationEvidence=cta?'action-text':'detail-only';
+ return {source:spec.source,id:spec.source+':'+hash(url),url,title,company,city:knownCity,
+  posted,expires,skills:facts.skills,facts,basis:p?'JobPosting':'employer-detail',mode:workMode(title,p)};
+}
+
+const supplementalKey=(kind,url,company,title,city)=>kind==='agency'?url:vacancyKey(company,title,city);
+function detailBatch(items,cursor) {
+ const next=items.slice(cursor,cursor+3);
+ return {next,cursor:cursor+next.length};
+}
+
+async function checkSupplement(e,spec,ts) {
+ const base=new URL(spec.baseURL);
+ if(!['agency','employer','ats'].includes(spec.kind)||base.protocol!=='https:'||base.username||base.password||base.search||base.hash)return;
+ const key='supplement:'+spec.source;
+ const saved=await e.DB.prepare('SELECT data FROM monitor WHERE id=?').bind(key).first();
+ const state=saved?JSON.parse(saved.data):{};
+ if(state.nextCheck>ts)return;
+ const pause=async hours=>monitor(e,key,{nextCheck:iso(ts,hours)},ts);
+ try {
+  const allowed=await permitted(base.origin,[base.pathname]);
+  if(!allowed(base.pathname))return pause(6);
+  const visit=async url=>{
+   await new Promise(resolve=>setTimeout(resolve,2300));
+   return read(url,1500000,false,2); // no redirects
+  };
+  const blocked=code=>[401,403,429].includes(code);
+  if(!state.refresh||state.refresh<=ts){
+   const listing=await visit(base.href);
+   if(listing.status!==200)return pause(blocked(listing.status)?24:6);
+   state.items=indexLinks(listing.text,spec,allowed).map(url=>({url}));
+   if(!state.items.length&&spec.kind==='employer'){
+    const known=await e.DB.prepare('SELECT url,title FROM jobs WHERE source=? AND misses=0 AND lastSeen>? LIMIT 140').bind(spec.source,iso(ts,-24)).all();
+    state.items=known.results;
+   }
+   state.cursor=0;state.refresh=iso(ts,6);
+  }
+  const batch=detailBatch(state.items,state.cursor);
+  const jobs=[];
+  for(const item of batch.next){
+   const url=detailURL(item.url,spec,allowed);
+   if(!url)continue;
+   const page=await visit(url);
+   if(blocked(page.status))return pause(24);
+   if(page.status!==200)continue;
+   const job=supplementalRole(spec,page.text,url,ts,item.title);
+   if(job)jobs.push(job);
+  }
+  if(jobs.length){
+   await accept(e,{source:spec.source,id:null},jobs,ts);
+   await backup(e,spec.source,ts);
+  }
+  state.cursor=batch.cursor;
+  state.nextCheck=state.cursor>=state.items.length?state.refresh:iso(ts,1/60);
+  await monitor(e,key,state,ts);
+ } catch {await pause(6)}
+}
+
+async function supplementalCycle(e,ts) {
+ const seen=new Set(),tasks=[];
+ const start=Math.floor(Date.parse(ts)/60000);
+ for(let i=0;i<supplemental.length&&seen.size<4;i++){
+  const spec=supplemental[(start+i)%supplemental.length];
+  try {
+   const host=new URL(spec.baseURL).hostname;
+   if(seen.has(host))continue;
+   seen.add(host);tasks.push(checkSupplement(e,spec,ts));
+  } catch {}
+ }
+ await Promise.allSettled(tasks);
+}
+
 async function scheduled(c,e,ctx){
  const ts=new Date(c.scheduledTime).toISOString();
  const marker=await e.DB.prepare("SELECT ts FROM monitor WHERE id='heartbeat'").first();
  await monitor(e,'heartbeat',{version:3},ts);
  if(!marker||c.scheduledTime-Date.parse(marker.ts)>360000||Math.floor(c.scheduledTime/60000)%15===0)await inspectPipeline(e,ts);
- await scan(e,ts);await processDetails(e,ts); ctx.waitUntil(verifyEmployerPages(e,ts));await preserve(e,ts); const state=(await e.DB.prepare("SELECT source,count,lastAttempt,lastSuccess,error FROM sources WHERE source NOT IN (SELECT source FROM registry WHERE method<>\'alias\' AND status IN (\'restricted\',\'access_blocked\',\'needs_review\')) ORDER BY coalesce(lastAttempt,''),source").all()).results;
+ await scan(e,ts);await processDetails(e,ts); ctx.waitUntil(verifyEmployerPages(e,ts));ctx.waitUntil(supplementalCycle(e,ts));await preserve(e,ts); const state=(await e.DB.prepare("SELECT source,count,lastAttempt,lastSuccess,error FROM sources WHERE source NOT IN (SELECT source FROM registry WHERE method<>\'alias\' AND status IN (\'restricted\',\'access_blocked\',\'needs_review\')) ORDER BY coalesce(lastAttempt,''),source").all()).results;
  const hosts=new Set(),due=[];
  for(const cfg of config){
  const row=state.find(r=>r.source===cfg[0]);
- if(!firstParty.includes(cfg[0])||!row||row.error==='older_listings_paused')continue;
+ if(cfg[3]==='supplemental'||!firstParty.includes(cfg[0])||!row||row.error==='older_listings_paused')continue;
  const host=new URL(cfg[2]).hostname;
  const delay=/^(?:timeout|index_5(?:00|02|03|04|20|22|24))$/.test(row.error||'')&&row.lastSuccess&&c.scheduledTime-Date.parse(row.lastSuccess)<8*36e5?0.1:cfg[3]==='sitemap'?12:cfg[3]?6:1;
  if((marker||!['digiexpress','arvancloud'].includes(cfg[0]))&&row.error!=='parser_retry'&&row.lastAttempt&&c.scheduledTime-Date.parse(row.lastAttempt)<delay*3600000||hosts.has(host))continue;
