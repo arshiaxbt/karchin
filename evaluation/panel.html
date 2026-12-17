@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>کارچین | سنجش محلی</title>
+<style>
+*{box-sizing:border-box}body{max-width:850px;margin:auto;padding:20px;background:#f5f7f5;color:#142e2b;font:16px/1.9 Tahoma,sans-serif}
+section{border:1px solid #cadbd5;background:white;border-radius:16px;margin:18px auto;padding:18px}
+label{display:inline-block;margin:6px 0}input,select,button{font:inherit;padding:6px 10px;border:1px solid #879b97;border-radius:8px;max-width:100%}
+input[type=number]{width:10em}button{cursor:pointer;background:#075747;color:white;border-color:#075747;margin:5px}
+button:disabled{opacity:.55;cursor:default}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #c27313;outline-offset:2px}
+h1,h2{line-height:1.5;margin-top:0}h2{font-size:1.2em}output{display:block;white-space:pre-line;margin:8px 0;color:#004b40}
+#notice{color:#81320b}[hidden]{display:none}fieldset{min-width:0;border:0;padding:0;margin:0}small{display:block}
+</style>
+<main>
+<h1>کارچین · سنجش محلی</h1>
+<p>فقط دادهٔ کدگذاری‌شده با رضایت داوطلب. نام، رزومه و نشانی لازم نیست. این صفحه به شبکه وصل نمی‌شود. شمارش فقط در حافظهٔ همین صفحه می‌ماند. بستن یا بازخوانی صفحه همهٔ ردیف‌ها را پاک می‌کند.</p>
+<p>این آزمایش هیچ پرداخت، اشتراک یا تغییری در ترتیب آگهی‌ها ایجاد نمی‌کند. جست‌وجو، دلیل پیشنهاد و پیوند آگهی رایگان می‌مانند.</p>
+<label><input id="consent" type="checkbox" autocomplete="off"> برای هر ثبت، رضایت آگاهانهٔ جداگانه دارم.</label>
+<p id="notice" role="alert"></p>
+<section id="retention">
+<h2>بازگشت و دعوت به مصاحبه</h2>
+<p>برای بازگشت، هر نفر فقط یک بار. روز هفتم از ساعت ۱۶۸ تا قبل از ۱۹۲ بعد از اولین استفاده است. برای مصاحبه، هر درخواست ارسال‌شده و تأییدشده فقط یک بار. دعوت باید پیش از پایان ۳۰ روز از ارسال باشد. باز کردن لینک ارسال نیست.</p>
+<label>رویداد <select id="kind"><option value="0">بازگشت روز هفتم</option><option value="1">دعوت طی ۳۰ روز</option></select></label>
+<label>روز کامل سپری‌شده <input type="number" min="0" max="3650" id="days" autocomplete="off"></label>
+<label>نتیجه در بازه <select id="event"><option value="">نامعلوم یا در انتظار</option><option value="yes">رخ داد</option><option value="no">رخ نداد</option></select></label>
+<button id="record">ثبت مشاهده</button>
+<output id="follow"></output>
+</section>
+<section>
+<h2>آزمون داوطلبانهٔ قیمت</h2>
+<p>دو قیمت آزمایشی متمایز به تومان تعیین کنید. هر نفر برای یک خدمت فقط یکی از آن‌ها را به‌تصادف می‌بیند. گزینهٔ انصراف بدون ثبت در دسترس است.</p>
+<fieldset id="setup">
+<label>خدمت <select id="service"><option value="1">هشدار پیشرفته برای یک ماه</option><option value="2">تنظیم یک نسخهٔ رزومه</option></select></label>
+<label>قیمت اول <input type="number" min="1" max="10000000" id="p1"></label>
+<label>قیمت دوم <input type="number" min="1" max="10000000" id="p2"></label>
+<button id="offer">نمایش یک پیشنهاد آزمایشی</button>
+</fieldset>
+<div id="vote" hidden>
+<p id="question" tabindex="-1"></p>
+<div id="choice"><button id="accept">تمایل دارم</button><button id="decline">تمایل ندارم</button></div>
+<div id="simulate" hidden><p>اگر این انتخاب را ثبت کرده بودید، اکنون چه می‌کردید؟</p><button id="cancel">لغو آزمایشی</button><button id="keep">حفظ آزمایشی</button></div>
+<button id="skip">انصراف بدون ثبت</button>
+</div>
+<output id="prices"></output>
+</section>
+<section id="budget">
+<h2>هزینهٔ واحد در یک بازهٔ مشترک</h2>
+<label>عملیات <select id="operation"><option value="1">تطبیق</option><option value="2">ساخت سند</option></select></label>
+<label>جمع هزینه به تومان <input id="total" type="number" min="0" max="1000000000000"></label>
+<label>تعداد عملیات <input id="units" type="number" min="0" max="100000000"></label>
+<button id="cost">ثبت یا اصلاح هزینه</button>
+<output id="costs"></output>
+</section>
+<div id="controls"><button id="undo">حذف آخرین ثبت</button><button id="clear">پاک کردن همه</button></div>
+<p role="status" id="status"></p>
+</main>
+<script>
+// No names, IDs, dates or account data. One observation per person for D7,
+// one per confirmed application for interviews and one opt-in price ballot per person.
+function validate(row, keys) {
+  if (!row || typeof row !== 'object' || Array.isArray(row) || row.consent !== true ||
+      Object.keys(row).length !== keys.length + 1 || !keys.every(k => Object.hasOwn(row,k))) {
+    throw Error('Consent or coded field missing')
+  }
+}
+function requireValue(valid) {
+  if (!valid) throw Error('Invalid numeric observation')
+}
+function num(n, limit = 3650) {
+  return Number.isSafeInteger(n) && n >= 0 && n <= limit
+}
+function rate(yes, n) {
+  return { yes, n, rate: n ? yes / n : null }
+}
+function observed(rows, horizon) {
+  let yes = 0, n = 0, incomplete = 0, pending = 0
+  for (const row of rows) {
+    validate(row,['days','event'])
+    requireValue(num(row.days) && (row.event === null || typeof row.event === 'boolean'))
+    if (row.days < horizon) {
+      requireValue(row.event === null)
+      pending++
+    } else if (row.event === null) incomplete++
+    else {
+      n++
+      if (row.event) yes++
+    }
+  }
+  return { ...rate(yes,n), incomplete, pending, total:rows.length }
+}
+function followup(returns, applications) {
+  requireValue(Array.isArray(returns) && Array.isArray(applications))
+  return { day7:observed(returns,8), interview30:observed(applications,30) }
+}
+
+function priceTest(votes, costs) {
+  requireValue(Array.isArray(votes) && Array.isArray(costs))
+  const groups = new Map()
+  for (const row of votes) {
+    validate(row,['service','price','willing','cancel'])
+    requireValue([1,2].includes(row.service) && num(row.price,10000000) && row.price > 0 &&
+      typeof row.willing === 'boolean' && (row.willing ?
+        typeof row.cancel === 'boolean' : row.cancel === null))
+    const key = row.service + '-' + row.price
+    if (!groups.has(key)) groups.set(key,{ service:row.service, price:row.price, n:0, yes:0, cancelled:0 })
+    const g = groups.get(key)
+    g.n++
+    if (row.willing) g.yes++
+    if (row.cancel) g.cancelled++
+  }
+  const unitCosts = []
+  for (const row of costs) {
+    validate(row,['operation','toman','units'])
+    requireValue([1,2].includes(row.operation) && num(row.toman,1e12) && num(row.units,1e8) &&
+      !unitCosts.some(c => c.operation === row.operation))
+    unitCosts.push({ operation:row.operation, total:row.toman, units:row.units,
+      perUnit:row.units ? row.toman / row.units : null })
+  }
+  return { byOffer:[...groups.values()].map(g => ({ service:g.service, price:g.price,
+    interest:rate(g.yes,g.n), simulatedCancellation:rate(g.cancelled,g.yes) })), unitCosts }
+}
+
+</script>
+<script>
+'use strict'
+const el = id => document.getElementById(id)
+const entries = []
+let offer = null
+const read = id => el(id).valueAsNumber
+const number = x => x.toLocaleString('fa-IR',{ maximumFractionDigits:2 })
+const ratio = g => g.n ? number(g.yes)+' از '+number(g.n)+' ('+number(g.rate*100)+'٪)' : 'دادهٔ کامل نداریم'
+const service = id => el('service').options[id-1].textContent
+function render(){
+  const get = kind => entries.filter(e => e.kind === kind).map(e => e.row)
+  const {day7,interview30} = followup(get(0),get(1))
+  const price = priceTest(get(2),[...new Map(get(3).map(r => [r.operation,r])).values()])
+  const summary = g => ratio(g)+' · در انتظار '+number(g.pending)+' · نامعلوم '+number(g.incomplete)
+  el('follow').textContent = 'روز هفتم — '+summary(day7)+'\nمصاحبه — '+summary(interview30)
+  el('prices').textContent = price.byOffer.map(g => service(g.service)+' · '+number(g.price)+' تومان · تمایل '+ratio(g.interest)+' · لغو از میان متمایلان '+ratio(g.simulatedCancellation)).join('\n') || 'هنوز پاسخی ثبت نشده است.'
+  el('costs').textContent = price.unitCosts.map(g => (g.operation===1?'تطبیق':'سند')+' · '+number(g.total)+' تومان برای '+number(g.units)+' مورد · هزینهٔ واحد '+(g.perUnit===null?'نامشخص':number(g.perUnit)+' تومان')).join('\n') || 'هزینه‌ای ثبت نشده است.'
+  el('status').textContent = 'ثبت‌های موقت این جلسه — '+number(entries.length)
+}
+function action(id,fn){
+  el(id).onclick=()=>{
+    el('notice').textContent=''
+    try {
+      if(!['clear','undo','skip'].includes(id))requireValue(el('consent').checked)
+      fn()
+      render()
+    } catch {
+      el('notice').textContent='رضایت، عدد صحیح و بازهٔ زمانی را بررسی کنید. پیش از پایان بازه، فقط نتیجهٔ نامعلوم مجاز است.'
+    }
+  }
+}
+function save(kind, row){
+  entries.push({kind,row})
+  el('consent').checked=false
+}
+action('record',()=>{
+  const kind=Number(el('kind').value), v=el('event').value
+  const row={consent:true,days:read('days'),event:v===''?null:v==='yes'}
+  followup(kind?[]:[row],kind?[row]:[])
+  save(kind,row)
+  el('days').value='';el('event').value=''
+})
+action('cost',()=>{
+  const row={consent:true,operation:Number(el('operation').value),toman:read('total'),units:read('units')}
+  priceTest([], [row]);save(3,row)
+  el('units').value='';el('total').value=''
+})
+function mode(active){
+  for(const id of ['setup','prices','budget','controls','retention','status'])el(id).hidden=active
+  el('vote').hidden=!active
+  el('choice').hidden=false;el('simulate').hidden=true
+  if(!active){offer=null;el('question').textContent='';el('consent').checked=false}
+}
+action('offer',()=>{
+  const options=[read('p1'),read('p2')]
+  requireValue(options[0]!==options[1] && options.every(n=>num(n,10000000)&&n>0))
+  offer={consent:true,service:Number(el('service').value),price:options[crypto.getRandomValues(new Uint8Array(1))[0]%2]}
+  mode(true)
+  el('question').textContent='آیا برای '+service(offer.service)+' حاضر به پرداخت '+number(offer.price)+' تومان بودید؟ این فقط آزمون است.'
+  el('question').focus()
+})
+function vote(willing,cancel){
+  requireValue(offer!==null)
+  const row={...offer,willing,cancel}
+  priceTest([row],[])
+  save(2,row);mode(false)
+}
+action('accept',()=>{el('choice').hidden=true;el('simulate').hidden=false;el('cancel').focus()})
+action('decline',()=>vote(false,null))
+action('cancel',()=>vote(true,true))
+action('keep',()=>vote(true,false))
+action('skip',()=>mode(false))
+action('undo',()=>{entries.pop();el('consent').checked=false})
+action('clear',()=>{
+  entries.length=0
+  for(const input of document.querySelectorAll('input[type=number]'))input.value=''
+  mode(false)
+})
+mode(false)
+render()
+</script>
+</html>
