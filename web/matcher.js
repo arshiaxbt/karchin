@@ -90,13 +90,14 @@ const hardIgnore=/^(?:word|ورد|اکسل|excel|office|microsoft office|powerpo
 // Treat a conjunction as a boundary when the next phrase changes intent,
 // keeping lists such as "no experience with SQL and Python" together.
 const negativeCue=/(?: فاقد | بدون (?:تجربه|تسلط|سابقه|مهارت|اشنایی|دانش)| نه (?!سال )| به جز | غیر از | نمی ?(?:خواهم|خوام|دانم|دونم|پسندم|توانم)| ندارم | نیستم | مدنظر نیست | بلد نیستم | (?:no|not|never|except|excluding|avoid|without|lacking|lack of|don t|do not|can t|cannot) )/;
-const studyCue=/(?: یادگیری (?!ماشین |عمیق )| در حال اموزش | می ?اموزم | دارم یاد می ?گیرم | قصد دارم .{0,60} یاد |در حال یاد گرفتن |برنامه دارم .{0,60} یاد | (?:learning |studying |want to learn |plan to learn |beginning to learn ))/;
+const studyCue=/(?: یادگیری (?!ماشین |ماشینی |عمیق )| در حال اموزش | می ?اموزم | دارم یاد می ?گیرم | قصد دارم .{0,60} یاد |در حال یاد گرفتن |برنامه دارم .{0,60} یاد | (?:learning (?!development |and development )|studying |want to learn |plan to learn |beginning to learn ))/;
 const workCue=/ (?:پیاده سازی|طراحی کردم|ساختم|کار کردم|استفاده کردم|ساخته ام|توسعه دادم|built|developed|delivered|implemented|deployed|maintained|using|used|managed) /;
 const listOf=x=>Array.isArray(x)?x.filter(s=>typeof s==='string'&&s.trim()):[];
 function cvSegments(raw){
  const good=[],denied=[],study=[],work=[];
  const parts=String(raw??'').normalize('NFKC').slice(0,100000)
    .replace(/(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/\S+|https?:\/\/\S+|\S+@\S+/gi,' ')
+   .replace(/\bNET\.(?=\s|$)/gi,' dotnet ')
    .replace(/[\u200c\u200d]/g,' ').replace(/\b(?:machine|deep) learning\b/gi,m=>m.toLowerCase().startsWith('machine')?'یادگیری ماشین':'یادگیری عمیق')
    .replace(/\s+(?=(?:فاقد |بدون (?:تسلط|مهارت|اشنایی|آشنایی|سابقه|تجربه)|در حال (?:یادگیری|آموزش|اموزش)|قصد یادگیری|علاقه مند به یادگیری|(?:with )?(?:no (?:experience|background|knowledge)|not (?:interested|seeking|looking|proficient)|currently learning|without experience|want to learn|planning to learn)\b))/gi,'؛')
    .split(/[\n;؛!؟]+|\.(?=\s|$)|\s+(?:ولی|اما|بلکه|درحالی که|but|however|yet|whereas)\s+/i);
@@ -275,6 +276,7 @@ function rank(raw,forced='',prefs={}){
   if(exactTitle&&(!p.targeted||full===jobText||role?.direct)){
    if(!role?.direct)role={label:j.title,target:j.title,direct:true,weight:125};
    role.weight+=full===jobText?42:12;
+   if(j.title===String(forced||raw).trim())role.weight+=1;
   }
   if(!role&&p.internshipOnly&&!roles.size&&/^(?:کار ?اموز(?:ی)?|internship|intern|trainee)(?: می ?خواهم)?$/.test(jobText.trim())){
     role={label:jobText.trim(),target:'کارآموزی',direct:true,weight:91};
