@@ -138,6 +138,50 @@ function createWorkspace(opts) {
     const drive=/^(?:drive|docs)\.google\.com$/.test(url.hostname)&&/^\/(?:document|file)\/d\/[\w-]+(?:\/(?:view|edit))?\/?$/.test(url.pathname)
     return doc||drive?url.href:null
   }
+  const returnKey='karchin-local-return-1'
+  const elapsed=(from,to)=>Math.round((Date.parse(to+'T00:00:00Z')-Date.parse(from+'T00:00:00Z'))/86400000)
+  function returnState(){
+    try{const s=JSON.parse(localStorage.getItem(returnKey)||'null');return s&&Number.isInteger(elapsed(s.start,day()))?s:null}catch{return null}
+  }
+  function markReturn(){
+    if(document.hidden)return
+    const s=returnState()
+    if(!s)return
+    const age=elapsed(s.start,day())
+    if(age<1||age>7||s.days.includes(age))return
+    s.days.push(age)
+    try{localStorage.setItem(returnKey,JSON.stringify(s))}catch{}
+  }
+  markReturn()
+  document.addEventListener('visibilitychange',markReturn)
+  window.addEventListener('pageshow',markReturn)
+  function localStats(){
+    markReturn()
+    const heading=h('بازگشت هفت‌روزه در همین مرورگر')
+    const text=p('اختیاری است. فقط تاریخ شروع و شمارهٔ روزهای مراجعه در هفت روز بعد را روی این دستگاه نگه می‌داریم. این آمار شخصی است، از آن برای شناسایی یا ارسال پیام استفاده نمی‌شود.')
+    const available=returnState()
+    const action=btn(available?'لغو و پاک کردن آمار بازگشت':'با ذخیرهٔ محلی موافقم، شروع کن',()=>{
+      try{
+        if(available)localStorage.removeItem(returnKey)
+        else localStorage.setItem(returnKey,JSON.stringify({start:day(),days:[]}))
+        paint(false)
+      }catch{say('ذخیره یا پاک‌سازی آمار در این مرورگر ممکن نبود.')}
+    })
+    let result='داده نداریم. هنوز اندازه‌گیری شروع نشده است.'
+    if(available){
+      const n=elapsed(available.start,day()),days=available.days
+      result='شروع '+dt(available.start)+' · '+(n<7?'هفته کامل نشده است. ':'')+
+        (days.length?'بازگشت در '+num(days.length)+' روز از هفت روز بعد از شروع. ':n>7?'در این هفت روز بازگشتی ثبت نشد. ':'هنوز بازگشتی ثبت نشده است. ')+
+        (days.includes(7)?'روز هفتم برگشتی.':n>7?'در روز هفتم مراجعه‌ای ثبت نشد.':'نتیجهٔ روز هفتم هنوز مشخص نیست.')
+    }
+    root.append(box(heading,p(result),text,action))
+  }
+  function conversion(){
+    const sent=db.tracks.filter(t=>{const d=elapsed(t.dates[2],day());return d>=0&&d<30})
+    const reached=sent.filter(t=>t.dates[3]&&t.dates[3]>=t.dates[2]&&t.dates[3]<=day())
+    return box(h('از درخواست تا مصاحبه در ۳۰ روز اخیر'),p(sent.length?num(reached.length)+' مصاحبه از '+num(sent.length)+' درخواست با تاریخ ارسال ثبت‌شده ('+num(Math.round(100*reached.length/sent.length))+'٪).':'داده نداریم. در این بازه درخواست با تاریخ ارسال ثبت نشده است.'),p('مبنای شمارش، تاریخ ارسال‌هایی است که از ۲۹ روز پیش تا امروز خودت ثبت کرده‌ای. فقط مصاحبه‌های ثبت‌شده پس از ارسال یا همان روز تا امروز شمرده می‌شوند.'))
+  }
+
   function tracker(){
     root.append(p('باز کردن آگهی به معنی ارسال درخواست نیست. فقط ثبت دستی تو وضعیت را تغییر می‌دهد.'))
     if(editing){
@@ -167,7 +211,7 @@ function createWorkspace(opts) {
       root.append(box(h(name(t)),st.wrap,p('تاریخ مراحل انجام‌شده را وارد کن. تاریخ‌ها در ورودی میلادی‌اند. تاریخ‌های خالی در آمار شمرده نمی‌شوند.'),grid,version.wrap,ref.wrap,p('کارچین فایل را دریافت یا باز نمی‌کند. نشانی محرمانه وارد نکن. برای حذف، کادر را خالی و ذخیره کن.'),consent.wrap,note.wrap,p('با ذخیره، این موارد روی همین دستگاه نگهداری می‌شوند. در دستگاه مشترک یادداشت حساس وارد نکن.'),row(btn('ذخیره در مرورگر',save,'wk-primary'),btn('انصراف',()=>go(0)))))
       return
     }
-    root.append(pick())
+    root.append(pick(),conversion())
     if(!db.tracks.length){root.append(p('هنوز درخواستی ثبت نکرده‌ای. یک آگهی انتخاب کن تا مرحله و موعد پیگیری را مشخص کنی.'));return}
     const sent=db.tracks.filter(t=>t.dates[2]), interviewed=sent.filter(t=>t.dates[3])
     root.append(box(h('روند شخصی · تمام تاریخ‌های ثبت‌شده'),p(stages.map((s,i)=>s+' '+num(db.tracks.filter(t=>t.stage===i).length)).join(' · ')),p(sent.length?'از '+num(sent.length)+' ارسال ثبت‌شده، '+num(interviewed.length)+' مورد تاریخ مصاحبه دارند ('+num(Math.round(100*interviewed.length/sent.length))+'٪).':'برای محاسبهٔ نرخ مصاحبه، تاریخ ارسال را ثبت کن.')))
@@ -258,6 +302,31 @@ function createWorkspace(opts) {
       catch{field.e.focus();field.e.select();say('متن انتخاب شد. از فرمان کپی دستگاه استفاده کن.')}
     })
   }
+  let snippets=[]
+  function rememberAnswer(answer){
+    const s=answer.get()
+    if(!s)return say('ابتدا متن پاسخ را بنویس.')
+    if(snippets.includes(s))return say('این متن از قبل در فهرست پاسخ‌هاست.')
+    if(snippets.length>=12)return say('برای افزودن پاسخ، ابتدا یکی را حذف کن.')
+    snippets.push(s);paint(false);say('پاسخ تا پایان همین برگه برای انتخاب تو می‌ماند. چیزی ارسال نشد.')
+  }
+  function reuse(field){
+    if(!snippets.length)return p('از بخش تمرین مصاحبه می‌توانی پاسخی را فقط برای همین برگه نگه داری.')
+    const wrapper=el('details')
+    const selector=select('پاسخ قبلی',[['','انتخاب کن'],...snippets.map((s,i)=>[String(i),num(i+1)+' · '+s.slice(0,38)])],'')
+    const preview=input('پیش‌نمایش قابل اصلاح','','area',3000)
+    selector.e.onchange=()=>{preview.e.value=snippets[selector.e.value]||''}
+    wrapper.append(el('summary','مرور پاسخ‌های انتخاب‌شده'),selector.wrap,preview.wrap,
+      p('فقط با انتخاب تو به پیش‌نویس بالا اضافه می‌شود. پیش از استفاده، ارتباط و صحت گفته‌ها را بررسی کن.'),
+      row(btn('افزودن به پیش‌نویس',()=>{
+        if(!selector.e.value||!preview.get())return say('یک پاسخ انتخاب و بازبینی کن.')
+        const next=[field.get(),preview.get()].filter(Boolean).join('\n\n')
+        if(next.length>field.e.maxLength)return say('متن طولانی است. ابتدا آن را کوتاه کن.')
+        field.e.value=next;field.e.oninput();field.e.focus();say('متن فقط به پیش‌نویس اضافه شد.')
+      }),btn('حذف پاسخ انتخابی',()=>{if(selector.e.value){snippets.splice(+selector.e.value,1);paint(false)}})))
+    return wrapper
+  }
+
   function prep(){
     if(!job){root.append(p('برای تمرین، یک فرصت شغلی را انتخاب کن.'),pick());return}
     const j=job
@@ -316,7 +385,7 @@ function createWorkspace(opts) {
         draft.letter=letter.e.value=['سلام به تیم جذب '+(j.company||'شرکت')+'،','مایلم برای موقعیت «'+j.title+'» درخواست بدهم.',point?'در ارتباط با «'+point+'» در آگهی، تجربهٔ زیر را برای بررسی آورده‌ام.':skills.length?'مایلم دربارهٔ انتظارتان از این نقش بیشتر بدانم.':'',lines.length?lines.join('\n'):'[یک تجربهٔ واقعی مرتبط را اینجا بنویسید.]','خوشحال می‌شوم در گفت‌وگویی دربارهٔ نیازهای تیم و جزئیات تجربه‌ام توضیح بدهم.\nبا سپاس'].filter(Boolean).join('\n\n')
       }
       if(draft.letter===undefined)build()
-      root.append(box(h('گیرندهٔ پیشنهادی · '+(j.company||'تیم جذب')),p('پیش از کپی، جای خالی و صحت هر ادعا را بررسی کن. پس از تغییر خط‌های تأییدشده، نامه را دوباره بساز.'),letter.wrap,row(btn('ساخت دوباره از خط‌های تأییدشده',build),copy(letter)),link(j)))
+      root.append(box(h('گیرندهٔ پیشنهادی · '+(j.company||'تیم جذب')),p('پیش از کپی، جای خالی و صحت هر ادعا را بررسی کن. پس از تغییر خط‌های تأییدشده، نامه را دوباره بساز.'),letter.wrap,reuse(letter),row(btn('ساخت دوباره از خط‌های تأییدشده',build),copy(letter)),link(j)))
     }
     if(section===2){
       const point=skills[0]||j.title
@@ -336,23 +405,25 @@ function createWorkspace(opts) {
           if(t.split(/\s+/).length>110)tips.push('پاسخ را به سه بخش مسئله، اقدام و نتیجه کوتاه کن.')
           fb.textContent='بازبینی واژه‌ها · '+(tips.join(' ')||['یک نتیجهٔ واقعی و قابل بررسی را اضافه کن.','هزینه یا ریسک گزینهٔ جایگزین را هم بگو.','بگو برای سنجش شاخص، داده را از کجا به دست می‌آوری.'][i])
         }
-        root.append(box(a.wrap,row(btn('بازبینی پاسخ',feedback,'wk-primary'),copy(a)),fb))
+        root.append(box(a.wrap,row(btn('بازبینی پاسخ',feedback,'wk-primary'),copy(a),btn('نگه داشتن پاسخ در همین برگه',()=>rememberAnswer(a))),fb,reuse(a)))
       })
     }
+    if(snippets.length)root.append(btn('فراموش کردن همهٔ پاسخ‌های این برگه',()=>{snippets=[];paint(false)},'wk-delete'))
     root.append(btn('پاک کردن تمرین و پیش‌نویس',()=>{if(confirm('همهٔ متن‌های تمرین این آگهی پاک شوند؟')){draft={};paint() }},'wk-delete'))
   }
 
   function privacy(){
+    localStats()
     function download(){
-      const url=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}))
+      const url=URL.createObjectURL(new Blob([JSON.stringify({...db,personalReturn:returnState()},null,2)],{type:'application/json'}))
       const a=el('a');a.href=url;a.download='karchin-private-'+day()+'.json';a.click()
       setTimeout(()=>URL.revokeObjectURL(url),2000)
     }
-    root.append(box(h('فقط در همین مرورگر'),p(num(db.tracks.length)+' پیگیری و '+num(db.searches.length)+' جست‌وجو روی دستگاه ذخیره شده است. پاک کردن دادهٔ مرورگر آن‌ها را حذف می‌کند. در دستگاه مشترک هر کاربر این مرورگر ممکن است به آن‌ها دسترسی داشته باشد.'),p('فایل خروجی خواناست و شامل ارجاع‌های سند، یادداشت‌ها، معیارهای جست‌وجو و شناسه‌های آگهی است. متن تمرین، رزومه و نشان‌های صفحهٔ اصلی در آن نیست.'),row(btn('دریافت فایل شخصی JSON',download),btn('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها',()=>{if(confirm('همهٔ داده‌های این بخش در این مرورگر حذف شوند؟ نشان‌ها و جست‌وجوی صفحهٔ اصلی تغییری نمی‌کنند.')&&reset()){go(3);say('داده‌های این بخش پاک شدند.')}},'wk-delete'))))
+    root.append(box(h('فقط در همین مرورگر'),p(num(db.tracks.length)+' پیگیری و '+num(db.searches.length)+' جست‌وجو روی دستگاه ذخیره شده است. پاک کردن دادهٔ مرورگر آن‌ها را حذف می‌کند. در دستگاه مشترک هر کاربر این مرورگر ممکن است به آن‌ها دسترسی داشته باشد.'),p('فایل خروجی خواناست و شامل آمار بازگشت اختیاری، ارجاع‌های سند، یادداشت‌ها، معیارهای جست‌وجو و شناسه‌های آگهی است. متن تمرین، رزومه و نشان‌های صفحهٔ اصلی در آن نیست.'),row(btn('دریافت فایل شخصی JSON',download),btn('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها',()=>{if(confirm('همهٔ داده‌های این بخش در این مرورگر حذف شوند؟ نشان‌ها و جست‌وجوی صفحهٔ اصلی تغییری نمی‌کنند.')&&reset()){go(3);say('داده‌های این بخش پاک شدند.')}},'wk-delete'))))
   }
   function reset(){
-    try{localStorage.removeItem(key)}catch{say('حذف انجام نشد. دسترسی مرورگر به حافظه را بررسی کن.');return false}
-    db=vacant();draft={};job=editing=searchEdit=null;view=picker='';tab=0;readFailed=false
+    try{localStorage.removeItem(key);localStorage.removeItem(returnKey)}catch{say('حذف انجام نشد. دسترسی مرورگر به حافظه را بررسی کن.');return false}
+    db=vacant();draft={};snippets=[];job=editing=searchEdit=null;view=picker='';tab=0;readFailed=false
     root.replaceChildren()
     if(!root.hidden)paint(false)
     return true
