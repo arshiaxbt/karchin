@@ -41,6 +41,19 @@ test('feed failure returns 503 and private admin data is unavailable without bin
   assert.equal((await site.fetch(overview, {})).status, 503)
 })
 
+test('skills respect local clause boundaries and salary periods remain unknown', () => {
+  const role = { title: 'تحلیلگر داده' }
+  const facts = factual(role, 'تسلط به SQL الزامی است. Python مزیت محسوب می‌شود.')
+  assert.deepEqual(facts.requiredSkills, ['sql'])
+  assert.deepEqual(facts.preferredSkills, ['python'])
+  const choice = factual(role, 'SQL + Python or R required')
+  assert.deepEqual(choice.requiredSkills, ['sql'])
+  assert.deepEqual(choice.alternativeSkillGroups, [['python', 'r']])
+  const salary = factual(role, 'حقوق: بین ۳۰ تا ۴۰ میلیون تومان نوع همکاری: تمام وقت')
+  assert.deepEqual(salary.compensation, { min: 30000000, max: 40000000, currency: 'IRT', period: null })
+  assert.equal(salary.requirements.employmentType, 'full-time')
+})
+
 test('fresh schema and private feed read work together', async t => {
   for (const name of ['archive', 'owner_db', 'db']) {
     const db = new DatabaseSync(':memory:')
@@ -65,7 +78,13 @@ test('fresh schema and private feed read work together', async t => {
       },
       batch: statements => statements.map(run => run())
     }
-    const FEED = { fetch: url => sync.fetch(new Request(url), { DB }) }
+    const direct = await sync.fetch(new Request('https://internal/jobs'), { DB })
+    assert.deepEqual((await direct.json()).jobs, [])
+    // Exercise the same read path with ONLY a reserved test host approved in memory.
+    const synthetic = readFileSync('dist/sync.js', 'utf8')
+      .replace('const approved=new Map([]);', "const approved=new Map([[1,'https://jobs.example.org/']]);")
+    const { default: preview } = await import('data:text/javascript;base64,' + Buffer.from(synthetic).toString('base64'))
+    const FEED = { fetch: url => preview.fetch(new Request(url), { DB }) }
     const response = await site.fetch(request(), { FEED })
     assert.equal(response.status, 200)
     const { jobs } = await response.json()

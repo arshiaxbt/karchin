@@ -131,3 +131,30 @@ test('foreign browser origins cannot call the public tools', async () => {
   assert.equal(f.calls.length, 0)
   assert.equal(f.adminReads(), 0)
 })
+
+test('job details preserve disclosed units and distinguish unknown pay periods', async () => {
+  const feed = sampleFeed()
+  const role = feed.jobs[0]
+  role.evidenceVersion = 3
+  role.compensation = { min: 42000000, max: 51000000, currency: 'IRT', period: null }
+  role.requirements.employmentType = 'full-time'
+  role.requiredSkills = ['Excel']
+  role.skillEvidence = [{ skill: 'Excel', kind: 'required', source: 'posting' }]
+  const env = { FEED: { fetch: async () => Response.json(feed) } }
+  const page = await call(env, 'search_jobs', { query: role.title })
+  const { job } = await call(env, 'get_job', { id: page.jobs[0].id })
+  assert.deepEqual(job.compensation, role.compensation)
+  assert.equal(job.employmentType, 'full-time')
+  assert.equal(job.requiredSkills[0], 'Excel')
+  assert.equal(job.skillEvidence[0].skill, 'Excel')
+})
+
+test('a remote-only search excludes unknown and hybrid work modes', async () => {
+  const feed = sampleFeed()
+  feed.jobs[1].workMode = null
+  feed.jobs[1].remote = null
+  const env = { FEED: { fetch: async () => Response.json(feed) } }
+  const page = await call(env, 'search_jobs', { remoteOnly: true })
+  assert.equal(page.jobs.length, 1)
+  assert.equal(page.jobs[0].workMode, 'remote')
+})
