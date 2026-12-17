@@ -1,4 +1,6 @@
 // Optional browser acceptance checks on the synthetic preview. No production access.
+import { checkResume } from './qa-resume.mjs'
+import { checkUX } from './qa-ux.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -173,6 +175,12 @@ try {
   assert.ok(listening && server.exitCode === null, 'The preview needs an available loopback port 8787')
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
   for (const [width, height] of [[360, 800], [390, 844], [1440, 900]]) await check(width, height)
+  const failures = []
+  for (const exercise of [checkResume, checkUX]) {
+    try { await exercise(browser, origin) }
+    catch (error) { failures.push(error) }
+  }
+  if (failures.length) throw new AggregateError(failures, 'Browser acceptance checks failed')
 } finally {
   server.kill()
   await browser?.close()

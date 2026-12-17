@@ -70,7 +70,7 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 
 ## Release checks
 
-Run `npm test` to build both bundles and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The checks launch the local preview on port 8787 and block external browser requests. The local Worker retrieves integrity-checked PDF.js modules when parsing a generated PDF. In GitHub Actions, a separate Node check also fetches the two public library files from the deployed site and verifies the pinned SHA-256 digests. To include those two GET requests locally, set `CHECK_LIVE_ASSETS=1`.
+Run `npm test` to build both bundles and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The [résumé suite](scripts/qa-resume.mjs) generates Persian and bilingual PDFs, a DOCX and failure cases. The [UX suite](scripts/qa-ux.mjs) exercises keyboard use, filters, saved-list restoration and evidence review. The checks launch the local preview on port 8787 and block external browser requests. The local Worker retrieves integrity-checked PDF.js modules when parsing a generated PDF. In GitHub Actions, a separate Node check also fetches the two public library files from the deployed site and verifies the pinned SHA-256 digests. To include those two GET requests locally, set `CHECK_LIVE_ASSETS=1`.
 
 ```sh
 npm run build

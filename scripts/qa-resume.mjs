@@ -1,0 +1,226 @@
+// Invoked by scripts/browser-check.js against the loopback preview only.
+import assert from 'node:assert/strict'
+import { crc32, deflateRawSync } from 'node:zlib'
+
+const fa = 'مهندس داده و برنامه‌نویس پایتون در تهران'
+const en = 'Data Engineer QA6719 Python SQL ETL PostgreSQL Airflow'
+const mixed = fa + '\n' + en
+const firstCV = 'حسابدار با سه سال تجربه حسابداری و تسلط بر Excel در تهران'
+const secondCV = 'Android developer using Kotlin Jetpack Compose in Tehran'
+const file = (name, buffer) => ({
+  name, buffer: Buffer.from(buffer),
+  mimeType: name.endsWith('.pdf') ? 'application/pdf' : name.endsWith('.docx')
+    ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'text/plain'
+})
+
+// Minimal OOXML package with real deflated entries, CRCs and central directory.
+// This avoids a runtime download or an opaque binary fixture in the repository.
+function wordDocument() {
+  const entries = {
+    '[Content_Types].xml': '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+    '_rels/.rels': '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+    'word/document.xml': '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:pPr><w:bidi/></w:pPr><w:r><w:rPr><w:rtl/></w:rPr><w:t>' + fa + '</w:t></w:r></w:p><w:p><w:r><w:t>' + en + '</w:t></w:r></w:p></w:body></w:document>'
+  }
+  const local = [], directory = []
+  let offset = 0
+  for (const [path, text] of Object.entries(entries)) {
+    const name = Buffer.from(path), raw = Buffer.from(text), data = deflateRawSync(raw)
+    const header = Buffer.alloc(30)
+    header.writeUInt32LE(0x04034b50)
+    header.writeUInt16LE(20, 4)
+    header.writeUInt16LE(8, 8)
+    header.writeUInt16LE(33, 12)
+    header.writeUInt32LE(crc32(raw), 14)
+    header.writeUInt32LE(data.length, 18)
+    header.writeUInt32LE(raw.length, 22)
+    header.writeUInt16LE(name.length, 26)
+    const entry = Buffer.alloc(46)
+    entry.writeUInt32LE(0x02014b50)
+    entry.writeUInt16LE(20, 4)
+    header.copy(entry, 6, 4)
+    entry.writeUInt32LE(offset, 42)
+    directory.push(entry, name)
+    local.push(header, name, data)
+    offset += header.length + name.length + data.length
+  }
+  const end = Buffer.alloc(22), index = Buffer.concat(directory)
+  end.writeUInt32LE(0x06054b50)
+  end.writeUInt16LE(directory.length / 2, 8)
+  end.writeUInt16LE(directory.length / 2, 10)
+  end.writeUInt32LE(index.length, 12)
+  end.writeUInt32LE(offset, 16)
+  return Buffer.concat([...local, index, end])
+}
+
+function fixture() {
+  const lastSeen = new Date().toISOString()
+  return { jobs: [
+    ['مهندس داده', 'تهران'], ['Data Engineer', 'شیراز'],
+    ['Senior Data Engineer', 'تهران'], ['حسابدار', 'تهران'],
+    ['Android Developer', 'تهران'], ['Kotlin Android Engineer', 'اصفهان']
+  ].map(([title, city], index) => ({
+    lastSeen, title, city, company: 'شرکت نمونه ' + index, url: 'https://jobs.example.org/qa/' + index
+  })) }
+}
+
+export async function checkResume(browser, origin) {
+  assert.equal(origin, 'http://127.0.0.1:8787')
+  const context = await browser.newContext({ locale: 'fa-IR', serviceWorkers: 'block' })
+  const blocked = [], errors = [], assets = new Set()
+  const feed = fixture()
+  let denyPDF = false
+  try {
+    await context.route('**/*', route => {
+      const req = route.request(), url = new URL(req.url())
+      if (req.method() !== 'GET' || req.postData() || JSON.stringify(req.headers()).includes('QA6719')) {
+        blocked.push('Non-GET or unexpected content')
+        return route.abort()
+      }
+      if (!/^https?:$/.test(url.protocol)) return route.continue()
+      if (url.origin === origin && !url.search) {
+        if (url.pathname === '/api/jobs') return route.fulfill({ json: feed })
+        if (/^\/assets\/pdf(?:\.worker)?\.min\.mjs$/.test(url.pathname)) {
+          if (denyPDF) return route.abort()
+          assets.add(url.pathname)
+          return route.continue()
+        }
+        if (['/', '/favicon.ico'].includes(url.pathname)) return route.continue()
+      }
+      if (!['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname) ||
+          req.url().includes('QA6719')) blocked.push('Unexpected URL: ' + url.origin)
+      return route.abort()
+    })
+    const page = await context.newPage()
+    page.setDefaultTimeout(10000)
+    page.on('pageerror', e => errors.push(e.message))
+    const el = id => page.locator('#kc-' + id)
+    const click = id => el(id).click()
+    async function start() {
+      await page.goto(origin)
+      await page.waitForFunction(() => document.querySelector('#kc-info').textContent.includes('آگهی'))
+    }
+    async function upload(f, error) {
+      await el('file').setInputFiles(f)
+      await page.waitForFunction(() => !document.querySelector('#kc-go').disabled &&
+        (document.querySelector('#kc-preview').value || document.querySelector('#kc-error').textContent),
+        null, { timeout: 55000 })
+      const message = await el('error').textContent()
+      const preview = await el('preview').inputValue()
+      if (error) {
+        assert.match(message, error, f.name + ' recovery message: ' + message)
+        assert.equal(preview, '')
+        assert.ok(await el('text').isVisible(), 'Missing manual fallback: ' + f.name)
+      } else {
+        assert.equal(message, '', f.name + ' failed to parse: ' + message)
+        assert.ok(preview.trim())
+      }
+      return preview
+    }
+    async function paste(text) {
+      if (!await el('text').isVisible()) await click('textbtn')
+      await el('text').fill(text)
+    }
+    async function result(label) {
+      if (await el('review').isVisible()) await el('review').check()
+      await click('go')
+      await el('heading').waitFor()
+      const titles = await el('list').locator('article h3').allTextContents()
+      const role = await el('prole').inputValue()
+      const city = await el('pcity').inputValue()
+      console.log('Resume fixture', label, { role, city, titles })
+      assert.ok(titles.length, 'No matches for ' + label)
+      await click('edit')
+      return { role, city, titles }
+    }
+
+    const print = await context.newPage()
+    async function printed(body) {
+      await print.setContent('<meta charset="utf-8"><style>body{font-family:"DejaVu Sans","Noto Sans Arabic",sans-serif}</style>' + body)
+      return print.pdf({ format: 'A4' })
+    }
+    const heading = '<h2 dir="rtl">' + fa + '</h2>'
+    const rtlPDF = file('persian.pdf', await printed(heading))
+    const mixedPDF = file('bilingual.pdf', await printed(heading + '<p dir="ltr">' + en + '</p>'))
+    // Raster only, without an accessible text layer.
+    await print.setContent('<canvas width="600" height="120"></canvas>')
+    await print.evaluate(() => {
+      const ctx = document.querySelector('canvas').getContext('2d')
+      ctx.font = '24px sans-serif'
+      ctx.fillText('Data engineer, Python and SQL', 20, 50)
+    })
+    const scan = file('scan.pdf', await print.pdf())
+    await print.close()
+
+    await start()
+    await paste(fa)
+    const expected = await result('Persian pasted')
+    assert.ok(expected.role && expected.titles.length >= 2, 'Fixture needs a recognized role and comparable ordering')
+    assert.equal(expected.city, 'تهران')
+    await click('clear')
+    const rtl = await upload(rtlPDF)
+    assert.match(rtl, /مهندس داده/)
+    assert.match(rtl, /تهران/)
+    assert.deepEqual(await result('Persian PDF'), expected)
+
+    await click('clear')
+    await paste(mixed)
+    const bilingual = await result('mixed pasted')
+    assert.equal(bilingual.city, 'تهران')
+    await click('clear')
+    for (const example of [mixedPDF, file('mixed.docx', wordDocument()), file('mixed.txt', mixed)]) {
+      const text = await upload(example)
+      assert.ok(text.includes('مهندس داده') && text.includes('تهران') && text.includes(en))
+      assert.ok(text.indexOf('تهران') < text.indexOf(en))
+      if (!example.name.endsWith('.pdf')) assert.equal(text, mixed)
+      assert.deepEqual(await result(example.name), bilingual)
+    }
+    assert.ok(assets.has('/assets/pdf.min.mjs') && assets.has('/assets/pdf.worker.min.mjs'))
+
+    await click('clear')
+    const android = file('android.txt', secondCV)
+    await upload(android)
+    const clean = await result('B only')
+    assert.match(clean.titles[0], /Android/i)
+    await click('clear')
+    await upload(file('accounting.txt', firstCV))
+    assert.match((await result('A')).titles[0], /حسابدار/)
+    assert.equal(await upload(android), secondCV)
+    assert.deepEqual(await result('A replaced by B'), clean)
+
+    await click('clear')
+    await click('linkbtn')
+    assert.ok(await el('linkwrap').isVisible())
+    await paste('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
+    await click('go')
+    assert.match(await el('error').textContent(), /لینک|نشانی/)
+    await paste(firstCV)
+    await upload(android)
+    assert.ok(await el('merge').isVisible())
+    assert.equal(await el('merge').isChecked(), false)
+    assert.deepEqual(await result('file without merge consent'), clean)
+
+    await click('clear')
+    await upload(file('short.txt', 'SQL'))
+    assert.ok(await el('review').isVisible())
+    await click('go')
+    assert.match(await el('error').textContent(), /تأیید/)
+    await upload(file('damaged.pdf', '%PDF-1.4\nbroken'), /ساختار|خراب/)
+    await upload(file('damaged.docx', 'invalid'), /ساختار|خراب/)
+    await upload(file('empty.txt', ''), /خالی/)
+    await upload(file('large.txt', Buffer.alloc(10485761)), /مگابایت/)
+    await upload(scan, /تصویر|متن قابل انتخاب/)
+    await paste(fa)
+    assert.deepEqual(await result('manual after failed upload'), expected)
+    assert.equal(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]).includes('QA6719')), false)
+
+    // Reload clears the JS module registry. An offline dependency is not a bad CV.
+    denyPDF = true
+    await start()
+    await upload(rtlPDF, /بارگیری|اتصال/)
+    assert.deepEqual(blocked, [])
+    assert.deepEqual(errors, [])
+    console.log('Passed local resume comparison, replacement, privacy and recovery checks')
+  } finally {
+    await context.close()
+  }
+}
