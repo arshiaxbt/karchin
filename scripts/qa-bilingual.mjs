@@ -1,0 +1,209 @@
+// Real browser and assembled Worker. The small public feed, AI and quota
+// bindings are fixtures. No request in this suite leaves Playwright.
+import assert from 'node:assert/strict'
+import site from '../dist/worker.js'
+import { sampleFeed } from './fixtures.js'
+
+const fa = 'تحلیلگر داده\nسوابق شغلی\nتحلیلگر داده | ۱۴۰۰/۱۰ تا ۱۴۰۲/۱۰\nمهارت‌ها\nSQL، Python، Power BI\nتحصیلات\n۱۳۹۴ تا ۱۳۹۸'
+const en = 'Data Analyst\nWork Experience\nData Analyst | January 2022 – January 2024\nSkills\nSQL, Python, Power BI\nEducation\n2016-01 – 2020-01'
+const marker = 'KCBilingualPrivate777'
+const protectedText = /KCBilingualPrivate777|example\.invalid|Education|تحصیلات|سوابق شغلی|۱۴۰۰|January|۰۹۱۲|linkedin\.com/i
+
+function fixture() {
+  const feed = sampleFeed()
+  const analyst = feed.jobs.at(-1)
+  // Two comparable jobs plus an unrelated role. The tie makes a change in
+  // ordering observable without mistaking a fixture for model quality.
+  feed.jobs = ['آزمایشی آبی', 'آزمایشی سبز'].map((company,i)=>({
+    ...analyst, company, url:'https://jobs.example.org/analyst/'+i,
+    skills:['SQL','Power BI',i?'Git':'Linux'],
+    lastSeen:new Date(Date.now() - (1+i)*3600000).toISOString(),
+    evidenceVersion:3, requiredSkills:['SQL'], requirements:{minYears:1}
+  })).concat(feed.jobs.find(j=>j.title==='DevOps Engineer'))
+  return feed
+}
+
+async function scenario(browser,origin,width,cv) {
+  const mobile = width < 600
+  const context = await browser.newContext({
+    viewport:{width,height:mobile?845:900},isMobile:mobile,hasTouch:mobile,locale:'fa-IR',
+    serviceWorkers:'block',reducedMotion:'reduce'
+  })
+  const errors = [], sent = [], batches = []
+  const feed = fixture()
+  let mode = 'ok', release, allow = false, listings
+  const env = {
+    FEED:{async fetch(req,options) {
+      const request = new Request(req,options)
+      assert.equal(request.url,'https://internal/jobs')
+      assert.equal(request.method,'GET')
+      assert.equal(request.body,null)
+      return Response.json(feed)
+    }},
+    KC_AI_LIMIT:{async limit(){return {success:mode!=='quota'}}},
+    KC_AI_FREE:'bge-m3-v1',
+    AI:{async run(model,{text}) {
+      assert.equal(model,'@cf/baai/bge-m3')
+      assert.equal(text.length,3)
+      assert.notEqual(text[1],text[2])
+      assert.doesNotMatch(JSON.stringify(text),protectedText)
+      batches.push(text)
+      // Unit vectors select the second candidate deterministically.
+      return {data:[0,1,0].map(n=>Array.from({length:1024},(_,i)=>+(i===n)))}
+    }}
+  }
+  await context.route('**/*',async route=>{
+    const req = route.request(), url = new URL(req.url())
+    try {
+      const headers = await req.allHeaders()
+      assert.doesNotMatch(req.url()+JSON.stringify(headers)+(req.postData()||''),protectedText)
+      if (['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname)) return route.abort()
+      assert.equal(url.origin,origin)
+      assert.equal(url.search,'')
+      if (url.pathname==='/favicon.ico') return route.abort()
+      if (url.pathname==='/api/semantic') {
+        assert.equal(req.method(),'POST')
+        assert.equal(allow,true,'No request permitted without the button action')
+        allow=false
+        assert.equal(headers.origin,origin)
+        assert.equal(headers.cookie,undefined)
+        assert.equal(headers.referer,undefined)
+        const payload=req.postDataJSON()
+        assert.deepEqual(Object.keys(payload).sort(),['consent','ids','role','skills'])
+        assert.equal(payload.consent,true)
+        assert.match(payload.role,/^(?:data analyst|تحلیلگر داده)$/i)
+        assert.deepEqual(payload.skills.map(s=>s.toLowerCase()).sort(),['power bi','python','sql'])
+        assert.deepEqual(payload.ids.slice().sort(),listings.filter(j=>j.title==='Data Analyst').map(j=>j.id).sort())
+        sent.push(payload)
+        if(mode==='malformed')return route.fulfill({json:{ok:true,scores:[]}})
+      } else {
+        assert.equal(req.method(),'GET')
+        assert.ok(['/','/api/jobs'].includes(url.pathname))
+      }
+      const result = await site.fetch(new Request(url,{method:req.method(),headers,body:req.postData()}),env)
+      const body=await result.text()
+      if(url.pathname==='/api/jobs')listings=JSON.parse(body).jobs
+      if(url.pathname==='/api/semantic'){
+        assert.equal(result.ok,mode!=='quota')
+        if(mode==='slow')await new Promise(resolve=>{release=resolve})
+      }
+      return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body}).catch(e=>{
+        if(mode!=='slow')errors.push('Unexpected route cancellation')
+      })
+    } catch (e) {
+      errors.push(e.stack?.split('\n').find(line=>line.includes('qa-bilingual.mjs:'))||'Unexpected route')
+      return route.abort().catch(()=>{})
+    }
+  })
+  await context.addCookies([{name:'QA_PRIVATE_SENTINEL',value:'ordinary',url:origin}])
+  const page=await context.newPage()
+  page.setDefaultTimeout(5000)
+  page.on('pageerror',()=>errors.push('Unexpected browser error'))
+  const el=id=>page.locator('#kc-'+id)
+  const click=async id=>mobile ? el(id).tap() : el(id).press('Enter')
+  const expand=async id=>{
+    if(!await el(id).evaluate(node=>node.open)) await el(id).locator('summary').first().click()
+  }
+  const cards=el('list').locator('article')
+  const first=cards.first()
+  const fits=async label=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),label+' '+width)
+  const until=async (id,fragment)=>page.waitForFunction(([key,s])=>
+    document.querySelector('#kc-'+key)?.textContent.includes(s),[id,fragment])
+  const request = async action=>{
+    await expand('semantic')
+    assert.doesNotMatch(await el('semanticTerms').innerText(),protectedText)
+    assert.match(await el('semanticTerms').innerText(),/SQL/i)
+    mode=action
+    allow=true
+    const event=page.waitForRequest(r=>r.url()===origin+'/api/semantic')
+    await click('semanticOpt')
+    await event
+  }
+  try {
+    await page.goto(origin)
+    await page.waitForFunction(()=>document.querySelector('#kc-city')?.options.length>1)
+    assert.deepEqual(errors,[])
+    await click('textbtn')
+    await el('text').fill(cv+'\n'+marker+'@example.invalid')
+    await page.waitForFunction(()=>document.querySelector('#kc-pyears').value==='2')
+    await expand('profile')
+    assert.match(await el('prole').inputValue(),/^(?:تحلیلگر داده|data analyst)$/i)
+    assert.match(await el('pskills').inputValue(),/SQL/i)
+    assert.match(await el('extraction').textContent(),cv===fa?/فارسی/:/انگلیسی/)
+    for (const id of ['prole','pskills','pyears'])assert.ok(await el(id).evaluate(e=>e.labels?.length||e.getAttribute('aria-label')))
+    assert.equal(await el('prole').getAttribute('dir'),'auto')
+    await expand('sections')
+    const exp=el('section-experience')
+    const original=await exp.inputValue()
+    assert.match(original, /۱۴۰۰|2022/)
+    assert.doesNotMatch(original,/۱۳۹۴|2016/)
+    assert.match(await el('section-education').inputValue(),/۱۳۹۴|2016/)
+    await fits('section review')
+    await exp.fill(original.replace('2024','2025').replace('۱۴۰۲','۱۴۰۳'))
+    await click('reparse')
+    await page.waitForFunction(()=>document.querySelector('#kc-pyears').value==='3')
+    await click('restore')
+    await page.waitForFunction(()=>document.querySelector('#kc-pyears').value==='2')
+    assert.equal(await cards.count(),0)
+    await click('go')
+    await first.waitFor()
+    assert.equal(await cards.count(),2)
+    assert.match(await first.innerText(), /Data Analyst/)
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'kc-heading')
+    await fits('results')
+    assert.deepEqual(errors,[])
+    assert.equal(sent.length,0)
+    await expand('semantic')
+    assert.equal(sent.length,0)
+    assert.equal(batches.length,0)
+    const baseline=await first.innerText()
+    const before = feed.jobs.find(job=>baseline.includes(job.company))?.company
+    assert.ok(before)
+    await request('ok')
+    await until('semanticStatus','در ترتیب لحاظ شد')
+    assert.equal(batches.length,1)
+    assert.ok(!(await first.innerText()).includes(before))
+    await fits('semantic results')
+    await click('semanticReset')
+    await until('semanticStatus','ترتیب عادی نمایش داده می‌شود')
+    assert.ok((await first.innerText()).includes(before))
+    for(const outcome of ['quota','malformed']) {
+      await request(outcome)
+      await until('semanticStatus','ترتیب عادی حفظ شد')
+      assert.ok((await first.innerText()).includes(before))
+    }
+    assert.equal(batches.length,1)
+    await request('slow')
+    for(let i=0;i<100&&!release;i++)await page.waitForTimeout(10)
+    assert.equal(typeof release,'function')
+    await click('edit')
+    await expand('profile')
+    await el('prole').fill('DevOps Engineer')
+    await el('pskills').fill('Docker, Kubernetes')
+    await el('pyears').fill('۳')
+    await click('go')
+    await first.waitFor()
+    assert.match(await first.innerText(),/DevOps Engineer/)
+    release()
+    await page.waitForTimeout(200)
+    assert.match(await first.innerText(),/DevOps Engineer/)
+    assert.doesNotMatch(await el('semanticStatus').textContent(),/در ترتیب لحاظ شد/)
+    assert.equal(sent.length,4)
+    assert.equal(batches.length,2)
+    await click('edit')
+    await click('clear')
+    assert.equal(await el('text').inputValue(),'')
+    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage])),protectedText)
+    assert.deepEqual(errors,[])
+    console.log('Bilingual profile, date edit, consent, quota, malformed response and stale response checks passed',cv===fa?'fa':'en',width)
+  } finally {
+    release?.()
+    if(errors.length)console.error(errors)
+    await context.close()
+  }
+}
+
+export async function checkBilingual(browser,origin) {
+  assert.equal(origin,'http://127.0.0.1:8787')
+  for(const [width,cv] of [[360,fa],[1280,en]])await scenario(browser,origin,width,cv)
+}
