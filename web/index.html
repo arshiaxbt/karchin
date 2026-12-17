@@ -152,7 +152,7 @@
 <button id="kc-linkbtn" class="minor" aria-expanded="false" aria-controls="kc-linkwrap"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10v7M7 6.5v.5M11 10v7m0-4a3.2 3.2 0 016.4 0v4"/></svg>ورود از لینکدین</button></div>
 <div class="field" id="kc-linkwrap" hidden>
 <p class="sub">نشانی پروفایل قابل خواندن نیست. متن سوابق لینکدین را در «متن رزومه» بچسبان یا فایل PDF پروفایل را انتخاب کن.</p></div>
-<label class="field" id="kc-textwrap" hidden>متن رزومه یا عنوان شغلی و مهارت‌ها
+<label class="field" id="kc-textwrap" hidden>متن دستی، سوابق لینکدین یا عنوان و مهارت‌ها
 <textarea id="kc-text" rows="3" dir="auto" maxlength="200000" spellcheck="false" autocomplete="off" placeholder="مثلاً مهندس داده، پایتون و SQL"></textarea></label>
 <div id="kc-progress" role="status"></div><button hidden id="kc-ocr" class="minor">با اجازهٔ من متن تصویر را روی این دستگاه تشخیص بده</button>
 <div id="kc-filepanel" hidden class="inputstate">
@@ -160,7 +160,17 @@
 <p id="kc-check" class="error"></p>
 <label id="kc-reviewwrap" hidden><input type="checkbox" id="kc-review"> متن این فایل را خواندم و تأیید می‌کنم</label>
 </div>
-<div id="kc-combine" class="tray" hidden><p class="sub">فایل جای متن دستی را می‌گیرد. برای ادغام، سمت‌ها و تاریخ‌های تکراری یا متفاوت را در دو کادر بازبینی کن.</p><label><input type="checkbox" id="kc-merge"> متن دستی و فایل را با هم استفاده کن</label></div>
+<fieldset id="kc-combine" class="tray" hidden style="min-width:0;border:0;text-align:right">
+<legend>کدام سوابق بررسی شود؟</legend>
+<p class="sub">عنوان و بازه‌ها را در دو کادر بالا اصلاح کن یا یک منبع را انتخاب کن. لینک پروفایل به‌تنهایی قابل خواندن نیست.</p>
+<label class="field"><input id="kc-fileonly" name="kc-inputs" type="radio" checked> فقط فایل رزومه <span class="sub" id="kc-filefacts"></span></label>
+<label class="field"><input id="kc-manualonly" name="kc-inputs" type="radio"> فقط متن دستی یا لینکدین <span class="sub" id="kc-textfacts"></span></label>
+<p class="error" role="status" id="kc-discrepancy"></p>
+<label class="field"><input id="kc-merge" name="kc-inputs" type="radio"> ترکیب دو منبع پس از بازبینی من</label>
+<div hidden id="kc-combinedwrap">
+<label class="field">نسخهٔ نهایی، قابل ویرایش<textarea rows="6" dir="auto" autocomplete="off" spellcheck="false" id="kc-combined" maxlength="400000"></textarea></label>
+<p class="sub">موارد تکراری، سمت‌ها و تاریخ‌های متفاوت را اینجا اصلاح کن. تغییر هر یک از دو منبع، نسخهٔ ترکیبی را از نو می‌سازد.</p>
+<label><input type="checkbox" id="kc-approvecombined"> تاریخ و سمت‌ها را بازبینی کردم و این ترکیب را تأیید می‌کنم</label></div></fieldset>
 <details hidden class="sheet" id="kc-profile"><summary>بازبینی برداشت کارچین از رزومه</summary>
 <p class="sub" id="kc-extraction"></p><div class="grid">
 <label>عنوان هدف<input id="kc-prole" maxlength="120" autocomplete="off" type="text" dir="auto"></label>
@@ -237,14 +247,30 @@ function notice(s,undo){
  if(undo)$('notice').append(button('برگردان',()=>{undo();msg('notice','')}));
  if(s){noticeTimer=setTimeout(()=>msg('notice',''),9000);$('notice').scrollIntoView({block:'nearest'})}
 }
-const userInput=()=>[$('preview').value.trim(),(!$('preview').value.trim()||$('merge').checked)?$('text').value.trim():''].filter(Boolean).join('\n');
+const userInput=()=>{
+ const file=$('preview').value.trim(),typed=$('text').value.trim();
+ if(!file||!typed)return file||typed;
+ return $('merge').checked?$('combined').value.trim():$('manualonly').checked?typed:file
+};
+function sourceFacts(){
+ if($('combine').hidden)return;
+ const facts=id=>{
+  const a=analyzeProfile($(id).value);
+  const periods=(a.intervals||[]).map(x=>x.start+' تا '+x.end).join('، ');
+  return {role:a.role||'',periods,summary:' · '+[a.role||'عنوان نامشخص',periods||(a.years!=null?fa(a.years)+' سال':'تاریخ نامشخص')].join(' · ')}
+ };
+ const a=facts('preview'),b=facts('text');
+ msg('filefacts',a.summary);msg('textfacts',b.summary);
+ const diff=[a.role&&b.role&&clean(a.role)!==clean(b.role)?'عنوان‌ها':'',a.periods&&b.periods&&a.periods!==b.periods?'بازه‌های زمانی':''].filter(Boolean);
+ msg('discrepancy',diff.length?diff.join(' و ')+' متفاوت‌اند. پیش از ترکیب، سمت و تاریخ درست را تعیین کن.':'')
+}
 for(const id of ['level','plevel']){
  $(id).append(new Option('مشخص نشده',''));
  for(const [k,v] of Object.entries(stages))$(id).append(new Option(v,k))
 }
 function syncProfile(){
  clearTimeout(previewTimer);
- const body=userInput();analysis=body?analyzeProfile(body):{};
+ sourceFacts();const body=userInput();analysis=body?analyzeProfile(body):{};
  const a=analysis;
  $('profile').hidden=!body;
  msg('extraction',body?'این برداشت اولیه است. خطاها را همین‌جا اصلاح کن.':'');
@@ -253,15 +279,21 @@ function syncProfile(){
  msg('unconfirmed',[a.negated?.length?'نفی شده · '+a.negated.join('، '):'',a.learning?.length?'در حال یادگیری · '+a.learning.join('، '):''].filter(Boolean).join(' · '));
  manualSettings=false
 }
-function changed(){
+function changed(editedCombined=false){
  clearTimeout(previewTimer);manualSettings=false;analysis=null;msg('error','');
  $('clear').hidden=!lastFile&&!$('text').value&&!$('preview').value;
  $('combine').hidden=!$('text').value.trim()||!$('preview').value.trim();
  if(!$('combine').hidden)$('textwrap').hidden=false;
+ if($('combine').hidden){$('fileonly').checked=true;$('manualonly').checked=false;$('merge').checked=false}
+ $('combinedwrap').hidden=$('combine').hidden||!$('merge').checked;
+ if(editedCombined!==true)$('combined').value=$('combinedwrap').hidden?'':[$('preview').value.trim(),$('text').value.trim()].join('\n\n');
+ $('approvecombined').checked=false;
+ if($('combine').hidden)for(const id of ['filefacts','textfacts','discrepancy'])msg(id,'');
  $('profile').hidden=!userInput();previewTimer=setTimeout(syncProfile,250)
 }
 for(const key of ['text','preview'])$(key).oninput=changed;
-$('merge').onchange=changed;
+for(const id of ['merge','manualonly','fileonly'])$(id).onchange=()=>{changed();syncProfile()};
+$('combined').oninput=()=>changed(true);
 $('profile').oninput=()=>{clearTimeout(previewTimer);manualSettings=true};
 $('profile').ontoggle=()=>{if($('profile').open&&!analysis)syncProfile()};
 on('reparse',syncProfile);
@@ -310,7 +342,7 @@ on('clear',clearResume);
 function begin(text,p,sampleMode=false){
  query=text;baseProfile=p;isSample=sampleMode;openKeys.clear();max=5;
  const old=modeView==='matches'&&!isSample?prefs:{};
- prefs={...old,remote:!!p.remoteOnly||old.remote||false,city:old.city||p.city||'',citymode:old.citymode||'prefer',rolemode:'must'};
+ prefs={...old,remote:!!p.remoteOnly||!!old.explicitRemote,city:old.explicitCity?old.city:p.city||'',citymode:old.explicitCity?old.citymode:'prefer',rolemode:old.rolemode||'must'};
  if(manualSettings&&!sampleMode){prefs.role=p.role;prefs.city=p.city;prefs.level=p.seniority;prefs.levelmode='prefer'}
  if(sampleMode)prefs={};modeView='matches';selection=[];filtersFrom(prefs);showPrimary()
 }
@@ -318,7 +350,8 @@ on('go',()=>{
  if(reader)return;
  const text=userInput();
  if(!text||validLink(text)){msg('error',validLink(text)?'لینک تنها کافی نیست. متن تجربه یا فایل پروفایل را وارد کن.':'فایل رزومه یا چند کلمه دربارهٔ کار و مهارت‌هایت وارد کن.');toggleText(true);return}
- if(!$('reviewwrap').hidden&&!$('review').checked){msg('error','پیش از جست‌وجو، متن استخراج‌شده را اصلاح و تأیید کن.');$('review').focus();return}
+ if(!$('combinedwrap').hidden&&!$('approvecombined').checked){msg('error','برای استفاده از هر دو منبع، نسخهٔ نهایی را تأیید کن یا یک منبع را برگزین.');$('approvecombined').focus();return}
+ if(!$('manualonly').checked&&!$('reviewwrap').hidden&&!$('review').checked){msg('error','پیش از جست‌وجو، متن استخراج‌شده را اصلاح و تأیید کن.');$('review').focus();return}
  if(!analysis)syncProfile();const p=getProfile();
  if(p.years!=null&&(!Number.isFinite(p.years)||p.years<0||p.years>60)){msg('error','سابقه را به سال بین صفر و ۶۰ وارد کن.');$('profile').open=true;$('pyears').focus();return}
  p.edited=manualSettings;begin(text,p)
@@ -348,7 +381,7 @@ on('apply',()=>{
  }
  if(v.wage&&!/^\d{1,14}$/.test(digits(v.wage))){msg('filtererror','حقوق را به تومان با رقم وارد کن.');return}
  if(v.remote&&v.mode&&v.mode!=='remote'){msg('filtererror','برای دورکاری، شرط حضور را تغییر بده.');return}
- prefs=v;max=5;showFilters(false);paint();focus('heading')
+ prefs={...v,explicitRemote:v.remote,explicitCity:!!v.city};max=5;showFilters(false);paint();focus('heading')
 });
 on('reset',()=>{prefs={};filtersFrom(prefs);max=5;showFilters(false);paint();focus('heading')});
 function salary(j){
@@ -474,7 +507,7 @@ function paint(){
  const list=$('list');list.replaceChildren();$('chips').replaceChildren();$('strictlabel').hidden=modeView!=='matches';
  for(const k of keys.filter(k=>prefs[k])){
   const label=names[k]+(prefs[k+'mode']==='prefer'?' ترجیحی':'')+(typeof prefs[k]==='string'?' · '+(stages[prefs[k]]||modes[prefs[k]]||types[prefs[k]]||prefs[k]):'');
-  $('chips').append(button(label+' ×',()=>{delete prefs[k];filtersFrom(prefs);paint()}))
+  $('chips').append(button(label+' ×',()=>{delete prefs[k];if(k==='city')prefs.explicitCity=false;if(k==='remote')prefs.explicitRemote=false;filtersFrom(prefs);paint()}))
  }
  msg('total',fa(rendered.length)+' از '+fa(jobs.length));
  $('more').hidden=rendered.length<=max;
