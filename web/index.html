@@ -275,7 +275,8 @@ function syncProfile(){
  $('profile').hidden=!body;
  msg('extraction',body?'این برداشت اولیه است. خطاها را همین‌جا اصلاح کن.':'');
  $('prole').value=a.role||'';$('pyears').value=a.years??'';$('pskills').value=(a.skills||[]).join('، ');$('pcity').value=a.city||'';$('plevel').value=a.seniority||'';
- msg('dates',(a.intervals||[]).length?'بازه‌های تشخیص‌داده‌شده · '+a.intervals.map(v=>[v.role,v.start+' تا '+v.end,v.approximate?'تقریبی':''].filter(Boolean).join(' ')).join('، ')+'. برای اصلاح، تاریخ را در متن بالا ویرایش کن.':'بازهٔ زمانی مطمئن پیدا نشد. سال مرتبط را خودت وارد کن.');
+ const original=clean(body);
+ msg('dates',(a.intervals||[]).length?'بازه‌های تشخیص‌داده‌شده · '+a.intervals.map(v=>[v.role&&original.includes(clean(v.role))?v.role:'',v.start+' تا '+v.end,v.approximate?'تقریبی':''].filter(Boolean).join(' ')).join('، ')+'. برای اصلاح، تاریخ را در متن بالا ویرایش کن.':'بازهٔ زمانی مطمئن پیدا نشد. سال مرتبط را خودت وارد کن.');
  msg('unconfirmed',[a.negated?.length?'نفی شده · '+a.negated.join('، '):'',a.learning?.length?'در حال یادگیری · '+a.learning.join('، '):''].filter(Boolean).join(' · '));
  manualSettings=false
 }
