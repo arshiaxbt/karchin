@@ -51,20 +51,27 @@ async function pdfModule(origin,pathname,ctx,method){
  const headOnly=r=>method==='HEAD'?new Response(null,{headers:r.headers}):r;
  try{const hit=await cache?.match(key);if(hit)return headOnly(hit)}catch{}
  const file=pathname.split('/').pop();
- for(const base of ['https://cdn.jsdelivr.net/npm/','https://unpkg.com/']){
+ const status=[];
+ for(const base of ['https://cdn.jsdelivr.net/npm/','https://unpkg.com/','https://cdnjs.cloudflare.com/ajax/libs/pdf.js/']){
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),7500);
+  let stage='response';
   try{
-   const r=await fetch(base+'pdfjs-dist@4.10.38/build/'+file,{redirect:'error',signal:AbortSignal.timeout(9000)});
-   if(!r.ok||Number(r.headers.get('Content-Length'))>1800000)continue;
+   const url=base+(base.includes('cdnjs.cloudflare.com')?'4.10.38/':'pdfjs-dist@4.10.38/build/')+file;
+   const r=await fetch(url,{redirect:'manual',signal:ctrl.signal});
+   stage=String(r.status);
+   if(!r.ok||Number(r.headers.get('Content-Length'))>1800000){status.push(stage);continue}
    const bytes=await r.arrayBuffer();
-   if(bytes.byteLength>1800000)continue;
+   if(bytes.byteLength>1800000){status.push('large');continue}
+   stage='hash';
    const hash=await crypto.subtle.digest('SHA-256',bytes);
-   if(btoa(String.fromCharCode(...new Uint8Array(hash)))!==pdfHashes[pathname])continue;
+   if(btoa(String.fromCharCode(...new Uint8Array(hash)))!==pdfHashes[pathname]){status.push('digest');continue}
+   stage='cache';
    const response=new Response(bytes,{headers:{'Content-Type':'text/javascript; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'public, max-age=2592000, s-maxage=31536000, immutable','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none';script-src 'self';connect-src 'self'"}});
    if(cache&&ctx)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
    return headOnly(response)
-  }catch{}
+  }catch{status.push(stage+'-error')}finally{clearTimeout(timer)}
  }
- return respond(null,503)
+ return respond(null,503,{'X-Asset-Status':status.join(',')})
 }
 function publicData(data){
  const catalogs=new Map((data.sources||[]).filter(validSource).map(s=>[s.source,s]));
