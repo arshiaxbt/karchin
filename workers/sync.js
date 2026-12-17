@@ -1,4 +1,4 @@
-import { factual, asDate } from './facts.js'
+import { factual, asDate, normalizeFacts } from './facts.js'
 
 async function read(url,limit=1000000,partial=false,hops=0){
  const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
@@ -353,7 +353,85 @@ function canonical(u,base){
  return url.href;
  }catch{return ''}
 }
+
+function freshText(v){
+ const t=normalizeFacts(v);
+ if(/چند لحظه پیش|امروز|دیروز|همین الان/.test(t))return true;
+ const d=t.match(/(\d{1,3})\s*(دقیقه|ساعت|روز|هفته)\s*(پیش|قبل)/);
+ return !!(d&&Number(d[1])*({'دقیقه':1/1440,'ساعت':1/24,'روز':1,'هفته':7}[d[2]])<=30);
+}
+function currentJalali(t,ts){
+ const m=normalizeFacts(t).match(/(14\d\d)[\/-](\d{1,2})[\/-](\d{1,2})/);
+ if(!m)return null;
+ const fmt=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{timeZone:'Asia/Tehran',year:'numeric',month:'numeric',day:'numeric'});
+ for(let offset=0;offset<46;offset++){
+ const dt=new Date(Date.parse(ts)-offset*86400000);
+ const parts=Object.fromEntries(fmt.formatToParts(dt).map(x=>[x.type,Number(x.value)]));
+ if(parts.year===Number(m[1])&&parts.month===Number(m[2])&&parts.day===Number(m[3]))return dt.toISOString().slice(0,10)+'T00:00:00.000Z';
+ }
+ return null;
+}
+function directCard(row,title,company,city,url,posted=null){
+ title=roleText(title);company=roleText(company,110);city=roleText(city,70);
+ if(!validTitle(title)||!company||!city||!url||/نامشخص|کارفرمای محرمانه|شرکت معتبر|^محرمانه|^نام شرکت|^کارفرما$/.test(company)||/تکمیل ظرفیت|منقضی|لغو|غیرفعال|پایان مهلت/.test(title))return;
+ return {id:row.source+':'+hash(url.split('?')[0]),source:row.source,title,company,city,url,basis:'active-card',posted,expires:null,skills:skillsOf(title)};
+}
+function careerCards(row,doc,ts,allowed){
+ const out=new Map();
+ function keep(j){if(j&&allowed(new URL(j.url).pathname+new URL(j.url).search))out.set(j.id,j)}
+ if([29,35].includes(row.id)){
+ const isYazd=row.id===29;
+ const tiles=doc.split(/(?=<h4\b)/i);
+ for(let i=1;i<tiles.length;i++){
+ const html=tiles[i].slice(0,8500);
+ const prefix=tiles[i-1].slice(-650);
+ const title=roleText(html.match(/^<h4\b[^>]*>([\s\S]*?)<\/h4>/i)?.[1]);
+ const heading=html.split(/<\/h4>/i)[0],open=prefix.slice(prefix.lastIndexOf('<a '));
+ const links=[...heading.matchAll(/\shref=["']([^"']+)["']/ig),...(!/<\/a>/i.test(open)?[...open.matchAll(/\shref=["']([^"']+)["']/ig)]:[])];
+ const href=links.map(m=>{try{return candidate(row,m[1])}catch{return ''}}).find(h=>h&&((isYazd&&/\/jobs\/[^/]+/.test(h))||!isYazd));
+ if(!href||!title)continue;
+ const text=clean(html).replace(/[۰-۹]/g,x=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(x));
+ const lines=html.replace(/<h4\b[^>]*>[\s\S]*?<\/h4>/i,'').split(/<[^>]*>/g).map(clean).filter(Boolean);
+ if(!freshText(text)||/منقضی|تکمیل ظرفیت|پایان مهلت|غیرفعال/.test(text))continue;
+ if(isYazd&&!/ارسال رزومه/.test(text))continue;
+ const company=lines.find(l=>l.length>=3&&!/^(?:فوری|موقعیت|حقوق|ارسال رزومه|جدید|تماس|کارفرما|دسته|به اشتراک|[0-9۰-۹])/.test(l)&&l!==title);
+ const city=isYazd?text.match(/موقعیت\s*[:：]\s*([^:]{2,30}?)\s*(?:-|حقوق)/)?.[1]:text.match(/(?:شیراز|تهران|عسلویه|ماهشهر|کیش|اهواز|بندرعباس|بوشهر|خرمشهر|اصفهان|آبادان|مسجدسلیمان|گچساران|لاوان|کرمان|تبریز|مشهد|کرج|خارگ|دزفول|سروستان|یزد|قم|قشم)/)?.[0];
+ if(company&&city&&company!==city&&!company.includes('سال سابقه'))keep(directCard(row,title,company,city,href));
+ }
+ }
+ if(row.id===132){
+ for(const part of doc.split(/<div\b[^>]*class=["'][^"']*\bjob-card(?:\s|["'])/i).slice(1)){
+ const title=part.match(/job-card__title[^>]*>([\s\S]{1,400}?)<\/h3>/i)?.[1];
+ const company=part.match(/job-card__company[^>]*>([^<]+)/i)?.[1];
+ const href=candidate(row,part.match(/href=["']([^"']*\/job-opportunity\/\d+\/?)["']/)?.[1]||'');
+ const stamp=currentJalali(part.match(/job-card__date[^>]*>([^<]+)/)?.[1],ts);
+ if(stamp&&/job-card__apply-btn/.test(part))keep(directCard(row,title,company,clean(part).match(/(?:تهران|شریف|دورکاری|اصفهان|کرج|مشهد|تبریز|شیراز)/)?.[0],href,stamp));
+ }
+ }
+ return [...out.values()];
+}
+function customDetail(row,doc,href,ts,plain){
+ if(![29,35,131,132,73,74,75,76,109,110].includes(row.id)&&row.method!=='cando')return;
+ const stamp=asDate(doc.match(/(?:property|name)=["'](?:article:published_time|datePublished|publish_date)["'][^>]*content=["']([^"']+)["']/i)?.[1]);
+ const dated=stamp&&stamp<=ts&&stamp>iso(ts,-45*24)?stamp:null;
+ if(stamp&&!dated)return;
+ const hasCTA=/<(?:a|button|input)\b[^>]{0,750}(?:value=["'])?[^>]{0,75}>[\s\S]{0,220}?(ارسال رزومه|درخواست همکاری|درخواست استخدام|درخواست کار|اقدام برای|درخواست این موقعیت|ثبت درخواست|درخواست شغل|apply now)/i.test(doc);
+ if(!hasCTA)return;
+ let title=roleText(doc.match(/<h1[^>]*>([\s\S]{1,500}?)<\/h1>/i)?.[1]);
+ const slice=plain.slice(Math.max(0,plain.indexOf(title)),Math.max(0,plain.indexOf(title))+950);
+ const city=slice.match(/(?:تهران|کرج|شیراز|یزد|اصفهان|مشهد|تبریز|رشت|اهواز|بوشهر|ساری|قزوین|دورکاری|Tehran|Remote)/i)?.[0];
+ let company;
+ if(row.id===29||row.id===35){
+ company=roleText(doc.match(/<h2[^>]*>([\s\S]{1,300}?)<\/h2>/i)?.[1]);
+ if(!dated&&!freshText(slice))return;
+ }else if(row.id===132){company=roleText(slice.slice(title.length).match(/^\s*([^|]{2,70})\s*\|/)?.[1]);if(!dated&&!currentJalali(slice,ts))return}
+ else if(row.id===131){company=roleText(doc.match(/listing(?:-detail)?__company[^>]*>([^<]+)/i)?.[1]);if(!dated)return}
+ else if(row.method==='cando'&&/شرح (?:موقعیت شغلی|وظایف|شغل)|شرایط احراز|job description/i.test(plain)){company=row.name}
+ else return;
+ return directCard(row,title,company,city,href,dated);
+}
 function candidate(row,href){
+ if(row.id===35&&typeof href==="string")href=href.replace(/\?page=\d+$/,"");
  const u=canonical(href,row.url);if(!u||u===row.url)return '';
  const p=decodeURI(new URL(u).pathname);
  if(row.method==='cando')return /\/job-detail\/[a-f0-9-]{36}\/?$/i.test(p)&&(!row.url.includes('/co/')||u.startsWith(row.url+'/'))?u:'';
@@ -387,7 +465,7 @@ async function scanRow(e,row,ts,cache){
  if(!allowed(root.pathname))throw Error('robots_denied');
  let r=await read(root.href,2200000);
  if(r.status!==200)throw Error('index_'+r.status);
- const cards=board(row,r.text);
+ const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text)];
  if(row.id===36){
  const entries=[];
  for(const item of r.text.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/ig)){
@@ -507,6 +585,7 @@ function parseDetail(row,doc,href,ts){
  const closed=/آگهی (?:منقضی|غیرفعال)|تکمیل ظرفیت|پایان مهلت|مهلت .*به پایان رسیده|دیگر فعال نیست|no longer accepting|job has expired|position (?:has been |is )?closed/i;
  const plain=clean(doc.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>/gi,''));
  if(closed.test(plain))throw Error('closed');
+ const own=customDetail(row,doc,href,ts,plain);if(own)return own;
  const jd=extracted(doc);
  const j=jd.find(x=>x.url&&canonical(x.url,href)===href)||(jd.length===1&&!jd[0].url?jd[0]:null);
  const canApply=/<(?:a|button|input)\b[^>]*>[\s\S]{0,170}?(ارسال رزومه|درخواست همکاری|درخواست استخدام|ثبت درخواست|apply(?: now)?)/i.test(doc);

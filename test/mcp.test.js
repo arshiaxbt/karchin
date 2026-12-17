@@ -1,0 +1,133 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import site from '../dist/worker.js'
+import { sampleFeed } from '../scripts/fixtures.js'
+
+const endpoint = 'https://example.org/mcp'
+const clientInfo = { name: 'karchin-test', version: '1.0.0' }
+const legacy = '2025-11-25'
+const modern = '2026-07-28'
+
+function fixture() {
+  const calls = []
+  let adminReads = 0
+  const env = {
+    get OWNER_DB() { adminReads++; throw new Error('MCP attempted to access owner data') },
+    FEED: {
+      fetch(url, options) {
+        calls.push({ url, options })
+        return Response.json(sampleFeed())
+      }
+    }
+  }
+  return { env, calls, adminReads: () => adminReads }
+}
+
+async function rpc(env, method, params, version = legacy, extra = {}) {
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream' }
+  if (method !== 'initialize') headers['MCP-Protocol-Version'] = version
+  if (version === modern) {
+    headers['Mcp-Method'] = method
+    if (params.name) headers['Mcp-Name'] = params.name
+    params = { ...params, _meta: {
+      'io.modelcontextprotocol/protocolVersion': modern,
+      'io.modelcontextprotocol/clientInfo': clientInfo,
+      'io.modelcontextprotocol/clientCapabilities': {}
+    } }
+  }
+  const request = new Request(endpoint, {
+    method: 'POST', headers: { ...headers, ...extra },
+    body: JSON.stringify({ jsonrpc: '2.0', method, id: 1, params })
+  })
+  const response = await site.fetch(request, env)
+  const body = await response.text()
+  const data = body && response.headers.get('content-type')?.includes('application/json') ? JSON.parse(body) : {}
+  return { status: response.status, headers: response.headers, data }
+}
+
+async function call(env, name, args, version) {
+  const { data, status, headers } = await rpc(env, 'tools/call', { name, arguments: args }, version)
+  assert.equal(status, 200)
+  assert.equal(headers.has('set-cookie'), false)
+  assert.ok(!data.error && !data.result.isError)
+  const text = JSON.parse(data.result.content[0].text)
+  if (data.result.structuredContent) assert.deepEqual(text, data.result.structuredContent)
+  return text
+}
+
+test('legacy initialization and tool listing do not read feed or owner state', async () => {
+  const f = fixture()
+  const init = await rpc(f.env, 'initialize', { protocolVersion: legacy, capabilities: {}, clientInfo })
+  assert.equal(init.data.result.protocolVersion, legacy)
+  const list = await rpc(f.env, 'tools/list', {})
+  const tools = list.data.result.tools
+  assert.deepEqual(tools.map(t => t.name).sort(), ['fetch', 'get_job', 'match_jobs', 'search', 'search_jobs'])
+  assert.ok(tools.every(t => t.annotations.readOnlyHint === true))
+  assert.equal(f.calls.length, 0)
+  assert.equal(f.adminReads(), 0)
+})
+
+test('modern discovery and mandatory header validation', async () => {
+  const { env } = fixture()
+  const discovery = await rpc(env, 'server/discover', {}, modern)
+  assert.equal(discovery.status, 200)
+  assert.ok(discovery.data.result)
+  const mismatch = await rpc(env, 'tools/call', { name: 'get_job', arguments: {} }, modern, { 'Mcp-Name': 'search_jobs' })
+  assert.equal(mismatch.status, 400)
+  assert.equal(mismatch.data.error.code, -32020)
+})
+
+test('search, pagination and job details use public records only', async () => {
+  const f = fixture()
+  const page = await call(f.env, 'search_jobs', { limit: 1 })
+  assert.equal(page.jobs.length, 1)
+  assert.equal(page.nextOffset, 1)
+  const next = await call(f.env, 'search_jobs', { limit: 1, offset: page.nextOffset })
+  assert.ok(next.jobs[0].id !== page.jobs[0].id)
+  const { job } = await call(f.env, 'get_job', { id: page.jobs[0].id })
+  assert.equal(job.url, page.jobs[0].url)
+  assert.equal(f.adminReads(), 0)
+  assert.ok(f.calls.every(c => c.url === 'https://internal/jobs'))
+})
+
+test('server matches a short profile without forwarding the profile to the feed', async () => {
+  const f = fixture()
+  const result = await call(f.env, 'match_jobs', {
+    role: 'Data Analyst', skills: ['SQL', 'Power BI'], years: 3
+  }, modern)
+  assert.equal(result.jobs[0].title, 'Data Analyst')
+  assert.ok(f.calls.length > 0)
+  assert.ok(f.calls.every(c => c.url === 'https://internal/jobs' && !c.options?.body))
+  assert.equal(f.adminReads(), 0)
+})
+
+test('search and fetch compatibility tools share identifiers', async () => {
+  const { env } = fixture()
+  const { results } = await call(env, 'search', { query: 'DevOps' })
+  assert.equal(results.length, 1)
+  const item = await call(env, 'fetch', { id: results[0].id })
+  assert.equal(item.url, results[0].url)
+  assert.equal(item.id, results[0].id)
+})
+
+test('invalid limits, private fields and unknown tools cannot return listings', async () => {
+  const f = fixture()
+  for (const [name, args] of [
+    ['search_jobs', { limit: 11 }],
+    ['match_jobs', { role: 'Developer', resume: 'DO_NOT_ECHO_THIS_FIELD' }],
+    ['manage_sources', {}]
+  ]) {
+    const { data } = await rpc(f.env, 'tools/call', { name, arguments: args })
+    assert.ok(data.error || data.result?.isError)
+    assert.ok(!JSON.stringify(data).includes('DO_NOT_ECHO_THIS_FIELD'))
+  }
+  assert.equal(f.adminReads(), 0)
+})
+
+test('foreign browser origins cannot call the public tools', async () => {
+  const f = fixture()
+  const result = await rpc(f.env, 'tools/list', {}, legacy, { Origin: 'https://other.example.org' })
+  assert.equal(result.status, 403)
+  assert.equal(f.calls.length, 0)
+  assert.equal(f.adminReads(), 0)
+})

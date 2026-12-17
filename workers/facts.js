@@ -67,4 +67,4 @@ function factual(job,raw,meta={},evidenceSource='posting'){
 }
 function asDate(d){const t=Date.parse(d);return Number.isFinite(t)?new Date(t).toISOString():null}
 
-export { factual, asDate }
+export { factual, asDate, normalizeFacts }

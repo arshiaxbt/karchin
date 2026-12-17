@@ -81,9 +81,13 @@ async function readFeed(env,path){
 }
 const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':publicRead?'public, max-age=60, s-maxage=120':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
 const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';connect-src 'self'",'Referrer-Policy':'same-origin'};
+/* KARCHIN_MCP */
+/* KARCHIN_GUIDE */
 async function handle(req,env,ctx){
  const {pathname,origin}=new URL(req.url);
  const get=req.method==='GET'||req.method==='HEAD';
+ if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin);
+ if(pathname==='/mcp-guide')return get?respond(mcpGuide):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/'||pathname==='/api/jobs'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
   if(pathname==='/')return respond(APP,200,{'Cache-Control':'public, max-age=60','X-Robots-Tag':'index, follow'});

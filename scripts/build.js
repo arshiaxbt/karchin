@@ -26,8 +26,22 @@ const declarations = Object.entries(templates).map(
   ([key, html]) => 'const ' + key + '=' + JSON.stringify(html) + ';'
 )
 
+// Inline the browser's ranking function into the MCP tool's per-request scope.
+const end = ranking.indexOf('const sample=')
+const shared = '/* KARCHIN_SHARED_RANKER */\n'
+const service = '/* KARCHIN_MCP */'
+const mcp = await read('workers/mcp.js')
+const worker = await read('workers/public.js')
+if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !== 2) {
+  throw new Error('Check shared matcher and MCP insertion points')
+}
+const tools = mcp.replace(shared, () => ranking.slice(0, end))
+const guide = await read('web/mcp-guide.html')
+const routes = worker.replace(service, () => tools)
+  .replace('/* KARCHIN_GUIDE */', () => 'const mcpGuide=' + JSON.stringify(guide) + ';')
+
 await mkdir('dist', { recursive: true })
-await writeFile('dist/worker.js', [...declarations, await read('workers/public.js')].join('\n'))
+await writeFile('dist/worker.js', [...declarations, routes].join('\n'))
 const sync = await read('workers/sync.js')
 const facts = await inline('workers/facts.js')
 const source = sync.replace(/^import \{[^}]+\} from '\.\/facts\.js'/, () => facts)

@@ -1,10 +1,16 @@
 # Karchin · کارچین
 
-[Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Explore the matcher](web/matcher.js)
+[Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](web/matcher.js)
 
 Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can see why a role was suggested and which skills a posting asks for.
 
 **Try it without signing up.** Paste `کارشناس فروش تلفنی با تجربه کار با CRM و Excel`. Look at which requirements match, then change the city or remote filter. Open the employer's page to verify details and apply.
+
+## AI assistants
+
+Connect an MCP client to `https://karchin.arshiaxbt.workers.dev/mcp` over Streamable HTTP. The read-only server offers job search, details and matching. Send a short role and skills summary. Tool arguments travel to the AI client and Karchin server, so keep résumés and contact details out of calls.
+
+[Setup and examples](docs/mcp.md) · [Online guide](https://karchin.arshiaxbt.workers.dev/mcp-guide)
 
 ## Run locally
 
@@ -26,11 +32,12 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Browser](web/index.html) | Reads pasted text and supported PDF, DOCX and TXT files. Filters roles and remembers saved job links locally. |
 | [Matcher](web/matcher.js) | Normalizes Persian and English terms, compares skills and role evidence, and ranks relevant openings. |
 | [Public Worker](workers/public.js) | Serves the UI and `GET /api/jobs`, checks freshness and link destinations, removes duplicates and gates the admin UI. |
-| [Private Worker](workers/sync.js) | Checks permitted sources, validates listings and serves a private feed through a service binding. |
+| [MCP service](workers/mcp.js) | Exposes five read-only tools over Streamable HTTP and uses the same matcher as the browser. |
+| [Private Worker](workers/sync.js) | Checks permitted sources, extracts job cards and structured postings, interprets Persian dates and serves a private feed through a service binding. |
 | [Fact extraction](workers/facts.js) | Separates required, alternative and preferred skills. Reads experience, work mode and other fields when available. |
 | [D1 schemas](migrations/) | Separate job data, archival snapshots and owner authentication state. |
 
-The public Worker reads the feed through `FEED`. The browser sends no résumé to either Worker for matching. Loading the page can contact Google Fonts, and opening a PDF loads PDF.js from jsDelivr. Applying takes you to another site with its own privacy policy.
+The public Worker reads the feed through `FEED`. In the web app, résumé matching runs in the browser. MCP matching processes the supplied profile on the server. Loading the page can contact Google Fonts, and opening a PDF loads PDF.js from jsDelivr. Applying takes you to another site with its own privacy policy.
 
 Coverage is partial. Karchin only indexes selected sources that its parsers can validate. The feed excludes postings that have gone unverified for a day or have a known expiration in the past. Short-lived caches can delay changes. A matching score is a ranking signal, never a hiring probability. Missing requirements, uncommon job titles, scanned PDFs and inconsistent source markup can reduce coverage. Paste text if document extraction fails.
 
@@ -46,4 +53,4 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 
 ## Test coverage
 
-[Tests](test/) use synthetic inputs to check matching, requirement extraction, duplicate and stale listing removal, feed failures, and fresh SQLite schemas. They do not contact publishers or exercise production credentials.
+[Tests](test/) use synthetic inputs to check matching, requirement extraction, duplicate and stale listing removal, feed failures, fresh SQLite schemas and MCP calls. They do not contact publishers or exercise production credentials.
