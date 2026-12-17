@@ -40,5 +40,4 @@ jobs:
       - name: Exercise the browser with a cold cache and disabled server egress
         env:
           KARCHIN_OFFLINE: '1'
-          KARCHIN_DEMO_IMAGES: '1'
         run: node scripts/browser-check.js

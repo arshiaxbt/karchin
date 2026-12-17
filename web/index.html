@@ -326,6 +326,17 @@
  #karchin .kc-reviewhost:not(:empty),#karchin #kc-reviewexternal:not(:empty){padding:10px}
 }
 
+@container(min-width:940px){
+ #karchin #kc-stage .bd-lane:only-child:has([data-board-card]+[data-board-card]){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+ #karchin #kc-stage .bd-lane:only-child>h3{grid-column:1/-1}
+ #karchin #kc-stage .bd-lane:only-child>[data-board-card]{gap:7px}
+ #karchin #kc-stage .bd-lane:only-child>[data-board-card]>button{justify-self:start}
+ #karchin #kc-stage .bd-lane:only-child>[data-board-card]:nth-child(2):last-child{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:16px}
+ #karchin #kc-stage .bd-lane:only-child>[data-board-card]:nth-child(2):last-child>h3{flex:1 1 68%}
+ #karchin #kc-stage .bd-lane:only-child>[data-board-card]:nth-child(2):last-child>.bd-action{flex:1 1 42%}
+ #karchin #kc-stage .bd-lane:only-child>[data-board-card]:nth-child(2):last-child>.bd-actions{flex:0 1 24rem;border-top:0}
+ #karchin #kc-stage .bd-lane:only-child>[data-board-card]:nth-child(2):last-child>:is(.wk-row:last-child,details){flex-basis:100%;margin-block:2px}
+}
 @media(prefers-reduced-motion:reduce){#karchin *{transition:none!important;scroll-behavior:auto!important}}
 </style>
 <div class="wrap">

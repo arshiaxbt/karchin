@@ -225,3 +225,46 @@ jobs.length = 0
 jobs.push(vacancy('DevOps Engineer',{requiredSkills:['Docker','AWS']}))
 check('Second set supported skills', otherSkills, ([q,expected]) =>
   rank('DevOps Engineer. '+q)[0]?.reqHit.map(k => k.toLowerCase()).sort().join('+') === expected)
+
+// Longer Persian descriptions with related roles, career changes and negation.
+const nearbyRoles = [
+  ["کارشناس تحلیل داده","SQL","Python"],
+  ["کارشناس تحلیل کسب‌وکار","BPMN"],
+  ["کارشناس مهندسی داده","SQL","Airflow"],
+  ["طراح رابط کاربری","Figma"],
+  ["توسعه‌دهنده رابط کاربری","React","TypeScript"],
+  ["کارشناس شبکه","Linux"],
+  ["کارشناس شبکه‌های اجتماعی","Instagram"],
+  ["کارشناس فروش نرم‌افزار","CRM"],
+  ["کارشناس پشتیبانی نرم‌افزار","SQL"],
+  ["حسابدار فروش","Excel"],
+  ["سرپرست حسابداری","Excel"],
+  ["مدیر محصول","Jira"],
+  ["مدیر پروژه","Jira"]
+]
+const profiles = [
+  ["دو سال گزارش موجودی و فروش تهیه کرده‌ام. با SQL هر روز کار می‌کنم اما تا امروز با Python کار نکرده‌ام. دنبال موقعیت تحلیل داده‌ام.",0,["SQL"]],
+  ["برای تیم خدمات، مسیر ثبت سفارش را با BPMN مستند کرده‌ام. حالا به دنبال تحلیل کسب‌وکار هستم. تحلیل داده مدنظرم نیست.",1,["BPMN"]],
+  ["تجربه‌ام تحلیل داده بود. در پروژهٔ آخر انتقال داده را با SQL و Airflow پیاده کردم. هدف شغلی من مهندسی داده است.",2,["SQL","Airflow"]],
+  ["مدتی برنامه‌نویس فرانت‌اند بودم. دیگر دنبال کدنویسی نیستم. به‌عنوان طراح رابط کاربری با Figma کار کرده‌ام و همان نقش را می‌خواهم.",3,["Figma"]],
+  ["به دنبال کار توسعه‌دهنده رابط کاربری هستم. کامپوننت‌ها را با React پیاده کردم. فعلاً TypeScript را تازه دارم یاد می‌گیرم.",4,["React"]],
+  ["چند سال مسئول زیرساخت شرکت بوده‌ام. با Linux کار می‌کنم. برای سمت کارشناس شبکه آماده‌ام.",5,["Linux"]],
+  ["برای یک مجموعه تقویم محتوا نوشته‌ام و Instagram را مدیریت کرده‌ام. اکنون دنبال مدیریت شبکه‌های اجتماعی هستم.",6,["Instagram"]],
+  ["تا پارسال کارشناس پشتیبانی نرم‌افزار بودم. حالا می‌خواهم وارد فروش نرم‌افزار شوم. سابقهٔ استفاده از CRM را ندارم.",7,[]],
+  ["دورهٔ کوتاه فروش گذرانده‌ام. ترجیح می‌دهم روی رفع خطای مشتریان متمرکز شوم و فقط پشتیبانی نرم‌افزار می‌خواهم. با SQL آشنا هستم.",8,["SQL"]],
+  ["من حسابدار فروش هستم. با Excel فاکتور و سند حسابداری ثبت می‌کنم. دنبال کار در تیم فروش نیستم.",9,["Excel"]],
+  ["سابقه‌ام مدیریت پروژه است. می‌خواهم به مدیریت محصول تغییر مسیر بدهم. از Jira برای برنامه‌ریزی تیم استفاده کرده‌ام.",11,["Jira"]],
+  ["من پزشک متخصص پوست هستم. برای کار در کلینیک دنبال نوبت عصر می‌گردم. از Excel برای پرونده‌ها استفاده کرده‌ام.",-1,[]]
+]
+jobs.length = 0
+jobs.push(...nearbyRoles.map(([title,...requiredSkills],index) => vacancy(title,{index,requiredSkills})))
+const relevant = profiles.filter(q => q[1] >= 0)
+for (const n of [1,5]) {
+  check('Persian paragraph expected role in top '+n, relevant,
+    ([q,id]) => rank(q).slice(0,n).some(row => row.j.index === id))
+}
+check('Persian paragraph unrelated query', profiles.filter(q => q[1] === -1), ([q]) => !rank(q).length)
+check('Persian paragraph supported skills on the target role', relevant, ([q,id,expected]) => {
+  const match = rank(q).find(row => row.j.index === id)
+  return match && [...match.reqHit].sort().join('/') === [...expected].sort().join('/')
+})

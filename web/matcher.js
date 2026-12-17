@@ -213,6 +213,12 @@ function targetIn(text){
  const candidates=[];
  for(const item of text.split(/[،,;\n]/)){
    const s=clean(item.replace(/(?:هدف|goal|target|objective)\s*[:：]/gi,' هدف شغلی '));
+   // In a transition the desired occupation follows the verb. A generic
+   // suffix rule ("X می‌خواهم") would otherwise retain just the old occupation.
+   const transition=s.match(/ می ?خوا(?:هم|م) (?:وارد |به )?(.{2,95}?) (?:ب?شوم|بشم|تغییر (?:مسیر|شغل|رشته|حوزه) (?:بدهم|بدم|دهم)) /);
+   if(transition&&skillsOf(asWords(transition[1])).size){
+     candidates.push(transition[1]);continue
+   }
    const cue=s.match(/ (?:به دنبال|دنبال|در جست ?و?جو[ی]?|شغل هدف|موقعیت (?:هدف|مورد نظر)|عنوان شغلی هدف|علاقه مند به|هدف شغلی|هدفم|شغل دلخواه|فقط|صرفا|خواهان|looking for|seeking|target(?:ing)?(?: role)?|interested in|applying for) (.{1,140})/);
    let part=cue?.[1]||(/ می ?خوا(?:هم|م) /.test(s)?s:'');
    part=part.replace(/ (?:می ?خواهم|می ?خوام|هستم|با سابقه|با تجربه|with experience|with skills|با مهارت) .*/,'').trim();
@@ -300,7 +306,11 @@ function evidenceOnly(text){
     goal=true;return '';
    }
    if(!hit){
-    if(/ می ?خوا(?:هم|م) /.test(s)){goal=true;return ''}
+    if(/ می ?خوا(?:هم|م) /.test(s)){
+     const prior=s.replace(/ (?:و )?(?:همین|همان) (?:نقش|شغل|سمت|موقعیت|کار)(?: را)? می ?خوا(?:هم|م) .*$/,' ');
+     if(prior!==s&&workCue.test(prior))return prior;
+     goal=true;return '';
+    }
     if(proof.test(s)||/^\s*(?:skills|مهارت(?:‌ها| ها)?)\s*[:：]/i.test(part))goal=false;
     return goal?'':part;
    }
@@ -310,11 +320,18 @@ function evidenceOnly(text){
    return s.slice(0,hit.index)+(at>=0?rest.slice(at):'')
   }).join(' ، ')
 }
+// A communication skill alone is weak evidence of a customer support
+// occupation. Keep the unmodified CV for skill matching and all hard filters.
+function roleEvidence(cv){
+ if(/ (?:پاسخ ?گویی به تماس|پاسخ به تماس|تیکت|رسیدگی به شکایات|پاسخگویی به مشتریان|پاسخ به مشتریان|ticket handling|resolving complaints) /.test(cv))return cv;
+ return cv.replace(/ (?:مسلط به|تسلط (?:بر|به)|اشنایی با|اشنا به|مهارت|توانایی|توانمند|توانمندی|قوی در|خوب در)(?: در)? (?:برقراری )?ارتباط (?:موثر )?با مشتری(?:ان)?(?= )/g,' ')
+  .replace(/ (?:good at|skilled in|excellent|strong|proficient in) customer relations(?= )/g,' ');
+}
 function profile(raw,forced='',prefs={}){
  const parts=cvSegments(raw);
  const cv=clean(parts.text),focus=clean(forced||targetIn(parts.text));
  const targeted=focus.trim().length>1;
- const jobText=targeted?focus:cv;
+ const jobText=targeted?focus:roleEvidence(cv);
  const roles=skillsOf(asWords(jobText));
  roleHints(jobText,roles);
  const primary=[...roles].sort((a,b)=>a[1].pos-b[1].pos)[0];

@@ -82,8 +82,8 @@ async function scenario(browser, origin, width, height) {
     assert.equal(image.toString('ascii', 8, 12), 'WEBP')
     assert.ok(image.length > 2500)
     await writeFile('dist/'+name+'.webp',image)
-    if (process.env.KARCHIN_DEMO_IMAGES === '1') {
-      console.log('::group::Public demo ' + name)
+    if (name.startsWith('board') && process.env.GITHUB_REF === 'refs/heads/feature/karchin-workflows') {
+      console.log('::group::Public synthetic board preview')
       for (let i=0; i<data.length; i+=2048) console.log('DEMO-'+name+' '+data.slice(i,i+2048))
       console.log('::endgroup::')
     }
@@ -217,6 +217,23 @@ async function scenario(browser, origin, width, height) {
     assert.equal(after.stage,before.stage)
     assert.equal(after.follow,before.follow)
     await fits('acknowledged change')
+    const picker = work.getByLabel('انتخاب آگهی، نشان‌شده‌ها در ابتدای فهرست')
+    const option = await picker.locator('option').evaluateAll((choices,current) =>
+      choices.find(c => c.value !== current)?.value, after.saveKey)
+    assert.ok(option)
+    await picker.selectOption(option)
+    await click('ثبت یا ویرایش وضعیت')
+    await work.locator('select').first().selectOption('2')
+    await click('ذخیره در مرورگر')
+    assert.equal(await card.count(),2)
+    const boxes = await card.evaluateAll(nodes => nodes.map(n => {
+      const r = n.getBoundingClientRect()
+      return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]
+    }))
+    assert.equal(boxes[0][1] === boxes[1][1], !mobile)
+    console.log('Workflow QA two cards at width', width, boxes)
+    await fits('paired cards')
+    if (!mobile) await picture('board-pair', board)
     assert.deepEqual(errors,[])
     console.log('Workflow QA changed city with review, saved application state preserved', width)
   } finally { await context.close() }

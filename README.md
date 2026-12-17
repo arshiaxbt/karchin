@@ -6,6 +6,20 @@ Karchin is a Persian job search app built with JavaScript, Cloudflare Workers an
 
 **Try the sample.** Choose **رزومهٔ نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
 
+| Guest search on desktop | Mobile shortlist |
+| --- | --- |
+| ![Persian role search, file upload and sample résumé](docs/preview/desktop.webp) | ![Mobile result cards for a fabricated analyst search](docs/preview/mobile.webp) |
+
+Chromium previews use synthetic openings served on loopback. Run the [workflow checks](scripts/qa-workflows.mjs) through the browser suite to regenerate the previews in `dist/`.
+
+## Explore the workflow
+
+1. Enter a role and press Enter to search without a file. You can compare up to three vacancies side by side. A target title only guides the search.
+2. With a résumé, open a listing’s details to trace requirements back to the lines that support them. For a job outside the feed, paste its description and specify the required skills. Review gaps before editing your résumé. A private TXT export includes your notes and references to line numbers. Source quotations stay out of the download.
+3. Save an application in the local tracker, then filter the board and move the application to a new stage. Undo restores the previous state. If a listing changes, inspect the previous and current facts before accepting an update. A listing change leaves your application stage intact.
+
+[Implementation references](docs/open-source.md) · [Persian walkthrough](README.fa.md)
+
 ## Describe your next role
 
 Try the Persian job coach with «کارشناس فروش تلفنی در تهران می‌خواهم. فقط دورکاری.» Review the suggested title, city, work arrangement, seniority and must-have terms before applying them. The coach uses local rules. A goal is a preference, never evidence of past work.
@@ -73,6 +87,9 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Daily view](web/daily.js) | Selects roles and distinguishes company announcements from openings. |
 | [Email handoff](web/outreach.js) | Gates composer actions, records user-confirmed outcomes and clears follow-ups. |
 | [Profile import](web/linkedin.js) | Presents local data for review and conditionally enables a licensed gateway. |
+| [Résumé review](web/review.js) | Links each requirement to evidence, mentions or gaps and produces a text checklist. |
+| [Application board](web/board.js) | Filters and updates tracked applications locally and offers undo. |
+| [Listing changes](web/changes.js) | Compares a small set of public vacancy fields and asks before updating the saved facts. |
 | [Workspace](web/workspace.js) | Builds editable job-specific introductions and follow-ups, records user-selected stages and offers local calendar reminders. |
 | [Matcher](web/matcher.js) | Normalizes Persian and English terms, compares skills and role evidence, and ranks relevant openings. |
 | [Public Worker](workers/public.js) | Serves the UI and `GET /api/jobs`, checks freshness and link destinations, removes duplicates and gates the admin UI. |
@@ -89,6 +106,15 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 
 [Download the standalone Worker](https://raw.githubusercontent.com/arshiaxbt/karchin/main/sites/karchin-worker.mjs) or [download the public source ZIP](https://github.com/arshiaxbt/karchin/archive/refs/heads/main.zip) and see [the standalone Sites build](sites/README.md). `npm run build:sites` produces an ES module in `dist/server/index.js`. It embeds the actual public interface, uses a fixed read-only feed and verifies the PDF modules. No administrator routes, session forwarding, publisher configuration or Site identity is included. Preparing a package does not publish a Site.
 
+## Future integrations
+
+These are follow-up decisions. This release adds no provider credentials or connections.
+
+- Any future external writing assistance would require explicit consent for a reviewed, de-identified summary. Matching remains rules-based.
+- A [LinkedIn provider](docs/linkedin.md) requires licensing, trusted bindings and separate consent. The current import uses local files.
+- [Gmail OAuth](docs/gmail.md) would require a separate authorization flow. The current handoff only opens a composer.
+- The [Sites package](sites/README.md) is prepared and tested. Publication is a separate step for the owner of the destination project.
+
 ## Build and deploy your own instance
 
 `npm run build` assembles two ES modules in `dist/`. This source snapshot separates the deployed HTML templates, matching logic and fact extractor for review. Production data, source inventories, login material and deployment IDs are excluded. Source allowlists start empty, host-specific request limits are tightened, and a positive crawl delay stops that source. Some parsers still recognize specific public page formats. The supplemental detail adapter is an independent public implementation of the same ingestion strategy. Private probes, source-specific rules and configuration stay outside the repository. See [opt-in public indexes](docs/sources.md). Employer detail checks use a role and URL fingerprint. Closed or mismatched evidence cannot confirm a role. The public build omits production-specific employer mappings, check priorities and source configuration. The optional `reviewLayouts` map starts empty.
@@ -98,6 +124,19 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 3. Deploy `sync.js` privately with `DB` and `ARCHIVE`. Keep workers.dev, preview URLs and public routes disabled. Point the public Worker's `FEED` service binding at this Worker. Deploy `worker.js` with its separate `OWNER_DB` and a unique numeric `LOGIN_LIMIT` namespace.
 4. For optional owner access, set `KC_SESSION_KEY` as a high-entropy Worker secret and preserve it on subsequent deployments. On a fresh owner database, generate a random one-time code privately, store its lowercase SHA-256 hex digest in `kc_owner_auth.setup_hash` with `id = 1` and a short-lived Unix timestamp in seconds in `expires_at`. Complete setup over HTTPS at `/admin`. Keep the code and digest outside source control.
 5. Only enable sources you have permission to use. For a compatible structured job index, add its numeric ID and exact HTTPS URL to `approved` in a private copy of the sync Worker. Add the matching `registry` row with a unique source slug, name, URL, `method = 'structured'`, `status = 'pending'` and a due UTC ISO `nextCheck`. Choose an unused generic ID (for example 100) because some IDs select specialized parsers. Review the site's terms, robots rules and limits. Rebuild and redeploy, then add the private [Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/) `* * * * *`. Each tick processes due work. A fresh install has an empty feed until a listing passes validation.
+
+## Ranking diagnostics
+
+Run `node scripts/check-ranking.mjs` to print counts for fabricated examples. Every expected role, vacancy and supported skill is visible in the [script](scripts/check-ranking.mjs). An unavailable target vacancy counts as a missed skill-set check. The three groups were introduced sequentially, then used for debugging.
+
+| First run on each new group | Before this update | First attempt | Sample |
+| --- | ---: | ---: | --- |
+| Exact supported skills | 8/16 | 10/16 | Mixed affirmative, negated, learning and goal phrases |
+| First-choice job | 10/16 | 11/16 | Second set of nontechnical roles |
+| First-choice job | 9/11 | 9/11 | Longer Persian descriptions and career changes |
+| Exact supported skills on the intended job | 8/11 | 9/11 | Same longer descriptions |
+
+The baseline is `8c05317b`. The first attempts used successive revisions of the matcher. Scores printed by the current script include fixes informed by these examples. They measure regression behavior on familiar fixtures. Actual job seeker outcomes still require an independent study.
 
 ## Test coverage
 
