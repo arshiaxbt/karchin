@@ -13,6 +13,10 @@ Karchin is a Persian job search app built with JavaScript, Cloudflare Workers an
 - Review résumé lines, prepare a letter and rehearse interview answers locally. Review each statement before copying. Karchin does not submit applications.
 - Export or remove local records from the workspace. Anyone using the same browser profile could see local notes. Keep private details out of searches and protect exported files.
 
+## Optional second opinion
+
+If an on-device language model is already available in the browser, review the displayed summary and opt in to request a second opinion. The rules-based ordering stays in place. Stop the request or continue with the ordinary results when the model is unavailable. This feature does not require an external model key.
+
 ## AI assistants
 
 Connect an MCP client to `https://karchin.arshiaxbt.workers.dev/mcp` over Streamable HTTP. The read-only server offers job search, details and matching. Send a short role and skills summary. Tool arguments travel to the AI client and Karchin server, so keep résumés and contact details out of calls.
@@ -66,7 +70,7 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 
 ## Release checks
 
-Run `npm test` to build both bundles and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The checks launch the local preview on port 8787 and block external browser requests.
+Run `npm test` to build both bundles and run the synthetic tests, including a SQLite archive rehearsal. For additional UI checks, install the optional Playwright driver in a disposable development checkout and point `CHROME_PATH` to a Chrome executable. The checks launch the local preview on port 8787 and block external browser requests. The local Worker retrieves integrity-checked PDF.js modules when parsing a generated PDF. In GitHub Actions, a separate Node check also fetches the two public library files from the deployed site and verifies the pinned SHA-256 digests. To include those two GET requests locally, set `CHECK_LIVE_ASSETS=1`.
 
 ```sh
 npm run build

@@ -11,31 +11,21 @@ let browser
 
 // Public, read-only digest check. Never send application data to deployed endpoints.
 async function checkAssets() {
-  let errors = 0
+  let failed = false
   for (const [filename, expected] of [
     ['pdf.min.mjs', 'J/wqBXoA+SpDNK0G4X29clmRKVTp+392QAvMpf0ZCpw='],
     ['pdf.worker.min.mjs', 'G6oYRMicgKWyeXyRbnWrKSVL5G2OnLU8tjZNeq2EvjY=']
   ]) {
-    const info = await fetch('https://unpkg.com/pdfjs-dist@4.10.38/build/?meta', { signal: AbortSignal.timeout(15000) })
-    if (info.ok) {
-      const entry = (await info.json()).files.find(f => f.path === '/build/' + filename)
-      console.log('Public registry metadata', filename, entry?.size, entry?.integrity)
-    }
-    for (const upstream of ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/']) {
-      const file = await fetch(upstream + 'pdfjs-dist@4.10.38/build/' + filename, { signal: AbortSignal.timeout(15000) })
-      const data = Buffer.from(await file.arrayBuffer())
-      console.log('Public module digest', filename, upstream, file.status, data.length, createHash('sha256').update(data).digest('base64'))
-    }
     const response = await fetch('https://karchin.arshiaxbt.workers.dev/assets/' + filename,
       { redirect: 'error', signal: AbortSignal.timeout(30000) })
-    console.log('Live module', filename, response.status)
-    if (response.status !== 200) { errors++; continue }
+    console.log('Live module', filename, response.status, response.headers.get('x-asset-status'))
+    if (response.status !== 200) { failed = true; continue }
     assert.match(response.headers.get('content-type'), /javascript/)
     const bytes = Buffer.from(await response.arrayBuffer())
     assert.equal(createHash('sha256').update(bytes).digest('base64'), expected)
     console.log('Verified the deployed digest of ' + filename)
   }
-  assert.equal(errors, 0, 'One or more deployed PDF modules were unavailable')
+  assert.equal(failed, false, 'Both deployed library modules must be available')
 }
 
 async function check(width, height) {
@@ -44,10 +34,15 @@ async function check(width, height) {
     locale: 'fa-IR', serviceWorkers: 'block'
   })
   const unexpected = []
+  const privateText = 'SyntheticPrivateMarker'
   const errors = []
   await context.route('**/*', route => {
     const request = route.request()
     const url = new URL(request.url())
+    if ([request.url(), request.postData() || '', JSON.stringify(request.headers())].some(v => v.includes(privateText))) {
+      unexpected.push('private marker outside the page')
+      return route.abort()
+    }
     if (/^https?:$/.test(url.protocol) && (url.origin !== origin || request.method() !== 'GET')) {
       if (!['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname) || request.method() !== 'GET') {
         unexpected.push(request.method() + ' ' + url.origin)
@@ -129,10 +124,16 @@ async function check(width, height) {
   await upload('حسابدار با سه سال تجربه حسابداری و تسلط بر Excel در تهران')
   assert.match(await page.locator('#kc-list article h3').first().innerText(), /حسابدار/)
   await page.locator('#kc-edit').click()
-  await upload('Data Analyst with three years of experience in SQL and Power BI')
+  await upload('Data Analyst with three years of experience in SQL and Power BI ' + privateText)
   assert.doesNotMatch(await page.locator('#kc-preview').inputValue(), /حسابدار/)
   assert.match(await page.locator('#kc-list article h3').first().innerText(), /Data Analyst/i)
   await page.locator('#kc-edit').click()
+  assert.ok((await page.locator('#kc-preview').inputValue()).includes(privateText))
+  assert.ok(await page.evaluate(marker =>
+    !JSON.stringify(localStorage).includes(marker) && !JSON.stringify(sessionStorage).includes(marker), privateText))
+  await page.locator('#kc-clear').click()
+  assert.equal(await page.locator('#kc-preview').inputValue(), '')
+  assert.equal(await page.locator('#kc-text').inputValue(), '')
   await page.locator('#kc-desk').click()
   const workspace = page.locator('.kc-workspace')
   const click = label => workspace.getByRole('button', { name: label, exact: true }).first().click()
@@ -145,6 +146,16 @@ async function check(width, height) {
   await click('ذخیره در مرورگر')
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('karchin-workspace-1') || '{}').tracks?.[0]?.stage === 3)
   await fits()
+  await click('آمادگی')
+  const statement = 'تهیه گزارش فروش ماهانه'
+  await workspace.locator('textarea').first().fill(statement)
+  await click('مرتب‌سازی و بررسی خوانایی')
+  const approved = workspace.locator('textarea[readonly]')
+  assert.equal(await approved.inputValue(), '')
+  await click('تأیید')
+  assert.equal(await approved.inputValue(), statement)
+  await click('رد')
+  assert.equal(await approved.inputValue(), '')
   await click('داده‌های من')
   page.once('dialog', dialog => dialog.accept())
   await click('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها')
@@ -160,10 +171,10 @@ try {
   server.stdout.on('data', chunk => { if (String(chunk).includes(origin)) listening = true })
   for (let i = 0; i < 100 && !listening && server.exitCode === null; i++) await sleep(100)
   assert.ok(listening && server.exitCode === null, 'The preview needs an available loopback port 8787')
-  if (process.env.GITHUB_ACTIONS === 'true' || process.env.CHECK_LIVE_ASSETS === '1') await checkAssets()
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
   for (const [width, height] of [[360, 800], [390, 844], [1440, 900]]) await check(width, height)
 } finally {
   server.kill()
   await browser?.close()
+  if (process.env.GITHUB_ACTIONS === 'true' || process.env.CHECK_LIVE_ASSETS === '1') await checkAssets()
 }

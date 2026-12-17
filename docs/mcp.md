@@ -66,7 +66,7 @@ Where supported, open **Plugins → + → Add custom MCP server**. Set the name 
 | `fetch` | `{"id":"<id from search>"}` for a text summary |
 | `match_jobs` | `{"role":"Data Analyst","skills":["SQL","Power BI"],"years":3,"remoteOnly":true,"limit":3}` |
 
-For `search_jobs` and `match_jobs` use a limit of 1–10. Pass the returned `nextOffset` as `offset` for another page if available. Use a current result ID for details. Jobs can expire between calls. Open the returned publisher link to verify requirements or apply. The server cannot submit applications, edit listings or manage sources.
+For `search_jobs` and `match_jobs` use a limit of 1–10. Pass the returned `nextOffset` as `offset` for another page if available. Use a current result ID for details. A detail can include skill evidence, employment type, last verification and a compensation range. A null pay period means the publisher did not specify a usable period. Preserve currency and units in any comparison. Jobs can expire between calls. Open the returned publisher link to verify requirements or apply. The server cannot submit applications, edit listings or manage sources.
 
 ## Transport and testing
 
