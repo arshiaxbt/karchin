@@ -160,3 +160,29 @@ test('client to Worker with synthetic binding, isolated preview, consent reset a
   link.reset()
   assert.equal(nodes.linkremote.hidden,true)
 })
+
+test('built Worker gates the page flag and routes profile consent to a private binding only', async t => {
+  const {default:site} = await import('../dist/worker.js')
+  const network = t.mock.method(globalThis,'fetch',async () => { throw Error('Unexpected network in local test') })
+  const {env,calls} = fixture()
+  const flag = /<html\b[^>]*\bdata-kc-linkedin=["']enabled["']/i
+  const disabled = {...env,KC_LINKEDIN_KEY:undefined}
+  const page = config => site.fetch(new Request(origin + '/'),config).then(r=>r.text())
+  assert.doesNotMatch(await page(disabled),flag)
+  assert.equal((await site.fetch(request(),disabled)).status,404)
+  const html = await page(env)
+  assert.match(html,flag)
+  assert.ok(!html.includes(env.KC_LINKEDIN_KEY))
+  const config = await site.fetch(new Request(url),env)
+  assert.equal(config.status,200)
+  assert.deepEqual(await config.json(),{provider})
+  assert.equal(calls.length,0)
+  const response = await site.fetch(request(),env)
+  assert.equal(response.status,200)
+  assert.match(response.headers.get('cache-control'),/no-store/)
+  assert.deepEqual(await response.json(),{
+    positions:[{title:'مهندس داده',start:'2024-04',end:'present'}],skills:['Python','SQL']
+  })
+  assert.equal(calls.length,1)
+  assert.equal(network.mock.callCount(),0)
+})
