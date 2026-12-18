@@ -301,6 +301,23 @@ async function publisherRenderCycle(env,ts,dep) {
   }
 }
 
+// Optional canonical slug only. Never follow a second hop, a changed project
+// identity, tracking parameters, altered origin or disallowed detail path.
+function publisherCanonical(from,location,allowed) {
+  if (typeof location!=='string' || !location || location.length>1100 ||
+      /[\\?#]|%(?:2f|5c|25|00)|\.\./i.test(location)) return ''
+  try {
+    const current=new URL(from),target=new URL(location,current.href)
+    const project=/^\/project\/([1-9]\d{0,14})(?:\/([^/]+))?\/?$/
+    const id=project.exec(current.pathname)?.[1],next=project.exec(target.pathname)
+    if (!id || id!==next?.[1] || !next[2] || target.protocol!=='https:' ||
+        current.origin!==target.origin || target.username || target.password ||
+        target.search || target.hash || target.pathname===current.pathname ||
+        !publisherText(decodeURIComponent(next[2])) || !allowed(target.pathname)) return ''
+    return target.href
+  } catch {return ''}
+}
+
 // An RSS item without a date is only a discovery hint. Confirm its heading
 // and an explicit open-for-bids state on the same permitted project page.
 // Do not infer publication dates from the fetch time or feed order.
@@ -318,7 +335,16 @@ async function publisherVerifyProject(row,env,doc,ts,allowed,cards,dep) {
     const entry=candidates[index]
     info.next=(index+1)%candidates.length
     info.state='unavailable'
-    const res=await dep.read(entry.url,1200000)
+    let res=await dep.read(entry.url,1200000,false,0,true)
+    info.status=res.status
+    if ([301,302,307,308].includes(res.status)) {
+      const canonical=publisherCanonical(entry.url,res.location,allowed)
+      if (!canonical) {info.state='redirect-rejected';return}
+      res=await dep.read(canonical,1200000,false,0,true)
+      info.status=res.status
+      entry.url=canonical
+      entry.id=row.source+':project:'+dep.hash(canonical)
+    }
     if ([401,403,429].includes(res.status)) {info.state='denied';return}
     if (res.status!==200) return
     const page=res.text.replace(/<(script|style|template|noscript|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
