@@ -51,7 +51,7 @@ test('Rendered cards require title, location, a visible result and an enabled ap
   results[0].results.push({height:0,width:0,html:ticket.replace('داده','سیستم')})
   const cards=publisherRenderedCards(board,results,tools)
   assert.equal(cards.length,1)
-  assert.equal(cards[0].basis,'employer-board')
+  assert.equal(cards[0].basis,'board')
   assert.equal(cards[0].city,'شیراز')
   assert.equal(cards[0].url.startsWith(board.url+'#:~:text='),true)
   assert.equal(publisherRenderedCards(board,{result:results},tools).length,1)
@@ -150,4 +150,14 @@ test('The page cursor follows explicit same-index links, fails closed and never 
   assert.deepEqual(requests,['https://example.test/jobs?page=2','https://example.test/jobs?page=3'])
   assert.equal(cards.length,2)
   assert.equal(JSON.parse(model.data).state,'denied')
+})
+
+test('Detail buttons on employer boards keep card-specific locations and cannot cross rows',()=>{
+  const svg='<svg><path d="'+'123456789 '.repeat(100)+'"></path></svg>'
+  const row=ticket.replace('ارسال رزومه','<span>مشاهده جزئیات</span>'+svg)
+  const reply=rendered(row)
+  reply[0].selector='div:has(> div > p.text-info):has(> button)'
+  assert.equal(publisherRenderedCards(board,reply,tools)[0].basis,'board')
+  assert.deepEqual(publisherRenderedCards(board,rendered(row+row),tools),[])
+  assert.deepEqual(publisherRenderedCards(board,rendered(row+'<img src="location.svg"><span>یزد</span>'),tools),[])
 })
