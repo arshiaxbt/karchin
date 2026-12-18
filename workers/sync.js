@@ -1,7 +1,7 @@
 import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
 import { marketApproved, marketCycle, mergeMarketRows } from './markets.js'
 import { marketExtra, marketGuest } from './market-extra.js'
-import { publisherLinks, publisherCards, publisherDetail, publisherRenderCycle } from './extra-publishers.js'
+import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle } from './extra-publishers.js'
 
 async function read(url,limit=1000000,partial=false,hops=0){
  const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
@@ -730,6 +730,7 @@ async function scanRow(e,row,ts,cache){
  let r=await read(root.href,2200000);
  if(r.status!==200)throw Error('index_'+r.status);
  const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text),...publisherCards(row,r.text,ts,allowed,{directCard,factual,asDate,freshText,hash,roleText,validTitle})];
+ if(cards.length&&[3,5,9,52].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
  if(row.id===36){
  const entries=[];
  for(const item of r.text.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/ig)){
