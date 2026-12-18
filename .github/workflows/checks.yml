@@ -43,6 +43,12 @@ jobs:
           github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
           contains(github.event.head_commit.message, '[check-bge-once]')
         run: node scripts/check-semantic.mjs --opt-in-synthetic-pair
+      - name: Verify public board coverage without an AI request
+        if: >-
+          github.event_name == 'push' && github.repository == 'arshiaxbt/karchin' &&
+          github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+          contains(github.event.head_commit.message, '[check-feed-once]')
+        run: node scripts/check-semantic.mjs --public-coverage
       - name: Exercise the browser with a cold cache and disabled server egress
         env:
           KARCHIN_OFFLINE: '1'

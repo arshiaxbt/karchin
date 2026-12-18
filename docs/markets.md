@@ -22,13 +22,15 @@
 
 ## سنجش پوشش در نسخهٔ منتشرشده
 
-[آزمون انتشار](../scripts/check-semantic.mjs) تعداد آگهی‌های موجود در خروجی عمومی را بر اساس دامنهٔ پیوند درخواست محاسبه می‌کند. این شمارش علاوه بر هفت دامنهٔ بالا، کاربوم، ایران‌استخدام، کاردیکس، فریلنسیتو، پارس‌کدرز، صفحه‌های استخدام بلوبانک و بیمه‌دات‌کام و دامنه‌های اچ‌آرکاندو را هم در نظر می‌گیرد. زیردامنه‌ها در شمارش هر ناشر با هم جمع می‌شوند. ممکن است چند کارفرما روی یک دامنه آگهی منتشر کنند یا برای ثبت درخواست به دامنهٔ دیگری پیوند بدهند.
+[آزمون انتشار](../scripts/check-semantic.mjs) تعداد آگهی‌های موجود در خروجی عمومی را بر اساس دامنهٔ پیوند درخواست محاسبه می‌کند. این شمارش علاوه بر هفت دامنهٔ بالا، کاربوم، ایران‌استخدام، کاردیکس، فریلنسیتو، پارس‌کدرز، صفحه‌های استخدام بلوبانک، بیمه‌دات‌کام، اکالا و دامنه‌های اچ‌آرکاندو را هم در نظر می‌گیرد. زیردامنه‌ها در شمارش هر ناشر با هم جمع می‌شوند. ممکن است چند کارفرما روی یک دامنه آگهی منتشر کنند یا برای ثبت درخواست به دامنهٔ دیگری پیوند بدهند.
 
 عدد مثبت حضور آگهی معتبر در همان نمونه را نشان می‌دهد. عدد صفر می‌تواند حاصل نبودِ آگهی تازه، محدودیت دسترسی، نیاز به تأیید منبع یا تغییر قالب صفحه باشد. نام هر دامنه در آزمون به‌تنهایی نشانهٔ فعال بودن دریافت نیست. آماده شدن نمایهٔ جست‌وجوی معنایی مرحلهٔ جداگانه‌ای دارد. تا آن زمان آگهی‌ها با تطبیق عادی بررسی می‌شوند.
 
 ## Employer boards and linked pages
 
-Several postings can share one employer board. An eligible card needs a visible title, a city and an application action. Karchin preserves its text fragment in the application link, and checks distinct cards in the [public Worker and browser](../test/board-destinations.test.js). Browsers without text-fragment support can still open the shared page. The deployment check reports how many board records reach the browser with distinct links.
+Several postings can share one employer board. An eligible card needs a visible title, a city and an application action. Karchin preserves its text fragment in the application link, and checks distinct cards in the [public Worker and browser](../test/board-destinations.test.js). Browsers without text-fragment support can still open the shared page. On a root-level board the URL must point to the exact registered index with a fragment encoding the verified title and city. A homepage link alone is rejected. The deployment check reports how many cards from shared boards reach the browser with distinct targets.
+
+Use `node scripts/check-semantic.mjs --public-coverage` for aggregate visibility and index backlog. On the original repository a main push marked `[check-feed-once]` invokes this read-only check on its first attempt. It reads the public jobs and index status via GET and never calls the model.
 
 For approved indexes using the linked-page adapter, an hourly visit can refresh the first page and follow at most one explicit, same-origin HTTPS link. The destination must keep the original path and have only a numeric page parameter. Robots rules apply to the exact URL. A final page, missing next link, repeated result set or empty response ends that scan. Access restrictions, rate limits and challenges stop further pagination. The 24-hour freshness window still applies, so a long scan can expose different subsets of active jobs over time.
 
