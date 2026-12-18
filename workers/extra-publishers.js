@@ -30,8 +30,121 @@ function publisherLinks(row,doc) {
     .map(match=>publisherAddress(row,match[1],()=>true)).filter(Boolean)
 }
 
+// An SSR record is evidence only when the exact job link is on the page.
+// Read named public fields only. Drop query headers and unrelated payloads.
+function publisherNumbered(row,doc,ts,allowed,dep) {
+  const script=/<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i.exec(doc)
+  if (!script || script[1].length>1500000) return []
+  let queries
+  try {queries=JSON.parse(script[1]).props.pageProps.dehydratedState.queries} catch {return []}
+  if (!Array.isArray(queries)) return []
+  const links=new Map(),records=new Map()
+  for (const match of doc.matchAll(/<a\b[^>]*\shref=["']([^"']{1,160})["']/ig)) {
+    try {
+      const url=new URL(match[1],row.url)
+      const id=/^\/jobs\/([1-9]\d{0,14})\/?$/.exec(url.pathname)?.[1]
+      if (id && !url.search && !url.hash && !url.username && !url.password &&
+          url.origin===new URL(row.url).origin && allowed(url.pathname)) links.set(id,url.href)
+    } catch {}
+  }
+  const name=v=>publisherText(typeof v==='string'?v:v?.name??v?.name_fa??v?.title??v?.display_name)
+  for (const query of queries.slice(0,20)) {
+    const data=query?.state?.data?.data
+    if (!Array.isArray(data)) continue
+    for (const item of data.slice(0,60)) {
+      const url=links.get(String(item?.id))
+      if (!url || item.active===false || item.is_active===false || item.expired || item.is_expired) continue
+      const posted=dep.asDate(item.published_at),age=Date.parse(ts)-Date.parse(posted)
+      if (!posted || !(age>=0 && age<30*86400000)) continue
+      const card=dep.directCard(row,name(item.title),name(item.company),name(item.city),url,posted)
+      if (card) records.set(url,card)
+    }
+  }
+  return [...records.values()]
+}
+
+// Convert only the last seven Iranian calendar dates. Future, stale and
+// invalid dates cannot match the lookup, including at a year boundary.
+function publisherOpenProjects(doc,ts) {
+  const calendar=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{
+    timeZone:'Asia/Tehran',year:'numeric',month:'numeric',day:'numeric'})
+  const days=new Map(),rows=[]
+  const now=Date.parse(ts)
+  for (let n=0;n<7;n++) {
+    const d=new Date(now-n*86400000)
+    const p=Object.fromEntries(calendar.formatToParts(d).map(x=>[x.type,x.value]))
+    days.set([p.year,p.month,p.day].join('/'),Math.floor((d.getTime()+12600000)/86400000)*86400000-12600000)
+  }
+  for(const match of doc.matchAll(/<article\b[^>]*class=["'][^"']*\bpl-card\b[^"']*["'][^>]*>([\s\S]{1,26000}?)<\/article>/ig)) {
+    const block=match[1]
+    if (!/\bpl-action-primary\b/i.test(block) || /لغو شده|بسته شده|منقضی|پایان مهلت|اتمام پروژه|pl-card--closed/.test(block)) continue
+    const age=/<span\b[^>]*class=["']pl-date["'][^>]*>([^<]{1,90})<\/span>/i.exec(block)?.[1]
+    const date=age?.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).match(/(14\d{2})\/(\d\d?)\/(\d\d?)[،,\s]+(\d\d?):(\d\d)/)
+    if (!date || +date[4]>23 || +date[5]>59) continue
+    const time=days.get(date.slice(1,4).map(Number).join('/'))+(Number(date[4])*60+Number(date[5]))*60000
+    if (!Number.isFinite(time) || time>now) continue
+    const a=/<h3\b[^>]*class=["']pl-project-title["'][^>]*>\s*<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]{1,400}?)<\/a>/i.exec(block)
+    if (a) rows.push([a[1],publisherText(a[2]),new Date(time).toISOString()])
+  }
+  return rows
+}
+
+function publisherRss(doc,dep) {
+  const rows=[]
+  if (!/<rss\b/i.test(doc)) return []
+  for (const match of doc.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/ig)) {
+    if (rows.length >= 50) break
+    const block=match[1].replace(/<(description|content:encoded)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
+    const get=tag=>{
+      const hit=new RegExp('<'+tag+'\\b[^>]*>([\\s\\S]{1,1400}?)</'+tag+'>','i').exec(block)
+      return hit?.[1].trim().replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/i,'$1').trim() || ''
+    }
+    const posted=dep.asDate(get('pubDate') || get('dc:date') || get('published'))
+    if (posted) rows.push([get('link'),publisherText(get('title').replace(/&quot;/gi,'"').replace(/&apos;/gi,"'")),posted])
+  }
+  return rows
+}
+
+// Public project feed. Only title, timestamp and a same-publisher permalink
+// leave this parser. The publisher is labelled as the platform, not employer.
+function publisherProjects(row,doc,ts,allowed,dep) {
+  const rss=row.id===45
+  const path=rss ? /^\/project\/[1-9]\d{0,14}(?:\/[^/]+)?\/?$/ : /^\/projects\/[A-Z]{3}\d{4}\/[^/]+\/?$/
+  const basis=rss?'publisher-rss':'publisher-card'
+  const records = new Map()
+  const origin = new URL(row.url).origin
+  const label = dep.roleText(row.name,64)
+  if (!label || !Number.isFinite(Date.parse(ts))) return []
+  for (const [href,rawTitle,posted] of rss?publisherRss(doc,dep):publisherOpenProjects(doc,ts)) {
+    const age=Date.parse(ts)-Date.parse(posted)
+    if (!posted || !(age>=0 && age<(rss?3:7)*86400000)) continue
+    const title=dep.roleText(rawTitle)
+    if (!title || !dep.validTitle(title) || /&#|منقضی|لغو شد|تکمیل ظرفیت|بسته شده|پایان مهلت|اتمام پروژه|expired|closed/i.test(title)) continue
+    if (!href || /\.\.|\\|%(?:2f|5c|25|00)/i.test(href)) continue
+    let dest
+    try {dest=new URL(href,row.url)} catch {continue}
+    if (dest.origin!==origin || dest.protocol!=='https:' || dest.username || dest.password ||
+        dest.search || dest.hash || dest.pathname.length>950 ||
+        !path.test(dest.pathname) ||
+        !allowed(dest.pathname)) continue
+    try {
+      const slug=decodeURIComponent(dest.pathname).split('/')[3]
+      if (slug && !publisherText(slug)) continue
+    } catch {continue}
+    const url=dest.href,id=row.source+':project:'+dep.hash(url)
+    const facts=dep.factual({title,url},'',{title,datePosted:posted},basis,true)
+    facts.employerDisclosed=false
+    records.set(id,{id,source:row.source,title,company:'پروژهٔ فریلنسری · '+label,city:'',url,posted,
+      expires:null,skills:facts.skills,basis,facts})
+  }
+  return [...records.values()]
+}
+
 function publisherCards(row,doc,ts,allowed,dep) {
-  if (![3,5].includes(row.id) || row.method !== 'structured') return []
+  if (row.method !== 'structured') return []
+  if (row.id===9) return publisherNumbered(row,doc,ts,allowed,dep)
+  if (row.id===45 || row.id===52) return publisherProjects(row,doc,ts,allowed,dep)
+  if (![3,5].includes(row.id)) return []
   const records = new Map()
   const index = ' ' + doc.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'')
   const sections = row.id === 3
