@@ -438,3 +438,18 @@ test('a late scheduler cannot duplicate a competing append or undo a newer pack'
   assert.equal(new Set(terms).size,6)
   assert.deepEqual(await status(),{ok:true,total:6,indexed:6,pending:0})
 })
+
+test('overlapping page reads during compaction cannot inflate status or duplicate live scores',async t=>{
+  const {feed,env,tick,send,status}=await searchFixture(t)
+  feed.jobs.push({...feed.jobs[0],company:'Other',url:'https://jobs.example.org/copy'})
+  await tick()
+  // Model the rows observed when an active term crosses a page boundary
+  // between two reads. The now-withdrawn copy must remain excluded.
+  feed.jobs[0].closed=true
+  await env.KC_INDEX.prepare('INSERT INTO kc_bge_pack_v1 SELECT 1,terms,payload FROM kc_bge_pack_v1 WHERE page=0').run()
+  assert.deepEqual(await status(),{ok:true,total:5,indexed:5,pending:0})
+  const result=await send(corpus)
+  assert.equal(result.pending,0)
+  assert.equal(result.indexed,5)
+  assert.equal(new Set(result.scores.map(s=>s.id)).size,5)
+})
