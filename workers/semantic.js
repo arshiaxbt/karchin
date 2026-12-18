@@ -11,11 +11,12 @@ const semanticDictionary = (() => {
   function query(input) {
     if (!input || input.consent !== true || Object.keys(input).length !== 4) return null
     const {role, skills: selected, ids} = input
+    const all = input.scope === 'all'
     if (typeof role !== 'string' || role.length > 100 ||
         !Array.isArray(selected) || selected.length > 10 || new Set(selected).size !== selected.length ||
         !selected.every(item => skills.has(item)) ||
-        !Array.isArray(ids) || ids.length < 2 || ids.length > 8 || new Set(ids).size !== ids.length ||
-        !ids.every(id => typeof id === 'string' && /^kc_[0-9a-f]{16}$/.test(id))) return null
+        (all ? ids !== undefined : (!Array.isArray(ids) || ids.length < 2 || ids.length > 8 || new Set(ids).size !== ids.length ||
+        !ids.every(id => typeof id === 'string' && /^kc_[0-9a-f]{16}$/.test(id))))) return null
     // Exact aliases only. A normalizer that strips contact details is not a validator.
     const target = roles.get(role.toLowerCase())
     if (role && !target) return null
@@ -40,7 +41,18 @@ const semanticDictionary = (() => {
     }
     return [...terms].join(', ')
   }
-  return {query, posting}
+  function publicTerms(job) {
+    const terms = new Set(job.title ? [job.title] : [])
+    for (const field of [job.requiredSkills,job.skills]) {
+      if (!Array.isArray(field)) continue
+      for (let i=0;i<Math.min(40,field.length) && terms.size<9;++i) {
+        const label=canonicalSkillIndex.get(clean(field[i]))
+        if (label) terms.add(label)
+      }
+    }
+    return [...terms].join(', ').slice(0,384)
+  }
+  return {query, posting, publicTerms}
 })()
 
 function semanticScores(ids, data) {
@@ -65,6 +77,163 @@ function semanticScores(ids, data) {
     scores.push({id:ids[i], similarity:Math.round(Math.max(0, Math.min(1, similarity)) * 10000) / 10000})
   }
   return scores
+}
+
+
+// Dedicated binding. The queue is the exact set difference between public
+// postings and stored inputs. No candidates, employer records or query vectors
+// enter D1. A title/skill change produces a different key. Identical texts can
+// share one vector across employers and still get separate job scores.
+const modelName = '@cf/baai/bge-m3'
+function corpusAvailable(env) {
+  return env.KC_AI_FREE === 'bge-m3-v1' && typeof env.AI?.run === 'function' &&
+    typeof env.KC_AI_LIMIT?.limit === 'function' && typeof env.FEED?.fetch === 'function' &&
+    typeof env.KC_INDEX?.prepare === 'function'
+}
+
+function corpusTexts(records) {
+  const keys = new Map(), now = Date.now()
+  let total = 0
+  for (const job of records) {
+    if (!(Date.parse(job.lastSeen) > now - 86400000) ||
+        (job.expiresAt && !(Date.parse(job.expiresAt) > now))) continue
+    ++total
+    // Include occupations outside the known role vocabulary. Public title
+    // only, no body, contact, employer or instructions as embedding inputs.
+    const title = safe(job.title, 220).normalize('NFKC')
+      .replace(/(?:https?:\/\/|www\.|\S*@)\S+|(?:[+\d۰-۹٠-٩][\d۰-۹٠-٩ \-().]{5,}[\d۰-۹٠-٩])/giu, ' ')
+      .replace(/\s+/g,' ').trim()
+    const row = publicToolRecord({title,company:'',skills:job.skills,requiredSkills:job.requiredSkills})
+    if (!row) continue
+    const text = semanticDictionary.publicTerms(row)
+    if (!text) continue
+    if (!keys.has(text)) keys.set(text,[])
+    keys.get(text).push(job.id)
+  }
+  return {keys,total}
+}
+
+function norm1024(v) {
+  if (!Array.isArray(v) || v.length !== 1024) return 0
+  let sum = 0
+  for (let i=0; i<1024; ++i) {
+    if (!Number.isFinite(v[i])) return 0
+    sum += v[i] * v[i]
+  }
+  return Number.isFinite(sum) ? Math.sqrt(sum) : 0
+}
+
+// Symmetric per-vector int8 quantization. Scaling cancels in cosine.
+// Base64 avoids materializing JSON arrays of 1024 numbers on D1 reads.
+function packVector(v) {
+  if (!norm1024(v)) throw Error('invalid embedding')
+  let peak = 0
+  for (let i=0; i<1024; ++i) peak = Math.max(peak,Math.abs(v[i]))
+  const bytes = new Uint8Array(1024)
+  for (let i=0; i<1024; ++i) bytes[i] = Math.round(v[i] / peak * 127)
+  return bytes.toBase64 ? bytes.toBase64() : btoa(String.fromCharCode(...bytes))
+}
+
+function packedCosine(value,query,norm) {
+  if (typeof value !== 'string' || value.length !== 1368) return null
+  let bytes
+  try {
+    bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(value) : Uint8Array.from(atob(value), ch=>ch.charCodeAt(0))
+  } catch { return null }
+  if (bytes.length !== 1024) return null
+  const v = new Int8Array(bytes.buffer,bytes.byteOffset,1024)
+  let square=0, dot=0
+  for (let i=0; i<1024; ++i) { square+=v[i]*v[i]; dot+=v[i]*query[i] }
+  const score = dot / (Math.sqrt(square) * norm)
+  return Number.isFinite(score) ? Math.round(Math.max(0,Math.min(1,score))*10000)/10000 : null
+}
+
+async function corpusRows(db,keys,withData,visit) {
+  const all = [...keys.keys()]
+  // Keyset inputs come only from the public feed. Shard reads so no single
+  // result contains more than 512 compressed vectors (~700 KiB).
+  for (let i=0;i<all.length;i+=512) {
+    const sql = withData ?
+      'SELECT term,vec FROM kc_bge_m3_v1 WHERE term IN (SELECT value FROM json_each(?))' :
+      'SELECT term FROM kc_bge_m3_v1 WHERE term IN (SELECT value FROM json_each(?)) AND length(vec)=1368'
+    const {results}=await db.prepare(sql).bind(JSON.stringify(all.slice(i,i+512))).all()
+    for (const row of results) {
+      const ids=keys.get(row.term)
+      if (ids) visit(row,ids)
+    }
+  }
+}
+
+async function buildCorpus(env) {
+  if (!corpusAvailable(env)) return
+  const db = env.KC_INDEX
+  await db.prepare('CREATE TABLE IF NOT EXISTS kc_bge_m3_v1(term TEXT PRIMARY KEY, vec TEXT NOT NULL, created INTEGER NOT NULL) WITHOUT ROWID').run()
+  const {keys}=corpusTexts(publicData(await readFeed(env,'jobs')).jobs)
+  if (!keys.size) return
+  // Keep through temporary upstream gaps. Drop unused keys after seven days.
+  const day = Math.floor(Date.now()/86400000)
+  if (new Date().getUTCHours() === 0 && new Date().getUTCMinutes() < 5) {
+    const active = JSON.stringify([...keys.keys()])
+    if (active.length < 400000) await db.prepare('DELETE FROM kc_bge_m3_v1 WHERE created < ? AND term NOT IN (SELECT value FROM json_each(?))').bind(day-7,active).run()
+  }
+  await corpusRows(db,keys,false,row=>keys.delete(row.term))
+  // Each tick uses at most 72 embeddings, 4800 bytes total, 3 inference
+  // calls. A successful batch commits immediately. No retry loop on quota.
+  let budget = 4800
+  const pending = []
+  for (const term of keys.keys()) {
+    const size = enc.encode(term).length
+    if (size>budget || pending.length===72) break
+    pending.push(term)
+    budget-=size
+  }
+  for (let i=0;i<pending.length;i+=24) {
+    const text=pending.slice(i,i+24)
+    const result=await env.AI.run(modelName,{text})
+    if (!Array.isArray(result?.data) || result.data.length!==text.length) throw Error('invalid embedding batch')
+    const rows = text.map((term,n)=>[term,packVector(result.data[n])])
+    await db.prepare("INSERT OR REPLACE INTO kc_bge_m3_v1(term,vec,created) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),? FROM json_each(?)")
+      .bind(day, JSON.stringify(rows)).run()
+  }
+}
+
+async function indexTick(_event, env) {
+  try { await buildCorpus(env) }
+  catch {
+    // Surface a sanitized failure to scheduled-event monitoring. Retry only
+    // on the next scheduled invocation, preserving previously stored batches.
+    throw Error('Karchin semantic indexing incomplete')
+  }
+}
+
+async function corpusStatus(req,env,ctx) {
+  if (req.method!=='GET') return respond(null,405,{Allow:'GET'})
+  if (corpusAvailable(env)) try {
+    const response=await handle(new Request(new URL('/api/jobs',req.url)),{FEED:env.FEED},ctx)
+    if (response.ok) {
+      const {keys,total}=corpusTexts((await response.json()).jobs)
+      let indexed=0
+      await corpusRows(env.KC_INDEX,keys,false,(_,ids)=>{indexed+=ids.length})
+      return json({ok:true,total,indexed,pending:total-indexed},true)
+    }
+  } catch {}
+  return respond('{"ok":false,"reason":"unavailable"}',503,{'Content-Type':'application/json','Cache-Control':'no-store'})
+}
+
+async function rankCorpus(env,records,query,reply,reject,cancelled) {
+  const {keys,total}=corpusTexts(records)
+  if (!keys.size) return reject(409,'indexing')
+  const result=await env.AI.run(modelName,{text:[query]})
+  if (cancelled()) return reject(504,'timeout')
+  const vector=result?.data?.[0], norm=norm1024(vector)
+  if (result?.data?.length!==1 || !norm) return reject(503,'unavailable')
+  const scores=[]
+  await corpusRows(env.KC_INDEX,keys,true,(row,ids)=>{
+    const similarity=packedCosine(row.vec,vector,norm)
+    if (similarity!==null) for (const id of ids) scores.push({id,similarity})
+  })
+  if (!scores.length) return reject(409,'indexing')
+  return reply(200,{ok:true,total,indexed:scores.length,pending:total-scores.length,scores})
 }
 
 async function handleSemantic(req, env, ctx) {
@@ -93,6 +262,7 @@ async function handleSemantic(req, env, ctx) {
     catch (e) { return reject(e === 413 ? 413 : 400,'invalid') }
     const query = semanticDictionary.query(input)
     if (!query) return reject(400,'invalid')
+    if (input.scope === 'all' && !corpusAvailable(env)) return reject(503,'unavailable')
     if (expired || req.signal.aborted) return reject(504,'timeout')
     // A dedicated approximate per-location guard. The Workers Free account
     // allowance remains the hard stop. No raw address is a limiter key.
@@ -104,6 +274,8 @@ async function handleSemantic(req, env, ctx) {
     const response = await handle(new Request(url.origin + '/api/jobs'), {FEED:env.FEED}, ctx)
     if (!response.ok) return reject(503,'unavailable')
     const {jobs: records} = await response.json()
+    if (input.scope === 'all') return rankCorpus(env,records,query,reply,reject,()=>expired || req.signal.aborted)
+    // Older pages can still submit a one-time bounded list while rolling out.
     const {ids} = input
     const wanted = new Set(ids)
     const found = new Map()
@@ -128,7 +300,7 @@ async function handleSemantic(req, env, ctx) {
   }
   try {
     const timeout = new Promise(resolve => {
-      timer = setTimeout(() => { expired = true; resolve(reject(504,'timeout')) }, 6000)
+      timer = setTimeout(() => { expired = true; resolve(reject(504,'timeout')) }, 8000)
     })
     return await Promise.race([match(), timeout])
   } catch (e) {
@@ -141,4 +313,4 @@ async function handleSemantic(req, env, ctx) {
   } finally { clearTimeout(timer) }
 }
 
-export { handleSemantic }
+export { handleSemantic, corpusStatus, indexTick }
