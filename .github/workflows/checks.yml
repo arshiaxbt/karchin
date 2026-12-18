@@ -21,6 +21,39 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
+      - name: Snapshot public coverage once before release
+        if: >-
+          github.event_name == 'pull_request' && github.event.number == 5 &&
+          github.event.pull_request.head.repo.full_name == 'arshiaxbt/karchin' &&
+          github.run_attempt == '1'
+        run: |
+          node --input-type=module <<'JS'
+          const origin='https://karchin.arshiaxbt.workers.dev'
+          const get=async path=>{
+            const response=await fetch(origin+path,{redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000)})
+            console.log('Public snapshot response',path,response.status)
+            if(!response.ok)return {}
+            return response.json()
+          }
+          const {ok,total,indexed,pending}=await get('/api/semantic/status')
+          console.log('Public index snapshot', JSON.stringify({ok:ok===true,total:+total,indexed:+indexed,pending:+pending}))
+          const {jobs=[]}=await get('/api/jobs')
+          console.log('Public jobs snapshot',jobs.length)
+            const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','karboom.io',
+              'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir',
+              'jobvision.ir','divar.ir','ponisha.ir']
+            const counts=Object.fromEntries(domains.map(host=>[host,0]))
+            const hosts=new Set()
+            for(const listing of jobs){
+              const host=URL.parse(listing.url)?.hostname.replace(/^www\./,'')
+              if(!host)continue
+              hosts.add(host)
+              const domain=domains.find(d=>host===d||host.endsWith('.'+d))
+              if(domain)counts[domain]++
+            }
+            console.log('Verified public feed by destination', JSON.stringify(counts))
+            console.log('Destination host count',hosts.size)
+          JS
       - name: Assemble Workers and run synthetic unit tests
         run: |
           npm test
