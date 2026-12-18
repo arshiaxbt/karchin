@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { publisherCards, publisherMore } from '../workers/extra-publishers.js'
+import { publisherCards, publisherMore, publisherDetail } from '../workers/extra-publishers.js'
 import { factual } from '../workers/facts.js'
 
 const now='2026-12-18T12:00:00.000Z'
@@ -50,7 +50,7 @@ test('Open freelance cards retain their project permalink only with visible rece
 })
 
 test('Vacancy cards require the same public role, date and city, even with repeated URLs',()=>{
-  const example='<a class="employments-item" href="/nw-12345678"><div class="employments-card"><div class="employments-card-head"><span class="employments-card-title">تحلیلگر داده<small class="employments-badge-red">ویژه</small></span></div><div class="footer-item"><small>تهران</small></div><div class="footer-item"><small>۷ دقیقه پیش</small></div></div></a>'
+  const example='<a class="employments-item" href="/nw-12345678"><div class="employments-card"><div class="employments-card-head"><span class="employments-card-title">تحلیلگر داده<small class="employments-badge-red">ویژه</small></span></div><div class="footer-item"><small>تهران</small></div><div class="footer-item"><small>۷ دقیقه پیش</small></div><span class="employments-card-cta">درخواست استخدام</span></div></a>'
   guarded(13,example)
   const rows=cards(13,example+example)
   assert.equal(rows.length,1)
@@ -58,10 +58,64 @@ test('Vacancy cards require the same public role, date and city, even with repea
   assert.equal(rows[0].city,'تهران')
   assert.equal(rows[0].facts.employerDisclosed,false)
   assert.equal(rows[0].url,'https://example.test/nw-12345678')
-  for (const [a,b] of [['ویژه','تکمیل ظرفیت'],['تهران',''],['۷ دقیقه پیش','۹۹ روز پیش'],
+  for (const [a,b] of [['ویژه','تکمیل ظرفیت'],['درخواست استخدام','غیرفعال'],['تهران',''],['۷ دقیقه پیش','۹۹ روز پیش'],
       ['/nw-','/resume-'],['/nw-','//foreign.test/nw-'],['12345678','12345678#foo']]) {
     assert.deepEqual(cards(13,example.replace(a,b)),[],a)
   }
+})
+
+test('Numbered applications are distinct and require real recent Persian dates and active actions',()=>{
+  const example='<article><div class="job-header-row"><div class="job-title-wrap"><a class="job-title" href="/job/job-details.php?id=42">حسابدار</a></div></div><span>📍 تهران</span><span class="job-date">📅 ۱۴۰۵/۰۹/۲۶</span><a class="btn-apply">ارسال رزومه</a></article>'
+  guarded(15,example)
+  const rows=cards(15,example+example.replace('id=42','id=43'))
+  assert.equal(rows.length,2)
+  assert.notEqual(rows[0].id,rows[1].id)
+  assert.equal(rows[0].posted,'2026-12-16T20:30:00.000Z')
+  for (const [a,b] of [['id=42','id=42&trace=42'],['۰۹/۲۶','۰۹/۲۸'],['۰۹/۲۶','۰۸/۰۱'],
+      ['۰۹/۲۶','۰۹/۳۲'],['btn-apply','button'],['ارسال رزومه','منقضی']]) {
+    assert.deepEqual(cards(15,example.replace(a,b)),[],a)
+  }
+})
+
+test('Project timeline and execution duration are not evidence of an open contract',()=>{
+  const example='<h1>طراحی گرافیک</h1><h2>اطلاعات پروژه</h2><div>تاریخ ثبت</div><div>۲۶ آذر ۱۴۰۵</div><div>مهلت اجرا ۱۰۰ روز</div><h2>آخرین وضعیت پروژه</h2><div>آماده دریافت پیشنهادها</div>'
+  const row={id:55,source:'examples',name:'نمونه',url:'https://example.test/projects',method:'structured'}
+  const read=(doc,href='/project/42/design',options={})=>publisherDetail({...row,...options},doc,href,now,dep)
+  const entry=read(example)
+  assert.equal(entry.url,'https://example.test/project/42/design')
+  assert.equal(entry.title,'طراحی گرافیک')
+  assert.equal(entry.posted,'2026-12-16T20:30:00.000Z')
+  assert.equal(entry.expires,null)
+  assert.equal(entry.facts.employerDisclosed,false)
+  const closed=example.replace('آماده دریافت پیشنهادها','در حال انجام')
+  assert.throws(()=>read(closed+'<h2>تایم لاین پروژه</h2><div>آماده دریافت پیشنهادها</div>'),/closed/)
+  assert.throws(()=>read(example.replace('آذر','مهر')),/old_or_undated/)
+  assert.throws(()=>read(example.replace('۲۶','۲۸')),/old_or_undated/)
+  assert.throws(()=>read(example.replace('آخرین وضعیت پروژه','تایم لاین پروژه')),/no_job_schema/)
+  assert.throws(()=>read(example,'https://foreign.test/project/42/design'),/no_job_schema/)
+  assert.throws(()=>read(example,'/project/42/design?other=1'),/no_job_schema/)
+  assert.throws(()=>read(example,undefined,{method:'held'}),/no_job_schema/)
+})
+
+test('Medical classifieds require explicit healthcare recruitment and exclude offers and sales',()=>{
+  const example='<div class="alijm-ad-item list-view"><a class="ad-item-link" href="/24/doctor/"><div class="alijmad-content"><h2>نیازمند پزشک عمومی</h2><div class="ad-meta"><span class="ad-date">۲۷ آذر ۱۴۰۵</span></div><div class="ad-excerpt">contact@example.test</div></div></a></div>'
+  guarded(40,example)
+  assert.equal(cards(40,example)[0].posted,'2026-12-17T20:30:00.000Z')
+  assert.equal(cards(40,example.replace('۲۷ آذر ۱۴۰۵','دیروز')).length,1)
+  for(const name of ['پزشک عمومی آماده همکاری','فروش مطب پزشک','نیازمند خرید تجهیزات پزشکی','نیازمند کار','استخدام فروشنده تجهیزات پزشکی']) {
+    assert.deepEqual(cards(40,example.replace('نیازمند پزشک عمومی',name)),[])
+  }
+  assert.deepEqual(cards(40,example.replace('۲۷ آذر ۱۴۰۵','۲۷ مهر ۱۴۰۵')),[])
+})
+
+test('Project index needs a live proposal action referring to the advertised project',()=>{
+  const example='<article class="project-card"><h2 class="project-card__title"><a href="/project/32/drawing"><span>طراحی گرافیک</span></a></h2><span class="project-card__published"><i></i><span>۶ دقیقه پیش</span></span><a class="project-card__action project-card__action--proposal" href="/project/proposal/new/32">ثبت پیشنهاد</a></article>'
+  guarded(55,example)
+  assert.equal(cards(55,example)[0].title,'طراحی گرافیک')
+  assert.deepEqual(cards(55,example.replace('new/32','new/33')),[])
+  assert.deepEqual(cards(55,example.replace('new/32','new/32?token=abc')),[])
+  assert.deepEqual(cards(55,example.replace('ثبت پیشنهاد','منقضی')),[])
+  assert.deepEqual(cards(55,example.replace('دقیقه','ماه')),[])
 })
 
 test('Project pagination accepts only an explicit same-index next page and checks robots again',async()=>{
