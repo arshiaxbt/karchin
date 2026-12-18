@@ -63,7 +63,12 @@ async function marketRead(config, allowed, fetcher, input, options = {}) {
 async function marketResponse(response, size, text) {
   if (response.status !== 200 || !response.body) {
     await response.body?.cancel()
-    throw Error('http_' + response.status)
+    const error = Error('http_' + response.status)
+    const retry = response.headers.get('Retry-After')
+    if (retry && [429,503].includes(response.status)) {
+      error.retryAt = /^\d+$/.test(retry) ? Date.now()+Number(retry)*1000 : Date.parse(retry)
+    }
+    throw error
   }
   let bytes = 0, doc = ''
   const decoder = new TextDecoder()
@@ -298,6 +303,23 @@ async function marketCycle(env, ts, dep) {
   const row = due.results.find(r => marketApproved(r,env))
   if (!row) return
   const cfg = marketConfig(row,env)
+  const age = Date.parse(ts) - Date.parse(env.KC_MARKET_START)
+  // Limit cold-start acceleration to IranTalent's small paged JSON response.
+  // Never parallelize. A page must commit and archive before moving forward.
+  const burst = cfg.name==='irantalent' && age>=0 && age<1200000
+  let slot = row
+  for (let turn=0; turn<(burst?3:1); turn++) {
+    if (turn) {
+      await new Promise(resolve=>setTimeout(resolve,1500))
+      ts = new Date(Date.parse(ts)+1500).toISOString()
+    }
+    slot = await marketTurn(env,ts,dep,slot,cfg)
+    if (!slot) break
+  }
+}
+
+async function marketTurn(env,ts,dep,row,cfg) {
+  const db = env.DB
   const after = minutes => new Date(Date.parse(ts)+minutes*60000).toISOString()
   const lease = await db.prepare("UPDATE registry SET nextCheck=?,lastCheck=? WHERE id=? AND method='market' AND nextCheck IS ? AND status=? AND url=?")
     .bind(after(12),ts,row.id,row.nextCheck,row.status,row.url).run()
@@ -307,7 +329,7 @@ async function marketCycle(env, ts, dep) {
   const state = checkpoint ? JSON.parse(checkpoint.data) : null
   const page = marketPage(state,cfg,!!row.lastSuccess)
   const next = after(cfg.guest || cfg.partner ? 60 : 5)
-  let cards
+  let cards, finished
   try {
     const progress = {}
     const data = cfg.guest ? await marketRouter(env,cfg,ts,dep,page,progress) : await marketFetch(cfg,ts,dep,page,progress)
@@ -340,18 +362,23 @@ async function marketCycle(env, ts, dep) {
       .bind(cfg.partner?0:run.next,next,reason,+!!refreshed,+!!refreshed,ts,row.id,ts))
     await db.batch(writes)
     if (!refreshed) return
+    finished = run.end || run.refresh>=11 || page===1
   } catch (error) {
     const name = String(error?.message)
     const reason = /^(?:robots_\w+|crawl_delay|http_\d{3}|publisher_network|guest_unavailable|guest_budget|guest_denied|guest_throttled|publisher_challenge|page_mismatch|structure|empty_index|oversize|market_structure)$/.test(name) ? name : 'fetch_or_parse_failed'
     const forbidden = ['publisher_challenge','robots_denied','crawl_delay','http_401','http_403','guest_denied'].includes(reason)
+    const backoff = after(reason==='guest_throttled'?1440:cfg.guest?60:reason==='http_429'?360:15)
+    const retry = Number.isFinite(error.retryAt) && error.retryAt>Date.parse(backoff) ?
+      new Date(Math.min(error.retryAt,253402300799999)).toISOString() : backoff
     await db.prepare("UPDATE registry SET status=?,reason=?,nextCheck=? WHERE id=? AND method='market' AND lastCheck=? AND status NOT IN ('restricted','access_blocked','needs_review')")
-      .bind(forbidden?'access_blocked':'failed',reason,after(reason==='guest_throttled'?1440:cfg.guest?60:reason==='http_429'?360:15),row.id,ts).run()
+      .bind(forbidden?'access_blocked':'failed',reason,retry,row.id,ts).run()
     await dep.monitor(env,'lastFailure:'+row.source,{reason},ts)
     return
   }
   try {
     if (page===1) await dep.backup(env,source,ts)
     else await archiveMarketPage(env,source,page,cards,ts)
+    if (!finished) return {...row,nextCheck:next,status:'validated',lastSuccess:ts}
   }
   catch { await dep.monitor(env,'marketBackup:'+row.source,{reason:'backup_failed'},ts) }
 }

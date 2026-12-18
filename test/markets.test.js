@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import worker from '../workers/sync.js'
-import { marketApproved, marketConfig, marketRead, iranTalentCards } from '../workers/markets.js'
+import { marketAdvance, marketPage, marketApproved, marketConfig, marketRead, iranTalentCards } from '../workers/markets.js'
 
 // Demonstrate scheduled ingestion through the actual Worker and SQLite, offline.
 function localDB(t, schema) {
@@ -204,4 +204,67 @@ test('cron keeps the heartbeat, exact archival minute and bounded off-cycle work
   assert.equal(env.ARCHIVE.db.prepare('select day from metadata').get().day,'2025-01-02')
   await invoke('2025-01-02T02:42:00Z')
   assert.equal(env.DB.db.prepare("select ts from monitor where id='heartbeat'").get().ts,'2025-01-02T02:42:00.000Z')
+})
+
+test('direct API warm-up walks three different deep pages, preserves overlapping cards and honors moderation',async t=>{
+  const env = environment(t,'irantalent','https://www.irantalent.com/jobs')
+  const pages = []
+  const now = Date.now()
+  fakeRequests(t,async (url,options)=>{
+    if (url.endsWith('robots.txt')) return new Response('User-agent: *\nAllow: /')
+    const page=JSON.parse(options.body).page
+    pages.push(page)
+    const data=Array.from({length:30},(_,i)=>{
+      const id=(page-1)*29+i+1
+      return {...mockCard,id,slug:'analyst-'+id,title:'Data Analyst '+id}
+    })
+    return Response.json({data:{current_page:page,total:117,last_page:4,data}})
+  })
+  await tick(env,now-30*60000)
+  env.KC_MARKET_START=new Date(now-10*60000).toISOString()
+  await tick(env,now-3*60000)
+  assert.deepEqual(pages,[1,2,3,4])
+  const result=await feed(env)
+  assert.equal(result.count,117)
+  assert.equal(result.sources[0].count,117)
+  assert.equal(new Set(result.jobs.map(x=>x.url)).size,117)
+  assert.equal(env.DB.db.prepare('select cursor from registry').get().cursor,1)
+  assert.equal(env.ARCHIVE.db.prepare("select count(*) n from snapshots where day like 'market:%'").get().n,3)
+  assert.equal(env.DB.db.prepare('select count(*) n from jobs').get().n,30)
+  env.DB.db.exec("UPDATE registry SET status='restricted'")
+  assert.equal((await feed(env)).count,0)
+  env.DB.db.exec("UPDATE registry SET status='validated';UPDATE monitor SET ts='2020-01-01' WHERE id LIKE 'marketRows:%'")
+  assert.equal((await feed(env)).count,30)
+})
+
+test('warm-up stops on HTTP 429 and respects the longer publisher Retry-After',async t=>{
+  const env = environment(t,'irantalent','https://www.irantalent.com/jobs')
+  const pages = []
+  const now = Date.now()
+  env.KC_MARKET_START=new Date(now-10*60000).toISOString()
+  env.DB.db.prepare("UPDATE registry SET lastSuccess=?").run(env.KC_MARKET_START)
+  fakeRequests(t,async (url,options)=>{
+    if (url.endsWith('robots.txt')) return new Response('User-agent: *\nAllow: /')
+    pages.push(JSON.parse(options.body).page)
+    return new Response('',{status:429,headers:{'Retry-After':'43200'}})
+  })
+  await tick(env,now)
+  await tick(env,now+7*3600000)
+  assert.deepEqual(pages,[2])
+  assert.equal(env.DB.db.prepare('select reason from registry').get().reason,'http_429')
+})
+
+test('continuous deep sweep does not get stuck on the first few pages and resets on an actual repeat',()=>{
+  let state = null
+  const cfg={guest:true}, pages=[]
+  for(let i=0;i<24;i++){
+    const page=marketPage(state,cfg,false)
+    pages.push(page)
+    state=marketAdvance(state,page,{last:782,total:15628},'page'+page,20)
+  }
+  assert.equal(pages.filter(p=>p===1).length,4)
+  assert.equal(state.next,22)
+  assert.equal(marketAdvance(state,22,{},'page21',20).next,1)
+  assert.equal(marketAdvance(state,22,{},null,0).next,1)
+  assert.equal(marketAdvance(state,22,{last:22},'page22',20).next,1)
 })
