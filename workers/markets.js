@@ -14,6 +14,11 @@ function marketConfig(row, env) {
   const spec = marketCatalog.find(([, url]) => row.url === url)
   if (!spec || !String(env?.KC_MARKETS || '').split(',').map(s => s.trim()).includes(spec[0])) return null
   const [name, root, path, host] = spec
+  if (name === 'jobinja') {
+    // An explicitly configured external publisher feed. No Jobinja page requests.
+    if (!String(env.KC_MARKET_GUEST || '').split(',').map(s=>s.trim()).includes(name)) return null
+    return { name, root, path, guest:true }
+  }
   if (host) return { name, root, path, host }
   // These publishers require a negotiated syndication feed. Never scrape them.
   // A token is sent only to the publisher's matching domain or its API host.
@@ -32,6 +37,7 @@ function marketConfig(row, env) {
 function marketApproved(row, env) { return !!marketConfig(row, env) }
 
 async function marketRead(config, allowed, fetcher, input, options = {}) {
+  if (config.guest) throw Error('origin')
   const url = new URL(input)
   if (url.protocol !== 'https:' || url.hostname !== config.host || url.password ||
       url.username || url.port || url.hash || config.partner && url.href !== config.partner) throw Error('origin')
@@ -44,10 +50,17 @@ async function marketRead(config, allowed, fetcher, input, options = {}) {
   const method = options.method || 'GET'
   if (config.partner && method !== 'GET' || !['GET','POST'].includes(method)) throw Error('method')
   if (method === 'POST') headers['Content-Type'] = 'application/json'
-  const response = await fetcher(url.href, {
-    method, headers, redirect: 'manual', signal: AbortSignal.timeout(12000),
-    ...(method === 'POST' ? { body: JSON.stringify(options.body) } : {})
-  })
+  let response
+  try {
+    response = await fetcher(url.href, {
+      method, headers, redirect: 'manual', signal: AbortSignal.timeout(12000),
+      ...(method === 'POST' ? { body: JSON.stringify(options.body) } : {})
+    })
+  } catch { throw Error('publisher_network') }
+  return marketResponse(response, options.text ? 2100000 : 950000, options.text)
+}
+
+async function marketResponse(response, size, text) {
   if (response.status !== 200 || !response.body) {
     await response.body?.cancel()
     throw Error('http_' + response.status)
@@ -56,11 +69,11 @@ async function marketRead(config, allowed, fetcher, input, options = {}) {
   const decoder = new TextDecoder()
   for await (const chunk of response.body) {
     bytes += chunk.byteLength
-    if (bytes > (options.text ? 2100000 : 950000)) throw Error('oversize')
+    if (bytes > size) throw Error('oversize')
     doc += decoder.decode(chunk, { stream: true })
   }
   doc += decoder.decode()
-  return options.text ? doc : JSON.parse(doc)
+  return text ? doc : JSON.parse(doc)
 }
 
 function iranTalentCards(payload) {
@@ -87,28 +100,6 @@ function iranTalentCards(payload) {
   return cards
 }
 
-function jobinjaCards(html) {
-  // Extract only the published title, organisation, city and link. No body text.
-  const cards = []
-  const parts = html.split(/<li\b[^>]*\bc-jobListView__item\b[^>]*>/i)
-  for (const section of parts.slice(1,41)) {
-    const fragment = section.slice(0,24000).split(/<\/li\s*>/i)[0]
-    if (/منقضی شده|پایان مهلت|استخدام بسته شده/.test(fragment)) continue
-    const title = /<a\b([^>]*\bc-jobListView__titleLink\b[^>]*)>([\s\S]{1,1400}?)<\/a\s*>/i.exec(fragment)
-    const href = title && /\bhref\s*=\s*['"]([^'"]+)['"]/i.exec(title[1])?.[1]
-    if (!href) continue
-    let dest
-    try { dest = new URL(href, 'https://jobinja.ir/') } catch { continue }
-    if (dest.origin !== 'https://jobinja.ir' || dest.username || dest.password) continue
-    const path = /^\/companies\/[a-zA-Z0-9_.-]+\/jobs\/[a-zA-Z0-9]{3,15}(?=\/|$)/.exec(dest.pathname)
-    if (!path) continue
-    const meta = [...fragment.matchAll(/<([a-z]+)\b[^>]*\bc-jobListView__metaItem\b[^>]*>([\s\S]{1,1000}?)<\/\1\s*>/gi)]
-    const field = (tag, pos) => (meta.find(m => m[2].includes(tag)) || meta[pos])?.[2]
-    cards.push({ title:title[2], company:field('construction',0), city:field('place',1), url:dest.origin + path[0] })
-  }
-  return cards
-}
-
 async function marketFetch(config, ts, dep, page) {
   const request = (url, opts) => marketRead(config, dep.permitted, dep.fetcher || fetch, url, opts)
   if (config.partner) {
@@ -119,10 +110,6 @@ async function marketFetch(config, ts, dep, page) {
   if (config.name === 'irantalent') {
     const data = await request('https://api.irantalent.com/api/v1/employer/position/search-by-slug', { method:'POST', body:{ page } })
     return iranTalentCards(data)
-  }
-  if (config.name === 'jobinja') {
-    const doc = await request('https://jobinja.ir/jobs' + (page > 1 ? '?page=' + page : ''), { text:true })
-    return jobinjaCards(doc)
   }
   return dep.marketExtra(config.name, { request, ts, page })
 }
@@ -157,7 +144,7 @@ function marketCards(config, source, items, ts, dep) {
         posted && Date.parse(posted) > time + 3*36e5 || expires && Date.parse(expires) <= time) continue
     const url = dest.href
     if (rows.has(url)) continue
-    const basis = config.partner ? 'partner-feed' : 'publisher-card'
+    const basis = config.partner ? 'partner-feed' : config.guest ? 'public-router' : 'publisher-card'
     const skills = Array.isArray(card.skills) ? card.skills.slice(0,32).map(t => clean(t,60)).filter(Boolean) : []
     const mode = ['remote','hybrid','onsite'].includes(card.mode) ? card.mode : null
     const meta = { title, url, skills, datePosted:posted, workplace:mode, employmentType:clean(card.employment,60) }
@@ -169,7 +156,44 @@ function marketCards(config, source, items, ts, dep) {
   return [...rows.values()]
 }
 
-// One source per dedicated tick. A failed or empty response must never refresh
+// The separately approved Jobinja source only uses the guest router.
+// Reserve BEFORE the call. Failed requests consume the same application budget.
+// One atomic record limits all cron instances together regardless of egress IP.
+async function marketRouter(env, config, ts, dep) {
+  const name = config.name
+  if (name !== 'jobinja' || !config.guest) throw Error('guest_disabled')
+  const db = env.DB
+  const prior = await db.prepare("SELECT data,ts FROM monitor WHERE id='market-guest-budget'").first()
+  const day = ts.slice(0,10)
+  const record = prior?.ts?.startsWith(day) ? JSON.parse(prior.data) : {count:0}
+  const slot = ts.slice(0,10) + (ts.slice(11,13) < '12' ? 'am' : 'pm')
+  if (record.count >= 2 || record[name] === slot ||
+      prior && Date.parse(ts) - Date.parse(prior.ts) < 120000) throw Error('guest_budget')
+  record.count++
+  record[name] = slot
+  const lock = await db.prepare("INSERT INTO monitor(id,data,ts) VALUES('market-guest-budget',?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,ts=excluded.ts WHERE monitor.ts IS ?")
+    .bind(JSON.stringify(record),ts,prior?.ts ?? null).run()
+  if (!lock.meta?.changes) throw Error('guest_budget')
+  let used = false
+  async function request(rpc) {
+    const target = rpc?.params?.arguments
+    if (used || rpc?.method !== 'tools/call' || rpc.params?.name !== 'call_tool' ||
+        target?.server !== 'iran-jobs' || target?.tool !== 'job_jobinja_search_jobs') throw Error('guest_contract')
+    used = true
+    try {
+      const response = await (dep.fetcher || fetch)('https://mcp.mcpfarsi.ir/mcp/free', {
+        method:'POST', redirect:'manual', signal:AbortSignal.timeout(14500),
+        headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)', 'MCP-Protocol-Version':'2025-06-18', 'Content-Type':'application/json', Accept:'application/json, text/event-stream'},
+        body:JSON.stringify(rpc)
+      })
+      if ([401,403].includes(response.status)) { await response.body?.cancel(); throw Error('guest_denied') }
+      return await marketResponse(response, 500000, true)
+    } catch (e) { throw Error(e.message === 'guest_denied' ? 'guest_denied' : 'guest_unavailable') }
+  }
+  return dep.marketGuest(name,{request,ts})
+}
+
+// One source per selected tick. A failed or empty response must never refresh
 // or remove earlier cards. The regular 24-hour evidence cutoff remains in force.
 async function marketCycle(env, ts, dep) {
   if (!env.KC_MARKETS) return
@@ -183,10 +207,10 @@ async function marketCycle(env, ts, dep) {
     .bind(after(12),ts,row.id,row.nextCheck,row.status,row.url).run()
   if (!lease.meta?.changes) return
   const cursor = Number(row.cursor)||0
-  const page = cfg.partner || cursor%2===0 ? 1 : 2+Math.floor(cursor/2)%3
-  const next = after(cfg.partner ? 60 : 30)
+  const page = cfg.partner || cfg.name==='karlancer' || cursor%2===0 ? 1 : 2+Math.floor(cursor/2)%3
+  const next = after(cfg.guest ? 720 : cfg.partner ? 60 : 30)
   try {
-    const data = await marketFetch(cfg,ts,dep,page)
+    const data = cfg.guest ? await marketRouter(env,cfg,ts,dep) : await marketFetch(cfg,ts,dep,page)
     const cards = marketCards(cfg,row.source,data,ts,dep)
     if (!cards.length) throw Error(data.length ? 'structure' : 'empty_index')
     // Do not publish a response if an operator disabled the source in flight.
@@ -196,15 +220,15 @@ async function marketCycle(env, ts, dep) {
     await dep.accept(env,row,cards,ts)
     await db.batch([
       db.prepare("UPDATE registry SET cursor=?, nextCheck=?,reason=? WHERE id=? AND method='market' AND lastCheck=?")
-        .bind((cursor+1)%6,next,cfg.partner?'partner feed verified':'public listing cards verified',row.id,ts),
+        .bind((cursor+1)%6,next,cfg.partner?'partner feed verified':cfg.guest?'public router cards verified':'public listing cards verified',row.id,ts),
       db.prepare('UPDATE jobs SET misses=3 WHERE source=? AND misses=0 AND lastSeen<?').bind(row.source,after(-1440))
     ])
   } catch (error) {
     const name = String(error?.message)
-    const reason = /^(?:robots_\w+|crawl_delay|http_\d{3}|structure|empty_index|oversize|market_structure)$/.test(name) ? name : 'fetch_or_parse_failed'
-    const forbidden = ['robots_denied','crawl_delay','http_401','http_403'].includes(reason)
+    const reason = /^(?:robots_\w+|crawl_delay|http_\d{3}|publisher_network|guest_unavailable|guest_budget|guest_denied|structure|empty_index|oversize|market_structure)$/.test(name) ? name : 'fetch_or_parse_failed'
+    const forbidden = !(page > 1 && reason === 'robots_denied') && ['robots_denied','crawl_delay','http_401','http_403','guest_denied'].includes(reason)
     await db.prepare("UPDATE registry SET status=?,reason=?,nextCheck=?,cursor=0 WHERE id=? AND method='market' AND lastCheck=? AND status NOT IN ('restricted','access_blocked','needs_review')")
-      .bind(forbidden?'access_blocked':'failed',reason,after(reason==='http_429'?360:60),row.id,ts).run()
+      .bind(forbidden?'access_blocked':'failed',reason,after(cfg.guest?720:reason==='http_429'?360:60),row.id,ts).run()
     await dep.monitor(env,'lastFailure:'+row.source,{reason},ts)
     return
   }
@@ -212,4 +236,4 @@ async function marketCycle(env, ts, dep) {
   catch { await dep.monitor(env,'marketBackup:'+row.source,{reason:'backup_failed'},ts) }
 }
 
-export { marketApproved, marketCycle, marketConfig, marketRead, marketCards, marketFetch, iranTalentCards, jobinjaCards }
+export { marketApproved, marketCycle, marketConfig, marketRead, marketCards, marketFetch, iranTalentCards }

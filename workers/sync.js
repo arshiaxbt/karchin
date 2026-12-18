@@ -1,6 +1,6 @@
 import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
 import { marketApproved, marketCycle } from './markets.js'
-import { marketExtra } from './market-extra.js'
+import { marketExtra, marketGuest } from './market-extra.js'
 
 async function read(url,limit=1000000,partial=false,hops=0){
  const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
@@ -1162,11 +1162,15 @@ async function supplementalCycle(e,ts) {
 
 async function scheduled(c,e,ctx){
  const ts=new Date(c.scheduledTime).toISOString();
- if(c.cron==='*/3 * * * *')return marketCycle(e,ts,{marketExtra,permitted,roleText,validTitle,hash,factual,accept,backup,monitor});
+ const minute=Math.floor(c.scheduledTime/60000);
+ const age=c.scheduledTime-Date.parse(e.KC_MARKET_START);
+ if(e.KC_MARKETS&&(minute%5===1||minute%5!==0&&age>=0&&age<480000))ctx.waitUntil(marketCycle(e,ts,{marketExtra,marketGuest,permitted,roleText,validTitle,hash,factual,accept,backup,monitor}));else ctx.waitUntil(supplementalCycle(e,ts));
  const marker=await e.DB.prepare("SELECT ts FROM monitor WHERE id='heartbeat'").first();
  await monitor(e,'heartbeat',{version:3},ts);
- if(!marker||c.scheduledTime-Date.parse(marker.ts)>360000||Math.floor(c.scheduledTime/60000)%15===0)await inspectPipeline(e,ts);
- await scan(e,ts);await processDetails(e,ts); ctx.waitUntil(verifyEmployerPages(e,ts));ctx.waitUntil(supplementalCycle(e,ts));await preserve(e,ts); const state=(await e.DB.prepare("SELECT source,count,lastAttempt,lastSuccess,error FROM sources WHERE source NOT IN (SELECT source FROM registry WHERE method<>\'alias\' AND status IN (\'restricted\',\'access_blocked\',\'needs_review\')) ORDER BY coalesce(lastAttempt,''),source").all()).results;
+ if(!marker||c.scheduledTime-Date.parse(marker.ts)>360000||minute%30===0)await inspectPipeline(e,ts);
+ // Heartbeats and the 02:41 UTC backup keep their exact schedule.
+ if(minute%5!==0){if(ts.slice(11,16)==='02:41')await preserve(e,ts);return}
+ await scan(e,ts);await processDetails(e,ts);ctx.waitUntil(verifyEmployerPages(e,ts));await preserve(e,ts); const state=(await e.DB.prepare("SELECT source,count,lastAttempt,lastSuccess,error FROM sources WHERE source NOT IN (SELECT source FROM registry WHERE method<>\'alias\' AND status IN (\'restricted\',\'access_blocked\',\'needs_review\')) ORDER BY coalesce(lastAttempt,''),source").all()).results;
  const hosts=new Set(),due=[];
  for(const cfg of config){
  const row=state.find(r=>r.source===cfg[0]);

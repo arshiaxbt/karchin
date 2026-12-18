@@ -3,13 +3,14 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import worker from '../workers/sync.js'
-import { marketApproved, marketConfig, marketRead, iranTalentCards, jobinjaCards } from '../workers/markets.js'
+import { marketApproved, marketConfig, marketRead, iranTalentCards } from '../workers/markets.js'
 
 // Demonstrate scheduled ingestion through the actual Worker and SQLite, offline.
 function localDB(t, schema) {
   const db = new DatabaseSync(':memory:')
   db.exec(readFileSync('migrations/' + schema + '/0001_initial.sql', 'utf8'))
   t.after(() => db.close())
+  if (schema==='db') db.exec(readFileSync('migrations/db/0002_feed_indexes.sql', 'utf8'))
   return {
     db,
     prepare(sql) {
@@ -46,7 +47,13 @@ function fakeRequests(t, callback) {
   t.after(() => { globalThis.fetch = original })
 }
 
-const tick = (env, when) => worker.scheduled({cron:'*/3 * * * *',scheduledTime:when},env,{})
+async function tick(env, when) {
+  const calls = []
+  const minute = Math.floor(when/60000)
+  const scheduledTime = (minute - (minute+4)%5)*60000
+  await worker.scheduled({cron:'* * * * *',scheduledTime},env,{waitUntil:p=>calls.push(p)})
+  await Promise.all(calls)
+}
 const feed = async env => (await worker.fetch(new Request('https://private/jobs'),env)).json()
 const mockCard = {
   id:123, title:'Data Analyst', slug:'data-analyst', title_farsi:'تحلیلگر داده',
@@ -61,11 +68,7 @@ test('direct publisher cards keep attribution and never reveal hidden pay or an 
   assert.equal(a.company,'شرکت نمونه')
   assert.equal(b.company,'کارفرمای محرمانه')
   assert.equal(b.pay.currency,'IRR')
-  const listing = '<li class="c-jobListView__item"><a href="/companies/sample/jobs/t1T2/slug" class="c-jobListView__titleLink">تحلیلگر داده</a><div class="c-jobListView__metaItem"><i class="construction"></i>مثال</div><div class="c-jobListView__metaItem">تبریز</div></li>'
-  const items = jobinjaCards(listing + listing.replace('تحلیلگر داده','منقضی شده') + listing.replace('/companies/','https://invalid.example/companies/'))
-  assert.equal(items.length,1)
-  assert.equal(items[0].title,'تحلیلگر داده')
-  assert.equal(items[0].url,'https://jobinja.ir/companies/sample/jobs/t1T2')
+
 })
 
 test('verified listings flow into the normal feed once and survive a temporary outage only within their normal TTL', async t => {
@@ -104,14 +107,14 @@ test('verified listings flow into the normal feed once and survive a temporary o
 })
 
 test('robots disallow stops a public integration before the listing call', async t => {
-  const env = environment(t,'jobinja','https://jobinja.ir/')
+  const env = environment(t,'irantalent','https://www.irantalent.com/jobs')
   const hits = []
   fakeRequests(t,async url => {
     hits.push(url)
-    return new Response('User-agent: *\nDisallow: /jobs\n')
+    return new Response('User-agent: *\nDisallow: /api/\n')
   })
   await tick(env,Date.now())
-  assert.deepEqual(hits,['https://jobinja.ir/robots.txt'])
+  assert.deepEqual(hits,['https://api.irantalent.com/robots.txt'])
   assert.equal(env.DB.db.prepare('select status from registry').get().status,'access_blocked')
 })
 
@@ -156,4 +159,49 @@ test('only active approved partner rows with the right host, shape, date, and no
   assert.equal(result.jobs[0].basis,'partner-feed')
   assert.equal(result.jobs[0].sourceEvidence.match,'partner-feed')
   assert.doesNotMatch(JSON.stringify(result),/Sensitive text|synthetic-token|partners\/jobs|injected/)
+})
+
+test('guest routing is off by default, bounded across scheduler ticks, and never follows a refusal', async t => {
+  const env = environment(t,'jobinja','https://jobinja.ir/')
+  const requests = []
+  let status = 200
+  fakeRequests(t,async (url,options) => {
+    if (status===403) return new Response('',{status})
+    assert.equal(url,'https://mcp.mcpfarsi.ir/mcp/free')
+    assert.equal(options.headers.Authorization,undefined)
+    assert.equal(options.redirect,'manual')
+    requests.push(JSON.parse(options.body).params.arguments.tool)
+    return Response.json({jsonrpc:'2.0',id:1,result:{jobs:[
+      {title:'تحلیلگر',company:'نمونه',city:'تهران',url:'https://jobinja.ir/companies/example/jobs/abcd'}
+    ]}})
+  })
+  // Keep the synthetic schedule within one UTC half-day.
+  const day = Math.floor(Date.now()/86400000)*86400000 - 86400000
+  await tick(env,day+3600000)
+  assert.deepEqual(requests,[])
+  env.KC_MARKET_GUEST='jobinja'
+  await tick(env,day+2*3600000)
+  await tick(env,day+3*3600000)
+  assert.deepEqual(requests,['job_jobinja_search_jobs'])
+  assert.equal(env.DB.db.prepare('select basis from evidence').get().basis,'public-router')
+  status = 403
+  await tick(env,day+15*3600000)
+  assert.equal(requests.length,1)
+  assert.equal(env.DB.db.prepare('select status from registry').get().status,'access_blocked')
+})
+
+test('cron keeps the heartbeat, exact archival minute and bounded off-cycle work', async t => {
+  const env = environment(t,'example','https://example.test/')
+  const calls = []
+  fakeRequests(t,async () => assert.fail('no publisher enabled'))
+  const invoke = async stamp => {
+    await worker.scheduled({cron:'* * * * *',scheduledTime:Date.parse(stamp)},env,{waitUntil:p=>calls.push(p)})
+    await Promise.all(calls)
+  }
+  await invoke('2025-01-02T02:40:00Z')
+  assert.equal(env.ARCHIVE.db.prepare('select count(*) n from metadata').get().n,0)
+  await invoke('2025-01-02T02:41:00Z')
+  assert.equal(env.ARCHIVE.db.prepare('select day from metadata').get().day,'2025-01-02')
+  await invoke('2025-01-02T02:42:00Z')
+  assert.equal(env.DB.db.prepare("select ts from monitor where id='heartbeat'").get().ts,'2025-01-02T02:42:00.000Z')
 })
