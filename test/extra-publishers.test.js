@@ -73,3 +73,12 @@ test('Employer rendering is off without free tier, denied by robots and suppress
   assert.equal(renders,1)
   assert.equal(accepted,1)
 })
+
+
+test('Only same-publisher numbered jobs may continue to the strict metadata parser',()=>{
+  const readDetail = href=>publisherDetail(registry(9),'',href,stamp,dep)
+  assert.equal(readDetail('https://example.test/jobs/6222222'),null)
+  for (const href of ['/jobs/search','/jobs/1/apply','/jobs/1?tracking=foo','https://invalid.test/jobs/1']) {
+    assert.throws(()=>readDetail(href),/no_job_schema/)
+  }
+})
