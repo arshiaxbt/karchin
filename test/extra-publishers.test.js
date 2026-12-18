@@ -161,3 +161,24 @@ test('Detail buttons on employer boards keep card-specific locations and cannot 
   assert.deepEqual(publisherRenderedCards(board,rendered(row+row),tools),[])
   assert.deepEqual(publisherRenderedCards(board,rendered(row+'<img src="location.svg"><span>یزد</span>'),tools),[])
 })
+
+test('Undated RSS requires matching title, explicit open status and permitted detail',async()=>{
+  const doc='<rss><item><title>طراحی پوستر</title><link>https://example.test/project/345678/design</link></item></rss>'
+  const row={...registry(45),name:'نمونه'}
+  const api={...tools,factual:()=>({skills:[]})}
+  const env={DB:{prepare(){return {bind(){return {first(){},run(){}}}}}}}
+  const page='<h1>طراحی پوستر</h1><p>وضعیت پروژه: باز (آماده دریافت پیشنهاد)</p>'
+  const check=async(text,permit=()=>true)=>{
+    const cards=publisherCards(row,doc,stamp,permit,api)
+    assert.equal(cards.length,0)
+    await publisherMore(row,env,doc,stamp,permit,cards,{...api,read:async()=>({status:200,text})})
+    return cards
+  }
+  const [job]=await check(page)
+  assert.equal(job.posted,null)
+  assert.equal(job.basis,'publisher-detail')
+  assert.deepEqual(await check(page,()=>false),[])
+  assert.deepEqual(await check(page.replace('پوستر','سایت')),[])
+  assert.deepEqual(await check(page.replace('باز','بسته')),[])
+  assert.deepEqual(await check(page.replace('<p>','<script>').replace('</p>','</script>')),[])
+})
