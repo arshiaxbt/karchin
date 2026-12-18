@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { publisherLinks, publisherCards, publisherDetail } from '../workers/extra-publishers.js'
+import { publisherLinks, publisherCards, publisherDetail, publisherRenderedCards, publisherRenderCycle } from '../workers/extra-publishers.js'
 
 const dep = {
   freshText:text=>/امروز|دیروز|۲ روز پیش/.test(text),
@@ -39,4 +39,37 @@ test('A dated notice detail needs distinct heading, employer, city and applicati
   assert.equal(parse(html).city,'یزد')
   assert.equal(parse(html.replace('ارسال رزومه','')),null)
   assert.equal(parse(html.replace('برنامه نویس','نتایج آزمون')),null)
+})
+
+const board = {id:73,name:'نمونه',source:'careers',url:'https://example.test/',method:'cando'}
+const ticket = '<p class="text-info">تحلیلگر داده</p><img src="location.svg"><span>شیراز</span><button>ارسال رزومه</button>'
+const rendered = (...blocks)=>[{selector:'.border-bottom',results:blocks.map(html=>({height:40,width:200,html}))}]
+const tools = {roleText:s=>s,hash:s=>s.length,validTitle:s=>s.length>=3,approved:new Map([[board.id,board.url]])}
+
+test('Rendered cards require title, location, a visible result and an enabled apply action',()=>{
+  const results=rendered(ticket,ticket,ticket.replace('button','button disabled'),ticket.replace('شیراز',''),ticket.replace('ارسال رزومه','درباره ما'), ticket.replace('تحلیلگر داده','a@example.test'))
+  results[0].results.push({height:0,width:0,html:ticket.replace('داده','سیستم')})
+  const cards=publisherRenderedCards(board,results,tools)
+  assert.equal(cards.length,1)
+  assert.equal(cards[0].basis,'employer-board')
+  assert.equal(cards[0].city,'شیراز')
+  assert.equal(cards[0].url.startsWith(board.url+'#:~:text='),true)
+  assert.equal(publisherRenderedCards(board,{result:results},tools).length,1)
+})
+
+test('Employer rendering is off without free tier, denied by robots and suppressed on quota exhaustion',async()=>{
+  let renders=0,accepted=0,quota=false,allowed=false
+  const env={KC_BROWSER:{async quickAction(action,opts){renders++;assert.equal(action,'scrape');assert.equal(opts.url,board.url);return rendered(ticket)}},
+    DB:{prepare(){return {bind(){return this},all(){return {results:[board]}},run(){return {meta:{changes:quota?1:0}}},first(){return {ok:true}}}}}}
+  const api={...tools,permitted:async()=>{if (!allowed) throw Error('robots_denied')},monitor:async()=>{},backup:async()=>{},accept:async()=>{accepted++}}
+  await publisherRenderCycle(env,stamp,api)
+  env.KC_RENDER_FREE='free-v1'
+  await publisherRenderCycle(env,stamp,api)
+  allowed=true
+  await publisherRenderCycle(env,stamp,api)
+  assert.equal(renders,0)
+  quota=true
+  await publisherRenderCycle(env,stamp,api)
+  assert.equal(renders,1)
+  assert.equal(accepted,1)
 })
