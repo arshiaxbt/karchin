@@ -800,7 +800,7 @@ async function scanRow(e,row,ts,cache,trace={}){
  trace.phase='parse';
  const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text),...publisherCards(row,r.text,ts,allowed,{directCard,factual,asDate,freshText,hash,roleText,validTitle})];
  trace.phase='verify';
- if(row.id===45||cards.length&&[3,5,9,52].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
+ if(row.id===45||cards.length&&[3,5,9,13,46,52,55,57].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
  trace.phase='persist';
  if(row.id===36){
  const entries=[];
