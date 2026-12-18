@@ -1,6 +1,7 @@
 // Explicit, bounded deployment smoke test. Never part of npm test or PR checks.
 // The public job texts and IDs remain in memory. All queries are fixed fixtures.
 import assert from 'node:assert/strict'
+import { reportPublicSources } from './source-counts.mjs'
 
 import { parseResumeProfile } from '../web/bilingual.js'
 import { absorb, analyzeProfile, discoveryPlan } from '../web/matcher.js'
@@ -35,6 +36,7 @@ async function checkPair() {
   const feed=await get('/api/jobs')
   assert.ok(feed.ok,'Public job feed unavailable')
   const {jobs}=await feed.json()
+  reportPublicSources(jobs)
   // Print counts only. Coverage is a snapshot, independent of AI quality.
   const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','karboom.io',
     'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir','careers.blubank.ir','jobs.bimeh.com','careers.okala.com',
