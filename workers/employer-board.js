@@ -57,19 +57,38 @@ function employerNewsJob(row, doc, href, ts, dep) {
   const titles = [...lead.matchAll(/<h[12]\b(?![^>]*sitetitle)[^>]*>([\s\S]{1,440}?)<\/h[12]>/gi)]
     .map(x=>dep.roleText(x[1],180)).filter(x=>/^استخدام /.test(x))
   if (titles.length !== 1 || !city) return
-  // The employer must be named in the heading and again in the article
-  // immediately following the application heading. Never use a contact name.
+  // Corroborate the exact name from the single heading against the
+  // introduction, before contact details and related advertisements.
   const title = titles[0].replace(/[يى]/g,'ی').replace(/ك/g,'ک')
   const core = title.endsWith(' در '+city) ? title.slice(0,-city.length-4) : title
   const parts = core.match(/^استخدام (.{3,70}?) (?:در|برای) ([آ-ی‌ ]{3,90})$/)
   if (!parts || /چند|ردیف|عنوان|سراسری|\d|[۰-۹]/.test(parts[1]) ||
       /معتبر|محرمانه|ناشناس|نامشخص/.test(parts[2]) ||
-      !article.split('ارسال درخواست استخدام')[1]?.trim().startsWith(parts[2]+' ')) return
+      !employerOpeningMatches(article,parts[2])) return
   const job = dep.directCard(row,parts[1],parts[2],city,href,new Date(posted).toISOString())
   if (!job) return
   job.id = row.source+':'+dep.hash(href)
   job.expires = new Date(end + day).toISOString()
   return job
+}
+
+function employerOpeningMatches(article, company) {
+  const marker = 'ارسال درخواست استخدام'
+  const start = article.indexOf(marker)
+  if (start < 0) return false
+  const normalize = value => value.replace(/[\u200c\u200e\u200f\u00a0\s]+/g,' ').trim()
+  const opening = normalize(article.slice(start+marker.length,start+marker.length+480))
+    .split(/اطلاعات تماس|موقعیت\s*[,،]|آگهی های مشابه|ارسال رزومه|شرایط احراز|تلفن تماس/)[0].trim()
+  const name = normalize(company)
+  if (opening.startsWith(name+' ')) return true
+  // The site sometimes places controls between its apply button and
+  // introductory sentence. Match only a complete employer name followed
+  // by a recruitment phrase. A mention anywhere in the article is unsafe.
+  const at = opening.indexOf(name)
+  if (at < 0 || (at && !/[\s:،.؛]/.test(opening[at-1]))) return false
+  const before = opening.slice(0,at)
+  if (/تکمیل کادر|دعوت به همکاری|استخدام نیرو|جهت جذب|برای جذب|متقاضیان/.test(before)) return false
+  return /^ (?:جهت|با هدف|به منظور|برای|در راستای) (?:تکمیل|جذب|استخدام) /.test(opening.slice(at+name.length))
 }
 
 export { employerNewsLink, employerNewsJob }
