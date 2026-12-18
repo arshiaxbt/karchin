@@ -1,4 +1,5 @@
 // Optional browser acceptance checks on the synthetic preview. No production access.
+import { checkSourceHealth } from './qa-source-health.mjs'
 import { checkBilingual } from './qa-bilingual.mjs'
 import { checkResume } from './qa-resume.mjs'
 import { checkAssistant } from './qa-assistant.mjs'
@@ -187,7 +188,7 @@ try {
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
   for (const [width, height] of [[360, 800], [390, 844], [1440, 900]]) await check(width, height)
   const failures = []
-  for (const exercise of [checkBilingual, checkWorkflows, checkAssistant, checkSites, checkAction, checkResume, checkUX]) {
+  for (const exercise of [checkSourceHealth, checkBilingual, checkWorkflows, checkAssistant, checkSites, checkAction, checkResume, checkUX]) {
     try { await exercise(browser, origin) }
     catch (error) { failures.push(error) }
   }
