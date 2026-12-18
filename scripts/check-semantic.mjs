@@ -106,7 +106,7 @@ async function checkPair() {
     }
     prior=seen
     if (analyst && accountant && seen.has(analyst.id) && seen.has(accountant.id)) {
-      const order=hybridOrder(jobs,pair,language,role,seen)
+      const order=hybridOrder(jobs,pair,language,role,seen,Date.now(),cv)
       console.log('Hybrid reference ranks',language,JSON.stringify(order))
       console.log('Reference pair similarities',language,{
         analyst:seen.get(analyst.id)??null, accountant:seen.get(accountant.id)??null

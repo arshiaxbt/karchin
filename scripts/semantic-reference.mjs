@@ -19,12 +19,14 @@ export function referencePair(jobs) {
 
 // Reproduce the no-preferences, signed-out browser path. No application text,
 // job IDs, URLs or employer names are included in the returned diagnostics.
-export function hybridOrder(jobs, pair, language, role, scores, now=Date.now()) {
-  const raw = role + (language==='fa' ? '\nمهارت‌ها\n' : '\nSkills\n') + 'SQL, Power BI'
+export function hybridOrder(jobs, pair, language, role, scores, now=Date.now(), resume='') {
+  // On the discovery path an inferred role must never become résumé evidence.
+  const raw = resume || role + (language==='fa' ? '\nمهارت‌ها\n' : '\nSkills\n') + 'SQL, Power BI'
   const snapshot = catalog.slice()
   try {
     catalog.splice(0, catalog.length, ...absorb({jobs}))
-    const results = rank(raw,'',{remoteOnly:false,prepared:bilingualSections(raw),semanticScores:scores})
+    const results = rank(raw,'',{remoteOnly:false,prepared:bilingualSections(raw),
+      discoveryRole:resume?role:undefined,semanticScores:scores})
       .filter(({j})=>now-Date.parse(j.checkedAt)<86400000 &&
         (!j.expiresAt || Date.parse(j.expiresAt)>now) && !j.closed && !j.expired)
     const position = job=>results.findIndex(r=>r.j.publicId===job?.id)+1 || null
