@@ -320,19 +320,39 @@ function publisherRenderedCards(row,reply,dep) {
   return [...cards.values()].slice(0,40)
 }
 
+// Optional secondary board only after a full day of regular rendering.
+// A failed request (even robots.txt) consumes its own daily attempt. The
+// regular queue always wins, and two of the 40 daily slots remain spare.
+async function spareBoard(db,ts,since,dep){
+ if (!dep.spareCards || !dep.approved.has(132)) return
+ const key='render-spare:132'
+ const mark=await db.prepare("SELECT ts FROM monitor WHERE id=?").bind(key).first()
+ if (!mark) {
+   await db.prepare("INSERT OR IGNORE INTO monitor(id,data,ts) VALUES(?,'{}',?)").bind(key,ts).run()
+   return
+ }
+ if (mark.ts>=since(25)) return
+ const candidate=await db.prepare("SELECT * FROM registry WHERE id=132 AND method='employer' AND status IN ('validated','no_links','no_valid_posting','failed','queued','pending')").first()
+ if (!candidate || candidate.url!==dep.approved.get(132)) return
+ const claim=await db.prepare("UPDATE monitor SET ts=? WHERE id=? AND ts<? AND (SELECT count(*) FROM registry r JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND m.ts>=? AND json_extract(m.data,'$.stage')='verify')=37 AND (SELECT count(*) FROM monitor WHERE id GLOB 'render-slot:*' AND ts>=?)=37")
+   .bind(ts,key,since(25),since(23),since(24)).run()
+ if (claim.meta?.changes===1) return candidate
+}
+
 async function publisherRenderCycle(env,ts,dep) {
   if (env.KC_RENDER_FREE !== 'free-v1' || typeof env.KC_BROWSER?.quickAction !== 'function') return
   const db = env.DB
   const since = hours=>new Date(Date.parse(ts)-hours*3600000).toISOString()
   const pending = await db.prepare("SELECT r.*,m.ts AS rendered FROM registry r LEFT JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND r.status IN ('validated','no_links','no_valid_posting','failed','queued','pending') AND (m.ts IS NULL OR m.ts<?) ORDER BY m.ts, r.id").bind(since(23)).all()
-  const row = pending.results.find(r=>r.url && dep.approved.get(r.id)===r.url)
+  const ordinary = pending.results.find(r=>r.url && dep.approved.get(r.id)===r.url)
+  const row = ordinary || await spareBoard(db,ts,since,dep)
   if (!row) return
   const key = 'render:'+row.id
   let stage = 'robots', status = 0
   try {
     const url = new URL(row.url)
     if (url.protocol!=='https:' || url.username || url.password || url.search || url.hash) return
-    await dep.permitted(url.origin,[url.pathname])
+    const allowed=await dep.permitted(url.origin,[url.pathname])
     // The rolling hourly window per employer and the global cap are reserved
     // atomically before making the request. Failures also consume their slot.
     const lock = await db.prepare("INSERT OR IGNORE INTO monitor(id,data,ts) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM monitor WHERE id=? AND ts>=?) AND (SELECT count(*) FROM monitor WHERE id LIKE 'render:%' AND ts>=?)<40 AND (SELECT count(*) FROM monitor WHERE id GLOB 'render-slot:*' AND ts>=?)<40")
@@ -342,8 +362,8 @@ async function publisherRenderCycle(env,ts,dep) {
     await db.prepare("DELETE FROM monitor WHERE id GLOB 'render-slot:*' AND ts<?").bind(since(25)).run()
     stage = 'browser'
     const response = await env.KC_BROWSER.quickAction('scrape',{
-      url:url.href, elements:[{selector:'.border-bottom'},{selector:'.text-info'},
-        {selector:'div:has(> div > p.text-info):has(> button)'}],
+      url:url.href, elements:ordinary?[{selector:'.border-bottom'},{selector:'.text-info'},
+        {selector:'div:has(> div > p.text-info):has(> button)'}]:[{selector:'.job-card'}],
       gotoOptions:{waitUntil:'networkidle2',timeout:8000},
       waitForTimeout:3200,
       rejectResourceTypes:['image','font','media']
@@ -362,7 +382,7 @@ async function publisherRenderCycle(env,ts,dep) {
       data=JSON.parse(raw+decoder.decode())
     } else if (typeof response?.json==='function') data=await response.json()
     stage = 'verify'
-    const cards=publisherRenderedCards(row,data,dep)
+    const cards=ordinary?publisherRenderedCards(row,data,dep):dep.spareCards(row,data,ts,allowed)
     const groups = Array.isArray(data)?data:data?.result
     const code = {stage,status,count:cards.length,groups:groups?.[0]?.results?.length??0,
       headings:groups?.[1]?.results?.length??0,
@@ -371,7 +391,7 @@ async function publisherRenderCycle(env,ts,dep) {
       actions:groups?.[0]?.results?.filter(x=>/ارسال رزومه|درخواست|apply/i.test(x.html)).length??0}
     await dep.monitor(env,key,code,ts)
     if (!cards.length) return
-    const active=await db.prepare("SELECT 1 AS ok FROM registry WHERE id=? AND url=? AND source=? AND method='cando' AND status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate')").bind(row.id,row.url,row.source).first()
+    const active=await db.prepare("SELECT 1 AS ok FROM registry WHERE id=? AND url=? AND source=? AND method=? AND status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate')").bind(row.id,row.url,row.source,ordinary?'cando':'employer').first()
     if (!active) return
     stage='publish'
     await dep.accept(env,row,cards,ts)
