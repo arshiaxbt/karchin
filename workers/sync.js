@@ -3,9 +3,11 @@ import { marketApproved, marketCycle, mergeMarketRows } from './markets.js'
 import { marketExtra, marketGuest } from './market-extra.js'
 import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle } from './extra-publishers.js'
 
-async function read(url,limit=1000000,partial=false,hops=0){
+async function read(url,limit=1000000,partial=false,hops=0,manual=false){
  const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
- if(!r.ok){await r.body?.cancel();if(hops<2&&[301,302,307,308].includes(r.status)&&r.headers.has('location')){const from=new URL(url),to=new URL(r.headers.get('location'),from);if(to.origin===from.origin&&!to.username&&!to.password&&!to.search&&!to.hash&&to.pathname.replace(/\/$/,'')===from.pathname.replace(/\/$/,'')&&to.pathname!==from.pathname)return read(to.href,limit,partial,hops+1);}return {status:r.status,text:''}}
+ if(!r.ok){await r.body?.cancel();
+ if(manual)return {status:r.status,text:'',location:r.headers.get('location')};
+ if(hops<2&&[301,302,307,308].includes(r.status)&&r.headers.has('location')){const from=new URL(url),to=new URL(r.headers.get('location'),from);if(to.origin===from.origin&&!to.username&&!to.password&&!to.search&&!to.hash&&to.pathname.replace(/\/$/,'')===from.pathname.replace(/\/$/,'')&&to.pathname!==from.pathname)return read(to.href,limit,partial,hops+1);}return {status:r.status,text:''}}
  const dec=new TextDecoder();let text='',size=0;
  for await(const chunk of r.body){if((size+=chunk.length)>limit){if(partial)break;throw Error('oversize');}text+=dec.decode(chunk,{stream:true})}
  return {status:r.status,text:text+dec.decode(),etag:r.headers.get('etag'),modified:r.headers.get('last-modified')};
@@ -721,16 +723,21 @@ async function discoverQuera(e,row,ts,allowed){
    e.DB.prepare("UPDATE registry SET status=CASE WHEN lastSuccess IS NOT NULL THEN 'validated' ELSE 'queued' END,reason='detail validation pending',lastCheck=?,nextCheck=?,cursor=? WHERE id=?").bind(ts,iso(ts,more?0.25:Math.min(row.periodHours||6,6)),next,row.id)
  ]);
 }
-async function scanRow(e,row,ts,cache){
+async function scanRow(e,row,ts,cache,trace={}){
+ trace.phase='policy';
  const url=new URL(row.url),root=new URL(indexOverrides[row.id]||row.url,row.url);
  if(!cache.has(root.origin))cache.set(root.origin,permitted(root.origin,[]));
  const allowed=await cache.get(root.origin);
  if(!allowed(root.pathname+root.search))throw Error('robots_denied');
  if(row.id===21&&row.method==='structured'&&row.url==='https://quera.org/magnet/jobs')return discoverQuera(e,row,ts,allowed);
+ trace.phase='index';
  let r=await read(root.href,2200000);
  if(r.status!==200)throw Error('index_'+r.status);
+ trace.phase='parse';
  const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text),...publisherCards(row,r.text,ts,allowed,{directCard,factual,asDate,freshText,hash,roleText,validTitle})];
+ trace.phase='verify';
  if(row.id===45||cards.length&&[3,5,9,52].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
+ trace.phase='persist';
  if(row.id===36){
  const entries=[];
  for(const item of r.text.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/ig)){
@@ -781,9 +788,11 @@ async function scan(e,ts){
  hosts.set(host,n+1);chosen.push(row);if(chosen.length>=8)break;
  }
  async function run(row){
- try{await scanRow(e,row,ts,cache)}
+ const trace={};
+ try{await scanRow(e,row,ts,cache,trace)}
  catch(ex){
- const why=/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:'fetch_or_parse_failed';
+ const why=/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:row.id===45?
+ 'project_'+(trace.phase||'setup')+'_'+(/timeout|timed out|abort/i.test(ex.message)?'timeout':/network|fetch|connection/i.test(ex.message)?'network':'failed'):'fetch_or_parse_failed';
  await e.DB.prepare("UPDATE registry SET lastCheck=?,nextCheck=?,status=?,reason=? WHERE id=?").bind(ts,iso(ts,24),/robots|403|401|crawl_delay/.test(why)?'access_blocked':'failed',why,row.id).run();
  }
  }
