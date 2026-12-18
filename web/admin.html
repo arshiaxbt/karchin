@@ -4,7 +4,7 @@
 <body><main><header><h1>مدیریت کارچین</h1><div class="row"><a href="/">سایت عمومی</a><a href="/admin/password">تغییر رمز</a><form action="/admin/logout" method="post"><button>خروج امن</button></form></div></header>
 <div class="row"><p class="hint" id="note" role="status">در حال دریافت وضعیت آگهی‌ها…</p><button id="refresh" class="action">دریافت آخرین وضعیت</button></div>
 <div class="stats" id="stats"></div>
-<section><h2>سلامت دریافت و پشتیبان</h2><div id="ops"></div></section><section><h2>وضعیت منابع</h2><p id="coverage" class="hint"></p><p class="hint">ساعت‌ها به وقت تهران‌اند. تعداد هر منبع بر اساس آگهی‌های موجود در فهرست است.</p><div id="sources"></div></section>
+<section><h2>سلامت دریافت و پشتیبان</h2><div id="ops"></div></section><section><h2>وضعیت منابع</h2><p id="coverage" class="hint"></p><p class="hint">ساعت‌ها به وقت تهران‌اند. تعداد هر منبع بر اساس آگهی‌های موجود در فهرست است.</p><div class="filters"><label for="sourceState">وضعیت دریافت</label><select id="sourceState"></select><label for="findSource">جست‌وجوی منبع</label><input id="findSource" type="search" autocomplete="off"></div><p id="sourceCount" role="status" class="hint"></p><div id="sources"></div></section>
 <section><div class="row"><h2>آگهی‌های قابل نمایش</h2><button id="export" disabled>خروجی JSON فیلترشده</button></div>
 <div class="filters"><input id="q" type="search" placeholder="عنوان، شرکت یا شهر" aria-label="جست‌وجوی آگهی‌ها" autocomplete="off"><select id="source" aria-label="منبع"><option value="">همهٔ منابع</option></select><select id="status" aria-label="تازگی"><option value="">همهٔ آگهی‌ها</option><option value="recent">درخواست مستقیم</option><option value="old">درخواست در صفحهٔ شرکت</option></select></div>
 <p id="count" class="hint" role="status"></p><div id="list"></div><div class="row" id="paging"><button id="prev">قبلی</button><span id="page"></span><button id="next">بعدی</button></div></section>
@@ -17,7 +17,26 @@ const nameOf=k=>Object.hasOwn(sourceLabels,k)?sourceLabels[k].split(' · ')[0]:k
 const num=n=>n.toLocaleString('fa-IR');
 const date=x=>Number.isFinite(Date.parse(x))?new Date(x).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'ثبت نشده';
 const clean=s=>s.normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c]+/g,' ').trim();
-let items=[],filtered=[],at=0,limit=15;
+let items=[],filtered=[],at=0,limit=15,lastOverview;
+const stateNames={ok:'دارای آگهی تأییدشده',retained:'آگهی‌های قبلی پس از خطا',empty:'بدون آگهی قابل نمایش',queued:'صف بررسی',untried:'بررسی‌نشده',error:'خطای دریافت',restricted:'محدودیت یا مجوز',unsupported:'ناسازگار یا تکراری',pending:'در انتظار',manual:'دستی',stale:'قدیمی',unknown:'نامشخص'};
+function renderSources(){
+ const data=lastOverview;
+ if(!data)return;
+ const op=data.operations,state=$('sourceState').value,query=clean($('findSource').value);
+ const rows=data.sources.filter(s=>(!state||s.status===state)&&clean(nameOf(s.source)+' '+s.source).includes(query));
+ $('sourceCount').textContent=num(rows.length)+' از '+num(data.sources.length)+' منبع مستقل';
+ $('sources').replaceChildren(...rows.map(s=>{
+   const card=mk('div','','src'), head=mk('div','','row');
+   const count=Number.isSafeInteger(s.count)?num(s.count)+' آگهی':'تعداد نامشخص';
+   head.append(mk('strong',nameOf(s.source)+' · '+count),mk('span',s.label,s.status==='ok'?'ok':'warn'));
+   card.append(head,mk('p','آخرین تلاش · '+date(s.lastAttempt),'hint'),mk('p','آخرین موفقیت · '+date(s.lastSuccess),'hint'));
+   const feed=op?.feeds?.find(f=>f.source===s.source);
+   if(feed?.recoveredAt)card.append(mk('p','آخرین بازگشت · '+date(feed.recoveredAt),'hint'));
+   if(feed?.dueAt)card.append(mk('p','نوبت بررسی · '+date(feed.dueAt),'hint'));
+   if(s.detail)card.append(mk('p',s.detail,'detail'));return card
+ }));
+}
+$('findSource').oninput=$('sourceState').onchange=renderSources;
 function makeStats(data){
  const op=data.operations,box=$('ops');
  box.replaceChildren();
@@ -45,22 +64,23 @@ function makeStats(data){
   for(const a of op.alerts)box.append(mk('p',[a.severity==='critical'?'فوری':'نیازمند بررسی',a.source?nameOf(a.source):'',Object.hasOwn(labels,a.code)?labels[a.code]:a.code,Number.isFinite(a.value)?num(a.value):'',Number.isFinite(a.threshold)?'آستانه '+num(a.threshold):''].filter(Boolean).join(' · '),'warn'));
   if(!op.alerts.length)box.append(mk('p',op.status==='ok'?'هشداری ثبت نشده است.':'سلامت کلی نامشخص است.',op.status==='ok'?'ok':'hint'))
  }
- box.append(mk('p','از '+num(items.length)+' آگهی، '+num(items.filter(x=>x.requiredSkills?.length||x.alternativeSkillGroups?.length).length)+' مورد مهارت الزامی، '+num(items.filter(x=>x.city).length)+' مورد شهر، '+num(items.filter(x=>x.workMode||x.remote!==null).length)+' مورد نوع حضور و '+num(items.filter(x=>x.compensation).length)+' مورد حقوق ثبت‌شده دارند.','hint'));
+ if(!data.feedUnavailable)box.append(mk('p','از '+num(items.length)+' آگهی، '+num(items.filter(x=>x.requiredSkills?.length||x.alternativeSkillGroups?.length).length)+' مورد مهارت الزامی، '+num(items.filter(x=>x.city).length)+' مورد شهر، '+num(items.filter(x=>x.workMode||x.remote!==null).length)+' مورد نوع حضور و '+num(items.filter(x=>x.compensation).length)+' مورد حقوق ثبت‌شده دارند.','hint'));
  const old=items.filter(j=>j.applyOnBoard).length;
- const glossary={registered:'منبع ثبت‌شده',enabled:'فعال‌سازی‌شده',active:'دارای دریافت فعال',unsupported:'فاقد اتصال سازگار',blocked:'محدودیت دریافت',pending:'در انتظار بررسی',partial:'پوشش جزئی',supported:'دارای اتصال',available:'قابل دریافت',covered:'زیر پوشش',total:'کل منابع',live:'در حال دریافت'};
+ const glossary={registered:'منبع ثبت‌شده',enabled:'فعال‌سازی‌شده',active:'دارای آگهی قابل نمایش',retained:'از این تعداد با خطای اخیر',unsupported:'فاقد اتصال سازگار',blocked:'محدودیت دریافت',pending:'در انتظار بررسی',partial:'پوشش جزئی',supported:'دارای اتصال',available:'قابل دریافت',covered:'زیر پوشش',total:'کل منابع',live:'در حال دریافت'};
  $('coverage').textContent=Object.entries(data.coverage||{}).filter(([k])=>Object.hasOwn(glossary,k)).map(([k,v])=>num(v)+' '+glossary[k]).join(' · ');
- const bad=data.sources.filter(s=>s.status!=='ok').length;
- const counts=[['کل آگهی‌ها',items.length],['درخواست مستقیم',items.length-old],['درخواست در صفحهٔ شرکت',old],['منابع نیازمند پیگیری',bad]];
+ const bad=data.sources.filter(s=>['retained','error','stale'].includes(s.status)).length;
+ const counts=data.feedUnavailable?[['منابع نیازمند پیگیری',bad]]:[['کل آگهی‌ها',items.length],['درخواست مستقیم',items.length-old],['درخواست در صفحهٔ شرکت',old],['منابع نیازمند پیگیری',bad]];
  $('stats').replaceChildren(...counts.map(([label,n])=>{const a=mk('div',label,'stat');a.append(mk('strong',num(n)));return a}));
- $('sources').replaceChildren(...data.sources.map(s=>{
-   const card=mk('div','','src'), head=mk('div','','row');
-   head.append(mk('strong',nameOf(s.source)+' · '+num(items.filter(j=>j.source===s.source).length)),mk('span',s.label,s.status==='ok'?'ok':'warn'));
-   card.append(head,mk('p','آخرین تلاش · '+date(s.lastAttempt),'hint'),mk('p','آخرین موفقیت · '+date(s.lastSuccess),'hint'));
-   const feed=op?.feeds?.find(f=>f.source===s.source);
-   if(feed?.recoveredAt)card.append(mk('p','آخرین بازگشت · '+date(feed.recoveredAt),'hint'));
-   if(feed?.dueAt)card.append(mk('p','نوبت بررسی · '+date(feed.dueAt),'hint'));
-   if(s.detail)card.append(mk('p',s.detail,'detail'));return card
- }));
+ lastOverview=data;
+ const selected=$('sourceState').value;
+ const options=[new Option('همهٔ وضعیت‌ها','')];
+ for(const [key,title] of Object.entries(stateNames)){
+   const n=data.sources.filter(s=>s.status===key).length;
+   if(n)options.push(new Option(title+' · '+num(n),key))
+ }
+ $('sourceState').replaceChildren(...options);
+ if(options.some(o=>o.value===selected))$('sourceState').value=selected;
+ renderSources();
 }
 function filter(){
  const q=clean($('q').value),source=$('source').value,status=$('status').value;
@@ -94,9 +114,11 @@ async function refresh(){
   const data=await res.json();items=data.jobs;
   for(const s of data.sources)if(s.company&&s.source!=='__proto__')sourceLabels[s.source]=s.company;const current=$('source').value;
   $('source').replaceChildren(new Option('همهٔ منابع',''));
-  for(const s of data.sources)$('source').append(new Option(nameOf(s.source),s.source));
-  if(data.sources.some(s=>s.source===current))$('source').value=current;
-  makeStats(data);filter();$('note').textContent='آخرین بررسی پنل · '+date(new Date().toISOString());
+  for(const s of data.sources)if(s.count)$('source').append(new Option(nameOf(s.source),s.source));
+  if(data.sources.some(s=>s.count&&s.source===current))$('source').value=current;
+  makeStats(data);filter();
+  if(data.feedUnavailable)$('count').textContent='فهرست آگهی‌ها در دسترس نیست.';
+  $('note').textContent=data.feedUnavailable?'فقط وضعیت منابع دریافت شد. تعداد آگهی‌ها فعلاً نامشخص است.':'آخرین بررسی پنل · '+date(new Date().toISOString());
  }catch{$('note').textContent='دریافت اطلاعات ممکن نبود. کمی بعد دوباره امتحان کن.'}
  finally{$('refresh').disabled=false}
 }
