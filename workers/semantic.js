@@ -416,7 +416,12 @@ async function corpusStatus(req,env,ctx) {
     if (response.ok) {
       const {keys,total}=corpusTexts((await response.json()).jobs)
       let indexed=0
-      await corpusRows(env.KC_INDEX,keys,false,(_,ids)=>{indexed+=ids.length})
+      // A daily compaction can move a term across a page boundary between
+      // reads. Count the same current posting only once, as in rankCorpus.
+      await corpusRows(env.KC_INDEX,keys,false,(row,ids)=>{
+        keys.delete(row.term)
+        indexed+=ids.length
+      })
       return json({ok:true,total,indexed,pending:total-indexed},true)
     }
   } catch {}
