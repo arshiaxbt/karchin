@@ -640,11 +640,15 @@ const semantic=createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,pain
 const discovery=createDiscovery({$,msg,
   getPlan(){
     if(!analysis||!intake.text())return null;
-    const target=$('quickrole').value.trim()||(modeView==='matches'&&prefs.role)||'';
+    const target=$('quickrole').value.trim()||(modeView==='matches'&&!baseProfile.quickGoal&&!baseProfile.targetOnly&&prefs.role)||'';
     return discoveryPlan(intake.current(),target,discoverySignals)
   },
   ready(){return showing==='start'&&!reader&&!!analysis&&sourceReady()&&validYears(intake.current())},
-  done:outcome=>searchFromForm(outcome)
+  done(outcome){
+   const faTitle=outcome.basis==='inferred'&&discoveryActivities.find(a=>a.role===outcome.role)?.roleFa;
+   if(faTitle)outcome.description=outcome.description.replace(' · '+outcome.role,' · '+outcome.role+' ('+faTitle+')');
+   searchFromForm(outcome)
+ }
 });
 function scheduleDiscovery(){
   discovery.clear();clearTimeout(discoveryTimer);
