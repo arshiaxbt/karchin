@@ -109,6 +109,8 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 
 The public Worker reads the feed through `FEED`. The web app uses local rules by default. When enabled, a scheduled task uses Workers AI for public job labels. Each profile comparison requires a separate user action. MCP matching processes the supplied profile on the server. The browser may contact Google Fonts. PDF.js loads from two same-origin asset routes. On a cold cache, the Worker reads the digest-checked library pair from D1. Fixed upstream URLs provide a fallback if that copy is missing. Library requests contain no résumé bytes. [Prepare offline PDF assets](docs/pdf.md). Text recognition for scans needs a compatible browser and a separate choice. Applying takes you to another site with its own privacy policy.
 
+[Marketplace coverage and partner access](docs/markets.md) describes the source adapters, approval requirements and scheduled checks.
+
 Coverage is partial. Karchin only indexes selected sources that its parsers can validate. The feed excludes postings that have gone unverified for a day or have a known expiration in the past. Short-lived caches can delay changes. A matching score is a ranking signal, never a hiring probability. Missing requirements, uncommon job titles, scanned PDFs and inconsistent source markup can reduce coverage. Paste text if document extraction fails.
 
 ## ChatGPT Sites
