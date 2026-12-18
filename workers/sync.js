@@ -317,7 +317,9 @@ function registryStates(registry,states){
 }
 async function api(req,e){
  const {DB}=e;
- const path=new URL(req.url).pathname;
+ const url=new URL(req.url),path=url.pathname;
+ const overview=path==='/health'&&url.search==='?overview=1';
+ let summary;
  if(!['/jobs','/health'].includes(path))return new Response(null,{status:404});
  if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET'}});
  try{
@@ -325,6 +327,7 @@ async function api(req,e){
  DB.prepare('SELECT source,lastAttempt,lastSuccess,count,error FROM sources'),
  DB.prepare("SELECT j.*,m.data AS proof,s.error AS sourceError,f.facts,e.verifiedAt,e.postedAt,e.expiresAt,e.skills,e.basis,e.workMode FROM jobs j LEFT JOIN monitor m ON m.id='proof:'||j.id LEFT JOIN job_facts f ON f.id=j.id LEFT JOIN evidence e ON e.id=j.id JOIN sources s ON s.source=j.source WHERE j.misses=0 AND (s.error IS NULL OR s.error IN ('in_progress','timeout','index_500','index_502','index_503','index_504','index_520','index_522','index_524')) AND j.lastSeen>=? ORDER BY j.lastSeen DESC,j.id").bind(new Date(Date.now()-86400000).toISOString()),
  DB.prepare("SELECT id,name,url,source,method,status,reason,lastSuccess,lastCheck,nextCheck,periodHours FROM registry ORDER BY id")]);
+ if(overview)summary={registryCoverage:{registered:r.results.length},registryStates:registryStates(r.results,s.results)};
  await mergeMarketRows(e,j.results,r.results,s.results);
  const canonical=new Map(r.results.filter(x=>x.method!=='alias').map(x=>[x.source,x]));
  const jobs=[],seen=new Set(),active=new Set(),urls=new Set();
@@ -355,8 +358,24 @@ async function api(req,e){
  const reg=r.results,enabled=reg.filter(x=>!['held','alias'].includes(x.method)&&x.status!=='access_blocked').length;
  const blocked=reg.filter(x=>['restricted','access_blocked','needs_review'].includes(x.status)).length;
  const registryCoverage={registered:reg.length,enabled,active:reg.filter(x=>x.method!=='alias'&&active.has(x.source)).length,unsupported:reg.filter(x=>['duplicate','not_postings'].includes(x.status)).length,blocked};
- return Response.json({sources,updatedAt:jobs[0]?.lastSeen||null,count:jobs.length,...(path==='/jobs'?{jobs}:{registryCoverage,registryStates:registryStates(reg,s.results),operations:{...await operations(e,measure(jobs),reg,s.results),coverage:coverageStats(jobs,reg)}})},{headers:{'Cache-Control':'no-store'}});
- }catch{console.error({event:'read_failed'});return Response.json({error:'unavailable'},{status:503})}
+ return Response.json({sources,updatedAt:jobs[0]?.lastSeen||null,count:jobs.length,...(path==='/jobs'?{jobs}:{...(overview?{jobs}:{}),registryCoverage,registryStates:summary?.registryStates||registryStates(reg,s.results),operations:{...await operations(e,measure(jobs),reg,s.results),coverage:coverageStats(jobs,reg)}})},{headers:{'Cache-Control':'no-store'}});
+ }catch{
+  console.error({event:'read_failed'});
+  if(overview){
+   // A bad projection or failed job query must not invent zero vacancies.
+   // Return only source check metadata to the authenticated dashboard.
+   try{
+    if(!summary){
+     const [registry,states]=await DB.batch([
+      DB.prepare('SELECT id,name,source,method,status,lastSuccess,lastCheck FROM registry ORDER BY id'),
+      DB.prepare('SELECT source,lastAttempt,lastSuccess,error FROM sources')]);
+     summary={registryCoverage:{registered:registry.results.length},registryStates:registryStates(registry.results,states.results)}
+    }
+    return Response.json({...summary,sources:[],feedUnavailable:true},{headers:{'Cache-Control':'no-store'}})
+   }catch{}
+  }
+  return Response.json({error:'unavailable'},{status:503})
+ }
 }
 async function digikala(e,origin,allowed){
  if(!allowed("/sitemap.xml"))throw Error("robots_denied");
