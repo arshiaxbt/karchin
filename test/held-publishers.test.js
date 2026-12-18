@@ -130,6 +130,23 @@ test('Project index needs a live proposal action referring to the advertised pro
   assert.deepEqual(cards(55,example.replace('دقیقه','ماه')),[])
 })
 
+
+test('The vacancy number and fresh timestamp must accompany the role on its own page',()=>{
+  const header='<h1>تحلیلگر داده</h1><div>۷ ساعت پیش | کد آگهی: ۴۲</div><div>دسته‌بندی شغلی</div><div>موقعیت مکانی</div><span>تهران</span><div>تحصیلات</div>'
+  const row={id:13,source:'examples',name:'نمونه',url:'https://example.test/search/job',method:'structured'}
+  const read=(doc,href='/nw-42')=>publisherDetail(row,doc,href,now,{...dep,freshText:age=>age==='7 ساعت پیش'})
+  const result=read(header)
+  assert.equal(result.title,'تحلیلگر داده')
+  assert.equal(result.city,'تهران')
+  assert.equal(result.posted,null)
+  assert.equal(result.facts.employerDisclosed,false)
+  assert.throws(()=>read(header,'/nw-41'),/old_or_undated/)
+  assert.throws(()=>read(header.replace('۷ ساعت پیش','۵۰ روز پیش')),/old_or_undated/)
+  assert.throws(()=>read(header.replace('موقعیت مکانی','شهر')),/no_job_schema/)
+  assert.throws(()=>read(header,'https://foreign.test/nw-42'),/no_job_schema/)
+  assert.throws(()=>read(header.replace('تحلیلگر داده','آگهی منقضی')),/no_job_schema/)
+})
+
 test('Project pagination accepts only an explicit same-index next page and checks robots again',async()=>{
   const row={id:57,source:'examples',name:'نمونه',url:'https://example.test/projects/',method:'structured'}
   const page=n=>'<div class="ad-card"><a class="ad-card-link" href="/project/design-'+n+'"><div class="ad-role role-employer">کارفرما</div><div class="date-new"><span class="date-dot date-employer"></span>۲ روز پیش</div><h3 class="ad-title">طراحی قالب فروشگاه</h3></a></div>'
