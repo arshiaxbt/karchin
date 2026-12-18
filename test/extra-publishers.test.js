@@ -82,3 +82,46 @@ test('Only same-publisher numbered jobs may continue to the strict metadata pars
     assert.throws(()=>readDetail(href),/no_job_schema/)
   }
 })
+
+test('Numbered listings match an actual hyperlink and discard all extraneous metadata',()=>{
+  const listing={id:123,title:'مدیر فروش',company:{name:'شرکت نمونه'},city:{name:'شیراز'},
+    published_at:'2026-12-17T00:00:00Z',description:'private@example.test'}
+  const read=(data,allow=()=>true)=>{
+    const state={data:{data,headers:{ignored:true}}}
+    const props={pageProps:{dehydratedState:{queries:[{state}]}}}
+    const doc='<a href="/jobs/123"></a><script id="__NEXT_DATA__">'+JSON.stringify({props})+'</script>'
+    return publisherCards(registry(9),doc,stamp,allow,{...dep,asDate:v=>v})
+  }
+  assert.deepEqual(read([listing,listing]),[{source:'r9',title:'مدیر فروش',company:'شرکت نمونه',city:'شیراز',url:'https://example.test/jobs/123'}])
+  assert.deepEqual(read([listing],()=>false),[])
+  for (const change of [{id:124},{published_at:'2026-09-10'},{published_at:null},{is_active:false},{company:'example@example.test'}]) {
+    assert.deepEqual(read([{...listing,...change}]),[])
+  }
+})
+
+test('Project RSS omits descriptions, stale posts, contacts and non-canonical URLs',()=>{
+  const item='<item><title><![CDATA[طراحی پوستر]]></title><link>https://example.test/project/345678/design</link><pubDate>Thu, 17 Dec 2026 10:00:00 GMT</pubDate><description><![CDATA[private@example.test]]></description></item>'
+  const parse=(str,allow=()=>true)=>publisherCards({...registry(45),name:'نمونه'},'<rss><channel>'+str+'</channel></rss>',stamp,allow,{
+    ...tools,asDate:v=>Number.isFinite(Date.parse(v))?new Date(v).toISOString():null,
+    factual:()=>({skills:[]})})
+  const [record,...extra]=parse(item+item)
+  assert.equal(extra.length,0)
+  assert.equal(record.title,'طراحی پوستر')
+  assert.equal(record.city,'')
+  assert.equal(record.facts.employerDisclosed,false)
+  assert.equal(JSON.stringify(record).includes('private@example.test'),false)
+  assert.equal(parse(item,()=>false).length,0)
+  for(const [find,replace] of [['/project/345678','/project/xyz'],['example.test/project','other.test/project'],
+    ['طراحی پوستر','طراحی ۰۹۱۲۱۲۳۴۵۶۷'],['17 Dec','12 Dec'],['17 Dec','22 Dec'],['17 Dec','invalid']]) {
+    assert.equal(parse(item.replace(find,replace)).length,0)
+  }
+})
+
+test('Open freelance cards use Iranian local dates with explicit actions and project links',()=>{
+  const html='<article class="pl-card pl-card--regular"><h3 class="pl-project-title"><a href="/projects/ABC1234/poster">طراحی پوستر</a></h3><span class="pl-date">۱۴۰۵/۰۹/۲۴، ۱۳:۳۵</span><a class="pl-action-primary"></a></article>'
+  const parse=doc=>publisherCards({...registry(52),name:'نمونه'},doc,stamp,()=>true,{...tools,factual:()=>({skills:[]})})
+  assert.equal(parse(html)[0].posted,'2026-12-15T10:05:00.000Z')
+  for (const [find,replace] of [['pl-action-primary',''],['/projects/ABC1234','/projects/broken'],['۲۴','۱۰'],['۲۴','۲۸'],['۱۳:۳۵','۲۵:۳۵']]) {
+    assert.equal(parse(html.replace(find,replace)).length,0)
+  }
+})
