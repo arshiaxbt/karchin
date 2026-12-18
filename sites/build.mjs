@@ -23,7 +23,7 @@ const page = (await response.text())
   .replace(/@import\s+url\(['"]https:\/\/fonts\.googleapis\.com[^)]+\);?/g, '')
   .replace('href="/mcp-guide"', 'href="https://karchin.arshiaxbt.workers.dev/mcp-guide" rel="noopener noreferrer"')
 if (!page.includes('data-kc-sites="true"') || !page.includes('id="kc-start"') ||
-    /data-kc-(?:linkedin|semantic)="enabled"|__Host-karchin-admin|KC_SESSION_KEY|OWNER_DB/.test(page)) {
+    /data-kc-(?:linkedin|semantic|discover)="enabled"|__Host-karchin-admin|KC_SESSION_KEY|OWNER_DB/.test(page)) {
   throw Error('Expected a standalone public page with the profile and cloud matching gateways disabled')
 }
 const license = await read('docs/licenses/pdfjs.txt')

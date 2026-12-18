@@ -2,6 +2,9 @@
 // The public job texts and IDs remain in memory. All queries are fixed fixtures.
 import assert from 'node:assert/strict'
 
+import { parseResumeProfile } from '../web/bilingual.js'
+import { analyzeProfile, discoveryPlan } from '../web/matcher.js'
+import { discoverySignals } from '../web/evidence.js'
 import { referencePair, hybridOrder } from './semantic-reference.mjs'
 
 const origin='https://karchin.arshiaxbt.workers.dev'
@@ -20,33 +23,63 @@ async function checkPair() {
   })
   const page=await get('/')
   assert.ok(page.ok,'Public page unavailable')
-  if (!(await page.text()).includes('data-kc-semantic="enabled"')) {
+  const html = await page.text()
+  if (!html.includes('data-kc-semantic="enabled"')) {
     console.log('Skipped both live checks. Cloud comparison is disabled.')
     return
   }
+  assert.ok(html.includes('data-kc-discover="enabled"'),'Review unavailable')
   const feed=await get('/api/jobs')
   assert.ok(feed.ok,'Public job feed unavailable')
   const {jobs}=await feed.json()
   // Print counts only. Coverage is a snapshot, independent of AI quality.
   const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','jobvision.ir','divar.ir','ponisha.ir']
   const counts=Object.fromEntries(domains.map(host=>[host,0]))
+  const hosts=new Set()
   for(const listing of jobs){
     const host=URL.parse(listing.url)?.hostname.replace(/^www\./,'')
+    if(host)hosts.add(host)
     if(Object.hasOwn(counts,host))counts[host]++
   }
   console.log('Verified public feed by destination', JSON.stringify(counts))
+  console.log('Destination host count',hosts.size)
   const ids=new Set(jobs.map(j=>j.id))
   assert.ok(ids.size>8, 'Insufficient public corpus for a whole-feed check')
   const pair=referencePair(jobs)
   const {analyst,accountant}=pair
-  let prior
-  for (const [language,role] of [['fa','تحلیلگر داده'],['en','data analyst']]) {
-    const res=await fetch(origin+'/api/semantic',{
-      method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
-      headers:{Origin:origin,'Content-Type':'application/json'},
-      body:JSON.stringify({consent:true,role,skills:['SQL','Power BI'],scope:'all'}),
-      signal:AbortSignal.timeout(15000)
-    })
+  const post=(path,input)=>fetch(origin+path,{
+    method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
+    headers:{Origin:origin,'Content-Type':'application/json'},
+    body:JSON.stringify(input),signal:AbortSignal.timeout(15000)
+  })
+  let prior, priorRole
+  for (const [language,cv] of [
+    ['fa','سوابق شغلی\nداشبورد طراحی کردم\nمهارت‌ها\nSQL، Power BI'],
+    ['en','Work Experience\nBuilt dashboards\nSkills\nSQL, Power BI']
+  ]) {
+    const plan=discoveryPlan(parseResumeProfile(cv,{analyzeProfile}),'',discoverySignals)
+    assert.deepEqual(plan?.body,{consent:true,target:'',role:'',skills:['SQL','Power BI'],signals:['dashboard']})
+    const {skills,signals}=plan.body
+    const response=await post('/api/discover',plan.body)
+    console.log('Resume AI response',language,response.status)
+    assert.equal(response.status,200)
+    assert.match(response.headers.get('cache-control')||'',/no-store/)
+    const profile=await response.json()
+    assert.equal(profile.ok,true)
+    assert.equal(profile.basis,'inferred')
+    assert.ok(profile.signals.every(id=>signals.includes(id)))
+    assert.ok(profile.evidence.every(skill=>skills.includes(skill)))
+    const role=plan.read(profile)?.role
+    assert.ok(typeof role==='string' && role.length>0 && role.length<=100)
+    console.log('Resume AI inferred role',language,JSON.stringify({
+      analyst:/^(?:data analyst|تحلیلگر داده)$/i.test(role),
+      signalCount:signals.length,evidenceCount:profile.evidence.length,
+      sameAsPrior:priorRole===undefined?null:priorRole===role
+    }))
+    assert.equal(role.toLowerCase(),'data analyst')
+    if(priorRole)assert.equal(role,priorRole)
+    priorRole=role
+    const res=await post('/api/semantic',{consent:true,role,skills,scope:'all'})
     console.log('Synthetic corpus HTTP response',language,res.status)
     assert.equal(res.status,200)
     assert.match(res.headers.get('cache-control')||'',/no-store/)
