@@ -14,27 +14,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - name: Check public availability once
-        if: >-
-          github.event_name == 'pull_request' && github.event.before == 'b76a28fef3fa823b632fb66a39548c0298a1602b' &&
-          github.event.pull_request.head.repo.full_name == 'arshiaxbt/karchin' &&
-          github.run_attempt == '1'
-        run: |
-          node --input-type=module <<'JS'
-          for(const path of ['/api/jobs','/api/semantic/status']){
-            const start=Date.now()
-            let status
-            try {
-              const res=await fetch('https://karchin.arshiaxbt.workers.dev'+path,{
-                redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)
-              })
-              status=res.status
-              const d=res.ok?await res.json():{}
-              const info=path==='/api/jobs'?{jobs:d.jobs?.length}:{total:+d.total,indexed:+d.indexed,pending:+d.pending}
-              console.log('snapshot',path,JSON.stringify({status,ms:Date.now()-start,...info}))
-            }catch(e){console.log('snapshot',path,JSON.stringify({status,ms:Date.now()-start,timeout:e.name==='TimeoutError'}))}
-          }
-          JS
       - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
         with:
           persist-credentials: false
