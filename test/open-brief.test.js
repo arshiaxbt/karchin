@@ -26,3 +26,25 @@ test('Only an active bid countdown on the matching project can confirm an undisc
  }
  assert.throws(()=>parseDetail(row,html,href.replace('demo.test','other.test'),ts))
 })
+
+test('The timer wrapper owns a single explicit future deadline, even when JS has yet to fill the digits',()=>{
+ const row=sample(47)
+ const title='طراحی وبسایت حرفه ای فروش'
+ const href=new URL('/project/web/design/x9/'+title.replaceAll(' ','-'),row.url).href
+ const html='<h1>'+title+'</h1><div class="dk-pd-countdown" data-expires="2026-12-19T03:30:00+03:30"><p>فرصت ارسال پیشنهاد</p><div class="dk-pd-countdown__grid">'+
+  ['days','hours','minutes'].map(u=>'<span class="dk-pd-countdown__num '+u+'">00</span>').join('')+'</div></div>'
+ const date='2026-12-19T03:30:00+03:30'
+ const iso='2026-12-19T00:00:00.000Z'
+ for(const doc of [html,html.replace(date,iso),html.replace(date,'2026-12-19 00:00:00+00:00'),html.replace('<p>فرصت ارسال پیشنهاد</p>','<p aria-label="فرصت ارسال پیشنهاد"></p>')]){
+  const job=parseDetail(row,doc,href,ts)
+  assert.equal(job.expires,iso)
+  assert.equal(job.facts.bidWindowEnd,Date.parse(iso))
+  assert.equal(reconcile(job,Date.parse(iso)),null)
+ }
+ for(const v of ['2026-12-17T00:00:00Z',ts,'2026-12-19','2026-12-19 00:00:00','2026-12-19T24:00:00Z','2026-12-19T03:20:00-03:00','2026-12-32T00:00:00Z','2027-03-19T00:00:00Z','invalid']){
+  // A positive static digit must not override a disqualifying timestamp.
+  assert.throws(()=>parseDetail(row,html.replace(date,v).replace('>00<','>02<'),href,ts))
+ }
+ for(const doc of [html+'پروژه بسته شده',html.replace('ارسال پیشنهاد','ثبت نام'),html.replace('dk-pd-countdown','unrelated'),html.replace('<p>','</div><p>'),html.replace('<p>','<p data-expires="'+date+'">'),html.replace('data-expires','hidden data-expires')])
+  assert.throws(()=>parseDetail(row,doc,href,ts))
+})
