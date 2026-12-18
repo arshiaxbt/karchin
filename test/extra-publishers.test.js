@@ -135,7 +135,7 @@ test('The page cursor follows explicit same-index links, fails closed and never 
   }}}}}}
   const cards=read(3,first)
   const fetchNext=(doc,permit=()=>true,status=200)=>publisherMore(row,env,doc,stamp,permit,cards,{
-    ...dep,read:async url=>{
+    ...dep,hash:value=>value.length,read:async url=>{
       requests.push(url)
       return {status,text:index(3)+first.replace('abcde','123ab')}
     }})
@@ -181,4 +181,32 @@ test('Undated RSS requires matching title, explicit open status and permitted de
   assert.deepEqual(await check(page.replace('پوستر','سایت')),[])
   assert.deepEqual(await check(page.replace('باز','بسته')),[])
   assert.deepEqual(await check(page.replace('<p>','<script>').replace('</p>','</script>')),[])
+})
+
+test('Explicit pages beyond twenty rotate once per refresh, respecting last and repeated pages',async()=>{
+  let model={data:JSON.stringify({page:20,next:21,state:'verified'})},requests=[]
+  const row={...registry(3),url:'https://example.test/jobs'}
+  const link=n=>'<a href="https://example.test/jobs?page='+n+'"></a>'
+  const last=n=>link(n).replace('<a ','<a rel="last" ')
+  const env={DB:{prepare(){return {bind(key,data){return {
+    first(){return model},run(){model={data}}
+  }}}}}}
+  const scan=async(doc,tail)=>{
+    const cards=read(3,first)
+    await publisherMore(row,env,doc,stamp,()=>true,cards,{
+      ...dep,hash:v=>v,read:async url=>{
+        requests.push(url)
+        return {status:200,text:tail+first.replace('abcde','123ab')}
+      }})
+    return cards.length
+  }
+  assert.equal(await scan(link(2),link(22)),2)
+  assert.equal(requests[0],row.url+'?page=21')
+  assert.equal(await scan(link(2),link(23)),1)
+  assert.equal(JSON.parse(model.data).state,'duplicate')
+  assert.equal(await scan(link(2),link(3)+last(2)),2)
+  assert.equal(JSON.parse(model.data).next,2)
+  await scan(link(2).replace('?page=2','?other=x&page=2'),'')
+  await scan('<script>'+link(2)+'</script>','')
+  assert.equal(requests.length,3)
 })
