@@ -47,24 +47,27 @@ function marketProjectCards(doc) {
     const heading = /<h4\b[^>]*>([\s\S]{1,1000}?)<\/h4\s*>/i.exec(match[2])?.[1]
     const raw = heading || (!match[2].includes('<') && match[2].trim()) || ''
     add(raw,match[1])
-    if (rows.size >= 40) break
+
   }
   return [...rows.values()]
 }
 
 // Public metadata only. The caller checks source status, robots and response size.
 // Never follow an upstream destination URL, fetch profiles or mirror free-form text.
-async function marketExtra(source, { request, page = 1 }) {
-  if (!Number.isInteger(page) || page < 1 || page > 5) throw Error('market_page')
+async function marketExtra(source, { request, page = 1, progress = {} }) {
+  if (!Number.isSafeInteger(page) || page < 1) throw Error('market_page')
   const suffix = page > 1 ? '&page=' + page : ''
   const rows = new Map()
   if (source === 'quera') {
     const html = await request('https://quera.org/magnet/jobs?order=new' + suffix, {text:true})
     const meta = /<script\b[^>]*\bid=["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script\s*>/i.exec(html)
     if (!meta) throw Error('market_structure')
-    const jobs = JSON.parse(meta[1])?.props?.pageProps?.jobs?.edges
+    const result = JSON.parse(meta[1])?.props?.pageProps?.jobs
+    const jobs = result?.edges
     if (!Array.isArray(jobs)) throw Error('market_structure')
-    for (const edge of jobs.slice(0,40)) {
+    progress.total = result.totalCount
+    progress.size = jobs.length
+    for (const edge of jobs) {
       const job = edge?.node
       const id = job?.pk
       if (typeof id !== 'string' || !/^[a-zA-Z0-9_-]{2,64}$/.test(id) || job.open === false) continue
@@ -79,7 +82,10 @@ async function marketExtra(source, { request, page = 1 }) {
       })
     }
   } else if (source === 'karlancer') {
-    return marketProjectCards(await request('https://www.karlancer.com/search', {text:true}))
+    const url = 'https://www.karlancer.com/search' + (page > 1 ? '?page=' + page : '')
+    const html = await request(url, {text:true})
+    if (/<title[^>]*>[^<]*(?:captcha|access denied|just a moment)|cf-chl-/i.test(html)) throw Error('publisher_challenge')
+    return marketProjectCards(html)
   } else throw Error('market_source')
   return [...rows.values()]
 }
@@ -87,9 +93,10 @@ async function marketExtra(source, { request, page = 1 }) {
 // An optional public, keyless, read-only MCP route with pre-verified schemas.
 // One request only. No untrusted arguments, private input, account credentials
 // or profile data. The scheduler separately enforces eligibility and budget.
-async function marketGuest(source, { request }) {
+async function marketGuest(source, { request, page = 1, progress = {} }) {
+  if (!Number.isSafeInteger(page) || page < 1) throw Error('market_page')
   const operation = new Map([
-    ['jobinja', ['iran-jobs', 'job_jobinja_search_jobs', {sort:'newest'}]],
+    ['jobinja', ['iran-jobs', 'job_jobinja_search_jobs', {sort:'newest',...(page>1?{page}:{})}]],
     ['irantalent', ['irantalent', 'it_search_jobs', {}]]
   ]).get(source)
   if (!operation) throw Error('market_source')
@@ -121,7 +128,8 @@ async function marketGuest(source, { request }) {
   } catch { throw Error('market_structure') }
   if (!Array.isArray(result?.jobs)) throw Error('market_structure')
   const rows = new Map(), talent = source === 'irantalent'
-  for (const item of result.jobs.slice(0,40)) {
+  Object.assign(progress, {actual:result.page, last:result.pages, total:result.found, size:result.jobs.length})
+  for (const item of result.jobs) {
     const title = marketLabel(item?.title)
     const company = marketLabel(talent ? item?.company?.name_fa || item?.company?.name : item?.company)
     if (!title || !company || typeof item.url !== 'string' || item.url.length > 1200) continue

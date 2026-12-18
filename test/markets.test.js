@@ -181,7 +181,7 @@ test('guest routing is off by default, bounded across scheduler ticks, and never
   assert.deepEqual(requests,[])
   env.KC_MARKET_GUEST='jobinja'
   await tick(env,day+2*3600000)
-  await tick(env,day+3*3600000)
+  await tick(env,day+2.5*3600000)
   assert.deepEqual(requests,['job_jobinja_search_jobs'])
   assert.equal(env.DB.db.prepare('select basis from evidence').get().basis,'public-router')
   status = 403

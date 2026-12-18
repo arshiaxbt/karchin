@@ -80,7 +80,7 @@ function iranTalentCards(payload) {
   const items = payload?.data?.data
   if (!Array.isArray(items)) throw Error('structure')
   const cards = []
-  for (const p of items.slice(0,40)) {
+  for (const p of items) {
     if (!p || p.is_expired || p.is_active === false || !/^[1-9]\d*$/.test(p.id) ||
         typeof p.slug !== 'string' || !/^[\p{L}\d_-]+$/u.test(p.slug)) continue
     const anonymous = p.is_anonymous
@@ -100,7 +100,7 @@ function iranTalentCards(payload) {
   return cards
 }
 
-async function marketFetch(config, ts, dep, page) {
+async function marketFetch(config, ts, dep, page, progress = {}) {
   const request = (url, opts) => marketRead(config, dep.permitted, dep.fetcher || fetch, url, opts)
   if (config.partner) {
     const data = await request(config.partner)
@@ -109,9 +109,11 @@ async function marketFetch(config, ts, dep, page) {
   }
   if (config.name === 'irantalent') {
     const data = await request('https://api.irantalent.com/api/v1/employer/position/search-by-slug', { method:'POST', body:{ page } })
+    const d = data?.data
+    Object.assign(progress,{actual:d?.current_page,last:d?.last_page,total:d?.total,size:d?.data?.length})
     return iranTalentCards(data)
   }
-  return dep.marketExtra(config.name, { request, ts, page })
+  return dep.marketExtra(config.name, { request, ts, page, progress })
 }
 
 // Strip free text before storage. Keep only the source link and safe, verifiable facts.
@@ -150,8 +152,8 @@ function marketCards(config, source, items, ts, dep) {
     const meta = { title, url, skills, datePosted:posted, workplace:mode, employmentType:clean(card.employment,60) }
     if (card.pay && config.name === 'irantalent') meta.baseSalary = card.pay
     const facts = dep.factual({ title,url },'',meta,basis,true)
+    if (freelance || company === 'کارفرمای محرمانه') facts.employerDisclosed = false
     rows.set(url,{id:source+':market:'+dep.hash(url), source, title, company, city, url, posted, expires, skills:facts.skills, mode, basis, facts})
-    if (rows.size >= 40) break
   }
   return [...rows.values()]
 }
@@ -159,18 +161,19 @@ function marketCards(config, source, items, ts, dep) {
 // The separately approved Jobinja source only uses the guest router.
 // Reserve BEFORE the call. Failed requests consume the same application budget.
 // One atomic record limits all cron instances together regardless of egress IP.
-async function marketRouter(env, config, ts, dep) {
+async function marketRouter(env, config, ts, dep, page, progress) {
   const name = config.name
   if (name !== 'jobinja' || !config.guest) throw Error('guest_disabled')
   const db = env.DB
   const prior = await db.prepare("SELECT data,ts FROM monitor WHERE id='market-guest-budget'").first()
-  const day = ts.slice(0,10)
-  const record = prior?.ts?.startsWith(day) ? JSON.parse(prior.data) : {count:0}
-  const slot = ts.slice(0,10) + (ts.slice(11,13) < '12' ? 'am' : 'pm')
-  if (record.count >= 2 || record[name] === slot ||
-      prior && Date.parse(ts) - Date.parse(prior.ts) < 120000) throw Error('guest_budget')
-  record.count++
-  record[name] = slot
+  const record = prior ? JSON.parse(prior.data) : {}
+  const now = Date.parse(ts)
+  // Carry over reservations from the previous twice-daily deployment.
+  const calls = Array.isArray(record.calls) ? record.calls :
+    Array(Math.min(2,record.count || 0)).fill(Date.parse(prior?.ts))
+  record.calls = calls.filter(stamp=>stamp>now-86400000)
+  if (record.calls.length >= 24 || prior && now-Date.parse(prior.ts)<3600000) throw Error('guest_budget')
+  record.count = record.calls.push(now)
   const lock = await db.prepare("INSERT INTO monitor(id,data,ts) VALUES('market-guest-budget',?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data,ts=excluded.ts WHERE monitor.ts IS ?")
     .bind(JSON.stringify(record),ts,prior?.ts ?? null).run()
   if (!lock.meta?.changes) throw Error('guest_budget')
@@ -186,11 +189,104 @@ async function marketRouter(env, config, ts, dep) {
         headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)', 'MCP-Protocol-Version':'2025-06-18', 'Content-Type':'application/json', Accept:'application/json, text/event-stream'},
         body:JSON.stringify(rpc)
       })
+      if (response.status===429) { await response.body?.cancel(); throw Error('guest_throttled') }
       if ([401,403].includes(response.status)) { await response.body?.cancel(); throw Error('guest_denied') }
       return await marketResponse(response, 500000, true)
-    } catch (e) { throw Error(e.message === 'guest_denied' ? 'guest_denied' : 'guest_unavailable') }
+    } catch (e) { throw Error(['guest_denied','guest_throttled'].includes(e.message) ? e.message : 'guest_unavailable') }
   }
-  return dep.marketGuest(name,{request,ts})
+  return dep.marketGuest(name,{request,ts,page,progress})
+}
+
+// A page occupies one D1 row rather than multiple indexed writes per job.
+// Entries age out independently; walking to a new page never retracts an older one.
+function marketPage(state, cfg, warm) {
+  if (cfg.partner) return 1
+  if (!state) return warm ? 2 : 1
+  if (state.refresh >= (cfg.guest ? 5 : 11)) return 1
+  return Number.isSafeInteger(state.next) && state.next > 0 ? state.next : 1
+}
+
+function marketAdvance(state, page, progress, fingerprint, size) {
+  const count = n=>Number.isSafeInteger(+n) && +n>0 ? +n : null
+  const last = count(progress.last)
+  const total = count(progress.total)
+  // During a long sweep, revisit the newest page without losing the deep cursor.
+  const resume = page === 1 && state?.next > 1 ? state.next : page+1
+  const recent = state?.recent || []
+  const repeated = page > 1 && fingerprint && recent.includes(fingerprint)
+  const end = repeated ? 'repeated' : !size ? 'empty' : last && page >= last ? 'last' : null
+  return {page,total,last,size,end,next:end || last && resume>last ? 1 : resume,
+    refresh:page===1 ? 0 : (state?.refresh||0)+1,
+    recent:end ? [] : [...recent,fingerprint].slice(-12),
+    sweeps:(state?.sweeps||0)+(end?1:0)}
+}
+
+function marketKey(job) {
+  const url = job.url
+  if (url.startsWith('https://www.irantalent.com/job/')) return job.source + ':it:' + url.split('/').pop()
+  if (url.startsWith('https://www.karlancer.com/projects/')) return job.source + ':kl:' + url.split('-').pop()
+  return url
+}
+
+async function mergeMarketRows(env, rows, registry, sources) {
+  if (!env.KC_MARKETS) return
+  const active = new Map()
+  for (const row of registry) {
+    const cfg = marketConfig(row,env)
+    if (!cfg || cfg.partner) continue
+    const state = sources.find(x=>x.source===row.source)
+    if (!state || state.error && !/^(?:in_progress|timeout|index_5(?:00|02|03|04|20|22|24))$/.test(state.error)) continue
+    active.set(row.source, {cfg, state, origin:new URL(cfg.root).origin})
+  }
+  if (!active.size) return
+  const byKey = new Map()
+  const keep = []
+  for (const row of rows) {
+    if (!active.has(row.source)) { keep.push(row); continue }
+    const key = marketKey(row)
+    if (!byKey.has(key)) byKey.set(key,row)
+  }
+  // Keyset reads keep intermediate strings bounded when there are many pages.
+  const start = 'marketRows:'+new Date(Date.now()-86400000).toISOString()
+  let end = 'marketRows;'
+  for (;;) {
+    const page = await env.DB.prepare('SELECT id,data,ts FROM monitor WHERE id>=? AND id<? ORDER BY id DESC LIMIT 50').bind(start,end).all()
+    for (const item of page.results) {
+      end = item.id
+      const packet = JSON.parse(item.data), source = packet.source
+      const info = active.get(source)
+      if (!info || item.id !== 'marketRows:'+item.ts+':'+source) continue
+      const basis = info.cfg.guest ? 'public-router' : 'publisher-card'
+      for (const card of packet.rows) {
+        if (card.source!==source || card.basis!==basis || !card.url.startsWith(info.origin+'/') ||
+            !info.cfg.path.test(card.url.slice(info.origin.length)) || /[?#]/.test(card.url)) continue
+        const key = marketKey(card), prev = byKey.get(key)
+        if (prev && prev.lastSeen>=item.ts) {
+          if (prev.firstSeen>item.ts) prev.firstSeen=item.ts
+          continue
+        }
+        byKey.set(key,{...card, firstSeen:prev?.firstSeen || item.ts, lastSeen:item.ts, verifiedAt:item.ts,
+          postedAt:card.posted, expiresAt:card.expires, workMode:card.mode,
+          facts:card.facts, proof:prev?.proof, sourceError:info.state.error})
+      }
+    }
+    if (page.results.length<50) break
+  }
+  rows.length = 0
+  for (const row of keep) rows.push(row)
+  for (const row of byKey.values()) rows.push(row)
+  rows.sort((a,b)=>a.lastSeen>b.lastSeen?-1:a.lastSeen<b.lastSeen?1:0)
+}
+
+async function archiveMarketPage(env, source, page, cards, ts) {
+  const payload = JSON.stringify({source:{source,lastSuccess:ts},page,
+    jobs:cards.map(card=>({...card,firstSeen:ts,lastSeen:ts,misses:0}))})
+  if (new TextEncoder().encode(payload).length>1800000) throw Error('archive_full')
+  const cut = new Date(Date.parse(ts)-7*86400000).toISOString()
+  await env.ARCHIVE.batch([
+    env.ARCHIVE.prepare('INSERT OR IGNORE INTO snapshots(day,source,ts,payload) VALUES(?,?,?,?)').bind('market:'+ts,source,ts,payload),
+    env.ARCHIVE.prepare("DELETE FROM snapshots WHERE day>='market:' AND day<?").bind('market:'+cut)
+  ])
 }
 
 // One source per selected tick. A failed or empty response must never refresh
@@ -206,34 +302,58 @@ async function marketCycle(env, ts, dep) {
   const lease = await db.prepare("UPDATE registry SET nextCheck=?,lastCheck=? WHERE id=? AND method='market' AND nextCheck IS ? AND status=? AND url=?")
     .bind(after(12),ts,row.id,row.nextCheck,row.status,row.url).run()
   if (!lease.meta?.changes) return
-  const cursor = Number(row.cursor)||0
-  const page = cfg.partner || cfg.name==='karlancer' || cursor%2===0 ? 1 : 2+Math.floor(cursor/2)%3
-  const next = after(cfg.guest ? 720 : cfg.partner ? 60 : 30)
+  const source = row.source
+  const checkpoint = await db.prepare('SELECT data FROM monitor WHERE id=?').bind('marketRun:'+source).first()
+  const state = checkpoint ? JSON.parse(checkpoint.data) : null
+  const page = marketPage(state,cfg,!!row.lastSuccess)
+  const next = after(cfg.guest || cfg.partner ? 60 : 5)
+  let cards
   try {
-    const data = cfg.guest ? await marketRouter(env,cfg,ts,dep) : await marketFetch(cfg,ts,dep,page)
-    const cards = marketCards(cfg,row.source,data,ts,dep)
-    if (!cards.length) throw Error(data.length ? 'structure' : 'empty_index')
+    const progress = {}
+    const data = cfg.guest ? await marketRouter(env,cfg,ts,dep,page,progress) : await marketFetch(cfg,ts,dep,page,progress)
+    if (progress.actual != null && Number(progress.actual)!==page) throw Error('page_mismatch')
+    cards = marketCards(cfg,source,data,ts,dep)
+    if (!cards.length && (page===1 || data.length || progress.size)) throw Error(data.length || progress.size ? 'structure' : 'empty_index')
+    const fingerprint = cards.length ? dep.hash(cards.map(marketKey).sort().join('\n')) : null
+    const run = marketAdvance(state,page,progress,fingerprint,cards.length)
     // Do not publish a response if an operator disabled the source in flight.
     const active = await db.prepare("SELECT 1 AS ok FROM registry WHERE id=? AND source=? AND url=? AND method='market' AND lastCheck=? AND status=?")
-      .bind(row.id,row.source,row.url,ts,row.status).first()
+      .bind(row.id,source,row.url,ts,row.status).first()
     if (!active) return
-    await dep.accept(env,row,cards,ts)
-    await db.batch([
-      db.prepare("UPDATE registry SET cursor=?, nextCheck=?,reason=? WHERE id=? AND method='market' AND lastCheck=?")
-        .bind((cursor+1)%6,next,cfg.partner?'partner feed verified':cfg.guest?'public router cards verified':'public listing cards verified',row.id,ts),
-      db.prepare('UPDATE jobs SET misses=3 WHERE source=? AND misses=0 AND lastSeen<?').bind(row.source,after(-1440))
-    ])
+    const writes = [
+      db.prepare('INSERT OR REPLACE INTO monitor(id,data,ts) VALUES(?,?,?)').bind('marketRun:'+source,JSON.stringify(run),ts),
+      db.prepare("DELETE FROM monitor WHERE id>='marketRows:' AND id<?").bind('marketRows:'+after(-1440))
+    ]
+    if (page===1) {
+      await dep.accept(env,row,cards,ts)
+      writes.push(db.prepare('UPDATE jobs SET misses=3 WHERE source=? AND misses=0 AND lastSeen<?').bind(source,after(-1440)))
+    } else if (cards.length && run.end!=='repeated') {
+      const payload = JSON.stringify({source,page,rows:cards})
+      if (new TextEncoder().encode(payload).length>1700000) throw Error('oversize')
+      writes.push(
+        db.prepare('INSERT INTO monitor(id,data,ts) VALUES(?,?,?)').bind('marketRows:'+ts+':'+source,payload,ts),
+        db.prepare('INSERT INTO sources(source,lastAttempt,lastSuccess) VALUES(?,?,?) ON CONFLICT(source) DO UPDATE SET lastAttempt=excluded.lastAttempt,lastSuccess=excluded.lastSuccess,error=NULL').bind(source,ts,ts))
+    }
+    const refreshed = cards.length && run.end!=='repeated'
+    const reason = refreshed ? (cfg.partner?'partner feed verified':cfg.guest?'public router cards verified':'public listing cards verified') : 'pagination '+run.end
+    writes.push(db.prepare("UPDATE registry SET cursor=?, nextCheck=?,reason=?,status=CASE WHEN ? THEN 'validated' ELSE status END,lastSuccess=CASE WHEN ? THEN ? ELSE lastSuccess END WHERE id=? AND method='market' AND lastCheck=? AND status IN ('pending','validated','failed')")
+      .bind(cfg.partner?0:run.next,next,reason,+!!refreshed,+!!refreshed,ts,row.id,ts))
+    await db.batch(writes)
+    if (!refreshed) return
   } catch (error) {
     const name = String(error?.message)
-    const reason = /^(?:robots_\w+|crawl_delay|http_\d{3}|publisher_network|guest_unavailable|guest_budget|guest_denied|structure|empty_index|oversize|market_structure)$/.test(name) ? name : 'fetch_or_parse_failed'
-    const forbidden = !(page > 1 && reason === 'robots_denied') && ['robots_denied','crawl_delay','http_401','http_403','guest_denied'].includes(reason)
-    await db.prepare("UPDATE registry SET status=?,reason=?,nextCheck=?,cursor=0 WHERE id=? AND method='market' AND lastCheck=? AND status NOT IN ('restricted','access_blocked','needs_review')")
-      .bind(forbidden?'access_blocked':'failed',reason,after(cfg.guest?720:reason==='http_429'?360:60),row.id,ts).run()
+    const reason = /^(?:robots_\w+|crawl_delay|http_\d{3}|publisher_network|guest_unavailable|guest_budget|guest_denied|guest_throttled|publisher_challenge|page_mismatch|structure|empty_index|oversize|market_structure)$/.test(name) ? name : 'fetch_or_parse_failed'
+    const forbidden = ['publisher_challenge','robots_denied','crawl_delay','http_401','http_403','guest_denied'].includes(reason)
+    await db.prepare("UPDATE registry SET status=?,reason=?,nextCheck=? WHERE id=? AND method='market' AND lastCheck=? AND status NOT IN ('restricted','access_blocked','needs_review')")
+      .bind(forbidden?'access_blocked':'failed',reason,after(reason==='guest_throttled'?1440:cfg.guest?60:reason==='http_429'?360:15),row.id,ts).run()
     await dep.monitor(env,'lastFailure:'+row.source,{reason},ts)
     return
   }
-  try { await dep.backup(env,row.source,ts) }
+  try {
+    if (page===1) await dep.backup(env,source,ts)
+    else await archiveMarketPage(env,source,page,cards,ts)
+  }
   catch { await dep.monitor(env,'marketBackup:'+row.source,{reason:'backup_failed'},ts) }
 }
 
-export { marketApproved, marketCycle, marketConfig, marketRead, marketCards, marketFetch, iranTalentCards }
+export { marketAdvance, marketPage, mergeMarketRows, marketApproved, marketCycle, marketConfig, marketRead, marketCards, marketFetch, iranTalentCards }
