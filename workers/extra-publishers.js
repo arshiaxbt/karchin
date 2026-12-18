@@ -214,12 +214,23 @@ function publisherFactualCards(row,doc,ts,allowed,dep) {
       if (closed.test(body) || !/\bemployments-card-head\b/.test(body)) continue
       const href=/\shref=["']([^"']{1,320})["']/i.exec(match[1])?.[1]
       const title=field(body.replace(/<small\b[^>]*>[\s\S]*?<\/small>/ig,''),/<span\b[^>]*\bemployments-card-title\b[^>]*>([\s\S]{1,450}?)<\/span>/i)
-      const footer=[...body.matchAll(/<div\b[^>]*\bfooter-item\b[^>]*>([\s\S]{1,580}?)<\/div>/ig)].map(m=>publisherText(m[1]))
-      const posted=field(body,/<div\b[^>]*\bemployments-item-card-footer-text\b[^>]*>([\s\S]{1,350}?)<\/div>/i)
+      // Tag count varies by listing. Inspect the publisher's date field
+      // and the metadata rows only. A title, badge or keyword may contain
+      // 'today' without identifying the posting date.
+      const meta=body.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>|<img\b[^>]*>/ig,'')
+        .replace(/[\u200c-\u200f\u2060\ufeff]/g,' ')
+      const footer=[...meta.matchAll(/<div\b[^>]*\bfooter-item\b[^>]*>([\s\S]{1,1400}?)<\/div>/ig)].map(m=>publisherText(m[1]))
+      const posted=field(meta,/<div\b[^>]*\bemployments-item-card-footer-text\b[^>]*>([\s\S]{1,1800}?)<\/div>/i)
+      const residual=meta
+        .replace(/<span\b[^>]*\bemployments-card-(?:title|cta)\b[^>]*>[\s\S]*?<\/span>/ig,'')
+        .replace(/<small\b[^>]*>[\s\S]*?<\/small>/ig,'')
+        .replace(/<div\b[^>]*\bemployments-tag\b[^>]*>[\s\S]*?<\/div>/ig,'')
+        .split(/<[^>]{1,1200}>/).map(publisherText)
+      const dates=[posted,...footer.slice(1),...residual].map(s=>s.replace(/^(?:(?:زمان|تاریخ)\s+)?(?:انتشار(?:\s+آگهی)?|منتشر شده|درج آگهی)\s*[:：]?\s*/,''))
       const action=field(body,/<span\b[^>]*\bemployments-card-cta\b[^>]*>([\s\S]{1,240}?)<\/span>/i)
-      if (footer.length!==2 || !(recent(posted) || recent(footer[1])) || !/درخواست استخدام|ارسال رزومه/.test(action)) continue
+      if (footer.length<2 || footer.length>3 || !dates.some(recent) || !/درخواست استخدام|ارسال رزومه/.test(action)) continue
       const city=footer[0]
-      if (!city || city.length>70 || !/[آ-ی]/.test(city) || /توافقی|حقوق|تومان|نیاز|دسته|نامشخص/.test(city)) continue
+      if (!city || recent(city) || city.length>70 || !/[آ-ی]/.test(city) || /توافقی|حقوق|تومان|نیاز|دسته|نامشخص/.test(city)) continue
       add(href,/^\/nw-[1-9]\d{0,14}\/?$/,title,city)
     }
   }
