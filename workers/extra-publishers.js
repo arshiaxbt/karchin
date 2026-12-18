@@ -454,7 +454,7 @@ async function publisherRenderCycle(env,ts,dep) {
   if (env.KC_RENDER_FREE !== 'free-v1' || typeof env.KC_BROWSER?.quickAction !== 'function') return
   const db = env.DB
   const since = hours=>new Date(Date.parse(ts)-hours*3600000).toISOString()
-  const pending = await db.prepare("SELECT r.*,m.ts AS rendered FROM registry r LEFT JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND r.status IN ('validated','no_links','no_valid_posting','failed','queued','pending') AND (m.ts IS NULL OR m.ts<?) ORDER BY m.ts, r.id").bind(since(23)).all()
+  const pending = await db.prepare("SELECT r.*,m.ts AS rendered,m.data AS priorRender FROM registry r LEFT JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND r.status IN ('validated','no_links','no_valid_posting','failed','queued','pending') AND (m.ts IS NULL OR m.ts<?) ORDER BY m.ts, r.id").bind(since(23)).all()
   const ordinary = pending.results.find(r=>r.url && dep.approved.get(r.id)===r.url)
   const row = ordinary || await spareBoard(db,ts,since,dep)
   if (!row) return
@@ -471,12 +471,24 @@ async function publisherRenderCycle(env,ts,dep) {
     if (!lock.meta?.changes) return
     await dep.monitor(env,key,{stage:'reserved'},ts)
     await db.prepare("DELETE FROM monitor WHERE id GLOB 'render-slot:*' AND ts<?").bind(since(25)).run()
+    // A prior six-row shell without a single title can be an incomplete
+    // hydration. At the next normal visit wait for a visible heading, without
+    // adding a second navigation or stacking waits. No evidence is inferred.
+    let wait = {waitForTimeout:3200}
+    if (ordinary && typeof row.priorRender==='string') {
+      let prior
+      try {prior=JSON.parse(row.priorRender)} catch {}
+      if (prior?.stage==='verify' && prior.status===200 && prior.count===0 &&
+          prior.groups===6 && prior.headings===0 && prior.titled===0 &&
+          prior.located===0 && prior.actions===0 && !prior.failed)
+        wait={waitForSelector:{selector:'.text-info',visible:true,timeout:5800}}
+    }
     stage = 'browser'
     const response = await env.KC_BROWSER.quickAction('scrape',{
       url:url.href, elements:ordinary?[{selector:'.border-bottom'},{selector:'.text-info'},
         {selector:'div:has(> div > p.text-info):has(> button)'}]:[{selector:'.job-card'}],
       gotoOptions:{waitUntil:'networkidle2',timeout:8000},
-      waitForTimeout:3200,
+      ...wait,
       rejectResourceTypes:['image','font','media']
     })
     status=Number.isInteger(response?.status)?response.status:0
