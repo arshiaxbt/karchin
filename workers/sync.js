@@ -708,6 +708,7 @@ function candidate(row,href){
  const p=decodeURI(new URL(u).pathname);
  if(row.method==='cando')return /\/job-detail\/[a-f0-9-]{36}\/?$/i.test(p)&&(!row.url.includes('/co/')||u.startsWith(row.url+'/'))?u:'';
  if(row.id===21)return /^\/magnet\/jobs\/[a-z0-9]{5}\/?$/i.test(p)?u:'';
+ if(row.id===55)return row.method==='structured'&&/^\/project\/[1-9]\d{0,14}\/[^/]+\/?$/.test(p)?u:'';
  if(row.id===47)return /^\/project\/[^/]+\/[^/]+\/[^/]+\/[^/]+\/?$/.test(p)?u:'';
  if(row.id===35)return /^\/career-opportunities\/\d+\//.test(p)?u:'';
  if(row.id===36)return /^\/14\d{2}\/\d+\/\d+\/[^/]+/.test(p)&&/استخدام/.test(p)?u:'';
@@ -800,7 +801,7 @@ async function scanRow(e,row,ts,cache,trace={}){
  trace.phase='parse';
  const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text),...publisherCards(row,r.text,ts,allowed,{directCard,factual,asDate,freshText,hash,roleText,validTitle})];
  trace.phase='verify';
- if(row.id===45||cards.length&&[3,5,9,13,46,52,55,57].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
+ if(row.id===45||cards.length&&[3,5,9,13,46,52,57].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
  trace.phase='persist';
  if(row.id===36){
  const entries=[];
@@ -925,7 +926,7 @@ function parseDetail(row,doc,href,ts){
  const closed=/آگهی (?:منقضی|غیرفعال)|تکمیل ظرفیت|پایان مهلت|مهلت .*به پایان رسیده|دیگر فعال نیست|no longer accepting|job has expired|position (?:has been |is )?closed/i;
  const plain=clean(doc.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>/gi,''));
  if(closed.test(plain))throw Error('closed');
- const added=publisherDetail(row,doc,href,ts,{directCard,factual,asDate,freshText});if(added)return added;
+ const added=publisherDetail(row,doc,href,ts,{directCard,factual,asDate,freshText,hash,roleText,validTitle});if(added)return added;
  const own=customDetail(row,doc,href,ts,plain);if(own)return own;
  const jd=extracted(doc);
  const j=jd.find(x=>x.url&&canonical(x.url,href)===href)||(jd.length===1&&!jd[0].url?jd[0]:null);
