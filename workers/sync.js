@@ -866,6 +866,11 @@ function parseDetail(row,doc,href,ts){
  if(!validTitle(title)||!company||j?.validThrough&&!expires||expires&&expires<=ts||posted&&posted>iso(ts,3))throw Error('invalid_or_expired');
  if(!expires&&(!posted&&strict||posted&&posted<iso(ts,-24*90)))throw Error('old_or_undated');
  if(!posted&&!expires&&!canApply)throw Error('undated');
+ if([3,5,9,13,15,20].includes(row.id)){
+   const card=j?.hiringOrganization?.name&&directCard(row,title,company,city,href,posted);
+   if(!card||!posted&&!expires)throw Error('invalid_or_expired');
+   return {...card,basis:'JobPosting',expires};
+ }
  const key=hash(href);
  const facts=factual({title},j?[j.description,'Required qualifications:',j.qualifications,typeof j.experienceRequirements==='string'?j.experienceRequirements:''].join('\n'):doc,j||{},j?'structured-posting':'employer-detail');
  facts.applicationEvidence=canApply?'action-text':'detail-only';

@@ -207,20 +207,22 @@ async function marketRouter(env, config, ts, dep, page, progress) {
 function marketPage(state, cfg, warm) {
   if (cfg.partner) return 1
   if (!state) return warm ? 2 : 1
+  if (cfg.guest && state.next>500) return 1
   if (state.refresh >= (cfg.guest ? 5 : 11)) return 1
   return Number.isSafeInteger(state.next) && state.next > 0 ? state.next : 1
 }
 
 function marketAdvance(state, page, progress, fingerprint, size) {
   const count = n=>Number.isSafeInteger(+n) && +n>0 ? +n : null
-  const last = count(progress.last)
+  const reportedLast = count(progress.last)
+  const last = progress.ceiling ? Math.min(reportedLast || progress.ceiling,progress.ceiling) : reportedLast
   const total = count(progress.total)
   // During a long sweep, revisit the newest page without losing the deep cursor.
   const resume = page === 1 && state?.next > 1 ? state.next : page+1
   const recent = state?.recent || []
   const repeated = page > 1 && fingerprint && recent.includes(fingerprint)
   const end = repeated ? 'repeated' : !size ? 'empty' : last && page >= last ? 'last' : null
-  return {page,total,last,size,end,next:end || last && resume>last ? 1 : resume,
+  return {page,total,reportedLast,last,size,end,next:end || last && resume>last ? 1 : resume,
     refresh:page===1 ? 0 : (state?.refresh||0)+1,
     recent:end ? [] : [...recent,fingerprint].slice(-12),
     sweeps:(state?.sweeps||0)+(end?1:0)}
@@ -333,6 +335,7 @@ async function marketTurn(env,ts,dep,row,cfg) {
   try {
     const progress = {}
     const data = cfg.guest ? await marketRouter(env,cfg,ts,dep,page,progress) : await marketFetch(cfg,ts,dep,page,progress)
+    if (cfg.guest) progress.ceiling = 500 // job_jobinja_search_jobs Page schema
     if (progress.actual != null && Number(progress.actual)!==page) throw Error('page_mismatch')
     cards = marketCards(cfg,source,data,ts,dep)
     if (!cards.length && (page===1 || data.length || progress.size)) throw Error(data.length || progress.size ? 'structure' : 'empty_index')

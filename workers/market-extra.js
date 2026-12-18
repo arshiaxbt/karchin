@@ -94,7 +94,7 @@ async function marketExtra(source, { request, page = 1, progress = {} }) {
 // One request only. No untrusted arguments, private input, account credentials
 // or profile data. The scheduler separately enforces eligibility and budget.
 async function marketGuest(source, { request, page = 1, progress = {} }) {
-  if (!Number.isSafeInteger(page) || page < 1) throw Error('market_page')
+  if (!Number.isSafeInteger(page) || page < 1 || source==='jobinja' && page>500) throw Error('market_page')
   const operation = new Map([
     ['jobinja', ['iran-jobs', 'job_jobinja_search_jobs', {sort:'newest',...(page>1?{page}:{})}]],
     ['irantalent', ['irantalent', 'it_search_jobs', {}]]

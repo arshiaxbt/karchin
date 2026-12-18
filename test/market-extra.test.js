@@ -113,4 +113,17 @@ test('guest pagination forwards only the actual integer offset and captures tota
   assert.deepEqual(rows,[])
   assert.deepEqual(progress,{actual:33,last:782,total:15628,size:0})
   await assert.rejects(marketGuest('jobinja',{page:-1}),/market_page/)
+  await assert.rejects(marketGuest('jobinja',{page:501}),/market_page/)
+})
+
+test('Quera reports index totals independently of open, named detail candidates',async()=>{
+  const progress={}
+  const html=page([
+    {pk:'abc11',title:'Developer',company:{name:'Example'}},
+    {pk:'def22',title:'Developer',company:{name:'Example'},open:false},
+    {pk:'ghi33',title:'Analyst'}
+  ]).replace('"edges":','"totalCount":37,"edges":')
+  const rows=await marketExtra('quera',{page:3,progress,request:async()=>html})
+  assert.deepEqual(progress,{total:37,size:3})
+  assert.deepEqual(rows.map(x=>x.url),['https://quera.org/magnet/jobs/abc11'])
 })

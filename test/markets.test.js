@@ -265,6 +265,12 @@ test('continuous deep sweep does not get stuck on the first few pages and resets
   }
   assert.equal(pages.filter(p=>p===1).length,4)
   assert.equal(state.next,22)
+  const boundary=marketAdvance(state,500,{total:15628,last:782,ceiling:500},'page500',20)
+  assert.equal(boundary.last,500)
+  assert.equal(boundary.reportedLast,782)
+  assert.equal(boundary.total,15628)
+  assert.equal(boundary.next,1)
+  assert.equal(marketPage({next:501},cfg,true),1)
   assert.equal(marketAdvance(state,22,{},'page21',20).next,1)
   assert.equal(marketAdvance(state,22,{},null,0).next,1)
   assert.equal(marketAdvance(state,22,{last:22},'page22',20).next,1)
