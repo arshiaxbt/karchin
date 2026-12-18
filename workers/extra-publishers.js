@@ -363,15 +363,21 @@ async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
   if (![3,5,9,52].includes(row.id) || !cards.length) return
   const root=new URL(row.url)
   if (root.protocol!=='https:' || root.username || root.password || root.search || root.hash) return
-  const limit=Math.max(2,Math.min(20,1+Math.floor(20/Math.max(1,Number(row.periodHours)||12))))
-  const listed=(html,page)=>{
-    const target=root.href+'?page='+page
-    for (const match of html.matchAll(/<(a|link)\b[^>]{0,800}\shref=["']([^"']{1,450})["'][^>]{0,800}>/ig)) {
-      if (!match[2].endsWith('?page='+page)) continue
-      if (match[1].toLowerCase()==='link' && !/\brel=["']next["']/i.test(match[0])) continue
-      try {if (new URL(match[2],row.url).href===target) return true} catch {}
+  const pagination=html=>{
+    const pages=new Set()
+    let last=null
+    const visible=html.replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
+      .replace(/<!--[\s\S]*?-->/g,'')
+    for (const match of visible.matchAll(/<(a|link)\b[^>]{0,800}\shref=["']([^"']{1,450})["'][^>]{0,800}>/ig)) {
+      const ending=/\?page=([1-9]\d*)$/.exec(match[2])
+      if (!ending || /\\|\.\.|%|#|&/.test(match[2])) continue
+      const page=Number(ending[1])
+      if (!Number.isSafeInteger(page)) continue
+      try {if (new URL(match[2],row.url).href!==root.href+ending[0]) continue} catch {continue}
+      if (/\srel=["']last["']/i.test(match[0])) last=last===null?page:Math.min(last,page)
+      if (match[1].toLowerCase()==='a' || /\srel=["']next["']/i.test(match[0])) pages.add(page)
     }
-    return false
+    return {pages,last}
   }
   const key='publisherPages:'+row.id
   const info={initial:cards.length,next:2,extra:0,state:'first-page'}
@@ -379,8 +385,10 @@ async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
     const saved=await env.DB.prepare('SELECT data FROM monitor WHERE id=?').bind(key).first()
     const old=saved?JSON.parse(saved.data):{}
     if (old.state==='denied') {info.state='denied';return}
-    if (!listed(doc,2)) return
-    const page=Number.isInteger(old.next)&&old.next>=2&&old.next<=limit ? old.next : 2
+    const head=pagination(doc)
+    if (!head.pages.has(2) || head.last===1) return
+    const page=Number.isSafeInteger(old.next) && old.next>=2 && old.next===old.page+1 &&
+      old.state==='verified' && (!head.last || old.next<=head.last) ? old.next : 2
     info.page=page
     const path=root.pathname+'?page='+page
     if (!allowed(path)) {info.state='robots';return}
@@ -397,10 +405,18 @@ async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
     const seen=new Set(cards.map(x=>x.url))
     const more=publisherCards(row,res.text,ts,allowed,dep).filter(x=>!seen.has(x.url))
     if (!more.length) {info.state='empty';return}
+    const signature=dep.hash(more.map(x=>x.url).sort().join('\n'))
+    const recent=page>2 && Array.isArray(old.recent)?old.recent.slice(-31):[]
+    if (recent.includes(signature)) {info.state='duplicate';return}
+    const tail=pagination(res.text)
+    if (tail.last && tail.last<page) {info.state='past-last';return}
     cards.push(...more)
     info.extra=more.length
     info.state='verified'
-    if (page<limit && listed(res.text,page+1)) info.next=page+1
+    if (tail.pages.has(page+1) && (!head.last||page<head.last) && (!tail.last||page<tail.last)) {
+      info.recent=[...recent,signature]
+      info.next=page+1
+    }
   } catch {
     info.state='unavailable'
   } finally {
