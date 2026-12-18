@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { publisherLinks, publisherCards, publisherDetail, publisherRenderedCards, publisherRenderCycle } from '../workers/extra-publishers.js'
+import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderedCards, publisherRenderCycle } from '../workers/extra-publishers.js'
 
 const dep = {
   freshText:text=>/امروز|دیروز|۲ روز پیش/.test(text),
@@ -124,4 +124,30 @@ test('Open freelance cards use Iranian local dates with explicit actions and pro
   for (const [find,replace] of [['pl-action-primary',''],['/projects/ABC1234','/projects/broken'],['۲۴','۱۰'],['۲۴','۲۸'],['۱۳:۳۵','۲۵:۳۵']]) {
     assert.equal(parse(html.replace(find,replace)).length,0)
   }
+})
+
+test('The page cursor follows explicit same-index links, fails closed and never erases page one',async()=>{
+  let model,requests=[]
+  const row={...registry(3),url:'https://example.test/jobs',periodHours:1}
+  const index=page=>'<a href="https://example.test/jobs?page='+page+'"></a>'
+  const env={DB:{prepare(){return {bind(key,data){return {
+    first(){return model},run(){model={data}}
+  }}}}}}
+  const cards=read(3,first)
+  const fetchNext=(doc,permit=()=>true,status=200)=>publisherMore(row,env,doc,stamp,permit,cards,{
+    ...dep,read:async url=>{
+      requests.push(url)
+      return {status,text:index(3)+first.replace('abcde','123ab')}
+    }})
+  await fetchNext(index(2).replace('example.test','evil.test'))
+  await fetchNext(index(2),()=>false)
+  assert.equal(requests.length,0)
+  await fetchNext(index(2))
+  assert.equal(cards.length,2)
+  assert.equal(JSON.parse(model.data).next,3)
+  await fetchNext(index(2),()=>true,403)
+  await fetchNext(index(2))
+  assert.deepEqual(requests,['https://example.test/jobs?page=2','https://example.test/jobs?page=3'])
+  assert.equal(cards.length,2)
+  assert.equal(JSON.parse(model.data).state,'denied')
 })
