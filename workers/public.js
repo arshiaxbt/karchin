@@ -174,6 +174,7 @@ async function handle(req,env,ctx){
  if(pathname==='/assets/pdfjs-license.txt')return get?respond(req.method==='HEAD'?null:pdfLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
  if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method,env.OWNER_DB):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
+ if(pathname==='/api/semantic/status')return corpusStatus(req,env,ctx);
  if(pathname==='/api/semantic')return handleSemantic(req,env,ctx);
  if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin);
  if(pathname==='/mcp-guide')return get?respond(mcpGuide):respond(null,405,{Allow:'GET, HEAD'});
@@ -181,7 +182,7 @@ async function handle(req,env,ctx){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
   if(pathname==='/'){
    const licensed=env.KC_LINKEDIN_APPROVAL==='licensed-ir-v1'&&env.KC_LINKEDIN_PROVIDER&&env.KC_LINKEDIN_KEY&&typeof env.KC_LINKEDIN_SERVICE?.fetch==='function'&&typeof env.KC_LINKEDIN_LIMIT?.limit==='function';
-   const semantic=env.KC_AI_FREE==='bge-m3-v1'&&typeof env.AI?.run==='function'&&typeof env.KC_AI_LIMIT?.limit==='function'&&typeof env.FEED?.fetch==='function';
+   const semantic=corpusAvailable(env);
    let page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
    if(semantic)page=page.replace('<html ', '<html data-kc-semantic="enabled" ');
    return respond(page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'index, follow'})
@@ -278,4 +279,4 @@ async function newAuth(req,env,pathname,origin,get){
  return redirect(until+'.'+await sign(signed,until),age)
 }
 
-export default {async fetch(req,env,ctx){try{return await handle(req,env,ctx)}catch{return respond(null,500)}}};
+export default {scheduled:indexTick,async fetch(req,env,ctx){try{return await handle(req,env,ctx)}catch{return respond(null,500)}}};
