@@ -53,3 +53,17 @@ test('Site headings and recommendations below the article cannot override the jo
   const shell='<h2 class="sitetitle">استخدام امروز</h2>'+fixture+'<h2>استخدام کارشناس در شرکت دیگری</h2>'
   assert.equal(parse(shell).title,'کارشناس برق')
 })
+
+test('The employer may follow a control, never an unrelated organization, another role or a contact block',()=>{
+  const text=fixture.replace('استخدام شرکت آبان باران متقاضیان',
+    'استخدام <span>ذخیره آگهی</span> شرکت آبان باران با هدف تکمیل کادر خود از متقاضیان')
+  assert.equal(parse(text).company,'شرکت آبان باران')
+  assert.equal(parse(text.replace('ذخیره آگهی','دریافت اعلان').replace('با هدف','جهت')).title,'کارشناس برق')
+  for(const label of ['اطلاعات تماس','شرکت دیگری جهت جذب نیرو','آگهی های مشابه','متقاضیان', 'الف'.repeat(500)]) {
+    assert.equal(parse(text.replace('ذخیره آگهی',label)),undefined)
+  }
+  for(const other of ['شرکت آبان باران شرق','شرکت مثال','نشرکت آبان باران']) {
+    assert.equal(parse(text.replace('شرکت آبان باران با هدف',other+' با هدف')),undefined)
+  }
+  assert.equal(parse(text.replace('با هدف تکمیل کادر خود','با تشکر از')),undefined)
+})
