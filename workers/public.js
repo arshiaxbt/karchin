@@ -134,7 +134,13 @@ function publicData(data){
   let u;try{u=new URL(r.url)}catch{continue}
   if(u.protocol!=='https:'||u.hostname!==host||u.port||u.username||u.password)continue;
   if(!u.pathname.replace(/\//g,'')&&!verifiedRootCard(r,src,u))continue;
-  if(r.applyOnBoard!==true||!/^#:~:text=[^&#]{1,1500}$/.test(u.hash))u.hash='';for(const key of [...u.searchParams.keys()])if(!/^(?:id|jobId|position|job_id|job|vacancy_id|offer_id|jid|jobid|career_id)$/i.test(key)||!/^[a-z0-9_-]{1,150}$/i.test(u.searchParams.get(key)))u.searchParams.delete(key);
+  // This publisher identifies each posting by a single numeric parameter.
+  // Never preserve unrelated parameters or collapse two jobs to the index.
+  const bulletin=r.source==='r11';
+  if(bulletin&&(u.origin+'/'!==src.indexUrl||u.pathname!=='/news.php'||
+     !/^\?p=[1-9]\d{0,8}$/.test(u.search)||u.hash||u.href!==r.url||r.applyOnBoard===true))continue;
+  if(r.applyOnBoard!==true||!/^#:~:text=[^&#]{1,1500}$/.test(u.hash))u.hash='';
+  if(!bulletin)for(const key of [...u.searchParams.keys()])if(!/^(?:id|jobId|position|job_id|job|vacancy_id|offer_id|jid|jobid|career_id)$/i.test(key)||!/^[a-z0-9_-]{1,150}$/i.test(u.searchParams.get(key)))u.searchParams.delete(key);
   const url=u.href,title=safe(r.title,220),company=safe(r.company,150),city=safe(r.city,100),sourceName=safe(src?.company,100)||u.hostname;
   const applyOnBoard=r.applyOnBoard===true;const canonical=url.replace(/\/+$/,'');const key=applyOnBoard?canonical+'|'+[normalizeJob(company),normalizeJob(title),normalizeJob(city)].join('|'):canonical;
   if(!title||!company||seen.has(key)||url.length>2048||!applyOnBoard&&key===src?.indexUrl?.replace(/\/+$/,''))continue;
@@ -179,6 +185,55 @@ function adminSource(s){
   detail=/robots|access_restricted|crawl_delay/.test(err)?'محدودیت دسترسی به منبع':/structure|unexpected_count|empty_index|empty_sitemap/.test(err)?'ساختار یا تعداد آگهی‌ها تغییر کرده است.':/oversize|archive_full/.test(err)?'حجم داده از سقف مجاز بیشتر است.':/^((index|sitemap)_\d{3})$/.test(err)?'پاسخ ناموفق منبع با کد '+err.slice(-3):'بررسی منبع ناموفق بود.'}
  else if(Date.now()-Date.parse(lastSuccess)>86400000){status='stale';label='بیش از یک روز'}
  return {source:s.source,company:safe(s.company,100),lastSuccess,lastAttempt,status,label,detail}
+}
+// Only called after owner authorization. A registry label is a check
+// outcome, not proof that any posting survived the public filters.
+function dashboardSources(health,jobs){
+ const sources=new Map(),counts=new Map(),unavailable=health.feedUnavailable===true;
+ for(const job of jobs)counts.set(job.source,(counts.get(job.source)||0)+1);
+ for(const row of health.sources||[]){
+  if(!validSource(row))continue;
+  const item=adminSource(row);
+  sources.set(item.source,{...item,count:counts.get(item.source)||0})
+ }
+ if(Array.isArray(health.registryStates))for(const row of health.registryStates){
+  const key=row?.source;
+  if(typeof key!=='string'||!/^[a-z0-9_-]{1,80}$/i.test(key))continue;
+  const count=counts.get(key)||0;
+  const lastAttempt=iso(row.lastAttempt),lastSuccess=iso(row.lastSuccess);
+  const state=row.state;
+  let status,label,detail='';
+  if(state==='not_postings'||state==='duplicate'){
+    status='unsupported';label=state==='duplicate'?'منبع تکراری':'فاقد فهرست شغلی'
+  }else if(row.held){
+    status='restricted';label=state==='needs_review'?'نیازمند بررسی مجوز':'محدودیت دریافت'
+  }else if(row.failed){
+    status=count?'retained':'error';label=count?'آگهی‌های قبلی · خطای دریافت':'خطای دریافت';
+    detail=count?'تا پایان اعتبار هر آگهی، آخرین نسخهٔ تأییدشده نمایش داده می‌شود.':'بررسی اخیر با خطا روبه‌رو شده است.'
+   }else if(unavailable){
+    status='unknown';label='فهرست آگهی‌ها در دسترس نیست'
+  }else if(count){
+    status='ok';label='دارای آگهی تأییدشده';
+    if(state==='queued')detail='بررسی آگهی‌های دیگر این منبع ادامه دارد.'
+  }else if(state==='queued'){
+    status='queued';label='در صف بررسی آگهی'
+  }else if(!lastAttempt&&!lastSuccess&&['pending','unknown','observed'].includes(state)){
+    status='untried';label='هنوز بررسی نشده'
+  }else{
+    status='empty';label='بدون آگهی قابل نمایش';
+    detail=state==='no_links'?'پیوند واجد شرایطی پیدا نشد.':state==='no_valid_posting'?'آگهی‌های بررسی‌شده تأیید نشدند.':'در فهرست فعلی آگهی تأییدشده و غیرتکراری از این منبع نیست.'
+  }
+  sources.set(key,{source:key,company:safe(row.company,100),lastAttempt,lastSuccess,count:unavailable?null:count,status,label,detail})
+ }
+ const rows=[...sources.values()];
+ const visible=rows.filter(s=>s.count>0);
+ const coverage={};
+ if(Number.isSafeInteger(health.registryCoverage?.registered))coverage.registered=health.registryCoverage.registered;
+ if(!unavailable){
+  coverage.active=visible.length;
+  coverage.retained=visible.filter(s=>s.status==='retained').length
+ }
+ return {sources:rows,coverage,feedUnavailable:unavailable}
 }
 async function readFeed(env,path){
  const res=await env.FEED.fetch('https://internal/'+path,{method:'GET'});
@@ -261,8 +316,10 @@ async function newAuth(req,env,pathname,origin,get){
  if(pathname==='/admin/api/overview'){
   if(!granted)return respond(null,401);
   try{
-   const [data,health]=await Promise.all([readFeed(env,'jobs'),readFeed(env,'health')]);
-   return json({...publicData(data),operations:healthSummary(health.operations),sources:health.sources.filter(validSource).map(adminSource),coverage:Object.fromEntries(['registered','enabled','active','unsupported','blocked','pending','partial','supported','available','covered','total','live'].map(k=>[k,health.registryCoverage?.[k]]).filter(([,value])=>Number.isSafeInteger(value)))})
+   const health=await readFeed(env,'health?overview=1');
+   if(!Array.isArray(health.jobs)&&health.feedUnavailable!==true)throw Error('Missing private overview');
+   const visible=health.feedUnavailable?{jobs:[]}:publicData(health);
+   return json({...visible,operations:healthSummary(health.operations),...dashboardSources(health,visible.jobs)})
   }catch{return respond(null,503)}
  }
  const mode=pathname==='/admin/password'?'password':active?'login':'setup';

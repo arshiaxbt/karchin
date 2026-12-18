@@ -141,8 +141,162 @@ function publisherProjects(row,doc,ts,allowed,dep,undated=false) {
   return [...records.values()]
 }
 
+// Read only the fields visibly paired on a public vacancy card. No
+// description, profile, phone number or employer account enters the feed.
+function publisherFactualCards(row,doc,ts,allowed,dep) {
+  const root=new URL(row.url)
+  const now=Date.parse(ts)
+  if (!Number.isFinite(now) || root.protocol!=='https:' || root.username || root.password || root.search || root.hash) return []
+  const visible=' '+doc.replace(/<!--[\s\S]*?-->/g,'').replace(/<(?:script|style|template|noscript)\b[^>]*>[\s\S]*?<\/(?:script|style|template|noscript)>/gi,'')
+  const rows=new Map()
+  const field=(body,rule)=>publisherText(rule.exec(body)?.[1])
+  const closed=/(?:لغو شده|بسته شده|غیرفعال|غیر فعال|منقضی|تکمیل ظرفیت|اتمام مهلت|پایان مهلت|پایان یافته|منصرف شده|اتمام پروژه|expired|closed|\bdisabled\b)/i
+  const digits=value=>value.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+  const recent=value=>/^(?:امروز|دیروز|لحظاتی پیش|همین الان|چند لحظه پیش|(?:[1-9]|[1-5]\d)\s*(?:دقیقه|ساعت)\s*(?:پیش|قبل)|(?:[1-9]|1\d|2\d)\s*روز\s*(?:پیش|قبل)|[1-3]\s*هفته\s*(?:پیش|قبل))$/.test(digits(value))
+  function add(raw,pattern,title,city='',posted=null) {
+    if (!raw || raw.length>960 || /[\s\\#@]|\.\.|%(?:2e|2f|5c|00|25|3f|23|40|0a|0d)/i.test(raw)) return
+    let dest
+    try {
+      dest=new URL(raw,row.url)
+      if (/[\u0000-\u001f<>@\u202a-\u202e\u2066-\u2069]|(?:^|\D)(?:0|\+98)9\d{9}(?!\d)/.test(digits(decodeURIComponent(dest.pathname)))) return
+    } catch {return}
+    const path=dest.pathname+dest.search
+    if (dest.origin!==root.origin || dest.username || dest.password || !pattern.test(path) || !allowed(path)) return
+    if (!title || title.length>170 || !dep.validTitle(title) || closed.test(title) ||
+        /&#|\/\/|(?:\.{3}|…)$|هدیه برای ثبت|ثبت[ ‌]نام رایگان|فروش اکانت|درخواست کار|جویای کار|کار می[ ‌]خواهم/.test(title)) return
+    const url=dest.href
+    const label=dep.roleText(row.name,64)
+    if (!label) return
+    const facts=dep.factual({title,url},'',{title,datePosted:posted},'publisher-card',true)
+    facts.employerDisclosed=false
+    const prefix=[13,15,40].includes(row.id)?'آگهی استخدام · ':'پروژهٔ فریلنسری · '
+    const card={id:row.source+':'+dep.hash(url),source:row.source,title,city,company:prefix+label,
+      url,basis:'publisher-card',posted,expires:null,skills:facts.skills,facts}
+    rows.set(url,card)
+  }
+  if (row.id===57 || row.id===46) {
+    const employer=row.id===57
+    const blocks=employer
+      ?visible.split(/(?=<(?:article|div)\b[^>]{0,320}\sclass=["'](?:[^"']*\s)?ad-card(?=["'\s]))/i)
+      :visible.split(/(?=<(?:article|div|a|li)\b[^>]{0,320}\sclass=["'](?:[^"']*\s)?rgbf-project-card(?=["'\s]))/i)
+    for (const section of blocks.slice(1,81)) {
+      const block=section.slice(0,16000).split(/<\/(?:section|article)>/i,1)[0]
+      const path=employer?/^\/project\/[^/?#]{1,880}-[1-9]\d{0,8}\/?$/:/^\/projects\/(?!(?:category|page|tag)\/?$)[^/?#]{1,880}\/?$/
+      const links=[...block.matchAll(/<a\b[^>]{0,700}\shref=["']([^"']{1,1000})["'][^>]{0,700}>/ig)]
+        .filter(m=>!employer || /\bad-card-link\b/i.test(m[0]))
+      const targets=new Set()
+      for (const m of links) {
+        try {
+          const u=new URL(m[1],row.url)
+          if (path.test(u.pathname)) targets.add(m[1])
+        } catch {}
+      }
+      if (targets.size!==1) continue
+      let title,age
+      if (employer) {
+        const head=block.split(/<p\b[^>]*\bad-description\b/i,1)[0]
+        if (!/\brole-employer\b/.test(head) || !/\bdate-employer\b/.test(head) ||
+            /(?:role-|date-)freelancer\b/i.test(head) || closed.test(head)) continue
+        title=field(head,/<h3\b[^>]*\bad-title\b[^>]*>([\s\S]{1,500}?)<\/h3>/i)
+        age=field(head,/<div\b[^>]*\bdate-new\b[^>]*>([\s\S]{1,400}?)<\/div>/i)
+      } else {
+        const card=block.replace(/<p\b[^>]*\brgbf-project-card-excerpt\b[^>]*>[\s\S]*?<\/p>/ig,'')
+        if (closed.test(card) || !/(?:پیشنهاد بده|ارسال پیشنهاد|باز،?\s*در انتظار پیشنهاد|کم رقابت)/.test(card)) continue
+        title=field(card,/<h3\b[^>]*\brgbf-project-card-title\b[^>]*>([\s\S]{1,1200}?)<\/h3>/i)
+        age=field(card,/>\s*((?:[۰-۹٠-٩\d]+)\s*(?:روز|ساعت|دقیقه|هفته)\s*(?:پیش|قبل)|امروز|دیروز)\s*</i)
+      }
+      if (recent(age)) add([...targets][0],path,title)
+    }
+  }
+  if (row.id===13) {
+    for (const match of visible.matchAll(/<a\b([^>]{1,1250}[\s"']employments-item(?=[\s"'])[^>]{0,800})>([\s\S]{1,16000}?)<\/a>/ig)) {
+      const body=match[2]
+      if (closed.test(body) || !/\bemployments-card-head\b/.test(body)) continue
+      const href=/\shref=["']([^"']{1,320})["']/i.exec(match[1])?.[1]
+      const title=field(body.replace(/<small\b[^>]*>[\s\S]*?<\/small>/ig,''),/<span\b[^>]*\bemployments-card-title\b[^>]*>([\s\S]{1,450}?)<\/span>/i)
+      // Tag count varies by listing. Inspect the publisher's date field
+      // and the metadata rows only. A title, badge or keyword may contain
+      // 'today' without identifying the posting date.
+      const meta=body.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>|<img\b[^>]*>/ig,'')
+        .replace(/[\u200c-\u200f\u2060\ufeff]/g,' ')
+      const footer=[...meta.matchAll(/<div\b[^>]*\bfooter-item\b[^>]*>([\s\S]{1,1400}?)<\/div>/ig)].map(m=>publisherText(m[1]))
+      const posted=field(meta,/<div\b[^>]*\bemployments-item-card-footer-text\b[^>]*>([\s\S]{1,1800}?)<\/div>/i)
+      const residual=meta
+        .replace(/<span\b[^>]*\bemployments-card-(?:title|cta)\b[^>]*>[\s\S]*?<\/span>/ig,'')
+        .replace(/<small\b[^>]*>[\s\S]*?<\/small>/ig,'')
+        .replace(/<div\b[^>]*\bemployments-tag\b[^>]*>[\s\S]*?<\/div>/ig,'')
+        .split(/<[^>]{1,1200}>/).map(publisherText)
+      const dates=[posted,...footer.slice(1),...residual].map(s=>s.replace(/^(?:(?:زمان|تاریخ)\s+)?(?:انتشار(?:\s+آگهی)?|منتشر شده|درج آگهی)\s*[:：]?\s*/,''))
+      const action=field(body,/<span\b[^>]*\bemployments-card-cta\b[^>]*>([\s\S]{1,240}?)<\/span>/i)
+      if (footer.length<2 || footer.length>3 || !dates.some(recent) || !/درخواست استخدام|ارسال رزومه/.test(action)) continue
+      const city=footer[0]
+      if (!city || recent(city) || city.length>70 || !/[آ-ی]/.test(city) || /توافقی|حقوق|تومان|نیاز|دسته|نامشخص/.test(city)) continue
+      add(href,/^\/nw-[1-9]\d{0,14}\/?$/,title,city)
+    }
+  }
+  if (row.id===15) {
+    const days=publisherRecentDays(ts)
+    const sections=visible.split(/(?=<(?:div|article)\b[^>]{0,300}\bclass=["'][^"']*\bjob-header-row\b)/i)
+    for (const section of sections.slice(1,81)) {
+      const part=section.split(/<\/(?:article|section)>/i,1)[0].slice(0,8000)
+      if (!/\bbtn-apply\b/.test(part) || closed.test(part)) continue
+      const rawDate=field(part,/<(?:span|div|small)\b[^>]*\bjob-date\b[^>]*>([\s\S]{1,250}?)<\/(?:span|div|small)>/i)
+      const date=digits(rawDate).match(/(?:^|📅\s*)(14\d{2}\/\d{1,2}\/\d{1,2})$/)
+      const posted=date && days.get(date[1].split('/').map(Number).join('/'))
+      const title=field(part,/<(?:a|span|div|h[1-6])\b[^>]*\bclass=["'][^"']*\bjob-title(?=["'\s])[^>]*>([\s\S]{1,450}?)<\/(?:a|span|div|h[1-6])>/i)
+      const city=field(part.replace(/<[^>]{1,600}>/g,' '),/📍\s*([آ-ی‌ \-]{2,70})/u)
+      const href=/<a\b[^>]*\shref=["']([^"']*job-details\.php\?id=\d+)["']/i.exec(part)?.[1]
+      if (!posted || !city) continue
+      add(href,/^\/job\/job-details\.php\?id=[1-9]\d{0,14}$/,title,city,posted)
+    }
+  }
+  if (row.id===40) {
+    // The classified index also contains job seekers, equipment, real
+    // estate and course ads. Only explicit medical hiring titles qualify.
+    const days=publisherRecentDays(ts)
+    const sections=visible.split(/(?=<div\b[^>]{0,350}\bclass=["'][^"']*\balijm-ad-item\b)/i)
+    for (const section of sections.slice(1,81)) {
+      const part=section.split(/<div\b[^>]*\bad-excerpt\b/i,1)[0].slice(0,9000)
+      const title=field(part,/<h2\b[^>]*>([\s\S]{1,660}?)<\/h2>/i)
+      if (closed.test(part) || !/^(?:نیازمند|استخدام|دعوت به همکاری)\s/.test(title) ||
+          !/(?:پزشک|داروساز|دندانپزشک|منشی|تکنسین|پرستار|بهیار|ماما|متخصص|پیراپزشک|کارشناس آزمایشگاه|فیزیوتراپ|روانشناس|دستیار دندان|جراح)/.test(title) ||
+          /خرید|فروش|اجاره|همخانه|جویای|واگذاری|هستم|سهام|آماده همکاری|کارگاه|وبینار|تجهیزات|سرمایه|آموزش|شرکت در دوره|وام/.test(title)) continue
+      const link=/<a\b[^>]*\bad-item-link\b[^>]*>/i.exec(part)?.[0]
+      const href=link && /\shref=["']([^"']+)["']/i.exec(link)?.[1]
+      const age=field(part,/<span\b[^>]*\bad-date\b[^>]*>([\s\S]{1,450}?)<\/span>/i)
+      const date=digits(age).match(/^(\d{1,2})\s+([آ-ی]+)\s+(14\d{2})$/)
+      const month=date && 'فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند'.split(' ').indexOf(date[2])+1
+      const posted=date && days.get([+date[3],month,+date[1]].join('/'))
+      if (!posted && !recent(age)) continue
+      add(href,/^\/[1-9]\d{0,14}\/[^/?#]{1,880}\/?$/,title,'',posted||null)
+    }
+  }
+  if (row.id===55) {
+    for (const match of visible.matchAll(/<article\b[^>]*\bclass=["'][^"']*\bproject-card(?=["'\s])[^>]*>([\s\S]{1,30000}?)<\/article>/ig)) {
+      const body=match[1].replace(/<p\b[^>]*\bproject-card__description\b[^>]*>[\s\S]*?<\/p>/ig,'')
+      if (closed.test(body)) continue
+      const heading=/<h2\b[^>]*\bproject-card__title\b[^>]*>([\s\S]{1,2500}?)<\/h2>/i.exec(body)?.[1]
+      if (!heading) continue
+      const title=field(heading,/<span\b[^>]*>([\s\S]{1,450}?)<\/span>/i)
+      const href=/<a\b[^>]*\shref=["']([^"']+)["']/i.exec(heading)?.[1]
+      const id=/\/project\/([1-9]\d{0,14})\/[^/?#]+\/?$/.exec(href)?.[1]
+      const action=/<a\b[^>]*\bproject-card__action--proposal\b[^>]*>/i.exec(body)?.[0]
+      const target=action && /\shref=["']([^"']+)["']/i.exec(action)?.[1]
+      if (!id || !target) continue
+      let proposal
+      try {proposal=new URL(target,row.url)} catch {continue}
+      if (proposal.origin!==root.origin || proposal.username || proposal.password || proposal.hash || proposal.search ||
+          /^\/project\/[^/]+\/[^/]+\/([1-9]\d{0,14})\/?$/.exec(proposal.pathname)?.[1]!==id) continue
+      const age=field(body,/<span\b[^>]*\bproject-card__published\b[^>]*>[\s\S]{0,280}?<span\b[^>]*>([^<]{1,90})<\/span>/i)
+      if (recent(age)) add(href,/^\/project\/[1-9]\d{0,14}\/[^/?#]+\/?$/,title)
+    }
+  }
+  return [...rows.values()]
+}
+
 function publisherCards(row,doc,ts,allowed,dep) {
   if (row.method !== 'structured') return []
+  if ([13,15,40,46,55,57].includes(row.id)) return publisherFactualCards(row,doc,ts,allowed,dep)
   if (row.id===9) return publisherNumbered(row,doc,ts,allowed,dep)
   if (row.id===45 || row.id===52) return publisherProjects(row,doc,ts,allowed,dep)
   if (![3,5].includes(row.id)) return []
@@ -181,7 +335,88 @@ function publisherCards(row,doc,ts,allowed,dep) {
   return [...records.values()]
 }
 
+// Strict recent Jalali date lookup, preserving Tehran local midnight.
+// Invalid dates and days outside the recent window never match.
+function publisherRecentDays(ts) {
+  const now=Date.parse(ts)
+  const days=new Map()
+  if (!Number.isFinite(now)) return days
+  const fmt=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{
+    timeZone:'Asia/Tehran',year:'numeric',month:'numeric',day:'numeric'})
+  for (let n=0;n<29;n++) {
+    const current=now-n*86400000
+    const p=Object.fromEntries(fmt.formatToParts(current).map(v=>[v.type,Number(v.value)]))
+    days.set([p.year,p.month,p.day].join('/'),new Date(Math.floor((current+12600000)/86400000)*86400000-12600000).toISOString())
+  }
+  return days
+}
+
+// A project timeline lists all possible states, even on a closed job.
+// Match the current-status heading and the immediately following value only.
+function publisherActiveProject(row,doc,href,ts,dep) {
+  const url=new URL(href,row.url)
+  if (row.method!=='structured' || url.protocol!=='https:' || url.username || url.password ||
+      url.search || url.hash || url.origin!==new URL(row.url).origin ||
+      !/^\/project\/[1-9]\d{0,14}\/[^/]+\/?$/.test(url.pathname) ||
+      /%(?:25|2f|5c|00|40|23|3f|0a|0d)/i.test(url.pathname)) throw Error('no_job_schema')
+  const visible=doc.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|noscript|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
+  const heads=[...visible.matchAll(/<h1\b[^>]*>([\s\S]{1,660}?)<\/h1>/ig)]
+  const title=heads.length===1 && publisherText(heads[0][1])
+  const label=dep.roleText(row.name,64)
+  if (!label || !title || title.length>170 || !dep.validTitle(title) ||
+      /&#|منقضی|لغو شد|بسته شده|اتمام پروژه|مشاهده پروژه/.test(title)) throw Error('no_job_schema')
+  const clean=value=>value.replace(/<[^>]{0,1500}>/g,' ').replace(/(?:&nbsp;|&zwnj;|[\s‌\u200e\u200f])+/g,' ')
+    .replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
+  const headings=[...visible.matchAll(/<h2\b[^>]*>([\s\S]{1,700}?)<\/h2>/ig)]
+  const indexes=headings.map(h=>clean(h[1]).replace(/[:：]/g,'').trim())
+  const statusIndex=indexes.indexOf('آخرین وضعیت پروژه'), infoIndex=indexes.indexOf('اطلاعات پروژه')
+  if (infoIndex<0 || statusIndex<=infoIndex || indexes.lastIndexOf('آخرین وضعیت پروژه')!==statusIndex) throw Error('no_job_schema')
+  const after=i=>clean(visible.slice(headings[i].index+headings[i][0].length,headings[i+1]?.index)).trim()
+  if (!/^آماده دریافت پیشنهاد(?:ها| ها)(?:\s|$)/.test(after(statusIndex))) throw Error('closed')
+  const info=after(infoIndex)
+  const date=/تاریخ ثبت\s*[:：]?\s*(\d{1,2})\s+([آ-ی]+)\s+(14\d{2})(?:\s|$)/.exec(info)
+  const month=date && 'فروردین اردیبهشت خرداد تیر مرداد شهریور مهر آبان آذر دی بهمن اسفند'.split(' ').indexOf(date[2])+1
+  const posted=date && publisherRecentDays(ts).get([+date[3],month,+date[1]].join('/'))
+  if (!posted) throw Error('old_or_undated')
+  const basis='publisher-detail',id=row.source+':project:'+dep.hash(url.href)
+  const facts=dep.factual({title,url:url.href},'',{title,datePosted:posted},basis,true)
+  facts.employerDisclosed=false
+  facts.applicationEvidence='detail-only'
+  return {id,source:row.source,title,company:'پروژهٔ فریلنسری · '+label,city:'',url:url.href,posted,
+    expires:null,skills:facts.skills,basis,facts}
+}
+
+// An undated index does not establish recency. Accept the individual
+// vacancy only when its displayed ad number matches its public permalink.
+function publisherExactVacancy(row,doc,href,dep) {
+  const url=new URL(href,row.url)
+  const id=/^\/nw-([1-9]\d{0,14})\/?$/.exec(url.pathname)?.[1]
+  if (!id || row.method!=='structured' || url.protocol!=='https:' || url.username || url.password ||
+      url.search || url.hash || url.origin!==new URL(row.url).origin) throw Error('no_job_schema')
+  const visible=doc.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|noscript|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
+  const headings=[...visible.matchAll(/<h1\b[^>]*>([\s\S]{1,660}?)<\/h1>/ig)]
+  const title=headings.length===1 && publisherText(headings[0][1])
+  const label=dep.roleText(row.name,64)
+  if (!label || !title || title.length>170 || !dep.validTitle(title) ||
+      /&#|منقضی|لغو شد|بسته شده|درخواست کار|جویای کار/.test(title)) throw Error('no_job_schema')
+  const panel=visible.slice(headings[0].index+headings[0][0].length).replace(/<[^>]{0,1800}>/g,' ')
+    .replace(/(?:&nbsp;|&zwnj;|[\s‌\u200e\u200f])+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک')
+    .replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).trim().slice(0,1200)
+  const posted=/^((?:\d{1,3}\s*(?:روز|ساعت|دقیقه|هفته)\s*(?:پیش|قبل)|امروز|دیروز|چند لحظه پیش|همین الان))\s*(?:\||[،؛-])?\s*کد آگهی\s*[:：]?\s*(\d+)(?!\d)/.exec(panel)
+  if (!posted || posted[2]!==id || !dep.freshText(posted[1])) throw Error('old_or_undated')
+  const place=/موقعیت مکانی\s*[:：]?\s*([آ-یـ \-()]{2,70}?)\s*(?:تحصیلات|محل فعالیت|مزایا|مهارت|نوع همکاری|جنسیت|دسته بندی)/.exec(panel)?.[1]
+  const city=publisherText(place)
+  if (!city || /نامشخص|توافقی|مشخص نشده/.test(city)) throw Error('no_job_schema')
+  const basis='publisher-detail',facts=dep.factual({title,url:url.href},'',{title},basis,true)
+  facts.employerDisclosed=false
+  facts.applicationEvidence='detail-only'
+  return {id:row.source+':'+dep.hash(url.href),source:row.source,title,company:'آگهی استخدام · '+label,city,
+    url:url.href,posted:null,expires:null,skills:facts.skills,basis,facts}
+}
+
 function publisherDetail(row,doc,href,ts,dep) {
+  if (row.id===13) return publisherExactVacancy(row,doc,href,dep)
+  if (row.id===55) return publisherActiveProject(row,doc,href,ts,dep)
   // A numbered vacancy may continue to the strict JobPosting validator.
   // Never treat category routes, application pages or tracking links as jobs.
   if (row.id === 9) {
@@ -236,19 +471,39 @@ function publisherRenderedCards(row,reply,dep) {
   return [...cards.values()].slice(0,40)
 }
 
+// Optional secondary board only after a full day of regular rendering.
+// A failed request (even robots.txt) consumes its own daily attempt. The
+// regular queue always wins, and two of the 40 daily slots remain spare.
+async function spareBoard(db,ts,since,dep){
+ if (!dep.spareCards || !dep.approved.has(132)) return
+ const key='render-spare:132'
+ const mark=await db.prepare("SELECT ts FROM monitor WHERE id=?").bind(key).first()
+ if (!mark) {
+   await db.prepare("INSERT OR IGNORE INTO monitor(id,data,ts) VALUES(?,'{}',?)").bind(key,ts).run()
+   return
+ }
+ if (mark.ts>=since(25)) return
+ const candidate=await db.prepare("SELECT * FROM registry WHERE id=132 AND method='employer' AND status IN ('validated','no_links','no_valid_posting','failed','queued','pending')").first()
+ if (!candidate || candidate.url!==dep.approved.get(132)) return
+ const claim=await db.prepare("UPDATE monitor SET ts=? WHERE id=? AND ts<? AND (SELECT count(*) FROM registry r JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND m.ts>=? AND json_extract(m.data,'$.stage')='verify')=37 AND (SELECT count(*) FROM monitor WHERE id GLOB 'render-slot:*' AND ts>=?)=37")
+   .bind(ts,key,since(25),since(23),since(24)).run()
+ if (claim.meta?.changes===1) return candidate
+}
+
 async function publisherRenderCycle(env,ts,dep) {
   if (env.KC_RENDER_FREE !== 'free-v1' || typeof env.KC_BROWSER?.quickAction !== 'function') return
   const db = env.DB
   const since = hours=>new Date(Date.parse(ts)-hours*3600000).toISOString()
-  const pending = await db.prepare("SELECT r.*,m.ts AS rendered FROM registry r LEFT JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND r.status IN ('validated','no_links','no_valid_posting','failed','queued','pending') AND (m.ts IS NULL OR m.ts<?) ORDER BY m.ts, r.id").bind(since(23)).all()
-  const row = pending.results.find(r=>r.url && dep.approved.get(r.id)===r.url)
+  const pending = await db.prepare("SELECT r.*,m.ts AS rendered,m.data AS priorRender FROM registry r LEFT JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND r.status IN ('validated','no_links','no_valid_posting','failed','queued','pending') AND (m.ts IS NULL OR m.ts<?) ORDER BY m.ts, r.id").bind(since(23)).all()
+  const ordinary = pending.results.find(r=>r.url && dep.approved.get(r.id)===r.url)
+  const row = ordinary || await spareBoard(db,ts,since,dep)
   if (!row) return
   const key = 'render:'+row.id
   let stage = 'robots', status = 0
   try {
     const url = new URL(row.url)
     if (url.protocol!=='https:' || url.username || url.password || url.search || url.hash) return
-    await dep.permitted(url.origin,[url.pathname])
+    const allowed=await dep.permitted(url.origin,[url.pathname])
     // The rolling hourly window per employer and the global cap are reserved
     // atomically before making the request. Failures also consume their slot.
     const lock = await db.prepare("INSERT OR IGNORE INTO monitor(id,data,ts) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM monitor WHERE id=? AND ts>=?) AND (SELECT count(*) FROM monitor WHERE id LIKE 'render:%' AND ts>=?)<40 AND (SELECT count(*) FROM monitor WHERE id GLOB 'render-slot:*' AND ts>=?)<40")
@@ -256,12 +511,24 @@ async function publisherRenderCycle(env,ts,dep) {
     if (!lock.meta?.changes) return
     await dep.monitor(env,key,{stage:'reserved'},ts)
     await db.prepare("DELETE FROM monitor WHERE id GLOB 'render-slot:*' AND ts<?").bind(since(25)).run()
+    // A prior six-row shell without a single title can be an incomplete
+    // hydration. At the next normal visit wait for a visible heading, without
+    // adding a second navigation or stacking waits. No evidence is inferred.
+    let wait = {waitForTimeout:3200}
+    if (ordinary && typeof row.priorRender==='string') {
+      let prior
+      try {prior=JSON.parse(row.priorRender)} catch {}
+      if (prior?.stage==='verify' && prior.status===200 && prior.count===0 &&
+          prior.groups===6 && prior.headings===0 && prior.titled===0 &&
+          prior.located===0 && prior.actions===0 && !prior.failed)
+        wait={waitForSelector:{selector:'.text-info',visible:true,timeout:5800}}
+    }
     stage = 'browser'
     const response = await env.KC_BROWSER.quickAction('scrape',{
-      url:url.href, elements:[{selector:'.border-bottom'},{selector:'.text-info'},
-        {selector:'div:has(> div > p.text-info):has(> button)'}],
+      url:url.href, elements:ordinary?[{selector:'.border-bottom'},{selector:'.text-info'},
+        {selector:'div:has(> div > p.text-info):has(> button)'}]:[{selector:'.job-card'}],
       gotoOptions:{waitUntil:'networkidle2',timeout:8000},
-      waitForTimeout:3200,
+      ...wait,
       rejectResourceTypes:['image','font','media']
     })
     status=Number.isInteger(response?.status)?response.status:0
@@ -278,7 +545,7 @@ async function publisherRenderCycle(env,ts,dep) {
       data=JSON.parse(raw+decoder.decode())
     } else if (typeof response?.json==='function') data=await response.json()
     stage = 'verify'
-    const cards=publisherRenderedCards(row,data,dep)
+    const cards=ordinary?publisherRenderedCards(row,data,dep):dep.spareCards(row,data,ts,allowed)
     const groups = Array.isArray(data)?data:data?.result
     const code = {stage,status,count:cards.length,groups:groups?.[0]?.results?.length??0,
       headings:groups?.[1]?.results?.length??0,
@@ -287,7 +554,7 @@ async function publisherRenderCycle(env,ts,dep) {
       actions:groups?.[0]?.results?.filter(x=>/ارسال رزومه|درخواست|apply/i.test(x.html)).length??0}
     await dep.monitor(env,key,code,ts)
     if (!cards.length) return
-    const active=await db.prepare("SELECT 1 AS ok FROM registry WHERE id=? AND url=? AND source=? AND method='cando' AND status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate')").bind(row.id,row.url,row.source).first()
+    const active=await db.prepare("SELECT 1 AS ok FROM registry WHERE id=? AND url=? AND source=? AND method=? AND status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate')").bind(row.id,row.url,row.source,ordinary?'cando':'employer').first()
     if (!active) return
     stage='publish'
     await dep.accept(env,row,cards,ts)
@@ -386,7 +653,7 @@ async function publisherVerifyProject(row,env,doc,ts,allowed,cards,dep) {
 async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
   if (row.method!=='structured') return
   if (row.id===45) return publisherVerifyProject(row,env,doc,ts,allowed,cards,dep)
-  if (![3,5,9,52].includes(row.id) || !cards.length) return
+  if (![3,5,9,13,46,52,55,57].includes(row.id) || !cards.length) return
   const root=new URL(row.url)
   if (root.protocol!=='https:' || root.username || root.password || root.search || root.hash) return
   const pagination=html=>{

@@ -2,6 +2,8 @@ import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
 import { marketApproved, marketCycle, mergeMarketRows } from './markets.js'
 import { marketExtra, marketGuest } from './market-extra.js'
 import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle } from './extra-publishers.js'
+import { employerNewsLink, employerNewsJob } from './employer-board.js'
+import { indexedEmployer, currentEmployerDetail } from './strict.js'
 
 async function read(url,limit=1000000,partial=false,hops=0,manual=false){
  const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
@@ -267,6 +269,7 @@ function reconcile(row,now){
  if(consistent&&['closed','expired','title_conflict','invalid_date','missing','access_denied','disallowed'].includes(note.state))return null;
  const proof=consistent&&note.state==='matched'&&Date.parse(note.checkedAt)>now-86400000&&Date.parse(note.checkedAt)<=now+120000?note:null;
  const facts=typeof row.facts==='string'?JSON.parse(row.facts):row.facts||{};
+ if(row.basis==='bid-countdown'&&!(Number.isFinite(facts.bidWindowEnd)&&facts.bidWindowEnd>now))return null;
  const company=proof?.company&&roleText(proof.company,110)||row.company;
  const city=roleText(row.city,70)||roleText(proof?.city,70)||'';
  const brand=company!==row.company?row.company:null;
@@ -299,9 +302,27 @@ function reconcile(row,now){
  return {title:row.title,company,brand,city,expiresAt,postedAt,facts,sourceEvidence};
 }
 
+// Internal /health only. Keep URLs, errors, notes and credentials out of
+// the dashboard payload. Published counts come from the public projection.
+function registryStates(registry,states){
+ const bySource=new Map(states.map(s=>[s.source,s]));
+ const known=new Set(['validated','observed','queued','failed','no_valid_posting','no_links','restricted','needs_review','not_postings','duplicate','access_blocked','pending']);
+ return registry.filter(r=>r.method!=='alias').map(row=>{
+   const live=bySource.get(row.source);
+   const legacy=firstParty.includes(row.source);
+   const lastSuccess=legacy?live?.lastSuccess:row.lastSuccess||live?.lastSuccess;
+   const lastAttempt=legacy?live?.lastAttempt:row.lastCheck||live?.lastAttempt;
+   const state=known.has(row.status)?row.status:'unknown';
+   const held=row.method==='held'||['restricted','access_blocked','needs_review'].includes(state);
+   const failed=!!(live?.error&&!['pending','in_progress'].includes(live.error))||(!legacy&&state==='failed');
+   return {source:row.source,company:row.name,state,held,failed,lastSuccess:lastSuccess||null,lastAttempt:lastAttempt||null}
+ })
+}
 async function api(req,e){
  const {DB}=e;
- const path=new URL(req.url).pathname;
+ const url=new URL(req.url),path=url.pathname;
+ const overview=path==='/health'&&url.search==='?overview=1';
+ let summary;
  if(!['/jobs','/health'].includes(path))return new Response(null,{status:404});
  if(req.method!=='GET')return new Response(null,{status:405,headers:{Allow:'GET'}});
  try{
@@ -309,6 +330,7 @@ async function api(req,e){
  DB.prepare('SELECT source,lastAttempt,lastSuccess,count,error FROM sources'),
  DB.prepare("SELECT j.*,m.data AS proof,s.error AS sourceError,f.facts,e.verifiedAt,e.postedAt,e.expiresAt,e.skills,e.basis,e.workMode FROM jobs j LEFT JOIN monitor m ON m.id='proof:'||j.id LEFT JOIN job_facts f ON f.id=j.id LEFT JOIN evidence e ON e.id=j.id JOIN sources s ON s.source=j.source WHERE j.misses=0 AND (s.error IS NULL OR s.error IN ('in_progress','timeout','index_500','index_502','index_503','index_504','index_520','index_522','index_524')) AND j.lastSeen>=? ORDER BY j.lastSeen DESC,j.id").bind(new Date(Date.now()-86400000).toISOString()),
  DB.prepare("SELECT id,name,url,source,method,status,reason,lastSuccess,lastCheck,nextCheck,periodHours FROM registry ORDER BY id")]);
+ if(overview)summary={registryCoverage:{registered:r.results.length},registryStates:registryStates(r.results,s.results)};
  await mergeMarketRows(e,j.results,r.results,s.results);
  const canonical=new Map(r.results.filter(x=>x.method!=='alias').map(x=>[x.source,x]));
  const jobs=[],seen=new Set(),active=new Set(),urls=new Set();
@@ -339,8 +361,24 @@ async function api(req,e){
  const reg=r.results,enabled=reg.filter(x=>!['held','alias'].includes(x.method)&&x.status!=='access_blocked').length;
  const blocked=reg.filter(x=>['restricted','access_blocked','needs_review'].includes(x.status)).length;
  const registryCoverage={registered:reg.length,enabled,active:reg.filter(x=>x.method!=='alias'&&active.has(x.source)).length,unsupported:reg.filter(x=>['duplicate','not_postings'].includes(x.status)).length,blocked};
- return Response.json({sources,updatedAt:jobs[0]?.lastSeen||null,count:jobs.length,...(path==='/jobs'?{jobs}:{registryCoverage,operations:{...await operations(e,measure(jobs),reg,s.results),coverage:coverageStats(jobs,reg)}})},{headers:{'Cache-Control':'no-store'}});
- }catch{console.error({event:'read_failed'});return Response.json({error:'unavailable'},{status:503})}
+ return Response.json({sources,updatedAt:jobs[0]?.lastSeen||null,count:jobs.length,...(path==='/jobs'?{jobs}:{...(overview?{jobs}:{}),registryCoverage,registryStates:summary?.registryStates||registryStates(reg,s.results),operations:{...await operations(e,measure(jobs),reg,s.results),coverage:coverageStats(jobs,reg)}})},{headers:{'Cache-Control':'no-store'}});
+ }catch{
+  console.error({event:'read_failed'});
+  if(overview){
+   // A bad projection or failed job query must not invent zero vacancies.
+   // Return only source check metadata to the authenticated dashboard.
+   try{
+    if(!summary){
+     const [registry,states]=await DB.batch([
+      DB.prepare('SELECT id,name,source,method,status,lastSuccess,lastCheck FROM registry ORDER BY id'),
+      DB.prepare('SELECT source,lastAttempt,lastSuccess,error FROM sources')]);
+     summary={registryCoverage:{registered:registry.results.length},registryStates:registryStates(registry.results,states.results)}
+    }
+    return Response.json({...summary,sources:[],feedUnavailable:true},{headers:{'Cache-Control':'no-store'}})
+   }catch{}
+  }
+  return Response.json({error:'unavailable'},{status:503})
+ }
 }
 async function digikala(e,origin,allowed){
  if(!allowed("/sitemap.xml"))throw Error("robots_denied");
@@ -647,7 +685,104 @@ function careerCards(row,doc,ts,allowed,hints){
  }
  return [...out.values()];
 }
+// A shared board is not itself a vacancy. A rendered card still needs a
+// dated posting, employer, explicit application URL and enabled action.
+function spareCards(row,data,ts,allowed){
+ if(row.id!==132||row.method!=='employer'||typeof allowed!=='function')return [];
+ const groups=Array.isArray(data)?data:data?.result;
+ const results=Array.isArray(groups)&&groups.find(g=>g.selector==='.job-card')?.results;
+ if(!Array.isArray(results))return [];
+ const out=new Map();
+ for(const x of results.slice(0,40)){
+  if(!(x?.width>0&&x.height>0)||typeof x.html!=='string'||x.html.length>30000)continue;
+  const html=x.html.replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/ig,'').replace(/<!--[\s\S]*?-->/g,'');
+  if(/\bdisabled\b|\bhidden\b|منقضی|بسته شده|تکمیل ظرفیت|اتمام مهلت|پایان مهلت|غیرفعال|لغو استخدام/.test(html))continue;
+  const action=[...html.matchAll(/<a\b([^>]{1,950})>([\s\S]{1,480}?)<\/a>/ig)].filter(m=>/\bjob-card__apply-btn\b/.test(m[1])&&/ارسال رزومه|درخواست|اقدام برای|ثبت نام|مشاهده/.test(clean(m[2])));
+  if(action.length!==1)continue;
+  const href=action[0][1].match(/\shref=["']([^"']{1,600})["']/i)?.[1];
+  if(!href||/(?:\.\.|[\\?#]|%(?:2f|5c|25|00))/i.test(href))continue;
+  try{
+   const url=candidate(row,href);
+   if(!url||!/^\/job-opportunity\/[1-9]\d{0,14}\/?$/.test(new URL(url).pathname))continue;
+   const body='<div class="job-card">'+html+'</div>';
+   const cards=careerCards(row,body,ts,allowed);
+   if(cards.length!==1||cards[0].url!==url||cards[0].city==='شریف')continue;
+   out.set(url,cards[0]);
+  }catch{}
+ }
+ return [...out.values()];
+}
+// An open freelance brief has its own identity and a current bid action.
+// The publisher label is never represented as the client's company.
+// An SSR countdown may start with three zero placeholders. Only a
+// single verified timestamp on the open timer wrapper can override them.
+function bidExpiry(panel,ts){
+ if(!/\bdata-expires\b/i.test(panel))return null;
+ if((panel.match(/\bdata-expires\b/ig)||[]).length!==1)return false;
+ const opener=/<(div|section|aside)\b[^>]{0,900}\sdata-expires\s*=\s*(["'])([^"']{1,60})\2[^>]{0,900}>/i.exec(panel);
+ if(!opener||/\/\s*>$/.test(opener[0])||!/\bclass=["'][^"']*\bdk-pd-countdown\b/i.test(opener[0]))return false;
+ let depth=1;
+ const rest=panel.slice(opener.index+opener[0].length);
+ for(const tag of rest.matchAll(/<(\/?)(div|section|aside)\b[^>]*>/ig)){
+  if(tag[2].toLowerCase()===opener[1].toLowerCase())depth+=tag[1]?-1:1;
+  if(depth<=0)return false;
+ }
+ const match=/^(\d{4}-\d\d-\d\d)[T ]([01]\d|2[0-3]):[0-5]\d:[0-5]\d((?:\.\d{1,6})?(?:Z|\+00:00|\+03:30))?$/.exec(opener[3]);
+ if(!match)return false;
+ const date=Date.parse(match[1]+'T00:00:00Z');
+ if(!Number.isFinite(date)||new Date(date).toISOString().slice(0,10)!==match[1])return false;
+ const stamp=opener[3].replace(' ','T'),start=Date.parse(ts),latest=start+30*86400000;
+ const zones=[...opener[0].matchAll(/\sdata-(?:time-?zone|tz)\s*=\s*(["'])([^"']{1,50})\1/ig)];
+ if(zones.length>1)return false;
+ const zone=zones[0]?.[2];
+ // Iran no longer observes DST. Never use the runtime machine's local zone.
+ const offset=['UTC','Etc/UTC','+00:00','Z'].includes(zone)?'Z':
+   zone==='+03:30'||(zone==='Asia/Tehran'&&match[1]>='2023-01-01')?'+03:30':'';
+ if(zone&&!offset||match[3]&&offset&&!stamp.endsWith(offset)&&!(offset==='Z'&&stamp.endsWith('+00:00')))return false;
+ if(match[3]||offset){
+  const limit=Date.parse(stamp+(match[3]?'':offset));
+  return limit>start&&limit<=latest?{until:limit,expires:new Date(limit).toISOString()}:false;
+ }
+ // Without an offset the whole UTC+14 through UTC-12 interval must be
+ // open and within the horizon. Its earliest edge is only a private cutoff.
+ const wall=Date.parse(stamp+'Z'),earliest=wall-14*3600000;
+ return earliest>start&&wall+12*3600000<=latest?{until:earliest,expires:null}:false;
+}
+function openBrief(row,doc,href,ts){
+ if(row.id!==47||row.method!=='structured'||candidate(row,href)!==href)return;
+ const html=doc.replace(/<(script|style|template|noscript|nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<!--[\s\S]*?-->/g,'');
+ const heading=[...html.matchAll(/<h1\b[^>]*>([\s\S]{1,950}?)<\/h1>/gi)];
+ if(heading.length!==1)return;
+ const title=roleText(heading[0][1]),label=roleText(row.name,64);
+ const key=t=>normalizeFacts(t).replace(/[^\p{L}\p{N}]+/gu,'');
+ const slug=decodeURIComponent(new URL(href).pathname.split('/').filter(Boolean).at(-1));
+ if(!label||!validTitle(title)||key(title).length<8||key(title)!==key(slug))return;
+ const body=normalizeFacts(clean(html));
+ if(/پایان مهلت|بسته شده|لغو (?:پروژه|شده)|پروژه پایان|تکمیل ظرفیت|اتمام پروژه|دیگر فعال نیست|پروژه در حال انجام|برنده انتخاب/.test(body))return;
+ const grids=[...html.matchAll(/<div\b[^>]{0,800}\bclass=["'][^"']*\bdk-pd-countdown__grid\b[^"']*["'][^>]*>/ig)];
+ if(grids.length!==1)return;
+ const start=grids[0].index;
+ const panel=html.slice(Math.max(0,start-1500),start);
+ const deadline=bidExpiry(panel+grids[0][0],ts);
+ if(deadline===false)return;
+ const caption=panel.slice(-620).replace(/^[^<>]*>/,' ');
+ const visible=/ارسال پیشنهاد/.test(normalizeFacts(clean(caption)));
+ const labelAction=/\s(?:aria-label|title)=["'][^"']{0,90}ارسال پیشنهاد[^"']{0,40}["']/i.test(panel.slice(-620));
+ if(!(visible||labelAction)||/disabled\b|\bhidden\b/.test((deadline?panel:caption)+grids[0][0]))return;
+ const grid=html.slice(start,start+3600);
+ const units=[...grid.matchAll(/<span\b[^>]*class=["'][^"']*\bdk-pd-countdown__num\s+(days|hours|minutes)\b[^"']*["'][^>]*>([^<]{1,14})<\/span>/ig)];
+ if(units.length!==3||units.map(x=>x[1]).join(',')!=='days,hours,minutes')return;
+ const values=units.map(m=>normalizeFacts(m[2]));
+ if(!values.every(n=>/^\d{1,2}$/.test(n))||+values[0]>30||+values[1]>23||+values[2]>59||(!deadline&&!values.some(n=>+n>0)))return;
+ const facts=factual({title,url:href},'',{},'project-detail',true);
+ facts.applicationEvidence='detail-only';
+ facts.employerDisclosed=false;
+ const relative=(values[0]*1440+values[1]*60+Number(values[2]))*60000;
+ facts.bidWindowEnd=Math.min(deadline?.until||Infinity,relative?Date.parse(ts)+relative:Infinity);
+ return {id:row.source+':project:'+hash(href),source:row.source,url:href,title,company:'پروژهٔ فریلنسری · '+label,city:'',basis:'bid-countdown',skills:facts.skills,posted:null,expires:deadline?.expires||null,facts};
+}
 function customDetail(row,doc,href,ts,plain){
+ if(row.id===47)return openBrief(row,doc,href,ts);
  if(![29,35,131,132,73,74,75,76,109,110].includes(row.id)&&row.method!=='cando')return;
  const stamp=asDate(doc.match(/(?:property|name)=["'](?:article:published_time|datePublished|publish_date)["'][^>]*content=["']([^"']+)["']/i)?.[1]);
  const dated=stamp&&stamp<=ts&&stamp>iso(ts,-45*24)?stamp:null;
@@ -668,11 +803,14 @@ function customDetail(row,doc,href,ts,plain){
  return directCard(row,title,company,city,href,dated);
 }
 function candidate(row,href){
+ if(row.id===11)return employerNewsLink(row,href);
  if(row.id===35&&typeof href==="string")href=href.replace(/\?page=\d+$/,"");
  const u=canonical(href,row.url);if(!u||u===row.url)return '';
  const p=decodeURI(new URL(u).pathname);
  if(row.method==='cando')return /\/job-detail\/[a-f0-9-]{36}\/?$/i.test(p)&&(!row.url.includes('/co/')||u.startsWith(row.url+'/'))?u:'';
  if(row.id===21)return /^\/magnet\/jobs\/[a-z0-9]{5}\/?$/i.test(p)?u:'';
+ if(row.id===13)return row.method==='structured'&&/^\/nw-[1-9]\d{0,14}\/?$/.test(p)?u:'';
+ if(row.id===55)return row.method==='structured'&&/^\/project\/[1-9]\d{0,14}\/[^/]+\/?$/.test(p)?u:'';
  if(row.id===47)return /^\/project\/[^/]+\/[^/]+\/[^/]+\/[^/]+\/?$/.test(p)?u:'';
  if(row.id===35)return /^\/career-opportunities\/\d+\//.test(p)?u:'';
  if(row.id===36)return /^\/14\d{2}\/\d+\/\d+\/[^/]+/.test(p)&&/استخدام/.test(p)?u:'';
@@ -723,6 +861,35 @@ async function discoverQuera(e,row,ts,allowed){
    e.DB.prepare("UPDATE registry SET status=CASE WHEN lastSuccess IS NOT NULL THEN 'validated' ELSE 'queued' END,reason='detail validation pending',lastCheck=?,nextCheck=?,cursor=? WHERE id=?").bind(ts,iso(ts,more?0.25:Math.min(row.periodHours||6,6)),next,row.id)
  ]);
 }
+// An existing detail URL is not automatically new work. Summarize the
+// queue inside the same batch, after INSERT OR IGNORE or a failed check.
+function detailSummary(db,row,ts,reason=null,next=null,cursor=null){
+ return db.prepare(
+  "UPDATE registry SET (status,reason)=(SELECT "+
+  "CASE WHEN recent THEN 'validated' WHEN pending THEN 'queued' ELSE 'no_valid_posting' END,"+
+  "CASE WHEN pending THEN 'detail validation pending' WHEN recent THEN 'verified role and application destination' ELSE coalesce(?,(SELECT reason FROM details WHERE source=? AND state='failed' AND reason IS NOT NULL ORDER BY nextCheck DESC LIMIT 1),'no_current_detail') END "+
+  "FROM (SELECT EXISTS(SELECT 1 FROM details WHERE source=? AND state='pending') AS pending,"+
+  "lastSuccess>? AND EXISTS(SELECT 1 FROM details WHERE source=? AND state='verified') AS recent)),"+
+  "lastCheck=?,nextCheck=coalesce(?,nextCheck),cursor=coalesce(?,cursor) "+
+  "WHERE id=? AND source=? AND status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate')"
+ ).bind(reason,row.source,row.source,iso(ts,-24),row.source,ts,next,cursor,row.id,row.source);
+}
+
+// Only transport failures qualify for one shortened interval. A second
+// consecutive failure returns to the normal daily backoff. HTTP refusals,
+// policy errors and unsuccessful validation are never retried early.
+function transportFailure(ex,phase){
+ if(!['policy','index','detail'].includes(phase))return '';
+ const name=String(ex?.name||''),message=String(ex?.message||'');
+ if(/^(?:TimeoutError|AbortError)$/.test(name)||/timeout|timed out|operation was aborted/i.test(message))return phase+'_timeout';
+ if(/fetch failed|network (?:connection|error)|connection (?:reset|closed)|socket (?:hang up|closed)|lost connection|failed to fetch/i.test(message))return phase+'_network';
+ return '';
+}
+function failureDelay(reason,previous,phase){
+ if(reason==='closed'||reason==='old_or_undated')return 168;
+ if(!/^(?:index|detail|policy)_(?:network|timeout)$/.test(reason)||/_(?:network|timeout)$/.test(previous||''))return 24;
+ return phase==='detail'?3:2;
+}
 async function scanRow(e,row,ts,cache,trace={}){
  trace.phase='policy';
  const url=new URL(row.url),root=new URL(indexOverrides[row.id]||row.url,row.url);
@@ -736,7 +903,7 @@ async function scanRow(e,row,ts,cache,trace={}){
  trace.phase='parse';
  const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text),...publisherCards(row,r.text,ts,allowed,{directCard,factual,asDate,freshText,hash,roleText,validTitle})];
  trace.phase='verify';
- if(row.id===45||cards.length&&[3,5,9,52].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
+ if(row.id===45||cards.length&&[3,5,9,13,46,52,55,57].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
  trace.phase='persist';
  if(row.id===36){
  const entries=[];
@@ -757,7 +924,7 @@ async function scanRow(e,row,ts,cache,trace={}){
  }
  const links=new Set();
  function push(raw){
- try{const u=candidate(row,raw);if(u&&allowed(new URL(u).pathname))links.add(u)}catch{}
+ try{const u=candidate(row,raw);if(u&&allowed(new URL(u).pathname+new URL(u).search))links.add(u)}catch{}
  }
  for(const a of r.text.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"']+)["']/ig))push(a[1]);
  for(const item of r.text.matchAll(/<(?:loc|link)>\s*(?:<!\[CDATA\[)?(https:\/\/[^<\]\s]+)/ig))push(item[1]);
@@ -773,7 +940,8 @@ async function scanRow(e,row,ts,cache,trace={}){
  let reason=all.length?'detail validation pending':row.method==='cando'||/<(?:app-root|app-jobs)|__NEXT_DATA__/i.test(r.text)?'no_static_detail_links':'no_eligible_job_links';
  const stmts=[];
  if(page.length)stmts.push(e.DB.prepare("INSERT OR IGNORE INTO details(source,url,discovered,nextCheck) SELECT ?,value,?,? FROM json_each(?)").bind(row.source,ts,ts,JSON.stringify(page)));
- stmts.push(e.DB.prepare("UPDATE registry SET status=CASE WHEN lastSuccess IS NOT NULL AND ? THEN 'validated' ELSE ? END,reason=?,lastCheck=?,nextCheck=?,cursor=? WHERE id=?").bind(page.length,page.length?'queued':'no_links',reason,ts,next,more?pos+page.length:0,row.id));
+ stmts.push(page.length?detailSummary(e.DB,row,ts,null,next,more?pos+page.length:0):
+  e.DB.prepare("UPDATE registry SET status='no_links',reason=?,lastCheck=?,nextCheck=?,cursor=0 WHERE id=?").bind(reason,ts,next,row.id));
  await e.DB.batch(stmts);
 }
 // Pairs of numeric registry IDs and exact, authorized HTTPS URLs.
@@ -791,9 +959,9 @@ async function scan(e,ts){
  const trace={};
  try{await scanRow(e,row,ts,cache,trace)}
  catch(ex){
- const why=/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:row.id===45?
- 'project_'+(trace.phase||'setup')+'_'+(/timeout|timed out|abort/i.test(ex.message)?'timeout':/network|fetch|connection/i.test(ex.message)?'network':'failed'):'fetch_or_parse_failed';
- await e.DB.prepare("UPDATE registry SET lastCheck=?,nextCheck=?,status=?,reason=? WHERE id=?").bind(ts,iso(ts,24),/robots|403|401|crawl_delay/.test(why)?'access_blocked':'failed',why,row.id).run();
+ const why=transportFailure(ex,trace.phase)||(/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:row.id===45?
+ 'project_'+(trace.phase||'setup')+'_'+(/timeout|timed out|abort/i.test(ex.message)?'timeout':/network|fetch|connection/i.test(ex.message)?'network':'failed'):'failed_'+trace.phase);
+ await e.DB.prepare("UPDATE registry SET lastCheck=?,nextCheck=?,status=?,reason=? WHERE id=?").bind(ts,iso(ts,failureDelay(why,row.reason,trace.phase)),/robots|403|401|crawl_delay/.test(why)?'access_blocked':'failed',why,row.id).run();
  }
  }
  await Promise.allSettled([...hosts.keys()].map(async h=>{let seen=false;for(const r of chosen.filter(x=>new URL(x.url).hostname===h)){if(seen)await new Promise(ok=>setTimeout(ok,2600));seen=true;await run(r)}}));
@@ -855,12 +1023,13 @@ function workMode(text,j){
  if(/تمام[ ‌-]وقت حضوری|صرفا[ً]? حضوری|\bon[ -]?site\b/i.test(s))return 'onsite';
  return null;
 }
-function parseDetail(row,doc,href,ts){
+function parseDetail(row,doc,href,ts,proof){
  const strict=['strict','structured'].includes(row.method);
  const closed=/آگهی (?:منقضی|غیرفعال)|تکمیل ظرفیت|پایان مهلت|مهلت .*به پایان رسیده|دیگر فعال نیست|no longer accepting|job has expired|position (?:has been |is )?closed/i;
  const plain=clean(doc.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>/gi,''));
  if(closed.test(plain))throw Error('closed');
- const added=publisherDetail(row,doc,href,ts,{directCard,factual,asDate,freshText});if(added)return added;
+ if(row.id===11)return employerNewsJob(row,doc,href,ts,{directCard,hash,roleText});
+ const added=publisherDetail(row,doc,href,ts,{directCard,factual,asDate,freshText,hash,roleText,validTitle});if(added)return added;
  const own=customDetail(row,doc,href,ts,plain);if(own)return own;
  const jd=extracted(doc);
  const j=jd.find(x=>x.url&&canonical(x.url,href)===href)||(jd.length===1&&!jd[0].url?jd[0]:null);
@@ -874,7 +1043,7 @@ function parseDetail(row,doc,href,ts){
  const city=roleText(loc?.address?.addressLocality||explicitLocation||loc?.address?.addressRegion||header.match(/(?:تهران|کرج|تبریز|شیراز|مشهد|اصفهان|Tehran|Karaj|Shiraz|Mashhad)/i)?.[0]||'',70);
  const posted=asDate(j?.datePosted),expires=asDate(j?.validThrough);
  if(!validTitle(title)||!company||j?.validThrough&&!expires||expires&&expires<=ts||posted&&posted>iso(ts,3))throw Error('invalid_or_expired');
- if(!expires&&(!posted&&strict||posted&&posted<iso(ts,-24*90)))throw Error('old_or_undated');
+ if(!expires&&(!posted&&strict||posted&&posted<iso(ts,-24*90))&&!(posted&&indexedEmployer(row)&&proof?.href===href&&proof.posted===posted&&proof.title===j?.title))throw Error('old_or_undated');
  if(!posted&&!expires&&!canApply)throw Error('undated');
  if([3,5,9,13,15,20].includes(row.id)){
    const card=j?.hiringOrganization?.name&&directCard(row,title,company,city,href,posted);
@@ -921,7 +1090,7 @@ function validateBoardDetail(row,doc,hints){
  throw Error('no_job_schema');
 }
 async function processDetails(e,ts){
- const tasks=(await e.DB.prepare("WITH due AS (SELECT *,row_number() OVER(PARTITION BY source ORDER BY nextCheck,attempts,url) rn FROM details WHERE nextCheck<=?) SELECT d.url AS target,r.* FROM due d JOIN registry r ON r.source=d.source WHERE d.rn<=3 AND r.method IN ('structured','strict','employer','cando') AND r.status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate') ORDER BY d.rn, (CASE WHEN d.source='r29' THEN 1 ELSE 0 END),coalesce(r.lastCheck,''),d.nextCheck LIMIT 40").bind(ts).all()).results;
+ const tasks=(await e.DB.prepare("WITH due AS (SELECT *,row_number() OVER(PARTITION BY source ORDER BY nextCheck,attempts,url) rn FROM details WHERE nextCheck<=?) SELECT d.url AS target,d.reason AS previousFailure,r.* FROM due d JOIN registry r ON r.source=d.source WHERE d.rn<=3 AND r.method IN ('structured','strict','employer','cando') AND r.status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate') ORDER BY d.rn, (CASE WHEN d.source='r29' THEN 1 ELSE 0 END),coalesce(r.lastCheck,''),d.nextCheck LIMIT 40").bind(ts).all()).results;
  const hosts=new Map();
  for(const row of tasks){
  if(approved.get(row.id)!==row.url)continue;
@@ -929,17 +1098,18 @@ async function processDetails(e,ts){
  if(u.origin!==new URL(row.url).origin||!candidate(row,row.target))continue;
  if(!hosts.has(u.hostname)&&hosts.size===5)continue;
  const queue=hosts.get(u.hostname)||[];
- if(queue.length<3)queue.push(row);
+ if(queue.length<(indexedEmployer(row)?1:3))queue.push(row);
  hosts.set(u.hostname,queue);
  }
  await Promise.allSettled([...hosts.values()].map(async queue=>{
  let allowed,yazdHints;
  for(const row of queue){
- let state='failed',reason=null;
+ let state='failed',reason=null,phase='policy';
  try{
  if(allowed)await new Promise(ok=>setTimeout(ok,row.id===36?3200:2600));
  const u=new URL(row.target);allowed=allowed||await permitted(u.origin,[]);
- if(!allowed(u.pathname))throw Error('robots_denied');
+ if(!allowed(u.pathname+u.search))throw Error('robots_denied');
+ phase='detail';
  if(row.id===29&&!yazdHints){
  const root=new URL(indexOverrides[29]||row.url,row.url);
  if(!allowed(root.pathname))throw Error('robots_denied');
@@ -951,12 +1121,16 @@ async function processDetails(e,ts){
  }
  const detail=await read(row.target,1100000);
  if(detail.status!==200)throw Error('detail_'+detail.status);
- const job=row.id===29?validateBoardDetail(row,detail.text,yazdHints):parseDetail(row,detail.text,row.target,ts);
+ const proof=indexedEmployer(row)?await currentEmployerDetail(row,detail.text,row.target,ts,{allowed,read,extracted}):null;
+ phase='validate';
+ const job=row.id===29?validateBoardDetail(row,detail.text,yazdHints):parseDetail(row,detail.text,row.target,ts,proof);
  if(!job)throw Error('no_job_schema');
+ phase='persist';
  await accept(e,row,[job],ts);state='verified';
- }catch(ex){reason=/^(robots_\w+|no_job_schema|old_or_undated|undated|invalid_or_expired|closed|detail_\d+|oversize)$/.test(ex.message)?ex.message:'fetch_or_validation_failed'}
- await e.DB.prepare("UPDATE details SET state=?,reason=?,nextCheck=?,attempts=attempts+1 WHERE url=?").bind(state,reason,iso(ts,state==='verified'?12:reason==='closed'||reason==='old_or_undated'?168:24),row.target).run();
- if(reason)await e.DB.prepare("UPDATE registry SET status=CASE WHEN NOT EXISTS(SELECT 1 FROM details WHERE source=? AND state='pending') THEN 'no_valid_posting' ELSE 'queued' END,reason=?,lastCheck=? WHERE source=? AND method<>'alias' AND lastSuccess IS NULL").bind(row.source,reason,ts,row.source).run();
+ }catch(ex){reason=transportFailure(ex,phase)||(/^(robots_\w+|no_job_schema|old_or_undated|undated|invalid_or_expired|closed|detail_\d+|oversize)$/.test(ex.message)?ex.message:'failed_'+phase)}
+ const done=e.DB.prepare("UPDATE details SET state=?,reason=?,nextCheck=?,attempts=attempts+1 WHERE url=?").bind(state,reason,iso(ts,state==='verified'?12:failureDelay(reason,row.previousFailure,'detail')),row.target);
+ if(reason)await e.DB.batch([done,detailSummary(e.DB,row,ts,reason)]);
+ else await done.run();
  if(reason&&['closed','invalid_or_expired','detail_404','detail_410'].includes(reason))await e.DB.prepare('UPDATE jobs SET misses=3 WHERE source=? AND url=?').bind(row.source,row.target).run();
  }
  }));
@@ -1213,7 +1387,7 @@ async function scheduled(c,e,ctx){
  const ts=new Date(c.scheduledTime).toISOString();
  const minute=Math.floor(c.scheduledTime/60000);
  const age=c.scheduledTime-Date.parse(e.KC_MARKET_START);
- if(e.KC_BROWSER&&minute%5===4)ctx.waitUntil(publisherRenderCycle(e,ts,{approved,permitted,accept,backup,monitor,factual,hash,roleText,validTitle}));
+ if(e.KC_BROWSER&&minute%5===4)ctx.waitUntil(publisherRenderCycle(e,ts,{approved,permitted,accept,backup,monitor,factual,hash,roleText,validTitle,spareCards}));
  else if(e.KC_MARKETS&&(minute%5===1||minute%5===3||minute%5!==0&&age>=0&&age<480000))ctx.waitUntil(marketCycle(e,ts,{marketExtra,marketGuest,permitted,roleText,validTitle,hash,factual,accept,backup,monitor}));else ctx.waitUntil(supplementalCycle(e,ts));
  const marker=await e.DB.prepare("SELECT ts FROM monitor WHERE id='heartbeat'").first();
  await monitor(e,'heartbeat',{version:3},ts);

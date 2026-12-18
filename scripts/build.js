@@ -81,7 +81,7 @@ await writeFile('dist/worker.js', [...declarations, routes].join('\n'))
 // The sync deployment is a single module. Replace only the named imports
 // in the entry file; source adapters have no runtime package dependencies.
 let sync = await read('workers/sync.js')
-for (const name of ['facts', 'markets', 'market-extra', 'extra-publishers']) {
+for (const name of ['facts', 'markets', 'market-extra', 'extra-publishers', 'strict', 'employer-board']) {
   const declaration = new RegExp("^import \\{[^}\\n]+\\} from '\\./" + name + "\\.js'$", 'm')
   if (!declaration.test(sync)) throw Error('Missing sync import for ' + name)
   const module = await inline('workers/' + name + '.js')
