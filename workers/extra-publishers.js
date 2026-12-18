@@ -386,7 +386,36 @@ function publisherActiveProject(row,doc,href,ts,dep) {
     expires:null,skills:facts.skills,basis,facts}
 }
 
+// An undated index does not establish recency. Accept the individual
+// vacancy only when its displayed ad number matches its public permalink.
+function publisherExactVacancy(row,doc,href,dep) {
+  const url=new URL(href,row.url)
+  const id=/^\/nw-([1-9]\d{0,14})\/?$/.exec(url.pathname)?.[1]
+  if (!id || row.method!=='structured' || url.protocol!=='https:' || url.username || url.password ||
+      url.search || url.hash || url.origin!==new URL(row.url).origin) throw Error('no_job_schema')
+  const visible=doc.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|noscript|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
+  const headings=[...visible.matchAll(/<h1\b[^>]*>([\s\S]{1,660}?)<\/h1>/ig)]
+  const title=headings.length===1 && publisherText(headings[0][1])
+  const label=dep.roleText(row.name,64)
+  if (!label || !title || title.length>170 || !dep.validTitle(title) ||
+      /&#|منقضی|لغو شد|بسته شده|درخواست کار|جویای کار/.test(title)) throw Error('no_job_schema')
+  const panel=visible.slice(headings[0].index+headings[0][0].length).replace(/<[^>]{0,1800}>/g,' ')
+    .replace(/(?:&nbsp;|&zwnj;|[\s‌\u200e\u200f])+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک')
+    .replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).trim().slice(0,1200)
+  const posted=/^((?:\d{1,3}\s*(?:روز|ساعت|دقیقه|هفته)\s*(?:پیش|قبل)|امروز|دیروز|چند لحظه پیش|همین الان))\s*(?:\||[،؛-])?\s*کد آگهی\s*[:：]?\s*(\d+)(?!\d)/.exec(panel)
+  if (!posted || posted[2]!==id || !dep.freshText(posted[1])) throw Error('old_or_undated')
+  const place=/موقعیت مکانی\s*[:：]?\s*([آ-یـ \-()]{2,70}?)\s*(?:تحصیلات|محل فعالیت|مزایا|مهارت|نوع همکاری|جنسیت|دسته بندی)/.exec(panel)?.[1]
+  const city=publisherText(place)
+  if (!city || /نامشخص|توافقی|مشخص نشده/.test(city)) throw Error('no_job_schema')
+  const basis='publisher-detail',facts=dep.factual({title,url:url.href},'',{title},basis,true)
+  facts.employerDisclosed=false
+  facts.applicationEvidence='detail-only'
+  return {id:row.source+':'+dep.hash(url.href),source:row.source,title,company:'آگهی استخدام · '+label,city,
+    url:url.href,posted:null,expires:null,skills:facts.skills,basis,facts}
+}
+
 function publisherDetail(row,doc,href,ts,dep) {
+  if (row.id===13) return publisherExactVacancy(row,doc,href,dep)
   if (row.id===55) return publisherActiveProject(row,doc,href,ts,dep)
   // A numbered vacancy may continue to the strict JobPosting validator.
   // Never treat category routes, application pages or tracking links as jobs.
