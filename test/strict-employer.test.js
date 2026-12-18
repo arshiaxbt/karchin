@@ -92,6 +92,16 @@ test('Employer form with a script-driven submit control still requires an enable
   }
 })
 
+test('An exact primary h2 is accepted only when the page has no h1', async () => {
+  const role = doc.replaceAll('h1', 'h2')
+  assert.equal((await inspect({ body: role })).posted, schema.datePosted)
+  for (const body of ['<h1>Another role</h1>' + role, role + '<h1>Another role</h1>',
+    '<h2>Another role</h2>' + role, '<h1></h1>' + role, role.replaceAll('h2', 'h3')]) {
+    assert.equal(await inspect({ body }), undefined)
+    assert.equal(calls.length, 0)
+  }
+})
+
 test('Built sync parser retains original posting date and reconfirms proof URL and job identity', async () => {
   const bundled = readFileSync('dist/sync.js', 'utf8').replace(/export default [^;]+;?\s*$/, 'parseDetail')
   const parse = runInNewContext(bundled, { URL, TextEncoder })
