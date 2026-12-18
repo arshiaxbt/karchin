@@ -299,6 +299,22 @@ function reconcile(row,now){
  return {title:row.title,company,brand,city,expiresAt,postedAt,facts,sourceEvidence};
 }
 
+// Internal /health only. Keep URLs, errors, notes and credentials out of
+// the dashboard payload. Published counts come from the public projection.
+function registryStates(registry,states){
+ const bySource=new Map(states.map(s=>[s.source,s]));
+ const known=new Set(['validated','observed','queued','failed','no_valid_posting','no_links','restricted','needs_review','not_postings','duplicate','access_blocked','pending']);
+ return registry.filter(r=>r.method!=='alias').map(row=>{
+   const live=bySource.get(row.source);
+   const legacy=firstParty.includes(row.source);
+   const lastSuccess=legacy?live?.lastSuccess:row.lastSuccess||live?.lastSuccess;
+   const lastAttempt=legacy?live?.lastAttempt:row.lastCheck||live?.lastAttempt;
+   const state=known.has(row.status)?row.status:'unknown';
+   const held=row.method==='held'||['restricted','access_blocked','needs_review'].includes(state);
+   const failed=!!(live?.error&&!['pending','in_progress'].includes(live.error))||(!legacy&&state==='failed');
+   return {source:row.source,company:row.name,state,held,failed,lastSuccess:lastSuccess||null,lastAttempt:lastAttempt||null}
+ })
+}
 async function api(req,e){
  const {DB}=e;
  const path=new URL(req.url).pathname;
@@ -339,7 +355,7 @@ async function api(req,e){
  const reg=r.results,enabled=reg.filter(x=>!['held','alias'].includes(x.method)&&x.status!=='access_blocked').length;
  const blocked=reg.filter(x=>['restricted','access_blocked','needs_review'].includes(x.status)).length;
  const registryCoverage={registered:reg.length,enabled,active:reg.filter(x=>x.method!=='alias'&&active.has(x.source)).length,unsupported:reg.filter(x=>['duplicate','not_postings'].includes(x.status)).length,blocked};
- return Response.json({sources,updatedAt:jobs[0]?.lastSeen||null,count:jobs.length,...(path==='/jobs'?{jobs}:{registryCoverage,operations:{...await operations(e,measure(jobs),reg,s.results),coverage:coverageStats(jobs,reg)}})},{headers:{'Cache-Control':'no-store'}});
+ return Response.json({sources,updatedAt:jobs[0]?.lastSeen||null,count:jobs.length,...(path==='/jobs'?{jobs}:{registryCoverage,registryStates:registryStates(reg,s.results),operations:{...await operations(e,measure(jobs),reg,s.results),coverage:coverageStats(jobs,reg)}})},{headers:{'Cache-Control':'no-store'}});
  }catch{console.error({event:'read_failed'});return Response.json({error:'unavailable'},{status:503})}
 }
 async function digikala(e,origin,allowed){
