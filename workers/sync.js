@@ -682,6 +682,33 @@ function careerCards(row,doc,ts,allowed,hints){
  }
  return [...out.values()];
 }
+// A shared board is not itself a vacancy. A rendered card still needs a
+// dated posting, employer, explicit application URL and enabled action.
+function spareCards(row,data,ts,allowed){
+ if(row.id!==132||row.method!=='employer'||typeof allowed!=='function')return [];
+ const groups=Array.isArray(data)?data:data?.result;
+ const results=Array.isArray(groups)&&groups.find(g=>g.selector==='.job-card')?.results;
+ if(!Array.isArray(results))return [];
+ const out=new Map();
+ for(const x of results.slice(0,40)){
+  if(!(x?.width>0&&x.height>0)||typeof x.html!=='string'||x.html.length>30000)continue;
+  const html=x.html.replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1>/ig,'').replace(/<!--[\s\S]*?-->/g,'');
+  if(/\bdisabled\b|\bhidden\b|منقضی|بسته شده|تکمیل ظرفیت|اتمام مهلت|پایان مهلت|غیرفعال|لغو استخدام/.test(html))continue;
+  const action=[...html.matchAll(/<a\b([^>]{1,950})>([\s\S]{1,480}?)<\/a>/ig)].filter(m=>/\bjob-card__apply-btn\b/.test(m[1])&&/ارسال رزومه|درخواست|اقدام برای|ثبت نام|مشاهده/.test(clean(m[2])));
+  if(action.length!==1)continue;
+  const href=action[0][1].match(/\shref=["']([^"']{1,600})["']/i)?.[1];
+  if(!href||/(?:\.\.|[\\?#]|%(?:2f|5c|25|00))/i.test(href))continue;
+  try{
+   const url=candidate(row,href);
+   if(!url||!/^\/job-opportunity\/[1-9]\d{0,14}\/?$/.test(new URL(url).pathname))continue;
+   const body='<div class="job-card">'+html+'</div>';
+   const cards=careerCards(row,body,ts,allowed);
+   if(cards.length!==1||cards[0].url!==url||cards[0].city==='شریف')continue;
+   out.set(url,cards[0]);
+  }catch{}
+ }
+ return [...out.values()];
+}
 function customDetail(row,doc,href,ts,plain){
  if(![29,35,131,132,73,74,75,76,109,110].includes(row.id)&&row.method!=='cando')return;
  const stamp=asDate(doc.match(/(?:property|name)=["'](?:article:published_time|datePublished|publish_date)["'][^>]*content=["']([^"']+)["']/i)?.[1]);
@@ -1283,7 +1310,7 @@ async function scheduled(c,e,ctx){
  const ts=new Date(c.scheduledTime).toISOString();
  const minute=Math.floor(c.scheduledTime/60000);
  const age=c.scheduledTime-Date.parse(e.KC_MARKET_START);
- if(e.KC_BROWSER&&minute%5===4)ctx.waitUntil(publisherRenderCycle(e,ts,{approved,permitted,accept,backup,monitor,factual,hash,roleText,validTitle}));
+ if(e.KC_BROWSER&&minute%5===4)ctx.waitUntil(publisherRenderCycle(e,ts,{approved,permitted,accept,backup,monitor,factual,hash,roleText,validTitle,spareCards}));
  else if(e.KC_MARKETS&&(minute%5===1||minute%5===3||minute%5!==0&&age>=0&&age<480000))ctx.waitUntil(marketCycle(e,ts,{marketExtra,marketGuest,permitted,roleText,validTitle,hash,factual,accept,backup,monitor}));else ctx.waitUntil(supplementalCycle(e,ts));
  const marker=await e.DB.prepare("SELECT ts FROM monitor WHERE id='heartbeat'").first();
  await monitor(e,'heartbeat',{version:3},ts);
