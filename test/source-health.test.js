@@ -90,3 +90,18 @@ test('Private source health preserves last checks with unknown counts if job rea
   assert.equal(requests.length,1)
   assert.equal((await sync.fetch(new Request('https://internal/jobs'),{DB})).status,503)
 })
+
+test('Only canonical numeric bulletin links reach the browser with their routing parameter',async()=>{
+  const base='https://jobs.example.org/'
+  const source='r11',other='demo'
+  const sources=[source,other].map(source=>({...board,source,indexUrl:base}))
+  const links=['news.php?p=124','news.php?p=125','news.php?p=0','news.php?p=124&extra=x',
+    'news.php?p=124#fragment','other?p=127','news.php?p=x','news.php?p=9999999999','news.php?p=1&p=2']
+  const jobs=links.map((path,i)=>({...listing,source,title:'Analyst '+i,url:base+path}))
+  jobs.push({...listing,source:other,title:'Other',url:base+'other?p=123'})
+  const response=await site.fetch(new Request(origin+'/api/jobs'),{FEED:{fetch:async()=>Response.json({jobs,sources})}})
+  const publicFeed=await response.json()
+  assert.deepEqual(publicFeed.jobs.map(j=>j.url),[base+links[0],base+links[1],base+'other'])
+  const {absorb}=await import('../web/matcher.js')
+  assert.deepEqual(absorb(publicFeed).map(j=>j.url),[base+links[0],base+links[1],base+'other'])
+})

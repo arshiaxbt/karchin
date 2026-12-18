@@ -134,7 +134,13 @@ function publicData(data){
   let u;try{u=new URL(r.url)}catch{continue}
   if(u.protocol!=='https:'||u.hostname!==host||u.port||u.username||u.password)continue;
   if(!u.pathname.replace(/\//g,'')&&!verifiedRootCard(r,src,u))continue;
-  if(r.applyOnBoard!==true||!/^#:~:text=[^&#]{1,1500}$/.test(u.hash))u.hash='';for(const key of [...u.searchParams.keys()])if(!/^(?:id|jobId|position|job_id|job|vacancy_id|offer_id|jid|jobid|career_id)$/i.test(key)||!/^[a-z0-9_-]{1,150}$/i.test(u.searchParams.get(key)))u.searchParams.delete(key);
+  // This publisher identifies each posting by a single numeric parameter.
+  // Never preserve unrelated parameters or collapse two jobs to the index.
+  const bulletin=r.source==='r11';
+  if(bulletin&&(u.origin+'/'!==src.indexUrl||u.pathname!=='/news.php'||
+     !/^\?p=[1-9]\d{0,8}$/.test(u.search)||u.hash||u.href!==r.url||r.applyOnBoard===true))continue;
+  if(r.applyOnBoard!==true||!/^#:~:text=[^&#]{1,1500}$/.test(u.hash))u.hash='';
+  if(!bulletin)for(const key of [...u.searchParams.keys()])if(!/^(?:id|jobId|position|job_id|job|vacancy_id|offer_id|jid|jobid|career_id)$/i.test(key)||!/^[a-z0-9_-]{1,150}$/i.test(u.searchParams.get(key)))u.searchParams.delete(key);
   const url=u.href,title=safe(r.title,220),company=safe(r.company,150),city=safe(r.city,100),sourceName=safe(src?.company,100)||u.hostname;
   const applyOnBoard=r.applyOnBoard===true;const canonical=url.replace(/\/+$/,'');const key=applyOnBoard?canonical+'|'+[normalizeJob(company),normalizeJob(title),normalizeJob(city)].join('|'):canonical;
   if(!title||!company||seen.has(key)||url.length>2048||!applyOnBoard&&key===src?.indexUrl?.replace(/\/+$/,''))continue;
