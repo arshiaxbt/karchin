@@ -114,6 +114,22 @@ test('Only the observed empty employer slot can precede the template role headin
   }
 })
 
+test('Title-free forms must post to the same job with all ATS fields and no role conflicts', async () => {
+  const ats = '<form class="js-apply-form" method="post" action="/jobs/qaxasd/apply">' +
+    '<div class="js-personal-information"><input type="email"><input type="file"></div>' +
+    '<button type="button" class="js-apply-job-button">ارسال رزومه</button></form>'
+  assert.equal((await inspect({ application: ats })).posted, schema.datePosted)
+  assert.equal((await inspect({ application: ats.replace(' action="/jobs/qaxasd/apply"', '') })).posted, schema.datePosted)
+  for (const application of [ats.replace('qaxasd', 'xxzzcc'), ats.replace('"/jobs/qaxasd/apply"', '/other'), ats.replace('/jobs/qaxasd/apply', '/apply'),
+    ats.replace('js-personal-information', 'any'), ats.replace('js-apply-form', 'other'),
+    ats.replace('js-apply-job-button', 'other'), ats.replace('<button ', '<button disabled '),
+    ats.replace('<button ', '<button formaction="/other" '), '<base href="https://elsewhere.invalid">' + ats,
+    '<h2>Another role</h2>' + ats, '<h1>Another role</h1>' + ats, '<div data-job-title="Other"></div>' + ats,
+    ats + ats, ats.replace('post', 'get'), ats.replace('type="file"', 'type="hidden"')]) {
+    assert.equal(await inspect({ application }), undefined)
+  }
+})
+
 test('Built sync parser retains original posting date and reconfirms proof URL and job identity', async () => {
   const bundled = readFileSync('dist/sync.js', 'utf8').replace(/export default [^;]+;?\s*$/, 'parseDetail')
   const parse = runInNewContext(bundled, { URL, TextEncoder })
