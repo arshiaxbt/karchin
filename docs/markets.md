@@ -20,6 +20,12 @@
 
 کارچین در هر نوبت یکی از صفحه‌ها را تازه می‌کند. در فاصلهٔ بررسی صفحه‌های قدیمی‌تر، برای یافتن آگهی‌های تازه به صفحهٔ اول برمی‌گردد. با جابه‌جایی آگهی‌ها بین صفحات ممکن است بعضی موارد دوباره دیده شوند یا از قلم بیفتند. تعداد آگهی‌های قابل‌نمایش به تازگی، مجوز، تکراری نبودن، اعتبار اطلاعات و محدودیت هر منبع بستگی دارد. برای مثال، با سقف روزانهٔ ۲۴ درخواست و ۲۰ نتیجه در هر پاسخ جابینجا، حداکثر ۴۸۰ رکورد خام در روز دریافت می‌شود. تعداد آگهی‌های متمایز و تأییدشده معمولاً کمتر است.
 
+## سنجش پوشش در نسخهٔ منتشرشده
+
+[آزمون انتشار](../scripts/check-semantic.mjs) تعداد آگهی‌های موجود در خروجی عمومی را بر اساس دامنهٔ پیوند درخواست محاسبه می‌کند. این شمارش علاوه بر هفت دامنهٔ بالا، کاربوم، ایران‌استخدام، کاردیکس، فریلنسیتو، پارس‌کدرز و دامنه‌های اچ‌آرکاندو را هم در نظر می‌گیرد. زیردامنه‌ها در شمارش هر ناشر با هم جمع می‌شوند. ممکن است چند کارفرما روی یک دامنه آگهی منتشر کنند یا برای ثبت درخواست به دامنهٔ دیگری پیوند بدهند.
+
+عدد مثبت حضور آگهی معتبر در همان نمونه را نشان می‌دهد. عدد صفر می‌تواند حاصل نبودِ آگهی تازه، محدودیت دسترسی، نیاز به تأیید منبع یا تغییر قالب صفحه باشد. نام هر دامنه در آزمون به‌تنهایی نشانهٔ فعال بودن دریافت نیست. آماده شدن نمایهٔ جست‌وجوی معنایی مرحلهٔ جداگانه‌ای دارد. تا آن زمان آگهی‌ها با تطبیق عادی بررسی می‌شوند.
+
 ## Operator checks
 
 1. Review the [registry and refresh logic](../workers/markets.js), [marketplace adapters](../workers/market-extra.js) and [publisher parsers](../workers/extra-publishers.js). Enable only permitted sources in the private sync Worker. Keep each source's original registry identity. The registry row must match the configured canonical URL and the `market` method. Keep restricted, blocked and unverified rows inactive pending approval. Apply the additive [feed indexes](../migrations/db/0002_feed_indexes.sql) in the feed database only. When adapting a private feed query, compare its results and query plan before replacing a literal prefix scan with an indexed range.

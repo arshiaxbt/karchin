@@ -33,13 +33,17 @@ async function checkPair() {
   assert.ok(feed.ok,'Public job feed unavailable')
   const {jobs}=await feed.json()
   // Print counts only. Coverage is a snapshot, independent of AI quality.
-  const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','jobvision.ir','divar.ir','ponisha.ir']
+  const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','karboom.io',
+    'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir',
+    'jobvision.ir','divar.ir','ponisha.ir']
   const counts=Object.fromEntries(domains.map(host=>[host,0]))
   const hosts=new Set()
   for(const listing of jobs){
     const host=URL.parse(listing.url)?.hostname.replace(/^www\./,'')
-    if(host)hosts.add(host)
-    if(Object.hasOwn(counts,host))counts[host]++
+    if(!host)continue
+    hosts.add(host)
+    const domain=domains.find(d=>host===d||host.endsWith('.'+d))
+    if(domain)counts[domain]++
   }
   console.log('Verified public feed by destination', JSON.stringify(counts))
   console.log('Destination host count',hosts.size)
@@ -52,13 +56,13 @@ async function checkPair() {
     headers:{Origin:origin,'Content-Type':'application/json'},
     body:JSON.stringify(input),signal:AbortSignal.timeout(15000)
   })
-  let prior, priorRole
+  let prior, priorRole,initialPending
   for (const [language,cv] of [
-    ['fa','سوابق شغلی\nداشبورد طراحی کردم\nمهارت‌ها\nSQL، Power BI'],
-    ['en','Work Experience\nBuilt dashboards\nSkills\nSQL, Power BI']
+    ['fa','سوابق شغلی\nداشبورد طراحی کردم'],
+    ['en','Work Experience\nBuilt dashboards']
   ]) {
     const plan=discoveryPlan(parseResumeProfile(cv,{analyzeProfile}),'',discoverySignals)
-    assert.deepEqual(plan?.body,{consent:true,target:'',role:'',skills:['SQL','Power BI'],signals:['dashboard']})
+    assert.deepEqual(plan?.body,{consent:true,target:'',role:'',skills:[],signals:['dashboard']})
     const {skills,signals}=plan.body
     const response=await post('/api/discover',plan.body)
     console.log('Resume AI response',language,response.status)
@@ -67,7 +71,7 @@ async function checkPair() {
     const profile=await response.json()
     assert.equal(profile.ok,true)
     assert.equal(profile.basis,'inferred')
-    assert.ok(profile.signals.every(id=>signals.includes(id)))
+    assert.deepEqual(profile.signals,signals)
     assert.ok(profile.evidence.every(skill=>skills.includes(skill)))
     const role=plan.read(profile)?.role
     assert.ok(typeof role==='string' && role.length>0 && role.length<=100)
@@ -98,16 +102,18 @@ async function checkPair() {
     console.log('Public corpus coverage',language,JSON.stringify({feed:ids.size,total,indexed,pending,overlap,beyondEight}))
     assert.ok(beyondEight>0,'Expected at least one scored job past the first eight in feed order')
     assert.ok(overlap>8,'Expected matches outside the original eight')
+    if(initialPending===undefined)initialPending=pending
     if(prior){
+      console.log('Index backlog first and latest',initialPending,pending)
       const shared=[...seen.keys()].filter(id=>prior.has(id))
       const differences=shared.map(id=>Math.abs(seen.get(id)-prior.get(id)))
       const maxDelta=differences.reduce((a,b)=>Math.max(a,b),0)
       console.log('Cross-language score agreement',JSON.stringify({shared:shared.length,maxDelta}))
     }
     prior=seen
+    const order=hybridOrder(jobs,pair,language,role,seen,Date.now(),cv)
+    console.log('Hybrid reference ranks',language,JSON.stringify(order))
     if (analyst && accountant && seen.has(analyst.id) && seen.has(accountant.id)) {
-      const order=hybridOrder(jobs,pair,language,role,seen,Date.now(),cv)
-      console.log('Hybrid reference ranks',language,JSON.stringify(order))
       console.log('Reference pair similarities',language,{
         analyst:seen.get(analyst.id)??null, accountant:seen.get(accountant.id)??null
       })

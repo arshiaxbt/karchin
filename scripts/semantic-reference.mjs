@@ -25,12 +25,26 @@ export function hybridOrder(jobs, pair, language, role, scores, now=Date.now(), 
   const snapshot = catalog.slice()
   try {
     catalog.splice(0, catalog.length, ...absorb({jobs}))
-    const results = rank(raw,'',{remoteOnly:false,prepared:bilingualSections(raw),
-      discoveryRole:resume?role:undefined,semanticScores:scores})
-      .filter(({j})=>now-Date.parse(j.checkedAt)<86400000 &&
-        (!j.expiresAt || Date.parse(j.expiresAt)>now) && !j.closed && !j.expired)
-    const position = job=>results.findIndex(r=>r.j.publicId===job?.id)+1 || null
-    return {results:results.length, analyst:position(pair.analyst), accountant:position(pair.accountant)}
+    const prepared=bilingualSections(raw)
+    const compare=(discoveryRole,semanticScores)=>rank(raw,'',{
+      remoteOnly:false,prepared,discoveryRole,semanticScores
+    }).filter(({j})=>now-Date.parse(j.checkedAt)<86400000 &&
+      (!j.expiresAt || Date.parse(j.expiresAt)>now) && !j.closed && !j.expired)
+    const position=(rows,job)=>rows.findIndex(r=>r.j.publicId===job?.id)+1 || null
+    const results=compare(resume?role:undefined,scores)
+    const order={results:results.length, analyst:position(results,pair.analyst), accountant:position(results,pair.accountant)}
+    if(resume){
+      const ordinary=compare()
+      const directed=compare(role)
+      const prior=new Set(ordinary.map(r=>r.j.publicId))
+      const added=rows=>rows.filter(r=>!prior.has(r.j.publicId)).length
+      order.guidance={
+        ordinary:ordinary.length,ordinaryAnalyst:position(ordinary,pair.analyst),
+        guided:directed.length,guidedAnalyst:position(directed,pair.analyst),
+        addedByRole:added(directed),addedInFinal:added(results)
+      }
+    }
+    return order
   } finally {
     catalog.splice(0,catalog.length,...snapshot)
   }
