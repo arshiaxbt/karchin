@@ -25,33 +25,48 @@ async function checkPair() {
   const feed=await get('/api/jobs')
   assert.ok(feed.ok,'Public job feed unavailable')
   const {jobs}=await feed.json()
-  // Fixed roles allow a cross-language comparison on the same pair of jobs.
-  const candidates=jobs.filter(j=>/^kc_[0-9a-f]{16}$/.test(j?.id))
-  const a=candidates.find(j=>/تحلیل[ ‌]*گر داده|data analyst/i.test(j.title))
-  const b=candidates.find(j=>/حسابدار|accountant/i.test(j.title) && j.id!==a?.id)
-  if (!a || !b) {
-    console.log('Skipped both live checks. The public feed lacks a comparable analyst and accountant pair.')
-    return
+  // Print counts only. Coverage is a snapshot, independent of AI quality.
+  const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','jobvision.ir','divar.ir','ponisha.ir']
+  const counts=Object.fromEntries(domains.map(host=>[host,0]))
+  for(const listing of jobs){
+    const host=URL.parse(listing.url)?.hostname.replace(/^www\./,'')
+    if(Object.hasOwn(counts,host))counts[host]++
   }
-  const ids=[a.id,b.id]
-  const roles=['analyst','accountant']
+  console.log('Verified public feed by destination', JSON.stringify(counts))
+  const ids=new Set(jobs.map(j=>j.id))
+  assert.ok(ids.size>8, 'Insufficient public corpus for a whole-feed check')
+  const analyst=jobs.find(j=>/تحلیل[ ‌]*گر داده|data analyst/i.test(j.title))
+  const accountant=jobs.find(j=>/حسابدار|accountant/i.test(j.title))
   for (const [language,role] of [['fa','تحلیلگر داده'],['en','data analyst']]) {
     const res=await fetch(origin+'/api/semantic',{
       method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
       headers:{Origin:origin,'Content-Type':'application/json'},
-      body:JSON.stringify({consent:true,role,skills:['SQL','Power BI'],ids}),
-      signal:AbortSignal.timeout(12000)
+      body:JSON.stringify({consent:true,role,skills:['SQL','Power BI'],scope:'all'}),
+      signal:AbortSignal.timeout(15000)
     })
-    console.log('Synthetic pair HTTP response',language,res.status)
+    console.log('Synthetic corpus HTTP response',language,res.status)
     assert.equal(res.status,200)
     assert.match(res.headers.get('cache-control')||'',/no-store/)
-    const data=await res.json()
-    assert.ok(data.ok===true && data.scores?.length===2)
-    assert.ok(data.scores.every((s,i)=>s.id===ids[i] && Number.isFinite(s.similarity) &&
-      s.similarity>=0 && s.similarity<=1))
-    const result=data.scores.map(({similarity},i)=>({role:roles[i],similarity}))
-      .sort((a,b)=>b.similarity-a.similarity)
-    console.log('Semantic pair order',language,JSON.stringify(result))
+    const {ok,scores,total,indexed,pending}=await res.json()
+    assert.equal(ok,true)
+    assert.ok(Array.isArray(scores))
+    assert.ok([total,indexed,pending].every(n=>Number.isSafeInteger(n)&&n>=0))
+    assert.equal(total,indexed+pending)
+    assert.equal(indexed,scores.length)
+    assert.ok(scores.every(s=>/^kc_[0-9a-f]{16}$/.test(s.id)&&Number.isFinite(s.similarity)&&s.similarity>=0&&s.similarity<=1))
+    const seen=new Map(scores.map(s=>[s.id,s.similarity]))
+    assert.equal(seen.size,indexed)
+    // The scheduled sync may publish a fresh snapshot between GET and POST.
+    const overlap=scores.filter(s=>ids.has(s.id)).length
+    const beyondEight=jobs.slice(8).filter(j=>seen.has(j.id)).length
+    console.log('Public corpus coverage',language,JSON.stringify({feed:ids.size,total,indexed,pending,overlap,beyondEight}))
+    assert.ok(beyondEight>0,'Expected at least one scored job past the first eight in feed order')
+    assert.ok(overlap>8,'Expected matches outside the original eight')
+    if (analyst && accountant) {
+      console.log('Reference pair similarities',language,{
+        analyst:seen.get(analyst.id)??null, accountant:seen.get(accountant.id)??null
+      })
+    }
   }
 }
 

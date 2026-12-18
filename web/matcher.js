@@ -519,14 +519,22 @@ function rank(raw,forced='',prefs={}){
     }
   }
   const {alternatives,reqHit,reqGap,prefHit,prefGap,conflicts,hit}=assessRequirements(j,p);
-  if(!role&&!(new Set(reqHit.map(skillKey)).size>=2&&reqHit.length>reqGap.length&&!roles.size&&!p.targeted))continue;
-  if(!role)role={label:reqHit.join(' + '),target:'مهارت‌های الزامی',direct:false,weight:55,combo:true};
+  // Evaluate the full catalog, including jobs that have no matching title tokens.
+  // Similarity never constitutes evidence of a skill or waives a hard condition.
+  const similarity=prefs.semanticScores?.get(j.publicId);
+  const semantic=Number.isFinite(similarity)&&similarity>=0&&similarity<=1;
+  const strong=semantic&&similarity>=0.76;
+  if(!role&&new Set(reqHit.map(skillKey)).size>=2&&reqHit.length>reqGap.length&&!roles.size&&!p.targeted)
+    role={label:reqHit.join(' + '),target:'مهارت‌های الزامی',direct:false,weight:55,combo:true};
+  if(!role&&strong&&!conflicts.length)
+    role={label:p.label||'مهارت‌های انتخابی',target:j.title,direct:false,weight:72,discovered:true};
+  if(!role)continue;
   if(!role.direct&&(prefs.allowRelated===false||(p.targeted&&!prefs.allowRelated)))continue;
-  if(role.direct&&!exactTitle&&isRoleSecondary(role,roles,p.priority)&&!hit.length)continue;
+  if(!strong&&role.direct&&!exactTitle&&isRoleSecondary(role,roles,p.priority)&&!hit.length)continue;
   // General customer service is not enough to qualify for a technical help desk.
   if(!role.direct&&role.id==='support'&&jr.has('helpdesk')&&!reqHit.length&&!/ (?:پشتیبانی فنی|فناوری اطلاعات|شبکه|it|troubleshooting|software support|help ?desk|sql|linux|windows|عیب یابی) /.test(cv))continue;
   const adjacentAllowed=['software','backend','frontend','fullstack','dotnet','devops','sre','data','bi','dataeng','mobile','logistics','distribution','fleet','ai','ml','science','marketing','hr','recruit','accounting','finance','security','network','sysadmin','project','scrum','helpdesk','support','sales','phone','field','client'].includes(role.id);
-  if(!role.direct&&!role.combo&&!adjacentAllowed&&relevantEvidence(hit,title)===0)continue;
+  if(!strong&&!role.direct&&!role.combo&&!adjacentAllowed&&relevantEvidence(hit,title)===0)continue;
   const relevant=hit.filter(x=>!title.includes(clean(x))&&(!role.label||!clean(role.label).includes(clean(x))));
   const jl=levelOf(clean(j.requirements?.seniority))||levelOf(clean(j.title))||levelOf(clean(j.requirements?.employmentType));
   const sameLevel=jl&&jl===p.seniority;
@@ -544,10 +552,13 @@ function rank(raw,forced='',prefs={}){
   const coverage=reqHit.length+reqGap.length;
   const score=role.weight+(role.direct?0:-3)+(location?12:0)+(remote?12:0)+levelAdjustment+(short?-15:yearsKnown?5:0)+(coverage?(reqHit.length-reqGap.length)*20/coverage:0)+Math.min(6,prefHit.length*3)+Math.min(9,relevant.length*3)+Math.min(8,evidence.filter(e=>e.kind==="work").length*4)-Math.min(18,conflicts.length*9);
   if(score<42)continue;
-  out.push({j,role,hit,alternatives,reqHit,reqGap,prefHit,location,remote,sameLevel,mismatch,jl,score,yearsKnown,short,min,seniority:p.seniority,years,approximateYears,prefGap,conflicts,evidence,exactTitle,targeted:p.targeted});
+  // Keep the unscored order, and bound the semantic signal so that evidence
+  // and explicit preferences still decide between similar openings.
+  const adjustment=semantic?Math.max(-15,Math.min(28,(similarity-.65)*80)):0;
+  out.push({j,role,hit,alternatives,reqHit,reqGap,prefHit,location,remote,sameLevel,mismatch,jl,score:score+adjustment,...(semantic?{semantic:true,strong}:{}),yearsKnown,short,min,seniority:p.seniority,years,approximateYears,prefGap,conflicts,evidence,exactTitle,targeted:p.targeted});
  }
  const directCount=out.filter(x=>x.role.direct).length;
- return out.filter(x=>x.role.direct||directCount<5||x.hit.length>=2).sort((a,b)=>b.score-a.score||Date.parse(b.j.postedAt||b.j.checkedAt)-Date.parse(a.j.postedAt||a.j.checkedAt))
+ return out.filter(x=>x.role.direct||x.strong||directCount<5||x.hit.length>=2).sort((a,b)=>b.score-a.score||Date.parse(b.j.postedAt||b.j.checkedAt)-Date.parse(a.j.postedAt||a.j.checkedAt))
 }
 const sample='کارشناس فروش با سه سال تجربهٔ فروش تلفنی، مذاکره و ارتباط با مشتریان در تهران. مسلط به CRM و Excel.';
 const validLink=s=>/^(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/[^\s/?#]+\/?(?:[?#]\S*)?$/i.test(s);

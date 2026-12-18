@@ -86,57 +86,70 @@ function createIntake({$,msg,fa,node,parse,withoutLinks,splitSkills,digits,chang
 function createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint}){
   const roles=new Map(roleIndex.flatMap(([,items])=>items.map(([s])=>[clean(s),s])));
   const skills=new Map(canonicalSkillIndex);
-  let key='',payload=null,active=null,scores=null;
+  let key='',payload=null,active=null,scores=null,catalog=new Set();
   function reset(){
-    active?.abort();active=null;scores=null;payload=null;key='';
+    active?.abort();active=null;scores=null;payload=null;key='';catalog.clear();
     $('semanticOpt').disabled=false;$('semanticReset').hidden=true;
     $('semantic').hidden=true;$('semantic').open=false;
     msg('semanticTerms','');msg('semanticStatus','')
   }
-  function order(rows,p,target,filters){
-    if(!p||document.documentElement.dataset.kcSemantic!=='enabled'){reset();return rows}
+  // Match by stable public ID. No shortlist, query text or filters leave the page.
+  function prepare(jobs,p,target){
+    if(!p||document.documentElement.dataset.kcSemantic!=='enabled'){reset();return null}
     const role=roles.get(clean(target||p.role||''))||'';
     const blocked=new Set([...(p.learning||[]),...(p.negated||[])].map(x=>skills.get(clean(x))));
     const terms=[...new Set((p.skills||[]).map(x=>skills.get(clean(x))).filter(s=>s&&!blocked.has(s)))].slice(0,10);
-    const top=rows.slice(0,8),ids=top.map(r=>r.j.publicId);
-    if((!role&&!terms.length)||ids.length<2||new Set(ids).size!==ids.length||ids.some(x=>typeof x!=='string'||!x)){
-      reset();return rows
-    }
-    const next={consent:true,role,skills:terms,ids};
-    const nextKey=JSON.stringify([next,filters,top.map(x=>[x.j.title,x.j.description,x.score,x.pref])]);
+    const ids=jobs.map(j=>j.publicId).filter(Boolean);
+    if((!role&&!terms.length)||!ids.length){reset();return null}
+    const next={consent:true,role,skills:terms,scope:'all'};
+    const nextKey=JSON.stringify([next,target,ids]);
     if(nextKey!==key){
-      reset();key=nextKey;payload=next;
+      reset();key=nextKey;payload=next;catalog=new Set(ids);
       $('semantic').hidden=false;
-      msg('semanticTerms',[role,terms.join('، '),'شناسهٔ '+fa(ids.length)+' آگهی نخست'].filter(Boolean).join(' · '))
+      msg('semanticTerms',[role,terms.join('، ')].filter(Boolean).join(' · '))
     }
-    if(!scores)return rows;
-    const bonus=r=>8*scores.get(r.j.publicId);
-    const adjusted=top.slice().sort((a,b)=>(b.score+b.pref+bonus(b))-(a.score+a.pref+bonus(a)));
-    for(const r of adjusted)r.semantic=true;
-    return adjusted.concat(rows.slice(ids.length))
+    return scores
+  }
+  function parseScores(result){
+    const {total,indexed,pending,scores:items}=result;
+    if(![total,indexed,pending].every(n=>Number.isSafeInteger(n)&&n>=0)||
+       total!==indexed+pending||!Array.isArray(items)||items.length!==indexed)
+      throw Error('unavailable');
+    const seen=new Set(),usable=new Map();
+    for(const entry of items){
+      if(!entry||typeof entry.id!=='string'||!entry.id||seen.has(entry.id)||
+        !Number.isFinite(entry.similarity)||entry.similarity<0||entry.similarity>1)
+          throw Error('unavailable');
+      seen.add(entry.id);
+      if(catalog.has(entry.id))usable.set(entry.id,entry.similarity)
+    }
+    if(!indexed)throw Error('indexing');
+    if(!usable.size)throw Error('stale');
+    return usable
   }
   $('semanticOpt').onclick=async()=>{
     if(document.documentElement.dataset.kcSemantic!=='enabled'||!payload||active||scores||$('semantic').hidden||!$('semantic').open)return;
     const body=payload;
     const ctrl=new AbortController();active=ctrl;
-    const timeout=setTimeout(()=>ctrl.abort(),8000);
+    const timeout=setTimeout(()=>ctrl.abort(),10000);
     $('semanticOpt').disabled=true;$('semanticReset').hidden=false;
     msg('semanticReset','لغو بررسی');$('semanticReset').focus({preventScroll:true});msg('semanticStatus','در حال بررسی شباهت معنایی…');
     try{
       const response=await fetch('/api/semantic',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
-        referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
+        referrerPolicy:'origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
       const result=await response.json();
-      if(ctrl.signal.aborted||!response.ok||result?.ok!==true||!Array.isArray(result.scores)||result.scores.length!==body.ids.length||
-          !result.scores.every((s,i)=>s?.id===body.ids[i]&&Number.isFinite(s.similarity)&&s.similarity>=0&&s.similarity<=1))
-        throw Error(result?.reason||'unavailable');
       if(active!==ctrl||body!==payload)return;
-      scores=new Map(result.scores.map(s=>[s.id,s.similarity]));
-      msg('semanticStatus','شباهت معنایی برای '+fa(scores.size)+' آگهی در ترتیب لحاظ شد. ممکن است ترتیب ثابت بماند.');
+      if(ctrl.signal.aborted||!response.ok||result?.ok!==true)throw Error(result?.reason||'unavailable');
+      scores=parseScores(result);
+      const note=result.pending?' '+fa(result.pending)+' آگهی هنوز در حال آماده‌سازی است.':'';
+      const drift=result.indexed!==scores.size||result.total!==catalog.size?' فهرست تغییر کرده است. برای دریافت نسخهٔ تازه، آگهی‌ها را به‌روز کن.':'';
+      const fallback=scores.size<catalog.size?' برای بقیه تطبیق عادی انجام شد.':'';
+      msg('semanticStatus','شباهت معنایی برای '+fa(scores.size)+' از '+fa(catalog.size)+' آگهی در ترتیب لحاظ شد.'+note+drift+fallback+' فیلترها همچنان اعمال می‌شوند.');
       msg('semanticReset','بازگشت به ترتیب عادی');
       paint()
     }catch(error){
       if(active!==ctrl||body!==payload)return;
-      const why=ctrl.signal.aborted||error.message==='timeout'?'مهلت بررسی تمام شد.':error.message==='limited'?'سهمیهٔ بررسی فعلاً در دسترس نیست.':error.message==='stale'?'آگهی‌ها تغییر کرده‌اند.':'بررسی معنایی در دسترس نیست.';
+      const why=ctrl.signal.aborted||error.message==='timeout'?'مهلت بررسی تمام شد.':error.message==='limited'?'سهمیهٔ بررسی فعلاً در دسترس نیست.':error.message==='indexing'?'آگهی‌ها برای جست‌وجوی معنایی در حال آماده‌سازی‌اند.':error.message==='stale'?'آگهی‌ها تغییر کرده‌اند.':'بررسی معنایی در دسترس نیست.';
       scores=null;msg('semanticStatus',why+' ترتیب عادی حفظ شد.');
       $('semanticOpt').disabled=false;
       if(document.activeElement===$('semanticReset'))$('semanticOpt').focus({preventScroll:true});
@@ -150,6 +163,6 @@ function createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint}){
     $('semanticOpt').disabled=false;$('semanticReset').hidden=true;
     msg('semanticStatus','ترتیب عادی نمایش داده می‌شود.');paint();$('semanticOpt').focus()
   };
-  return {reset,order}
+  return {reset,prepare}
 }
 export { createIntake, createSemantic }

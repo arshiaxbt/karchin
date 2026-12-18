@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mockIndex } from '../scripts/fixtures-index.js'
 import site from '../dist/worker.js'
 import { sampleFeed } from '../scripts/fixtures.js'
 
@@ -117,4 +118,147 @@ test('rate limit, upstream failure and malformed vectors preserve the fallback w
   f.env.AI.run = async () => { f.inference.push('unexpected') }
   assert.equal((await f.send()).status,503)
   assert.equal(f.inference.length,0)
+})
+
+const corpus = {consent:true,role:'تحلیلگر داده',skills:['SQL','Power BI'],scope:'all'}
+
+async function searchFixture(t) {
+  const f = await fixture()
+  f.env.KC_INDEX = mockIndex()
+  t.after(() => f.env.KC_INDEX.close())
+  f.env.AI.run = async (model,{text}) => {
+    assert.equal(model,'@cf/baai/bge-m3')
+    assert.ok(Array.isArray(text) && text.length <= 24)
+    f.inference.push(text)
+    return {data:text.map(s=>/data analyst|تحلیلگر داده/i.test(s) ? vector(1,0) : vector(0,1))}
+  }
+  f.status = async () => {
+    const res = await site.fetch(new Request(origin+'/api/semantic/status'),f.env)
+    return res.json()
+  }
+  f.tick = () => site.scheduled({},f.env)
+  return f
+}
+
+test('the 600th public posting can win from either language with one candidate embedding', async t => {
+  const {env,feed,send,inference,status,tick} = await searchFixture(t)
+  const data = feed.jobs.pop()
+  const base = feed.jobs[0]
+  feed.jobs = Array.from({length:599},(_,i)=>({...base,company:'Example '+i,
+    title:'Analyst support '+i,url:'https://jobs.example.org/desk/'+i}))
+  feed.jobs.push(data)
+  // Repeated ticks are bounded and resumable across the 512-key read boundary.
+  let progress
+  for (let i=0;i<10;i++) {
+    await tick()
+    progress = await status()
+    if (!progress.pending) break
+    if (!i) assert.deepEqual(progress,{ok:true,total:600,indexed:72,pending:528})
+  }
+  assert.deepEqual(progress,{ok:true,total:600,indexed:600,pending:0})
+  assert.equal(inference.flat().length,600)
+  const {results}=await env.KC_INDEX.prepare('SELECT page FROM kc_bge_pack_v1 ORDER BY page').all()
+  assert.equal(results.length,4)
+  const jobs = (await (await site.fetch(new Request(origin+'/api/jobs'),env)).json()).jobs
+  const winner = jobs.at(-1).id
+  for (const role of ['تحلیلگر داده','Data Analyst']) {
+    const start=performance.now()
+    const result = await send({...corpus,role})
+    console.log('Full semantic 600 jobs '+role+' (test harness including JSON, feed, D1 and validation) ms:',(performance.now()-start).toFixed(2))
+    assert.equal(result.status,200)
+    assert.equal(result.total,600)
+    assert.equal(result.scores.length,600)
+    assert.equal(result.pending,0)
+    assert.equal(new Set(result.scores.map(s=>s.id)).size,600)
+    assert.deepEqual(result.scores.filter(s=>s.similarity>0.5),[{id:winner,similarity:1}])
+    assert.deepEqual(inference.at(-1),[role.toLowerCase()+', SQL, Power BI'])
+    assert.ok(!JSON.stringify(result).includes('Analyst'))
+  }
+  await tick()
+  assert.equal(inference.flat().length,602)
+})
+
+test('reuse identical terms, exclude stale IDs, and selectively refresh changed posting skills', async t => {
+  const {feed,send,inference,status,tick} = await searchFixture(t)
+  feed.jobs.push({...feed.jobs[0],url:'https://jobs.example.org/copy',company:'Other'})
+  feed.jobs[2].title = 'Developer fake@example.org 09123456789'
+  feed.jobs[2].skills.push('invalid@sample.example')
+  await tick()
+  assert.equal(inference.flat().length,5)
+  assert.doesNotMatch(JSON.stringify(inference),/@|09123456789|Other/)
+  assert.deepEqual(await status(),{ok:true,total:6,indexed:6,pending:0})
+  feed.jobs[0].closed=true
+  feed.jobs[1].expiresAt=new Date(Date.now()-10000).toISOString()
+  feed.jobs[2].skills=['SQL']
+  const result = await send(corpus)
+  assert.equal(result.total,4)
+  assert.equal(result.indexed,3)
+  assert.equal(result.pending,1)
+  await tick()
+  assert.deepEqual(inference.at(-1),['Developer, SQL'])
+  assert.deepEqual(await status(),{ok:true,total:4,indexed:4,pending:0})
+})
+
+test('indexing failure preserves earlier batches and retry processes only missing terms', async t=>{
+  const {feed,env,inference,send,tick,status} = await searchFixture(t)
+  const seed = feed.jobs[0]
+  feed.jobs = Array.from({length:30},(_,i)=>({...seed,title:'دستیار '+i,url:seed.url+'/'+i}))
+  const good = env.AI.run
+  env.AI.run = (...args) => {
+    if (inference.length===1) throw Error('3036')
+    return good(...args)
+  }
+  await assert.rejects(tick,/incomplete/)
+  assert.deepEqual(await status(),{ok:true,total:30,indexed:24,pending:6})
+  assert.equal((await send(corpus)).status,429)
+  env.AI.run = good
+  await tick()
+  assert.equal(inference.at(-1).length,6)
+  assert.equal((await send(corpus)).indexed,30)
+})
+
+test('corpus privacy gate rejects raw text, extra IDs or missing opt-in before inference', async t=>{
+  const {send,body,reads,inference,limits,env} = await searchFixture(t)
+  for(const override of [{scope:'partial'},{ids:body.ids},{consent:false},{cv:'sample'},{role:'test@example.com'},{skills:['555-555-5555']}]) {
+    assert.equal((await send({...corpus,...override})).status,400)
+  }
+  const db = env.KC_INDEX
+  env.KC_INDEX = undefined
+  assert.equal((await send(corpus)).status,503)
+  env.KC_INDEX = db
+  assert.equal(reads.length+inference.length+limits.length,0)
+})
+
+test('Divar stays excluded unless server supplies both partner markers, sole source and canonical URL',async()=>{
+  const {feed,env} = await fixture()
+  feed.sources = [{source:'r7',company:'Publisher',hostname:'divar.ir'}]
+  const job = {...feed.jobs[0],source:'r7',url:'https://divar.ir/v/Example_9',
+    basis:'partner-feed',sourceEvidence:{match:'partner-feed'}}
+  async function count(overrides) {
+    feed.jobs=[{...job,...overrides}]
+    const res=await site.fetch(new Request(origin+'/api/jobs'),env)
+    return (await res.json()).jobs.length
+  }
+  assert.equal(await count({}),1)
+  for(const override of [{source:'divar'},{basis:'listing'},{sourceEvidence:null},{url:'https://divar.ir/'},
+    {url:job.url+'?code=x'},{applyOnBoard:true},{url:'https://divar.ir/v/a/b'},{validated:false}]) {
+    assert.equal(await count(override),0)
+  }
+  feed.sources[0].source='other'
+  assert.equal(await count({source:'other'}),0)
+  feed.sources[0]={source:'r7',hostname:'other.example.org'}
+  assert.equal(await count({url:'https://other.example.org/v/Example_9'}),0)
+})
+
+test('packed-index upgrade recovers durable rows and idle ticks never rewrite vector pages',async t=>{
+  const {tick,env,inference,send} = await searchFixture(t)
+  await tick()
+  assert.equal(inference.flat().length,5)
+  await env.KC_INDEX.prepare('DROP TABLE kc_bge_pack_v1').run()
+  await tick()
+  assert.equal(inference.flat().length,5)
+  assert.equal((await send(corpus)).indexed,5)
+  const initial = await env.KC_INDEX.prepare('SELECT total_changes() AS writes').all()
+  await tick()
+  assert.deepEqual(await env.KC_INDEX.prepare('SELECT total_changes() AS writes').all(),initial)
 })
