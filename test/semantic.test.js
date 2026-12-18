@@ -171,7 +171,7 @@ test('the 600th public posting can win from either language with one candidate e
     assert.equal(result.pending,0)
     assert.equal(new Set(result.scores.map(s=>s.id)).size,600)
     assert.deepEqual(result.scores.filter(s=>s.similarity>0.5),[{id:winner,similarity:1}])
-    assert.deepEqual(inference.at(-1),[role.toLowerCase()+', SQL, Power BI'])
+    assert.deepEqual(inference.at(-1),['data analyst, SQL, Power BI'])
     assert.ok(!JSON.stringify(result).includes('Analyst'))
   }
   await tick()
@@ -261,4 +261,43 @@ test('packed-index upgrade recovers durable rows and idle ticks never rewrite ve
   const initial = await env.KC_INDEX.prepare('SELECT total_changes() AS writes').all()
   await tick()
   assert.deepEqual(await env.KC_INDEX.prepare('SELECT total_changes() AS writes').all(),initial)
+})
+
+test('reviewed Persian and English aliases use one embedding input without merging specialties',async t=>{
+  const {tick,send,inference} = await searchFixture(t)
+  await tick()
+  const calls = inference.length
+  for (const [label,expected] of [
+    ['تحلیلگر داده','data analyst'],['تحلیل گر داده','data analyst'],['Data Analyst','data analyst'],
+    ['تحلیلگر کسب و کار','business analyst'],['تحلیلگر فرایند کسب و کار','business process analyst'],
+    ['مهندس داده','data engineer'],['دانشمند داده','data scientist'],['کارشناس تحلیل داده','data analyst'],
+    ['business analytics','business analytics'],['data reporting analyst','data reporting analyst'],
+    ['حسابدار','accountant'],['کمک حسابدار','کمک حسابدار'],['حسابداری صنعتی','حسابداری صنعتی'],
+    ['مدیر محصول','product manager'],['مالک محصول','product owner'],['طراح محصول','product designer'],
+    ['مهندس شبکه','network engineer'],['مدیر شبکه','network administrator'],
+    ['پزشک','physician'],['پرستار','nurse'],['تراشکار CNC','CNC machinist'],['اپراتور CNC','CNC operator']
+  ]) {
+    const before = inference.length
+    const result = await send({...corpus,role:label})
+    assert.equal(result.status,200,label)
+    assert.equal(inference.length,before+1)
+    assert.deepEqual(inference.at(-1),[expected+', SQL, Power BI'],label)
+  }
+  assert.ok(inference.length>calls)
+  for(const role of ['تحلیلگر داده آزمایشی','تحلیلگر داده / profile@example.org','مهندس داده 123']){
+    assert.equal((await send({...corpus,role})).status,400)
+  }
+})
+
+test('cross-language titles yield identical scores even if the embedding model favors one script',async t=>{
+  const {tick,send,env,body} = await searchFixture(t)
+  // Deterministic regression fixture. Posting vectors are already indexed.
+  await tick()
+  env.AI.run = async (_model,{text}) => ({data:text.map(term=>/^[a-z]/i.test(term)?vector(1,0):vector(0,1))})
+  const fa = await send(corpus)
+  const en = await send({...corpus,role:'data analyst'})
+  assert.equal(fa.status,200)
+  assert.deepEqual(fa.scores,en.scores)
+  const byId = new Map(fa.scores.map(s=>[s.id,s.similarity]))
+  assert.ok(byId.get(body.ids[1])>byId.get(body.ids[0]))
 })
