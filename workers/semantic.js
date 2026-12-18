@@ -46,7 +46,7 @@ const semanticDictionary = (() => {
     for (const field of [job.requiredSkills,job.skills]) {
       if (!Array.isArray(field)) continue
       for (let i=0;i<Math.min(40,field.length) && terms.size<9;++i) {
-        const label=canonicalSkillIndex.get(clean(field[i]))
+        const label=skills.has(field[i]) ? field[i] : canonicalSkillIndex.get(clean(field[i]))
         if (label) terms.add(label)
       }
     }
@@ -103,8 +103,10 @@ function corpusTexts(records) {
     const title = safe(job.title, 220).normalize('NFKC')
       .replace(/(?:https?:\/\/|www\.|\S*@)\S+|(?:[+\d۰-۹٠-٩][\d۰-۹٠-٩ \-().]{5,}[\d۰-۹٠-٩])/giu, ' ')
       .replace(/\s+/g,' ').trim()
-    const row = publicToolRecord({title,company:'',skills:job.skills,requiredSkills:job.requiredSkills})
+    const row = publicToolRecord({title,company:''})
     if (!row) continue
+    row.skills=job.skills
+    row.requiredSkills=job.requiredSkills
     const text = semanticDictionary.publicTerms(row)
     if (!text) continue
     if (!keys.has(text)) keys.set(text,[])
@@ -130,21 +132,29 @@ function packVector(v) {
   let peak = 0
   for (let i=0; i<1024; ++i) peak = Math.max(peak,Math.abs(v[i]))
   const bytes = new Uint8Array(1024)
-  for (let i=0; i<1024; ++i) bytes[i] = Math.round(v[i] / peak * 127)
-  return bytes.toBase64 ? bytes.toBase64() : btoa(String.fromCharCode(...bytes))
+  let square=0
+  for (let i=0; i<1024; ++i) {
+    const n=Math.round(v[i] / peak * 127)
+    bytes[i] = n
+    square+=n*n
+  }
+  return [bytes.toBase64 ? bytes.toBase64() : btoa(String.fromCharCode(...bytes)),Math.sqrt(square)]
 }
 
-function packedCosine(value,query,norm) {
-  if (typeof value !== 'string' || value.length !== 1368) return null
+function packedCosine(value,query,storedNorm) {
+  if (typeof value !== 'string' || value.length!==1368 || !Number.isFinite(storedNorm) || storedNorm<=0) return null
   let bytes
   try {
     bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(value) : Uint8Array.from(atob(value), ch=>ch.charCodeAt(0))
   } catch { return null }
-  if (bytes.length !== 1024) return null
-  const v = new Int8Array(bytes.buffer,bytes.byteOffset,1024)
-  let square=0, dot=0
-  for (let i=0; i<1024; ++i) { square+=v[i]*v[i]; dot+=v[i]*query[i] }
-  const score = dot / (Math.sqrt(square) * norm)
+  if (bytes.length!==1024) return null
+  const v=new Int8Array(bytes.buffer,bytes.byteOffset,1024)
+  let dot=0
+  for (let i=0; i<1024; i+=8) {
+    dot+=v[i]*query[i]+v[i+1]*query[i+1]+v[i+2]*query[i+2]+v[i+3]*query[i+3]+
+      v[i+4]*query[i+4]+v[i+5]*query[i+5]+v[i+6]*query[i+6]+v[i+7]*query[i+7]
+  }
+  const score=dot/storedNorm
   return Number.isFinite(score) ? Math.round(Math.max(0,Math.min(1,score))*10000)/10000 : null
 }
 
@@ -154,8 +164,8 @@ async function corpusRows(db,keys,withData,visit) {
   // result contains more than 512 compressed vectors (~700 KiB).
   for (let i=0;i<all.length;i+=512) {
     const sql = withData ?
-      'SELECT term,vec FROM kc_bge_m3_v1 WHERE term IN (SELECT value FROM json_each(?))' :
-      'SELECT term FROM kc_bge_m3_v1 WHERE term IN (SELECT value FROM json_each(?)) AND length(vec)=1368'
+      'SELECT term,vec,norm FROM kc_bge_m3_v1 WHERE term IN (SELECT value FROM json_each(?))' :
+      'SELECT term FROM kc_bge_m3_v1 WHERE term IN (SELECT value FROM json_each(?)) AND length(vec)=1368 AND norm>0'
     const {results}=await db.prepare(sql).bind(JSON.stringify(all.slice(i,i+512))).all()
     for (const row of results) {
       const ids=keys.get(row.term)
@@ -167,7 +177,7 @@ async function corpusRows(db,keys,withData,visit) {
 async function buildCorpus(env) {
   if (!corpusAvailable(env)) return
   const db = env.KC_INDEX
-  await db.prepare('CREATE TABLE IF NOT EXISTS kc_bge_m3_v1(term TEXT PRIMARY KEY, vec TEXT NOT NULL, created INTEGER NOT NULL) WITHOUT ROWID').run()
+  await db.prepare('CREATE TABLE IF NOT EXISTS kc_bge_m3_v1(term TEXT PRIMARY KEY, vec TEXT NOT NULL, norm REAL NOT NULL, created INTEGER NOT NULL) WITHOUT ROWID').run()
   const {keys}=corpusTexts(publicData(await readFeed(env,'jobs')).jobs)
   if (!keys.size) return
   // Keep through temporary upstream gaps. Drop unused keys after seven days.
@@ -191,8 +201,8 @@ async function buildCorpus(env) {
     const text=pending.slice(i,i+24)
     const result=await env.AI.run(modelName,{text})
     if (!Array.isArray(result?.data) || result.data.length!==text.length) throw Error('invalid embedding batch')
-    const rows = text.map((term,n)=>[term,packVector(result.data[n])])
-    await db.prepare("INSERT OR REPLACE INTO kc_bge_m3_v1(term,vec,created) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),? FROM json_each(?)")
+    const rows = text.map((term,n)=>[term,...packVector(result.data[n])])
+    await db.prepare("INSERT OR REPLACE INTO kc_bge_m3_v1(term,vec,norm,created) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),? FROM json_each(?)")
       .bind(day, JSON.stringify(rows)).run()
   }
 }
@@ -227,9 +237,11 @@ async function rankCorpus(env,records,query,reply,reject,cancelled) {
   if (cancelled()) return reject(504,'timeout')
   const vector=result?.data?.[0], norm=norm1024(vector)
   if (result?.data?.length!==1 || !norm) return reject(503,'unavailable')
+  const unit=new Float64Array(1024)
+  for(let i=0;i<1024;i++) unit[i]=vector[i]/norm
   const scores=[]
   await corpusRows(env.KC_INDEX,keys,true,(row,ids)=>{
-    const similarity=packedCosine(row.vec,vector,norm)
+    const similarity=packedCosine(row.vec,unit,row.norm)
     if (similarity!==null) for (const id of ids) scores.push({id,similarity})
   })
   if (!scores.length) return reject(409,'indexing')
