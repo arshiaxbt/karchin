@@ -106,7 +106,13 @@ function publicData(data){
  const now=Date.now();
  for(const r of data.jobs||[]){
   if(r.validated!==true||r.stale||r.suspect||r.suspicious||r.discoveryOnly||r.closed===true||r.active===false||r.source==='divar')continue;
-  const src=catalogs.get(r.source);const host=src?.hostname;if(!host||/(?:^|\.)divar\.ir$/i.test(host))continue;
+  const src=catalogs.get(r.source);const host=src?.hostname;if(!host)continue;
+  // The private publisher adapter sets both markers only for authorized
+  // partner records. Neither a URL nor another registry row is sufficient.
+  if(r.source==='r7'||/(?:^|\.)divar\.ir$/i.test(host)){
+   if(r.source!=='r7'||host!=='divar.ir'||r.basis!=='partner-feed'||r.sourceEvidence?.match!=='partner-feed'||
+      r.applyOnBoard===true||typeof r.url!=='string'||!/^https:\/\/divar\.ir\/v\/[A-Za-z0-9_-]{1,120}$/.test(r.url))continue
+  }
   const lastSeen=iso(r.lastSeen),postedAt=iso(r.postedAt),expiresAt=iso(r.expiresAt);
   if(!lastSeen||now-Date.parse(lastSeen)>=86400000||(expiresAt&&Date.parse(expiresAt)<=now))continue;
   let u;try{u=new URL(r.url)}catch{continue}
