@@ -21,21 +21,6 @@ jobs:
         with:
           node-version: '24'
           package-manager-cache: false
-      - name: Measure public source coverage once before rollout
-        if: >-
-          github.event_name == 'pull_request' && github.event.before == '90740ea1d76d983340d95ecea668b6d479a342d6' &&
-          github.event.pull_request.head.repo.full_name == 'arshiaxbt/karchin' &&
-          github.run_attempt == '1'
-        run: |
-          node --input-type=module <<'JS'
-          import { reportPublicSources } from './scripts/source-counts.mjs'
-          const start=Date.now()
-          const response=await fetch('https://karchin.arshiaxbt.workers.dev/api/jobs',{
-            redirect:'error',credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(20000)
-          })
-          console.log('Baseline GET',response.status,Date.now()-start)
-          if(response.ok)reportPublicSources((await response.json()).jobs)
-          JS
       - name: Assemble Workers and run synthetic unit tests
         run: |
           npm test
