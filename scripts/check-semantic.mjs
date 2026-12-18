@@ -10,7 +10,8 @@ import { referencePair, hybridOrder } from './semantic-reference.mjs'
 const origin='https://karchin.arshiaxbt.workers.dev'
 async function checkPair() {
   const {GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_EVENT_NAME,GITHUB_REF,GITHUB_RUN_ATTEMPT} = process.env
-  if (process.argv.length!==3 || process.argv[2]!=='--opt-in-synthetic-pair') {
+  const feedOnly=process.argv[2]==='--public-coverage'
+  if (process.argv.length!==3 || (!feedOnly && process.argv[2]!=='--opt-in-synthetic-pair')) {
     throw Error('Explicit opt-in required. See docs/bilingual.md')
   }
   if (GITHUB_ACTIONS==='true' && !(GITHUB_REPOSITORY==='arshiaxbt/karchin' &&
@@ -21,20 +22,22 @@ async function checkPair() {
   const get=path=>fetch(origin+path,{
     credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)
   })
-  const page=await get('/')
-  assert.ok(page.ok,'Public page unavailable')
-  const html = await page.text()
-  if (!html.includes('data-kc-semantic="enabled"')) {
-    console.log('Skipped both live checks. Cloud comparison is disabled.')
-    return
+  if(!feedOnly){
+    const page=await get('/')
+    assert.ok(page.ok,'Public page unavailable')
+    const html = await page.text()
+    if (!html.includes('data-kc-semantic="enabled"')) {
+      console.log('Skipped both live checks. Cloud comparison is disabled.')
+      return
+    }
+    assert.ok(html.includes('data-kc-discover="enabled"'),'Review unavailable')
   }
-  assert.ok(html.includes('data-kc-discover="enabled"'),'Review unavailable')
   const feed=await get('/api/jobs')
   assert.ok(feed.ok,'Public job feed unavailable')
   const {jobs}=await feed.json()
   // Print counts only. Coverage is a snapshot, independent of AI quality.
   const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','karboom.io',
-    'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir','careers.blubank.ir','jobs.bimeh.com',
+    'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir','careers.blubank.ir','jobs.bimeh.com','careers.okala.com',
     'jobvision.ir','divar.ir','ponisha.ir']
   const counts=Object.fromEntries(domains.map(host=>[host,0]))
   const hosts=new Set(), boards=[]
@@ -44,7 +47,7 @@ async function checkPair() {
     hosts.add(host)
     const domain=domains.find(d=>host===d||host.endsWith('.'+d))
     if(domain)counts[domain]++
-    if(domain==='hrcando.ir')boards.push(listing)
+    if(listing.applyOnBoard===true)boards.push(listing)
   }
   console.log('Verified public feed by destination', JSON.stringify(counts))
   console.log('Destination host count',hosts.size)
@@ -55,7 +58,27 @@ async function checkPair() {
     uniqueTargets:new Set(targets.map(j=>j.url)).size
   }))
   assert.equal(cardCount,boards.length)
+  const root=boards.filter(j=>URL.parse(j.url)?.pathname==='/')
+  const rootTargets=new Set(root.filter(j=>URL.parse(j.url)?.hash.startsWith('#:~:text=')).map(j=>j.url))
+  const visible=absorb({jobs})
+  const publicIds=new Set(visible.map(j=>j.publicId))
+  const rootVisible=root.filter(j=>publicIds.has(j.id)).length
+  console.log('Root board visibility',JSON.stringify({
+    feed:root.length,uniqueTargets:rootTargets.size,visible:rootVisible
+  }))
+  assert.equal(rootVisible,root.length)
+  assert.equal(rootTargets.size,root.length)
   const ids=new Set(jobs.map(j=>j.id))
+  if(feedOnly){
+    const status=await get('/api/semantic/status')
+    assert.ok(status.ok,'Status endpoint unavailable')
+    const {ok,total,indexed,pending}=await status.json()
+    assert.equal(ok,true)
+    assert.ok([total,indexed,pending].every(n=>Number.isSafeInteger(n)&&n>=0))
+    assert.equal(total,indexed+pending)
+    console.log('Public corpus coverage',JSON.stringify({feed:ids.size,browser:publicIds.size,total,indexed,pending}))
+    return
+  }
   assert.ok(ids.size>8, 'Insufficient public corpus for a whole-feed check')
   const pair=referencePair(jobs)
   const {analyst,accountant}=pair
