@@ -128,7 +128,7 @@ async function publisherRenderCycle(env,ts,dep) {
   const row = pending.results.find(r=>r.url && dep.approved.get(r.id)===r.url)
   if (!row) return
   const key = 'render:'+row.id
-  let stage = 'robots'
+  let stage = 'robots', status = 0
   try {
     const url = new URL(row.url)
     if (url.protocol!=='https:' || url.username || url.password || url.search || url.hash) return
@@ -142,11 +142,13 @@ async function publisherRenderCycle(env,ts,dep) {
     await db.prepare("DELETE FROM monitor WHERE id GLOB 'render-slot:*' AND ts<?").bind(since(25)).run()
     stage = 'browser'
     const response = await env.KC_BROWSER.quickAction('scrape',{
-      url:url.href, elements:[{selector:'.border-bottom'}],
-      gotoOptions:{waitUntil:'domcontentloaded',timeout:5000},
-      waitForSelector:{selector:'.border-bottom .text-info',visible:true,timeout:4000},
+      url:url.href, elements:[{selector:'.border-bottom'},{selector:'.text-info'}],
+      gotoOptions:{waitUntil:'networkidle2',timeout:7000},
+      waitForTimeout:2400,
       rejectResourceTypes:['image','font','media']
     })
+    status=Number.isInteger(response?.status)?response.status:0
+    stage='decode'
     let data=response
     if (response?.body && typeof response.body.getReader==='function') {
       if (!response.ok) {await response.body.cancel(); throw Error('unavailable')}
@@ -160,7 +162,12 @@ async function publisherRenderCycle(env,ts,dep) {
     } else if (typeof response?.json==='function') data=await response.json()
     stage = 'verify'
     const cards=publisherRenderedCards(row,data,dep)
-    const code = {stage,count:cards.length,groups:(Array.isArray(data)?data:data?.result)?.[0]?.results?.length??0}
+    const groups = Array.isArray(data)?data:data?.result
+    const code = {stage,status,count:cards.length,groups:groups?.[0]?.results?.length??0,
+      headings:groups?.[1]?.results?.length??0,
+      titled:groups?.[0]?.results?.filter(x=>/\btext-info\b/.test(x.html)).length??0,
+      located:groups?.[0]?.results?.filter(x=>/location\.svg|map-pin\.svg/.test(x.html)).length??0,
+      actions:groups?.[0]?.results?.filter(x=>/ارسال رزومه|درخواست|apply/i.test(x.html)).length??0}
     await dep.monitor(env,key,code,ts)
     if (!cards.length) return
     const active=await db.prepare("SELECT 1 AS ok FROM registry WHERE id=? AND url=? AND source=? AND method='cando' AND status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate')").bind(row.id,row.url,row.source).first()
@@ -168,8 +175,12 @@ async function publisherRenderCycle(env,ts,dep) {
     stage='publish'
     await dep.accept(env,row,cards,ts)
     await dep.backup(env,row.source,ts)
-  } catch {
-    await dep.monitor(env,key,{stage,failed:true},ts)
+  } catch (error) {
+    const reason=/timeout|timed out/i.test(error?.message)?'timeout':
+      /invalid|validation|parameter/i.test(error?.message)?'invalid':
+      /quota|limit/i.test(error?.message)?'quota':
+      ['oversize','unavailable'].includes(error?.message)?error.message:'unknown'
+    await dep.monitor(env,key,{stage,status,failed:true,reason},ts)
   }
 }
 
