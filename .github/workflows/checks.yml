@@ -37,6 +37,12 @@ jobs:
       - name: Validate the five deployed tools via the official MCP client
         if: github.event_name == 'push'
         run: node scripts/check-mcp.js
+      - name: Check an explicitly requested synthetic pair on the approved deployment
+        if: >-
+          github.event_name == 'push' && github.repository == 'arshiaxbt/karchin' &&
+          github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+          contains(github.event.head_commit.message, '[check-bge-once]')
+        run: node scripts/check-semantic.mjs --opt-in-synthetic-pair
       - name: Exercise the browser with a cold cache and disabled server egress
         env:
           KARCHIN_OFFLINE: '1'

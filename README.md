@@ -2,7 +2,7 @@
 
 [Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](web/matcher.js) · [Package for ChatGPT Sites](sites/README.md)
 
-Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
+Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher and optional Cloudflare BGE-M3 reranking with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
 
 **Try the sample.** Choose **رزومهٔ نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
 
@@ -24,7 +24,9 @@ Chromium previews use synthetic openings served on loopback. Run the [workflow c
 
 Try the Persian job coach with «کارشناس فروش تلفنی در تهران می‌خواهم. فقط دورکاری.» Review the suggested title, city, work arrangement, seniority and must-have terms before applying them. The coach uses local rules. A goal is a preference, never evidence of past work.
 
-The [bilingual ranker](web/matcher.js) applies your filters and compares role, experience and skill evidence in this browser. Résumé text stays on the device during matching.
+Before searching, review the detected sections, title, skills and relevant experience. Compare dates under work experience with those under education. You can revise extracted sections and recalculate, or edit the fields directly. [Try the bilingual fixtures](docs/bilingual.md) with Jalali and Gregorian ranges.
+
+The [rules matcher](web/matcher.js) runs in the browser. The optional semantic action on the results screen sends a limited, reviewed set of terms and listing IDs to Karchin for server-side comparison using [BGE-M3](docs/bilingual.md). This requires a separate click. The document, its original text, private notes and contact details are excluded. You can return to the original order at any time.
 
 The daily view selects up to three matching roles, using relevance, publication dates when known and your reading history. Seen IDs stay in the tab unless you choose to remember them on this device. A separate panel offers [curated public company news](web/daily.js). These dated references are leads for research. They are not counted as jobs. Calendar reminders require a manual import. There is no background digest delivery. The [editorial helper](scripts/review-signals.mjs) only contacts selected official RSS feeds when explicitly run in review mode. It never publishes a result. Run `node scripts/review-signals.mjs --self-test` for offline fixtures.
 
@@ -87,6 +89,9 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | --- | --- |
 | [Browser](web/index.html) | Reads pasted text and supported PDF, DOCX and TXT files. Filters roles and remembers saved job links locally. |
 | [Résumé reader](web/resume.js) | Reads PDF, DOCX, TXT and supported LinkedIn exports, handles Persian text order and flags unreliable extraction. |
+| [Bilingual parser](web/bilingual.js) | Recognizes Persian and English sections, title candidates and employment periods. |
+| [Profile review](web/intake.js) | Handles section corrections and optional semantic comparison. |
+| [Semantic gateway](workers/semantic.js) | Validates the consented request, resolves public jobs and computes similarity using a Workers AI binding. |
 | [Job coach](web/coach.js) | Extracts editable job preferences locally. |
 | [Daily view](web/daily.js) | Selects roles and distinguishes company announcements from openings. |
 | [Email handoff](web/outreach.js) | Gates composer actions, records user-confirmed outcomes and clears follow-ups. |
@@ -102,7 +107,7 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Fact extraction](workers/facts.js) | Separates required, alternative and preferred skills. Reads experience, work mode and other fields when available. |
 | [D1 schemas](migrations/) | Separate job data, archival snapshots and owner authentication state. |
 
-The public Worker reads the feed through `FEED`. In the web app, résumé matching runs in the browser. MCP matching processes the supplied profile on the server. The browser may contact Google Fonts. PDF.js loads from two same-origin asset routes. On a cold cache, the Worker reads the digest-checked library pair from D1. Fixed upstream URLs provide a fallback if that copy is missing. Library requests contain no résumé bytes. [Prepare offline PDF assets](docs/pdf.md). Text recognition for scans needs a compatible browser and a separate choice. Applying takes you to another site with its own privacy policy.
+The public Worker reads the feed through `FEED`. The web app uses local rules by default. Only an explicit semantic comparison invokes Workers AI. MCP matching processes the supplied profile on the server. The browser may contact Google Fonts. PDF.js loads from two same-origin asset routes. On a cold cache, the Worker reads the digest-checked library pair from D1. Fixed upstream URLs provide a fallback if that copy is missing. Library requests contain no résumé bytes. [Prepare offline PDF assets](docs/pdf.md). Text recognition for scans needs a compatible browser and a separate choice. Applying takes you to another site with its own privacy policy.
 
 Coverage is partial. Karchin only indexes selected sources that its parsers can validate. The feed excludes postings that have gone unverified for a day or have a known expiration in the past. Short-lived caches can delay changes. A matching score is a ranking signal, never a hiring probability. Missing requirements, uncommon job titles, scanned PDFs and inconsistent source markup can reduce coverage. Paste text if document extraction fails.
 
@@ -112,9 +117,9 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 
 ## Future integrations
 
-These are follow-up decisions. This release adds no provider credentials or connections.
+These services require separate setup. No credentials are included.
 
-- Any future external writing assistance would require explicit consent for a reviewed, de-identified summary. Matching remains rules-based.
+- Any future external writing assistance would require explicit consent for a reviewed, de-identified summary. Writing assistance is separate from semantic ranking.
 - A [LinkedIn provider](docs/linkedin.md) requires licensing, trusted bindings and separate consent. The current import uses local files.
 - [Gmail OAuth](docs/gmail.md) would require a separate authorization flow. The current handoff only opens a composer.
 - The [Sites package](sites/README.md) is prepared and tested. Publication is a separate step for the owner of the destination project.
@@ -122,6 +127,8 @@ These are follow-up decisions. This release adds no provider credentials or conn
 ## Build and deploy your own instance
 
 `npm run build` assembles two ES modules in `dist/`. This source snapshot separates the deployed HTML templates, matching logic and fact extractor for review. Production data, source inventories, login material and deployment IDs are excluded. Source allowlists start empty, host-specific request limits are tightened, and a positive crawl delay stops that source. Some parsers still recognize specific public page formats. The supplemental detail adapter is an independent public implementation of the same ingestion strategy. Private probes, source-specific rules and configuration stay outside the repository. See [opt-in public indexes](docs/sources.md). Employer detail checks use a role and URL fingerprint. Closed or mismatched evidence cannot confirm a role. The public build omits production-specific employer mappings, check priorities and source configuration. The optional `reviewLayouts` map starts empty.
+
+For an optional AI deployment, read the [limits and bindings](docs/bilingual.md) before enabling the gateway. The example metadata keeps it off by default.
 
 1. Create three empty D1 databases. Run the respective `0001_initial.sql` from [db](migrations/db/), [archive](migrations/archive/) and [owner_db](migrations/owner_db/) once on each matching database. Generate and import the [PDF.js asset seed](docs/pdf.md) into the owner database before serving PDFs.
 2. Copy the two [metadata templates](deployment/) to ignored `*.local.json` files and fill the placeholders. They describe the `metadata` part of a [Workers API upload](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/). Pair each with the named file from `dist/` as `application/javascript+module`.

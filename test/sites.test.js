@@ -19,16 +19,16 @@ test('Sites serves the real Persian page with local-only input and no privileged
   assert.match(html, /data-kc-sites="true"/)
   assert.match(html, /id="kc-file"/)
   assert.match(html, /id="kc-ask"/)
-  assert.doesNotMatch(html, /<iframe|fonts\.googleapis\.com|\/admin\/|data-kc-linkedin="enabled"/)
+  assert.doesNotMatch(html, /<iframe|fonts\.googleapis\.com|\/admin\/|data-kc-(?:linkedin|semantic)="enabled"/)
   const code = await readFile('dist/server/index.js', 'utf8')
-  assert.doesNotMatch(code, /OWNER_DB|KC_SESSION_KEY|__Host-karchin-admin|handleLinkedIn\(/)
+  assert.doesNotMatch(code, /OWNER_DB|KC_SESSION_KEY|__Host-karchin-admin|handleLinkedIn\(|handleSemantic\(|@cf\/baai\/bge-m3/)
   assert.equal(await (await request('/', { method: 'HEAD' })).text(), '')
   assert.match(await (await request('/assets/pdfjs-license.txt')).text(), /Apache License/)
-  for (const path of ['/api/jobs?preview=1', '/admin', '/admin/login', '/api/linkedin',
+  for (const path of ['/api/jobs?preview=1', '/admin', '/admin/login', '/api/linkedin', '/api/semantic',
     '/mcp', '/assets/other.mjs', '//outside.example.org/api/jobs', '/api%2Fjobs']) {
     assert.equal((await request(path)).status, 404)
   }
-  for (const path of ['/', '/api/jobs', '/admin', '/api/linkedin', '/mcp']) {
+  for (const path of ['/', '/api/jobs', '/admin', '/api/linkedin', '/api/semantic', '/mcp']) {
     for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
       assert.equal((await request(path, { method })).status, 405)
     }

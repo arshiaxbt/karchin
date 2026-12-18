@@ -8,7 +8,7 @@ async function inline(path) {
   if (!/\nexport \{[^}]+\}\s*$/.test(source)) throw new Error('Expected final named exports in ' + path)
   return source.replace(/\nexport \{[^}]+\}\s*$/, '')
 }
-for (const module of ['resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach']) {
+for (const module of ['bilingual', 'intake', 'resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach']) {
   const label = 'KARCHIN_' + module.toUpperCase()
   const marker = '/* ' + label + ' */'
   const source = await inline('web/' + module + '.js')
@@ -45,11 +45,23 @@ const template = await read('workers/public.js')
 const gatewayMarker = '/* KARCHIN_LINKEDIN_GATEWAY */'
 if (template.split(gatewayMarker).length !== 2) throw Error('Missing or repeated gateway marker')
 const gateway = await inline('workers/linkedin-gateway.js')
+// The cloud gateway accepts vocabulary from the same dictionary as the local UI.
+// Keep these constants inside the gateway scope, outside of the public app string.
+const terms = '/* KARCHIN_SEMANTIC_TERMS */'
+const semanticSlot = '/* KARCHIN_SEMANTIC_GATEWAY */'
+const semantic = await inline('workers/semantic.js')
+const bound = ranking.indexOf('const nearby=')
+if (bound <= ranking.indexOf('const roleIndex=') || !ranking.includes('const roleIndex=') ||
+    semantic.split(terms).length !== 2 || template.split(semanticSlot).length !== 2) {
+  throw Error('Check the matcher dictionary and semantic gateway markers')
+}
 const worker = template.replace(gatewayMarker, () => gateway)
+  .replace(semanticSlot, () => semantic.replace(terms, () => ranking.slice(0, bound)))
 if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !== 2) {
   throw new Error('Check shared matcher and MCP insertion points')
 }
-const tools = mcp.replace(shared, () => ranking.slice(0, end) + '\n' + ingestion)
+const bilingual = await inline('web/bilingual.js')
+const tools = mcp.replace(shared, () => bilingual + '\n' + ranking.slice(0, end) + '\n' + ingestion)
 const guide = await read('web/mcp-guide.html')
 const pdfLicense = await read('docs/licenses/pdfjs.txt')
 const routes = worker.replace(service, () => tools)

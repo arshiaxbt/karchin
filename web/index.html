@@ -338,6 +338,14 @@
  #karchin #kc-stage .bd-lane:only-child>[data-board-card]:nth-child(2):last-child>:is(.wk-row:last-child,details){flex-basis:100%;margin-block:2px}
 }
 @media(prefers-reduced-motion:reduce){#karchin *{transition:none!important;scroll-behavior:auto!important}}
+#karchin #kc-profile summary span{display:block;color:var(--dim);font-size:.84rem;font-weight:400}
+#karchin #kc-profile :is(.field,.sub){margin-block:7px;line-height:1.75}
+#karchin #kc-sectionFields textarea{display:block;margin-top:5px}
+#karchin #kc-originalText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:17rem;overflow:auto;background:var(--bg);border-radius:11px;padding:10px}
+#karchin #kc-semanticTerms{overflow-wrap:anywhere;unicode-bidi:plaintext}
+#karchin #kc-semantic .action{width:100%;margin-top:8px;font-size:.92rem}
+#karchin #kc-semanticStatus:not(:empty){display:block;color:var(--green);margin-top:9px}
+#karchin #kc-semantic .action:disabled{cursor:default}
 </style>
 <div class="wrap">
 <header class="row between mast">
@@ -417,14 +425,21 @@
 <label class="field">نسخهٔ نهایی، قابل ویرایش<textarea rows="6" dir="auto" autocomplete="off" spellcheck="false" id="kc-combined" maxlength="400000"></textarea></label>
 <p class="sub">موارد تکراری، سمت‌ها و تاریخ‌های متفاوت را اینجا اصلاح کن. تغییر هر یک از دو منبع، نسخهٔ ترکیبی را از نو می‌سازد.</p>
 <label><input type="checkbox" id="kc-approvecombined"> تاریخ، سمت و کامل بودن متن ترکیبی را بررسی کردم و تأیید می‌کنم</label></div></fieldset>
-<details hidden class="sheet" id="kc-profile"><summary>بازبینی برداشت کارچین از رزومه</summary>
+<details hidden class="sheet" id="kc-profile"><summary>بازبینی و ویرایش رزومه<span id="kc-readout" dir="auto"></span></summary>
+<p class="sub">عنوان و مهارت‌ها را بررسی کن. اگر در ابتدای صفحه شغل هدف را نوشته‌ای، همان هدف برای جست‌وجو اولویت دارد.</p>
 <p class="sub" id="kc-extraction"></p><div class="grid">
-<label>عنوان هدف<input id="kc-prole" maxlength="120" autocomplete="off" type="text" dir="auto"></label>
+<label>عنوان شغلی در رزومه<input id="kc-prole" maxlength="120" autocomplete="off" type="text" dir="auto"></label>
 <label>سابقهٔ مرتبط به سال<input id="kc-pyears" type="text" inputmode="decimal" autocomplete="off" placeholder="نامشخص"></label>
 <label class="full">مهارت‌های فعلی، جدا با ویرگول<textarea rows="2" id="kc-pskills" maxlength="1500" dir="auto" autocomplete="off" spellcheck="false"></textarea></label>
 <label>شهر ترجیحی<input id="kc-pcity" autocomplete="off" type="text" list="kc-places" maxlength="70"></label><label>سطح<select id="kc-plevel"></select></label></div>
 <p class="sub" id="kc-dates"></p><p class="sub" id="kc-unconfirmed"></p>
-<button id="kc-reparse" class="minor">بازخوانی پس از اصلاح متن و تاریخ‌ها</button></details>
+<details class="extra" id="kc-sections"><summary>ویرایش بخش‌ها و تاریخ‌های رزومه</summary>
+<p class="sub">با ویرایش هر بخش، برداشت کارچین تازه می‌شود. فیلدهایی که خودت در بالا تغییر داده‌ای ثابت می‌مانند. برای بازخوانی همهٔ فیلدها از متن این بخش‌ها، «بازخوانی» را بزن.</p>
+<div id="kc-sectionFields"></div></details>
+<p id="kc-sectionNote" class="sub" role="status"></p>
+<details class="extra" id="kc-original"><summary>دیدن متن اولیه بدون لینک‌ها</summary><p dir="auto" tabindex="0" id="kc-originalText"></p></details>
+<div class="row"><button id="kc-reparse" class="minor">بازخوانی همهٔ فیلدها</button><button id="kc-restore" class="minor" hidden>بازگشت به متن اولیه</button></div>
+<p class="sub">ویرایش‌ها فقط برای همین جست‌وجو هستند. تغییر متن اولیه یا انتخاب فایل جدید آن‌ها را پاک می‌کند.</p></details>
 <p class="error" id="kc-error" role="alert"></p>
 <button class="action" id="kc-go"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12H3M10 5l-7 7 7 7"/></svg><span id="kc-caption">پیدا کردن شغل‌ها</span></button>
 <p class="privacy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8.5 12l2.5 2.5 5-5"/></svg>بدون ثبت‌نام · رزومه در مرورگر خودت می‌ماند.</p>
@@ -456,6 +471,14 @@
 <div class="kc-catalog"><div class="kc-rail">
 <div class="row between headingline"><h2 id="kc-heading" tabindex="-1"></h2><button class="minor" id="kc-edit">ویرایش جست‌وجو</button></div>
 <div class="row kc-focusline"><p class="sub" id="kc-summary"></p><button class="minor" id="kc-target" aria-controls="kc-filters">تغییر هدف</button></div><p class="hint" id="kc-linkmatch" hidden></p>
+<details hidden id="kc-semantic" class="sheet">
+<summary>مرتب‌سازی معنایی با هوش مصنوعی · اختیاری</summary>
+<p class="sub">کارچین با مدل BGE-M3 در Cloudflare Workers AI شباهت معنایی چند نتیجهٔ اول را می‌سنجد. فیلترها ثابت می‌مانند. این سنجش احتمال استخدام نیست.</p>
+<p class="tray" dir="auto" id="kc-semanticTerms"></p>
+<p id="kc-semanticNotice" class="sub">با تأیید، فقط برچسب‌های بالا و شناسه‌های آگهی‌ها به کارچین فرستاده می‌شوند. مدل برچسب‌ها و اطلاعات عمومی آگهی‌ها را پردازش می‌کند. فایل، متن رزومه و مشخصات تماس ارسال نمی‌شوند. سهمیه محدود است.</p>
+<button type="button" class="action" id="kc-semanticOpt" aria-describedby="kc-semanticTerms kc-semanticNotice">تأیید و بررسی یک‌باره</button>
+<button type="button" class="minor" hidden id="kc-semanticReset">لغو بررسی</button>
+<p class="sub" role="status" id="kc-semanticStatus"></p></details>
 <aside id="kc-extractionnote" class="tray" hidden aria-labelledby="kc-extractiontitle">
 <strong id="kc-extractiontitle">دقت خواندن فایل را بررسی کن</strong>
 <p id="kc-extractioninfo" class="muted"></p>
@@ -490,11 +513,13 @@
 <section id="kc-stage" class="results" hidden><button id="kc-return" class="minor">بازگشت</button><div id="kc-workspace" class="kc-workspace"></div></section>
 <datalist id="kc-places"></datalist>
 <footer class="info"><p id="kc-feedstate" role="status"></p><p id="kc-info"></p><button id="kc-sync">به‌روزرسانی</button><a href="/mcp-guide">اتصال به دستیار (MCP)</a>
-<details class="sheet"><summary>روش تطبیق و حریم خصوصی</summary><p>عنوان و عبارت‌های فارسی و انگلیسی، شواهد مهارت و سابقه، و ترجیحات تعیین‌کننده‌اند. اطلاعات نامشخص به معنی رد صلاحیت نیست. ترتیب پیشنهادها احتمال استخدام را نشان نمی‌دهد. تازگی آگهی را هر ۱۵ دقیقه بررسی می‌کنیم. قبل از درخواست، صفحهٔ کارفرما را ببین.</p><p>متن رزومه ذخیرهٔ دائمی نمی‌شود. خلاصهٔ اختیاری لینکدین فقط با اجازهٔ تو برای ۳۰ روز روی همین دستگاه می‌ماند و پس از انقضا با باز شدن صفحه یا بررسی بعدی پاک می‌شود. نشان‌ها، بازخورد و مواردی که در بخش پیگیری ثبت می‌کنی فقط در مرورگر خودت می‌ماند. گزارش مشکل به کارفرما ارسال نمی‌شود. ابزار PDF از کارچین و فونت از گوگل بارگیری می‌شود.</p><button id="kc-wipe" class="minor">پاک کردن همهٔ داده‌های کارچین از این دستگاه</button></details>
+<details class="sheet"><summary>روش تطبیق و حریم خصوصی</summary><p>عنوان و عبارت‌های فارسی و انگلیسی، شواهد مهارت و سابقه، و ترجیحات تعیین‌کننده‌اند. اطلاعات نامشخص به معنی رد صلاحیت نیست. ترتیب پیشنهادها احتمال استخدام را نشان نمی‌دهد. تازگی آگهی را هر ۱۵ دقیقه بررسی می‌کنیم. قبل از درخواست، صفحهٔ کارفرما را ببین.</p><p>متن رزومه ذخیرهٔ دائمی نمی‌شود. تطبیق عادی در مرورگر انجام می‌شود. در صورت فعال بودن بررسی معنایی، فقط با تأیید جداگانهٔ تو، برچسب‌های استاندارد شغل و مهارت و شناسهٔ آگهی‌ها برای آن بررسی به کارچین فرستاده می‌شود. برچسب‌ها و اطلاعات عمومی آگهی در Cloudflare Workers AI پردازش می‌شوند. خلاصهٔ اختیاری لینکدین فقط با اجازهٔ تو برای ۳۰ روز روی همین دستگاه می‌ماند و پس از انقضا با باز شدن صفحه یا بررسی بعدی پاک می‌شود. نشان‌ها، بازخورد و مواردی که در بخش پیگیری ثبت می‌کنی فقط در مرورگر خودت می‌ماند. گزارش مشکل به کارفرما ارسال نمی‌شود. ابزار PDF از کارچین و فونت از گوگل بارگیری می‌شود.</p><button id="kc-wipe" class="minor">پاک کردن همهٔ داده‌های کارچین از این دستگاه</button></details>
 </footer></div></div><script>
 (()=>{
 'use strict';
+/* KARCHIN_BILINGUAL */
 /* KARCHIN_MATCHER */
+/* KARCHIN_INTAKE */
 /* KARCHIN_ABSORB */
 /* KARCHIN_RESUME */
 /* KARCHIN_COACH */
@@ -525,7 +550,7 @@ function persist(k,v){try{localStorage.setItem(k,JSON.stringify([...v]))}catch{n
 const pins=new Set(readStore(spaces).filter(x=>typeof x==='string'&&x.startsWith('https://')));
 const dismissed=new Map(readStore(rejects).filter(p=>Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='string'));
 let modeView='start',showing='start',query='',baseProfile={},prefs={},search=[],rendered=[],max=5,selection=[],openKeys=new Set(),isSample=false,prevScroll=0,prevFocus,net='loading',lastPoll=0;
-let lastFile=null,reader=null,readTask=null,analysis=null,manualSettings=false,noticeTimer,previewTimer;
+let lastFile=null,reader=null,readTask=null,analysis=null,noticeTimer,previewTimer;
 function notice(s,undo){
  clearTimeout(noticeTimer);msg('notice',s);
  if(undo)$('notice').append(button('برگردان',()=>{undo();msg('notice','')}));
@@ -575,7 +600,7 @@ const userInput=()=>{
 function sourceFacts(){
  if($('combine').hidden)return;
  const facts=id=>{
-  const a=analyzeProfile(withoutLinks($(id).value));
+  const a=parseResumeProfile(withoutLinks($(id).value),{analyzeProfile});
   const periods=(a.intervals||[]).map(x=>x.start+' تا '+x.end).join('، ');
   return {role:a.role||'',periods,summary:' · '+[a.role||'عنوان نامشخص',periods||(a.years!=null?fa(a.years)+' سال':'تاریخ نامشخص')].join(' · ')}
  };
@@ -588,18 +613,17 @@ for(const id of ['level','plevel']){
  $(id).append(new Option('مشخص نشده',''));
  for(const [k,v] of Object.entries(stages))$(id).append(new Option(v,k))
 }
+const intake=createIntake({$,msg,fa,node,parse:raw=>parseResumeProfile(raw,{analyzeProfile}),
+  withoutLinks:s=>withoutLinks(s),digits,splitSkills,changed:()=>{
+    clearTimeout(previewTimer);invalidateSource();invalidated(summaryMode==='input');msg('error','')
+  }});
+const semantic=createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint});
 function syncProfile(){
- clearTimeout(previewTimer);
- sourceFacts();const body=userInput();analysis=body?analyzeProfile(body):{};
- const a=analysis;
- $('profile').hidden=!body;
- msg('extraction',body?'این برداشت اولیه است. خطاها را همین‌جا اصلاح کن.':'');
- $('prole').value=a.role||'';$('pyears').value=a.years??'';$('pskills').value=(a.skills||[]).join('، ');$('pcity').value=a.city||'';$('plevel').value=a.seniority||'';
- const original=clean(body);
- msg('dates',(a.intervals||[]).length?'بازه‌های تشخیص‌داده‌شده · '+a.intervals.map(v=>[v.role&&original.includes(clean(v.role))?v.role:'',v.start+' تا '+v.end,v.approximate?'تقریبی':''].filter(Boolean).join(' ')).join('، ')+'. برای اصلاح، تاریخ را در متن بالا ویرایش کن.':'بازهٔ زمانی مطمئن پیدا نشد. سال مرتبط را خودت وارد کن.');
- msg('unconfirmed',[a.negated?.length?'نفی شده · '+a.negated.join('، '):'',a.learning?.length?'در حال یادگیری · '+a.learning.join('، '):''].filter(Boolean).join(' · '));
- manualSettings=false
+  clearTimeout(previewTimer);
+  sourceFacts();const body=userInput();analysis=intake.reset(body);
+  $('profile').hidden=!body
 }
+
 function clearReviewDrafts(drop=true){
  resetReview();if(drop){workspace.clearDrafts();reviewNotes.clear()}$('evaluate').open=false;
  if(drop)for(const id of ['outside','outsiderole','outsidemust'])$(id).value='';
@@ -614,7 +638,7 @@ function changed(editedCombined=false){
  invalidateSource();
  resetReview();
  invalidated(summaryMode==='input');
- clearTimeout(previewTimer);manualSettings=false;analysis=null;msg('error','');
+ clearTimeout(previewTimer);intake.clear();semantic.reset();analysis=null;msg('error','');
  $('clear').hidden=!$('quickrole').value&&!lastFile&&!$('text').value&&!$('preview').value&&!$('link').value&&!pendingFile;
  $('combine').hidden=!withoutLinks($('text').value)||!withoutLinks($('preview').value);
  if(!$('combine').hidden)$('textwrap').hidden=false;
@@ -623,14 +647,19 @@ function changed(editedCombined=false){
  if(editedCombined!==true)$('combined').value=$('combinedwrap').hidden?'':[$('preview').value.trim(),$('text').value.trim()].join('\n\n');
  $('approvecombined').checked=false;
  if($('combine').hidden)for(const id of ['filefacts','textfacts','discrepancy'])msg(id,'');
- checkOwner();$('profile').hidden=!userInput();previewTimer=setTimeout(syncProfile,250)
+ checkOwner();$('profile').hidden=!userInput();if($('profile').open&&document.activeElement?.closest('#kc-profile'))syncProfile();else previewTimer=setTimeout(syncProfile,250)
 }
 $('preview').oninput=()=>{changedSource('preview');changed()};
 for(const id of ['merge','manualonly','fileonly'])$(id).onchange=()=>{changed();syncProfile()};
 $('combined').oninput=()=>changed(true);
-$('profile').oninput=()=>{clearTimeout(previewTimer);manualSettings=true;invalidated(summaryMode==='input')};
+$('profile').addEventListener('focusin',()=>{if(!analysis)syncProfile()});
+$('profile').oninput=intake.edit;
 $('profile').ontoggle=()=>{if($('profile').open&&!analysis)syncProfile()};
-on('reparse',syncProfile);
+on('reparse',()=>{
+  if(!analysis)syncProfile();
+  invalidateSource();invalidated(summaryMode==='input');intake.reparse();focus('prole')
+});
+on('restore',()=>{invalidateSource();invalidated(summaryMode==='input');syncProfile();focus('prole')});
 function toggleText(show){$('textwrap').hidden=!show;$('textbtn').setAttribute('aria-expanded',String(show));if(show)$('text').focus()}
 on('textbtn',()=>toggleText($('textwrap').hidden));
 // Profile addresses support local navigation and explicit shortcut lookup, never remote enrichment.
@@ -889,13 +918,11 @@ $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(e.
 $('file').onchange=()=>{if($('file').files.length)fileStart($('file').files[0])};
 on('ocr',()=>retryFile(true));on('remove',()=>fileStart(null));
 function getProfile(){
- const p={...analysis};
- if(manualSettings){
-  Object.assign(p,{role:$('prole').value.trim(),years:$('pyears').value.trim()?Number(digits($('pyears').value)):null,skills:splitSkills($('pskills').value),city:$('pcity').value.trim(),seniority:$('plevel').value})
- }
- return p
+  if(!analysis)syncProfile();
+  return intake.current()
 }
 function clearResume(){
+ semantic.reset();
  reviewNotes.clear();
  $('quickrole').value='';resetReview();
  coaching=null;coach.reset();daily.close();linkedTool.reset();$('dailywrap').open=false;
@@ -909,6 +936,7 @@ function clearResume(){
 }
 on('clear',clearResume);
 function begin(text,p,sampleMode=false,confirmed=null){
+ semantic.reset();
  resetReview();
  if(text!==query||sampleMode!==isSample||JSON.stringify(p.skills)!==JSON.stringify(baseProfile.skills))clearReviewDrafts();
  companyFilter='';
@@ -916,7 +944,7 @@ function begin(text,p,sampleMode=false,confirmed=null){
  query=text;baseProfile=p;isSample=sampleMode;openKeys.clear();max=5;
  const old=modeView==='matches'&&!isSample?prefs:{};
  prefs={...old,remote:!!p.remoteOnly||!!old.explicitRemote,city:old.explicitCity?old.city:p.city||'',citymode:old.explicitCity?old.citymode:'prefer',rolemode:old.rolemode||'must'};
- if(manualSettings&&!sampleMode){prefs.role=p.role;prefs.city=p.city;prefs.level=p.seniority;prefs.levelmode='prefer'}
+ if(p.fieldEdits?.includes('pcity')){prefs.city=p.city;prefs.citymode='prefer'}
  if(sampleMode)prefs={};if(confirmed)prefs=confirmed;modeView='matches';selection=[];filtersFrom(prefs);showPrimary()
 }
 function sourceReady(){
@@ -936,7 +964,7 @@ $('quickrole').oninput=()=>{
  $('quickrole').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('go').click()}};
  on('go',()=>{
  if(reader)return;
- const raw=$('text').value.trim();if(pastedLink())changed();const text=userInput();
+ const raw=$('text').value.trim();if(pastedLink())changed();let text=userInput();
  const target=$('quickrole').value.trim();
  if(target&&(/[@:]/.test(target)||/linkedin\.com|https?:|www\./i.test(target))){
   msg('error','در کادر عنوان فقط نام شغل را بنویس. برای نشانی پروفایل، اطلاعات لینکدین را انتخاب کن.');$('quickrole').focus();return
@@ -951,7 +979,9 @@ $('quickrole').oninput=()=>{
  if(!sourceReady())return;
  if(!analysis)syncProfile();const p=getProfile();
  if(!validYears(p))return;
- p.extraction=sourceReview();p.edited=manualSettings;
+ text=intake.text();
+ if(!text){msg('error','یک بخش رزومه را کامل کن یا متن اولیه را برگردان.');$('profile').open=true;focus('restore');return}
+ p.extraction=sourceReview();
  if(target)begin(text,p,false,{role:target,rolemode:'must',city:p.city||'',citymode:'prefer',remote:!!p.remoteOnly});
  else{if(baseProfile.quickGoal||baseProfile.targetOnly)prefs={};begin(text,p)}
  baseProfile.quickGoal=!!target
@@ -1051,12 +1081,22 @@ function introduction(j){
 function rerank(){
  if(modeView==='matches'&&!query&&!prefs.role)modeView='all';
  const p={remoteOnly:!!prefs.remote,allowRelated:prefs.role?prefs.rolemode!=='must':undefined};
- if(baseProfile.edited)Object.assign(p,{skills:baseProfile.skills,years:baseProfile.years,seniority:baseProfile.seniority});
+ if(baseProfile.edited){
+   const f=baseProfile.fieldEdits;
+   if(!f||f.includes('pskills'))p.skills=baseProfile.skills;
+   if(!f||f.includes('pyears'))p.years=baseProfile.years;
+   if(!f||f.includes('plevel'))p.seniority=baseProfile.seniority;
+   if(f?.includes('prole')||f?.includes('pskills')){
+     p.evidenceRole=baseProfile.role;p.skills=baseProfile.skills
+   }
+   if(f?.includes('pcity'))p.evidenceCity=baseProfile.city
+ }
  search=modeView==='matches'?rank(query,prefs.role||'',p):[];
  const source=modeView==='matches'?search:jobs.map(j=>({j,score:0}));
  rendered=source.filter(x=>fresh(x.j)&&!dismissed.has(x.j.saveKey)&&preference(x)).sort((a,b)=>b.score+b.pref-a.score-a.pref)
  employerCounts.clear();for(const r of rendered){const key=companyKey(r.j);if(key)employerCounts.set(key,(employerCounts.get(key)||0)+1)}
- if(companyFilter)rendered=rendered.filter(r=>companyKey(r.j)===companyFilter)
+ if(companyFilter)rendered=rendered.filter(r=>companyKey(r.j)===companyFilter);
+ rendered=semantic.order(rendered,modeView==='matches'?baseProfile:null,prefs.role,[prefs,companyFilter])
 }
 function act(title,job,fn,cls){
  const b=button(title,fn,cls);b.setAttribute('aria-label',title+'، '+job.title+'، '+job.company);return b
@@ -1069,7 +1109,7 @@ function reason(r){
  const main=r.exactTitle?(prefs.role?'تطابق با عنوان هدف':'تطابق عنوان'):r.role.direct?(prefs.role?'هم‌حوزه با هدف':'هم‌حوزه با '+r.role.label):'نزدیک به '+r.role.label+'، با تفاوت در عنوان';
  const proof=!query?'':r.reqHit?.length?'الزام مشترک · '+r.reqHit.slice(0,3).join('، '):r.hit?.length?'مشترک · '+r.hit.slice(0,3).join('، '):'شاهد مهارت مشترک نداریم';
  const caution=!query?'':r.conflicts?.length?'تعارض با یک الزام':r.short?'سابقه کمتر از حداقل':r.reqGap?.length?'نیاز به شاهد برای '+r.reqGap[0]:r.location?'شهر مشترک':'';
- return [main,proof,caution].filter(Boolean).join(' · ')
+ return [main,proof,caution,r.semantic?'شباهت معنایی بررسی شد':''].filter(Boolean).join(' · ')
 }
 function facts(r){
  const j=r.j,lines=[];
@@ -1190,6 +1230,7 @@ on('more',()=>{const old=max;max+=5;paint();const h=$('list').children[old]?.que
 
 
 function place(next){
+ if(next==='start')semantic.reset();
  if(showing==='coach'&&next!=='coach'){coach.close();coaching=null}
  if(showing==='results'&&next!=='results'){daily.close();resetReview();$('evaluate').open=false;for(const b of $('list').querySelectorAll('.kc-checkcv[aria-expanded=true]'))b.click()}
  if(showing==='start'&&next!=='start')linkedTool.close();
@@ -1429,8 +1470,9 @@ function openCoach(){
   if(text){
    if(!sourceReady())return;
    if(!analysis)syncProfile();
-   profile=getProfile();
-   if(!validYears(profile))return;
+   profile=getProfile();text=intake.text();
+    if(!text){msg('error','یک بخش رزومه را کامل کن یا متن اولیه را برگردان.');return}
+    if(!validYears(profile))return;
    profile.extraction=sourceReview()
   }
  }
