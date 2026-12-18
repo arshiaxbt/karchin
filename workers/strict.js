@@ -101,9 +101,13 @@ async function currentEmployerDetail(row, doc, href, ts, { allowed, read, extrac
   if (!(days > 90 && days <= 180)) return
   const html = doc.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, '')
   const title = strictRoleText(job.title)
-  // Some ATS templates use an h2 as their top heading. An existing h1
-  // always wins, even when it conflicts with a later matching heading.
-  const primary = /<h1\b/i.test(html) ? /<h1\b[^>]*>([\s\S]{1,460}?)<\/h1>/i :
+  // This ATS can reserve a literal empty heading for the employer. Ignore
+  // only that known placeholder when the role uses its paired h2 template.
+  const placeholder = /<h1\b[^>]*\sclass=["']f-s-30 medium-font["'][^>]*>\s*<\/h1>/i
+  const roleHeading = /<h2\b[^>]*\sclass=["']f-s-22 medium-font display-inline-block["'][^>]*>/i
+  const skipPlaceholder = placeholder.test(html) && !/<h1\b/i.test(html.replace(placeholder, '')) &&
+    roleHeading.test(html.match(/<h2\b[^>]*>/i)?.[0] || '')
+  const primary = /<h1\b/i.test(html) && !skipPlaceholder ? /<h1\b[^>]*>([\s\S]{1,460}?)<\/h1>/i :
     /<h2\b[^>]*>([\s\S]{1,460}?)<\/h2>/i
   const heading = strictRoleText(html.match(primary)?.[1])
   if (!title || title !== heading || /talent pool|بانک رزومه|درخواست عمومی/i.test(title) ||
