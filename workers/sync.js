@@ -2,6 +2,7 @@ import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
 import { marketApproved, marketCycle, mergeMarketRows } from './markets.js'
 import { marketExtra, marketGuest } from './market-extra.js'
 import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle } from './extra-publishers.js'
+import { indexedEmployer, currentEmployerDetail } from './strict.js'
 
 async function read(url,limit=1000000,partial=false,hops=0,manual=false){
  const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
@@ -979,7 +980,7 @@ function workMode(text,j){
  if(/تمام[ ‌-]وقت حضوری|صرفا[ً]? حضوری|\bon[ -]?site\b/i.test(s))return 'onsite';
  return null;
 }
-function parseDetail(row,doc,href,ts){
+function parseDetail(row,doc,href,ts,proof){
  const strict=['strict','structured'].includes(row.method);
  const closed=/آگهی (?:منقضی|غیرفعال)|تکمیل ظرفیت|پایان مهلت|مهلت .*به پایان رسیده|دیگر فعال نیست|no longer accepting|job has expired|position (?:has been |is )?closed/i;
  const plain=clean(doc.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>/gi,''));
@@ -998,7 +999,7 @@ function parseDetail(row,doc,href,ts){
  const city=roleText(loc?.address?.addressLocality||explicitLocation||loc?.address?.addressRegion||header.match(/(?:تهران|کرج|تبریز|شیراز|مشهد|اصفهان|Tehran|Karaj|Shiraz|Mashhad)/i)?.[0]||'',70);
  const posted=asDate(j?.datePosted),expires=asDate(j?.validThrough);
  if(!validTitle(title)||!company||j?.validThrough&&!expires||expires&&expires<=ts||posted&&posted>iso(ts,3))throw Error('invalid_or_expired');
- if(!expires&&(!posted&&strict||posted&&posted<iso(ts,-24*90)))throw Error('old_or_undated');
+ if(!expires&&(!posted&&strict||posted&&posted<iso(ts,-24*90))&&!(posted&&indexedEmployer(row)&&proof?.href===href&&proof.posted===posted&&proof.title===j?.title))throw Error('old_or_undated');
  if(!posted&&!expires&&!canApply)throw Error('undated');
  if([3,5,9,13,15,20].includes(row.id)){
    const card=j?.hiringOrganization?.name&&directCard(row,title,company,city,href,posted);
@@ -1053,7 +1054,7 @@ async function processDetails(e,ts){
  if(u.origin!==new URL(row.url).origin||!candidate(row,row.target))continue;
  if(!hosts.has(u.hostname)&&hosts.size===5)continue;
  const queue=hosts.get(u.hostname)||[];
- if(queue.length<3)queue.push(row);
+ if(queue.length<(indexedEmployer(row)?1:3))queue.push(row);
  hosts.set(u.hostname,queue);
  }
  await Promise.allSettled([...hosts.values()].map(async queue=>{
@@ -1076,8 +1077,9 @@ async function processDetails(e,ts){
  }
  const detail=await read(row.target,1100000);
  if(detail.status!==200)throw Error('detail_'+detail.status);
+ const proof=indexedEmployer(row)?await currentEmployerDetail(row,detail.text,row.target,ts,{allowed,read,extracted}):null;
  phase='validate';
- const job=row.id===29?validateBoardDetail(row,detail.text,yazdHints):parseDetail(row,detail.text,row.target,ts);
+ const job=row.id===29?validateBoardDetail(row,detail.text,yazdHints):parseDetail(row,detail.text,row.target,ts,proof);
  if(!job)throw Error('no_job_schema');
  phase='persist';
  await accept(e,row,[job],ts);state='verified';
