@@ -2,7 +2,7 @@
 
 [Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](web/matcher.js) · [Package for ChatGPT Sites](sites/README.md)
 
-Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher and optional Cloudflare BGE-M3 reranking with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
+Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher and optional full-index Cloudflare BGE-M3 search with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
 
 **Try the sample.** Choose **رزومهٔ نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
 
@@ -26,7 +26,7 @@ Try the Persian job coach with «کارشناس فروش تلفنی در تهر�
 
 Before searching, review the detected sections, title, skills and relevant experience. Compare dates under work experience with those under education. You can revise extracted sections and recalculate, or edit the fields directly. [Try the bilingual fixtures](docs/bilingual.md) with Jalali and Gregorian ranges.
 
-The [rules matcher](web/matcher.js) runs in the browser. The optional semantic action on the results screen sends a limited, reviewed set of terms and listing IDs to Karchin for server-side comparison using [BGE-M3](docs/bilingual.md). This requires a separate click. The document, its original text, private notes and contact details are excluded. You can return to the original order at any time.
+The [rules matcher](web/matcher.js) runs in the browser. The optional semantic action on the results screen sends a limited, reviewed set of terms to Karchin for comparison with every indexed public listing using [BGE-M3](docs/bilingual.md). This requires a separate click. The document, its original text, private notes and contact details are excluded. You can return to the original order at any time.
 
 The daily view selects up to three matching roles, using relevance, publication dates when known and your reading history. Seen IDs stay in the tab unless you choose to remember them on this device. A separate panel offers [curated public company news](web/daily.js). These dated references are leads for research. They are not counted as jobs. Calendar reminders require a manual import. There is no background digest delivery. The [editorial helper](scripts/review-signals.mjs) only contacts selected official RSS feeds when explicitly run in review mode. It never publishes a result. Run `node scripts/review-signals.mjs --self-test` for offline fixtures.
 
@@ -91,7 +91,7 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Résumé reader](web/resume.js) | Reads PDF, DOCX, TXT and supported LinkedIn exports, handles Persian text order and flags unreliable extraction. |
 | [Bilingual parser](web/bilingual.js) | Recognizes Persian and English sections, title candidates and employment periods. |
 | [Profile review](web/intake.js) | Handles section corrections and optional semantic comparison. |
-| [Semantic gateway](workers/semantic.js) | Validates the consented request, resolves public jobs and computes similarity using a Workers AI binding. |
+| [Semantic gateway](workers/semantic.js) | Indexes public job labels in D1, validates consented requests and compares the query with active indexed jobs. |
 | [Job coach](web/coach.js) | Extracts editable job preferences locally. |
 | [Daily view](web/daily.js) | Selects roles and distinguishes company announcements from openings. |
 | [Email handoff](web/outreach.js) | Gates composer actions, records user-confirmed outcomes and clears follow-ups. |
@@ -107,7 +107,7 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Fact extraction](workers/facts.js) | Separates required, alternative and preferred skills. Reads experience, work mode and other fields when available. |
 | [D1 schemas](migrations/) | Separate job data, archival snapshots and owner authentication state. |
 
-The public Worker reads the feed through `FEED`. The web app uses local rules by default. Only an explicit semantic comparison invokes Workers AI. MCP matching processes the supplied profile on the server. The browser may contact Google Fonts. PDF.js loads from two same-origin asset routes. On a cold cache, the Worker reads the digest-checked library pair from D1. Fixed upstream URLs provide a fallback if that copy is missing. Library requests contain no résumé bytes. [Prepare offline PDF assets](docs/pdf.md). Text recognition for scans needs a compatible browser and a separate choice. Applying takes you to another site with its own privacy policy.
+The public Worker reads the feed through `FEED`. The web app uses local rules by default. When enabled, a scheduled task uses Workers AI for public job labels. Each profile comparison requires a separate user action. MCP matching processes the supplied profile on the server. The browser may contact Google Fonts. PDF.js loads from two same-origin asset routes. On a cold cache, the Worker reads the digest-checked library pair from D1. Fixed upstream URLs provide a fallback if that copy is missing. Library requests contain no résumé bytes. [Prepare offline PDF assets](docs/pdf.md). Text recognition for scans needs a compatible browser and a separate choice. Applying takes you to another site with its own privacy policy.
 
 Coverage is partial. Karchin only indexes selected sources that its parsers can validate. The feed excludes postings that have gone unverified for a day or have a known expiration in the past. Short-lived caches can delay changes. A matching score is a ranking signal, never a hiring probability. Missing requirements, uncommon job titles, scanned PDFs and inconsistent source markup can reduce coverage. Paste text if document extraction fails.
 

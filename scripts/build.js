@@ -70,8 +70,13 @@ const routes = worker.replace(service, () => tools)
 
 await mkdir('dist', { recursive: true })
 await writeFile('dist/worker.js', [...declarations, routes].join('\n'))
-const sync = await read('workers/sync.js')
-const facts = await inline('workers/facts.js')
-const source = sync.replace(/^import \{[^}]+\} from '\.\/facts\.js'/, () => facts)
-if (source === sync) throw new Error('Missing facts module import')
-await writeFile('dist/sync.js', source)
+// The sync deployment is a single module. Replace only the named imports
+// in the entry file; source adapters have no runtime package dependencies.
+let sync = await read('workers/sync.js')
+for (const name of ['facts', 'markets', 'market-extra']) {
+  const declaration = new RegExp("^import \\{[^}\\n]+\\} from '\\./" + name + "\\.js'$", 'm')
+  if (!declaration.test(sync)) throw Error('Missing sync import for ' + name)
+  const module = await inline('workers/' + name + '.js')
+  sync = sync.replace(declaration, () => module)
+}
+await writeFile('dist/sync.js', sync)

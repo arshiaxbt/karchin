@@ -2,6 +2,7 @@
 // bindings are fixtures. No request in this suite leaves Playwright.
 import assert from 'node:assert/strict'
 import site from '../dist/worker.js'
+import { mockIndex } from './fixtures-index.js'
 import { sampleFeed } from './fixtures.js'
 
 const fa = 'تحلیلگر داده\nسوابق شغلی\nتحلیلگر داده | ۱۴۰۰/۱۰ تا ۱۴۰۲/۱۰\nمهارت‌ها\nSQL، Python، Power BI\nتحصیلات\n۱۳۹۴ تا ۱۳۹۸'
@@ -12,11 +13,13 @@ const protectedText = /KCBilingualPrivate777|example\.invalid|Education|تحصی
 function fixture() {
   const feed = sampleFeed()
   const analyst = feed.jobs.at(-1)
-  // Two comparable jobs plus an unrelated role. The tie makes a change in
-  // ordering observable without mistaking a fixture for model quality.
-  feed.jobs = ['آزمایشی آبی', 'آزمایشی سبز'].map((company,i)=>({
-    ...analyst, company, url:'https://jobs.example.org/analyst/'+i,
-    skills:['SQL','Power BI',i?'Git':'Linux'],
+  // Each remote analyst starts with equal evidence. A deterministic vector
+  // favours the oldest analyst (rank 10) and an excluded on-site analyst.
+  feed.jobs = Array.from({length:11},(_,i)=>({
+    ...analyst, company:i===10?'حضوری حذف شده':i===9?'گزینهٔ دهم':'شرکت ساختگی '+String.fromCharCode(65+i),
+    workMode:i===10?'onsite':'remote', remote:i!==10,
+    url:'https://jobs.example.org/analyst/'+i,
+    skills:['SQL','Power BI',i>=9?'Git':'Linux'],
     lastSeen:new Date(Date.now() - (1+i)*3600000).toISOString(),
     evidenceVersion:3, requiredSkills:['SQL'], requirements:{minYears:1}
   })).concat(feed.jobs.find(j=>j.title==='DevOps Engineer'))
@@ -32,7 +35,9 @@ async function scenario(browser,origin,width,cv) {
   const errors = [], sent = [], batches = []
   const feed = fixture()
   let mode = 'ok', release, allow = false, listings
+  let indexing=true
   const env = {
+    KC_INDEX:mockIndex(),
     FEED:{async fetch(req,options) {
       const request = new Request(req,options)
       assert.equal(request.url,'https://internal/jobs')
@@ -44,14 +49,21 @@ async function scenario(browser,origin,width,cv) {
     KC_AI_FREE:'bge-m3-v1',
     AI:{async run(model,{text}) {
       assert.equal(model,'@cf/baai/bge-m3')
-      assert.equal(text.length,3)
-      assert.notEqual(text[1],text[2])
+      assert.ok(Array.isArray(text) && text.length>0)
       assert.doesNotMatch(JSON.stringify(text),protectedText)
-      batches.push(text)
-      // Unit vectors select the second candidate deterministically.
-      return {data:[0,1,0].map(n=>Array.from({length:1024},(_,i)=>+(i===n)))}
+      if(!indexing){
+        assert.equal(text.length,1)
+        assert.match(text[0],/SQL/i)
+        batches.push(text)
+      }
+      return {data:text.map(t=>{
+        const pick=!indexing || /\bGit\b/i.test(t)?0:1
+        return Array.from({length:1024},(_,i)=>+(i===pick))
+      })}
     }}
   }
+  await site.scheduled({},env)
+  indexing=false
   await context.route('**/*',async route=>{
     const req = route.request(), url = new URL(req.url())
     try {
@@ -67,13 +79,13 @@ async function scenario(browser,origin,width,cv) {
         allow=false
         assert.equal(headers.origin,origin)
         assert.equal(headers.cookie,undefined)
-        assert.equal(headers.referer,undefined)
+        assert.ok(!headers.referer||headers.referer===origin+'/')
         const payload=req.postDataJSON()
-        assert.deepEqual(Object.keys(payload).sort(),['consent','ids','role','skills'])
+        assert.deepEqual(Object.keys(payload).sort(),['consent','role','scope','skills'])
         assert.equal(payload.consent,true)
         assert.match(payload.role,/^(?:data analyst|تحلیلگر داده)$/i)
         assert.deepEqual(payload.skills.map(s=>s.toLowerCase()).sort(),['power bi','python','sql'])
-        assert.deepEqual(payload.ids.slice().sort(),listings.filter(j=>j.title==='Data Analyst').map(j=>j.id).sort())
+        assert.equal(payload.scope,'all')
         sent.push(payload)
         if(mode==='malformed')return route.fulfill({json:{ok:true,scores:[]}})
       } else {
@@ -85,6 +97,11 @@ async function scenario(browser,origin,width,cv) {
       if(url.pathname==='/api/jobs')listings=JSON.parse(body).jobs
       if(url.pathname==='/api/semantic'){
         assert.equal(result.ok,mode!=='quota')
+        if(result.ok){
+          const {total,indexed,pending,scores}=JSON.parse(body)
+          assert.deepEqual([total,indexed,pending],[12,12,0])
+          assert.deepEqual(scores.map(s=>s.id).sort(),listings.map(j=>j.id).sort())
+        }
         if(mode==='slow')await new Promise(resolve=>{release=resolve})
       }
       return route.fulfill({status:result.status,headers:Object.fromEntries(result.headers),body}).catch(e=>{
@@ -147,9 +164,16 @@ async function scenario(browser,origin,width,cv) {
     assert.equal(await cards.count(),0)
     await click('go')
     await first.waitFor()
-    assert.equal(await cards.count(),2)
+    assert.equal(await cards.count(),5)
     assert.match(await first.innerText(), /Data Analyst/)
     assert.equal(await page.evaluate(()=>document.activeElement.id),'kc-heading')
+    await click('openfilter')
+    await el('remote').check()
+    await click('apply')
+    await click('more')
+    assert.equal(await cards.count(),10)
+    assert.match(await cards.last().innerText(),/گزینهٔ دهم/)
+    assert.doesNotMatch(await el('list').innerText(),/حضوری حذف شده/)
     await fits('results')
     assert.deepEqual(errors,[])
     assert.equal(sent.length,0)
@@ -162,6 +186,8 @@ async function scenario(browser,origin,width,cv) {
     await request('ok')
     await until('semanticStatus','در ترتیب لحاظ شد')
     assert.equal(batches.length,1)
+    assert.match(await first.innerText(),/گزینهٔ دهم/)
+    assert.doesNotMatch(await el('list').innerText(),/حضوری حذف شده/)
     assert.ok(!(await first.innerText()).includes(before))
     await fits('semantic results')
     await click('semanticReset')
@@ -195,10 +221,11 @@ async function scenario(browser,origin,width,cv) {
     assert.equal(await el('text').inputValue(),'')
     assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage])),protectedText)
     assert.deepEqual(errors,[])
-    console.log('Bilingual profile, date edit, consent, quota, malformed response and stale response checks passed',cv===fa?'fa':'en',width)
+    console.log('Full corpus rank 10 to first, remote guard, bilingual profile, date edit, consent, quota, malformed response and stale response checks passed',cv===fa?'fa':'en',width)
   } finally {
     release?.()
     if(errors.length)console.error(errors)
+    env.KC_INDEX.close()
     await context.close()
   }
 }

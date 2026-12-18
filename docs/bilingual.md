@@ -31,16 +31,16 @@ Education
 ## رضایت و محدودیت‌ها
 
 - خواندن فایل، بررسی بخش‌ها و رتبه‌بندی اولیه در مرورگر انجام می‌شوند. نیازی به ثبت‌نام یا روشن‌کردن هوش مصنوعی نیست.
-- اگر حداقل دو آگهی واجد شرایط باشند و واژه‌های شناخته‌شده کافی باشد، می‌توانید در نتیجه‌ها «مرتب‌سازی معنایی با هوش مصنوعی» را باز کنید. باز کردن این بخش چیزی ارسال نمی‌کند. پیش از «تأیید و بررسی یک‌باره» واژه‌ها و تعداد آگهی‌ها را ببینید.
-- یک بار تأیید، عنوان استاندارد، حداکثر ده برچسب مهارت، شناسهٔ دو تا هشت آگهی و مقدار رضایت را به کارچین می‌فرستد. Cloudflare Workers AI برای مقایسه، واژه‌ها و برچسب‌های شناخته‌شدهٔ همان آگهی‌ها را پردازش می‌کند. شماره تلفن، نشانی ایمیل، فایل، متن رزومه، شهر دلخواه و تاریخ‌ها در این درخواست جایی ندارند. ترکیب شغل و مهارت‌ها می‌تواند متمایز باشد. برای جست‌وجوی کاملاً محلی همان ترتیب عادی را نگه دارید.
-- مدل شباهت واژه‌ها و آگهی‌ها را می‌سنجد. شرط‌های قطعی پابرجا هستند. ممکن است رتبه‌ها عوض نشوند. نتیجه احتمال استخدام را نشان نمی‌دهد. سهمیهٔ رایگان محدود است. هنگام مشکل سرویس، ترتیب عادی حفظ می‌شود. لغو در مرورگر جلوی تغییر نتیجه را می‌گیرد و درخواست پردازش‌شده را پس نمی‌گیرد.
+- اگر کارچین عنوان یا مهارتی را شناسایی کرده، بخش «مرتب‌سازی معنایی با هوش مصنوعی» را در نتایج باز کنید. باز کردن این بخش درخواست بررسی رزومه نمی‌فرستد. پیش از تأیید، برچسب‌های شغلی را مرور کنید.
+- با تأیید شما، عنوان استاندارد، حداکثر ده برچسب مهارت، رضایت و درخواست جست‌وجو در کل فهرست به کارچین می‌رود. مدل Cloudflare Workers AI برای پروفایل شما یک بردار می‌سازد. شماره تلفن، نشانی ایمیل، فایل، متن رزومه، شهر دلخواه و تاریخ‌ها در این درخواست جایی ندارند. ترکیب شغل و مهارت‌ها می‌تواند متمایز باشد. برای جست‌وجوی کاملاً محلی ترتیب عادی را نگه دارید.
+- سرور شباهت را برای همهٔ آگهی‌های فعال دارای بردار آماده محاسبه می‌کند. آماده شدن آگهی‌های تازه ممکن است زمان ببرد. شرط‌های قطعی مثل دورکاری در مرورگر اعمال می‌شوند. ممکن است رتبه‌ها عوض نشوند. شباهت احتمال استخدام را نشان نمی‌دهد. هنگام مشکل سرویس یا پایان سهمیه، ترتیب عادی در دسترس می‌ماند. لغو در مرورگر جلوی تغییر نتیجه را می‌گیرد و درخواست پردازش‌شده را پس نمی‌گیرد.
 - استخراج از عنوان‌های مبهم، جدول‌های چندستونی، تاریخ‌های ناقص و فایل‌های اسکن‌شده ممکن است اشتباه باشد. پیش از جست‌وجو، متن خوانده‌شده و بازه‌ها را کنترل کنید.
 
 ## Implementation and verification
 
-[Section parsing](../web/bilingual.js) and [role matching](../web/matcher.js) run in the browser. The [intake module](../web/intake.js) assembles the reviewed text, keeps manual overrides and constructs the one-shot request. The [server handler](../workers/semantic.js) validates it against the matcher vocabulary and the public inventory. The client can add at most eight points of similarity to the local ordering within that shortlist. There is no model download, automatic background inference or new sign-in step. The standalone Sites reader and the MCP tools do not call Workers AI.
+[Section parsing](../web/bilingual.js) and [role matching](../web/matcher.js) run in the browser. The [intake module](../web/intake.js) assembles the reviewed text, keeps manual overrides and constructs the one-shot request. The [server handler](../workers/semantic.js) validates it against the matcher vocabulary and the public inventory. A scheduled task embeds public job labels separately from the interactive request. A single query vector is compared with the current indexed jobs before the browser applies constraints and updates the order. The standalone Sites reader and the MCP tools do not call Workers AI.
 
-The [Chromium checks](../scripts/qa-bilingual.mjs) exercise both example résumés with synthetic listings and the assembled Worker. Deterministic unit vectors simulate a second candidate with higher similarity. That checks the ordering, opt-in and response handling without consuming a live quota. It gives no estimate of ranking accuracy. Application and gateway tests use `npm test`. Follow the [browser test setup](../README.md) to run the full integration suite separately.
+The [Chromium checks](../scripts/qa-bilingual.mjs) exercise both example résumés with synthetic listings and the assembled Worker. Deterministic unit vectors move the tenth eligible listing to first place. A similarly scored on-site job must stay outside the remote-only results. That checks the ordering, opt-in and response handling without consuming a live quota. It gives no estimate of ranking accuracy. Application and gateway tests use `npm test`. Follow the [browser test setup](../README.md) to run the full integration suite separately.
 
 ## Optional Workers AI configuration
 
@@ -51,6 +51,7 @@ On a confirmed free deployment, retain the existing `FEED` service binding and a
 ```json
 [
   { "name": "AI", "type": "ai" },
+  { "name": "KC_INDEX", "type": "d1", "id": "<DEDICATED_INDEX_DATABASE_ID>" },
   { "name": "KC_AI_LIMIT", "type": "ratelimit", "namespace_id": "<UNUSED_NUMERIC_NAMESPACE>", "simple": { "limit": 4, "period": 60 } },
   { "name": "KC_AI_FREE", "type": "plain_text", "text": "bge-m3-v1" }
 ]
@@ -58,14 +59,16 @@ On a confirmed free deployment, retain the existing `FEED` service binding and a
 
 `KC_AI_FREE` is an operator assertion. It cannot verify the billing plan. Remove it before moving to paid service or when the free-plan status is uncertain. Rate limiting reduces bursts per client and location. The account's free quota determines overall availability.
 
+Use a separate D1 database for the public job index. Enable the scheduled handler on the public Worker and monitor `GET /api/semantic/status` during backfill and after feed changes. Allow the index to populate before testing the full corpus. Incomplete coverage may reflect a changed feed, deferred work or exhausted model quota.
+
 ## Transport and data handling
 
-The only ranking request is same-origin `POST /api/semantic` with JSON. The client omits credentials and referrer. The server requires `consent: true`, one known role alias or the empty string, up to 10 distinct vocabulary skills and 2–8 distinct public listing IDs. At least one role or skill must be present. The Worker rejects extra fields and non-vocabulary values. It checks the listing identities and freshness against the signed-out public feed again. It passes a single batch of label strings to the [model](https://developers.cloudflare.com/workers-ai/models/bge-m3/) through the Workers AI binding. Job IDs, free text and original listing descriptions stay out of that batch.
+A same-origin `POST /api/semantic` carries JSON with `consent: true`, `scope: "all"`, one known role alias or the empty string, and up to ten distinct vocabulary skills. At least one role or skill must be present. The client omits credentials and restricts referrer information to the origin. The Worker rejects extra fields and non-vocabulary values. Only the reviewed labels are needed for the query embedding. Original job descriptions, contact details and free-form text stay out of the model input.
 
-The response carries the supplied IDs and cosine similarities bounded to [0, 1]. No embeddings are returned to the browser. The gateway uses no-store responses, saves no applicant summary to the database, and uses a rotating digest of the connection address for its limiter. Like other HTTP services, the platform can see request metadata. See [Workers AI data handling](https://developers.cloudflare.com/workers-ai/platform/data-usage/) for the provider's policy. Rejected, stale, unavailable, malformed and timed-out responses leave the conventional ranking in place. Changing a résumé or filters invalidates pending results.
+The response carries coverage counts (`total`, `indexed`, `pending`), indexed IDs and cosine similarities bounded to [0, 1]. No embeddings are returned to the browser. The gateway uses no-store responses, saves no applicant summary to the database, and uses a rotating digest of the connection address for its limiter. Like other HTTP services, the platform can see request metadata. See [Workers AI data handling](https://developers.cloudflare.com/workers-ai/platform/data-usage/) for the provider's policy. Rejected, stale, unavailable, malformed and timed-out responses leave the conventional ranking in place. Changing a résumé or filters invalidates pending results.
 
 ## Optional deployment smoke test
 
 The browser suite uses fixture vectors. An operator who has verified the free-plan gate can separately run `node scripts/check-semantic.mjs --opt-in-synthetic-pair` against the fixed public Karchin host. A first push to the original repository's main branch can opt in by including `[check-bge-once]` in the head commit message. This job is inactive on PRs, forks, ordinary pushes and reruns.
 
-The script first checks that the public feature is enabled and that the feed contains both roles. Otherwise it reports a skip. It makes at most two model requests with the same two public IDs, SQL and Power BI, once for «تحلیلگر داده» and once for “data analyst”. It never retries. It logs HTTP status and similarities by role only. The order of that pair describes a single comparison. It cannot establish how well the system ranks other jobs or profiles.
+The script checks the public feature flag and reads the anonymous feed. It sends at most two queries with SQL and Power BI, once for «تحلیلگر داده» and once for “data analyst”. It never retries. It verifies coverage accounting and scores for more than eight jobs in the current feed. When analyst and accountant postings are available, it also logs their reference similarities. These observations cannot establish accuracy for other jobs or profiles.
