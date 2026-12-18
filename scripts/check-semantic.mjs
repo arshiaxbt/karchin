@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 
 import { parseResumeProfile } from '../web/bilingual.js'
-import { analyzeProfile, discoveryPlan } from '../web/matcher.js'
+import { absorb, analyzeProfile, discoveryPlan } from '../web/matcher.js'
 import { discoverySignals } from '../web/evidence.js'
 import { referencePair, hybridOrder } from './semantic-reference.mjs'
 
@@ -34,19 +34,27 @@ async function checkPair() {
   const {jobs}=await feed.json()
   // Print counts only. Coverage is a snapshot, independent of AI quality.
   const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','karboom.io',
-    'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir',
+    'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir','careers.blubank.ir',
     'jobvision.ir','divar.ir','ponisha.ir']
   const counts=Object.fromEntries(domains.map(host=>[host,0]))
-  const hosts=new Set()
+  const hosts=new Set(), boards=[]
   for(const listing of jobs){
     const host=URL.parse(listing.url)?.hostname.replace(/^www\./,'')
     if(!host)continue
     hosts.add(host)
     const domain=domains.find(d=>host===d||host.endsWith('.'+d))
     if(domain)counts[domain]++
+    if(domain==='hrcando.ir')boards.push(listing)
   }
   console.log('Verified public feed by destination', JSON.stringify(counts))
   console.log('Destination host count',hosts.size)
+  const targets=boards.filter(j=>j.applyOnBoard&&URL.parse(j.url)?.hash.startsWith('#:~:text='))
+  const cardCount=absorb({jobs:boards}).length
+  console.log('Board destination visibility',JSON.stringify({
+    feed:boards.length,cards:cardCount,fragments:targets.length,
+    uniqueTargets:new Set(targets.map(j=>j.url)).size
+  }))
+  assert.equal(cardCount,boards.length)
   const ids=new Set(jobs.map(j=>j.id))
   assert.ok(ids.size>8, 'Insufficient public corpus for a whole-feed check')
   const pair=referencePair(jobs)
