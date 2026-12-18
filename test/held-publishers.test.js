@@ -64,6 +64,18 @@ test('Vacancy cards require the same public role, date and city, even with repea
   }
 })
 
+test('An employment card may use a third detail or a separate date, never a keyword or another job',()=>{
+  const header='<a class="employments-item" href="/nw-1234"><div class="employments-card-head"><span class="employments-card-title">تحلیلگر امروز</span></div>'
+  const row=s=>'<div class="footer-item"><small><img src="/pin.svg">'+s+'</small></div>'
+  const body=header+row('تهران')+row('تمام وقت')
+  const tail='<div class="employments-tag"><small>امروز</small></div><span class="employments-card-cta">درخواست استخدام</span></a>'
+  const stamp=s=>'<div class="employments-item-card-footer-text"><svg><path d="'+'a'.repeat(600)+'"/></svg>'+s+'</div>'
+  assert.equal(cards(13,body+row('۴ دقیقه پیش')+tail).length,1)
+  assert.equal(cards(13,body+stamp('تاریخ انتشار: دیروز')+tail).length,1)
+  assert.deepEqual(cards(13,body+stamp('۳۲ روز پیش')+tail),[])
+  assert.deepEqual(cards(13,body+tail+stamp('۴ دقیقه پیش')),[])
+})
+
 test('Numbered applications are distinct and require real recent Persian dates and active actions',()=>{
   const example='<article><div class="job-header-row"><div class="job-title-wrap"><a class="job-title" href="/job/job-details.php?id=42">حسابدار</a></div></div><span>📍 تهران</span><span class="job-date">📅 ۱۴۰۵/۰۹/۲۶</span><a class="btn-apply">ارسال رزومه</a></article>'
   guarded(15,example)
