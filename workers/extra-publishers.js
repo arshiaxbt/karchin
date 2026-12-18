@@ -209,7 +209,7 @@ function publisherDetail(row,doc,href,ts,dep) {
 // fragment points at the matching card on the employer's shared list.
 function publisherRenderedCards(row,reply,dep) {
   const groups = Array.isArray(reply) ? reply : reply?.result
-  const samples = groups?.find?.(g=>g.selector === '.border-bottom')?.results
+  const samples = groups?.filter?.(g=>['.border-bottom','div:has(> div > p.text-info):has(> button)'].includes(g.selector)).flatMap(g=>g.results||[])
   const cards = new Map()
   if (!Array.isArray(samples)) return []
   for (const sample of samples.slice(0,90)) {
@@ -218,17 +218,19 @@ function publisherRenderedCards(row,reply,dep) {
     if (/تکمیل ظرفیت|بسته شده|منقضی|غیرفعال|لغو استخدام|disabled\b|no longer accepting/i.test(html)) continue
     const headings = [...html.matchAll(/<(?:p|span|h[1-6])\b[^>]*class=["'][^"']*\btext-info\b[^"']*["'][^>]*>([\s\S]{1,450}?)<\/(?:p|span|h[1-6])>/ig)]
     if (headings.length !== 1) continue
-    const actions = [...html.matchAll(/<(button|a)\b[^>]*>([\s\S]{1,600}?)<\/\1>/gi)]
-    if (!actions.some(m=>/ارسال رزومه|درخواست همکاری|درخواست شغل|درخواست استخدام|درخواست این موقعیت|ثبت درخواست|مشاهده و درخواست|apply\b/i.test(publisherText(m[2])))) continue
+    const clickable=html.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/gi,'')
+    const actions = [...clickable.matchAll(/<(button|a)\b[^>]*>([\s\S]{1,600}?)<\/\1>/gi)]
+    if (!actions.some(m=>/ارسال رزومه|درخواست همکاری|درخواست شغل|درخواست استخدام|درخواست این موقعیت|ثبت درخواست|مشاهده و درخواست|مشاهده جزئیات|apply\b/i.test(publisherText(m[2])))) continue
     const title = dep.roleText(publisherText(headings[0][1]))
     const company = dep.roleText(row.name,110)
-    const raw = /(?:location|map-pin)\.svg[^>]*>[\s\S]{0,250}?<span\b[^>]*>([\s\S]{1,130}?)<\/span>/i.exec(html)?.[1]
-    const city = dep.roleText(publisherText(raw),70)
+    const locations = [...html.matchAll(/(?:location|map-pin)[\w.-]{0,55}\.svg[^>]*>[\s\S]{0,250}?<span\b[^>]*>([\s\S]{1,130}?)<\/span>/ig)]
+    if (locations.length !== 1) continue
+    const city = dep.roleText(publisherText(locations[0][1]),70)
     if (!title || !company || !city || !dep.validTitle(title)) continue
     const id = row.source+':card:'+dep.hash([company,title,city].join('|'))
     const target = [title,city].map(v=>encodeURIComponent(v).replace(/-/g,'%2D')).join(',')
     cards.set(id,{id,source:row.source,title,company,city,url:row.url+'#:~:text='+target,
-      basis:'employer-board',skills:[],posted:null,expires:null})
+      basis:'board',skills:[],posted:null,expires:null})
   }
   return [...cards.values()].slice(0,40)
 }
@@ -255,9 +257,10 @@ async function publisherRenderCycle(env,ts,dep) {
     await db.prepare("DELETE FROM monitor WHERE id GLOB 'render-slot:*' AND ts<?").bind(since(25)).run()
     stage = 'browser'
     const response = await env.KC_BROWSER.quickAction('scrape',{
-      url:url.href, elements:[{selector:'.border-bottom'},{selector:'.text-info'}],
-      gotoOptions:{waitUntil:'networkidle2',timeout:7000},
-      waitForTimeout:2400,
+      url:url.href, elements:[{selector:'.border-bottom'},{selector:'.text-info'},
+        {selector:'div:has(> div > p.text-info):has(> button)'}],
+      gotoOptions:{waitUntil:'networkidle2',timeout:8000},
+      waitForTimeout:3200,
       rejectResourceTypes:['image','font','media']
     })
     status=Number.isInteger(response?.status)?response.status:0
