@@ -94,3 +94,12 @@ test('Market MCP rejects unknown routes, malformed data, wrong IDs, and upstream
     await assert.rejects(marketGuest('jobinja',{request:async()=>response}),/market_structure/)
   }
 })
+
+test('Project overlays require a unique real heading matching the full project slug', async () => {
+  const request = async () => '<h4>ساخت داشبورد</h4><a href="/projects/ساخت-داشبورد-x34y201"></a>' +
+    '<h4>طراحی گرافیک</h4><a href="/projects/طراحی-دیگر-j23y777"></a>' +
+    '<h4>نمونه مشابه</h4><h4>نمونه مشابه</h4><a href="/projects/نمونه-مشابه-x23y400"></a>'
+  const cards = await marketExtra('karlancer',{request})
+  assert.equal(cards.length,1)
+  assert.equal(cards[0].title,'ساخت داشبورد')
+})
