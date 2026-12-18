@@ -739,6 +739,35 @@ async function discoverQuera(e,row,ts,allowed){
    e.DB.prepare("UPDATE registry SET status=CASE WHEN lastSuccess IS NOT NULL THEN 'validated' ELSE 'queued' END,reason='detail validation pending',lastCheck=?,nextCheck=?,cursor=? WHERE id=?").bind(ts,iso(ts,more?0.25:Math.min(row.periodHours||6,6)),next,row.id)
  ]);
 }
+// An existing detail URL is not automatically new work. Summarize the
+// queue inside the same batch, after INSERT OR IGNORE or a failed check.
+function detailSummary(db,row,ts,reason=null,next=null,cursor=null){
+ return db.prepare(
+  "UPDATE registry SET (status,reason)=(SELECT "+
+  "CASE WHEN recent THEN 'validated' WHEN pending THEN 'queued' ELSE 'no_valid_posting' END,"+
+  "CASE WHEN pending THEN 'detail validation pending' WHEN recent THEN 'verified role and application destination' ELSE coalesce(?,(SELECT reason FROM details WHERE source=? AND state='failed' AND reason IS NOT NULL ORDER BY nextCheck DESC LIMIT 1),'no_current_detail') END "+
+  "FROM (SELECT EXISTS(SELECT 1 FROM details WHERE source=? AND state='pending') AS pending,"+
+  "lastSuccess>? AND EXISTS(SELECT 1 FROM details WHERE source=? AND state='verified') AS recent)),"+
+  "lastCheck=?,nextCheck=coalesce(?,nextCheck),cursor=coalesce(?,cursor) "+
+  "WHERE id=? AND source=? AND status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate')"
+ ).bind(reason,row.source,row.source,iso(ts,-24),row.source,ts,next,cursor,row.id,row.source);
+}
+
+// Only transport failures qualify for one shortened interval. A second
+// consecutive failure returns to the normal daily backoff. HTTP refusals,
+// policy errors and unsuccessful validation are never retried early.
+function transportFailure(ex,phase){
+ if(!['policy','index','detail'].includes(phase))return '';
+ const name=String(ex?.name||''),message=String(ex?.message||'');
+ if(/^(?:TimeoutError|AbortError)$/.test(name)||/timeout|timed out|operation was aborted/i.test(message))return phase+'_timeout';
+ if(/fetch failed|network (?:connection|error)|connection (?:reset|closed)|socket (?:hang up|closed)|lost connection|failed to fetch/i.test(message))return phase+'_network';
+ return '';
+}
+function failureDelay(reason,previous,phase){
+ if(reason==='closed'||reason==='old_or_undated')return 168;
+ if(!/^(?:index|detail|policy)_(?:network|timeout)$/.test(reason)||/_(?:network|timeout)$/.test(previous||''))return 24;
+ return phase==='detail'?3:2;
+}
 async function scanRow(e,row,ts,cache,trace={}){
  trace.phase='policy';
  const url=new URL(row.url),root=new URL(indexOverrides[row.id]||row.url,row.url);
@@ -789,7 +818,8 @@ async function scanRow(e,row,ts,cache,trace={}){
  let reason=all.length?'detail validation pending':row.method==='cando'||/<(?:app-root|app-jobs)|__NEXT_DATA__/i.test(r.text)?'no_static_detail_links':'no_eligible_job_links';
  const stmts=[];
  if(page.length)stmts.push(e.DB.prepare("INSERT OR IGNORE INTO details(source,url,discovered,nextCheck) SELECT ?,value,?,? FROM json_each(?)").bind(row.source,ts,ts,JSON.stringify(page)));
- stmts.push(e.DB.prepare("UPDATE registry SET status=CASE WHEN lastSuccess IS NOT NULL AND ? THEN 'validated' ELSE ? END,reason=?,lastCheck=?,nextCheck=?,cursor=? WHERE id=?").bind(page.length,page.length?'queued':'no_links',reason,ts,next,more?pos+page.length:0,row.id));
+ stmts.push(page.length?detailSummary(e.DB,row,ts,null,next,more?pos+page.length:0):
+  e.DB.prepare("UPDATE registry SET status='no_links',reason=?,lastCheck=?,nextCheck=?,cursor=0 WHERE id=?").bind(reason,ts,next,row.id));
  await e.DB.batch(stmts);
 }
 // Pairs of numeric registry IDs and exact, authorized HTTPS URLs.
@@ -807,9 +837,9 @@ async function scan(e,ts){
  const trace={};
  try{await scanRow(e,row,ts,cache,trace)}
  catch(ex){
- const why=/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:row.id===45?
- 'project_'+(trace.phase||'setup')+'_'+(/timeout|timed out|abort/i.test(ex.message)?'timeout':/network|fetch|connection/i.test(ex.message)?'network':'failed'):'fetch_or_parse_failed';
- await e.DB.prepare("UPDATE registry SET lastCheck=?,nextCheck=?,status=?,reason=? WHERE id=?").bind(ts,iso(ts,24),/robots|403|401|crawl_delay/.test(why)?'access_blocked':'failed',why,row.id).run();
+ const why=transportFailure(ex,trace.phase)||(/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:row.id===45?
+ 'project_'+(trace.phase||'setup')+'_'+(/timeout|timed out|abort/i.test(ex.message)?'timeout':/network|fetch|connection/i.test(ex.message)?'network':'failed'):'failed_'+trace.phase);
+ await e.DB.prepare("UPDATE registry SET lastCheck=?,nextCheck=?,status=?,reason=? WHERE id=?").bind(ts,iso(ts,failureDelay(why,row.reason,trace.phase)),/robots|403|401|crawl_delay/.test(why)?'access_blocked':'failed',why,row.id).run();
  }
  }
  await Promise.allSettled([...hosts.keys()].map(async h=>{let seen=false;for(const r of chosen.filter(x=>new URL(x.url).hostname===h)){if(seen)await new Promise(ok=>setTimeout(ok,2600));seen=true;await run(r)}}));
@@ -937,7 +967,7 @@ function validateBoardDetail(row,doc,hints){
  throw Error('no_job_schema');
 }
 async function processDetails(e,ts){
- const tasks=(await e.DB.prepare("WITH due AS (SELECT *,row_number() OVER(PARTITION BY source ORDER BY nextCheck,attempts,url) rn FROM details WHERE nextCheck<=?) SELECT d.url AS target,r.* FROM due d JOIN registry r ON r.source=d.source WHERE d.rn<=3 AND r.method IN ('structured','strict','employer','cando') AND r.status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate') ORDER BY d.rn, (CASE WHEN d.source='r29' THEN 1 ELSE 0 END),coalesce(r.lastCheck,''),d.nextCheck LIMIT 40").bind(ts).all()).results;
+ const tasks=(await e.DB.prepare("WITH due AS (SELECT *,row_number() OVER(PARTITION BY source ORDER BY nextCheck,attempts,url) rn FROM details WHERE nextCheck<=?) SELECT d.url AS target,d.reason AS previousFailure,r.* FROM due d JOIN registry r ON r.source=d.source WHERE d.rn<=3 AND r.method IN ('structured','strict','employer','cando') AND r.status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate') ORDER BY d.rn, (CASE WHEN d.source='r29' THEN 1 ELSE 0 END),coalesce(r.lastCheck,''),d.nextCheck LIMIT 40").bind(ts).all()).results;
  const hosts=new Map();
  for(const row of tasks){
  if(approved.get(row.id)!==row.url)continue;
@@ -951,11 +981,12 @@ async function processDetails(e,ts){
  await Promise.allSettled([...hosts.values()].map(async queue=>{
  let allowed,yazdHints;
  for(const row of queue){
- let state='failed',reason=null;
+ let state='failed',reason=null,phase='policy';
  try{
  if(allowed)await new Promise(ok=>setTimeout(ok,row.id===36?3200:2600));
  const u=new URL(row.target);allowed=allowed||await permitted(u.origin,[]);
  if(!allowed(u.pathname))throw Error('robots_denied');
+ phase='detail';
  if(row.id===29&&!yazdHints){
  const root=new URL(indexOverrides[29]||row.url,row.url);
  if(!allowed(root.pathname))throw Error('robots_denied');
@@ -967,12 +998,15 @@ async function processDetails(e,ts){
  }
  const detail=await read(row.target,1100000);
  if(detail.status!==200)throw Error('detail_'+detail.status);
+ phase='validate';
  const job=row.id===29?validateBoardDetail(row,detail.text,yazdHints):parseDetail(row,detail.text,row.target,ts);
  if(!job)throw Error('no_job_schema');
+ phase='persist';
  await accept(e,row,[job],ts);state='verified';
- }catch(ex){reason=/^(robots_\w+|no_job_schema|old_or_undated|undated|invalid_or_expired|closed|detail_\d+|oversize)$/.test(ex.message)?ex.message:'fetch_or_validation_failed'}
- await e.DB.prepare("UPDATE details SET state=?,reason=?,nextCheck=?,attempts=attempts+1 WHERE url=?").bind(state,reason,iso(ts,state==='verified'?12:reason==='closed'||reason==='old_or_undated'?168:24),row.target).run();
- if(reason)await e.DB.prepare("UPDATE registry SET status=CASE WHEN NOT EXISTS(SELECT 1 FROM details WHERE source=? AND state='pending') THEN 'no_valid_posting' ELSE 'queued' END,reason=?,lastCheck=? WHERE source=? AND method<>'alias' AND lastSuccess IS NULL").bind(row.source,reason,ts,row.source).run();
+ }catch(ex){reason=transportFailure(ex,phase)||(/^(robots_\w+|no_job_schema|old_or_undated|undated|invalid_or_expired|closed|detail_\d+|oversize)$/.test(ex.message)?ex.message:'failed_'+phase)}
+ const done=e.DB.prepare("UPDATE details SET state=?,reason=?,nextCheck=?,attempts=attempts+1 WHERE url=?").bind(state,reason,iso(ts,state==='verified'?12:failureDelay(reason,row.previousFailure,'detail')),row.target);
+ if(reason)await e.DB.batch([done,detailSummary(e.DB,row,ts,reason)]);
+ else await done.run();
  if(reason&&['closed','invalid_or_expired','detail_404','detail_410'].includes(reason))await e.DB.prepare('UPDATE jobs SET misses=3 WHERE source=? AND url=?').bind(row.source,row.target).run();
  }
  }));
