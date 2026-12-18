@@ -67,11 +67,25 @@ function strictApplicationLink(row, html, target) {
 function strictLiveForm(doc, title, apply) {
   const html = doc.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, '')
   const body = strictRoleText(html)
-  if (strictClosed(body) || !body.includes(title)) return false
+  if (strictClosed(body) || /<base\b|\sformaction\s*=/i.test(html)) return false
+  const repeatsTitle = body.includes(title)
+  // A role-specific form can omit the role in its visible heading. Only a
+  // single same-route POST with the full ATS field set may then corroborate
+  // the exact ID and title already checked on the index and the detail page.
+  if (!repeatsTitle) {
+    if ((html.match(/<form\b/gi) || []).length !== 1) return false
+    const headings = html.matchAll(/<(h[12])\b[^>]*>([\s\S]*?)<\/\1>/gi)
+    for (const h of headings) {
+      const text = strictRoleText(h[2])
+      if (text && !/^(?:فرم )?(?:درخواست استخدام|درخواست همکاری|ارسال رزومه|اطلاعات شخصی)$/.test(text)) return false
+    }
+    if (/\b(?:data-job-title|data-role-title)\s*=|(?:عنوان شغل|موقعیت شغلی)\s*[:：]/i.test(html)) return false
+  }
   for (const form of html.matchAll(/<form\b([^>]{0,1500})>([\s\S]{1,140000}?)<\/form>/gi)) {
     if (strictClosed(form[1]) || /\bhidden\b/i.test(form[1]) ||
         !/\smethod\s*=\s*["']post["']/i.test(form[1])) continue
     const action = form[1].match(/\saction\s*=\s*["']([^"']*)["']/i)?.[1]
+    if (/\saction\s*=/i.test(form[1]) && action === undefined) continue
     if (action) {
       try { if (new URL(action, apply.href).href !== apply.href) continue } catch { continue }
     }
@@ -82,6 +96,9 @@ function strictLiveForm(doc, title, apply) {
     const upload = fields.some(tag => /\stype=["']file["']/i.test(tag))
     const submit = fields.some(tag => /\stype=["']submit["']/i.test(tag) ||
       /\bjs-apply-form\b/.test(form[1]) && /^<button\b/i.test(tag) && /\bjs-apply-job-button\b/.test(tag))
+    if (!repeatsTitle && (!/\bjs-apply-form\b/.test(form[1]) ||
+        !/\bjs-personal-information\b/.test(form[2]) ||
+        !fields.some(tag => /^<button\b/i.test(tag) && /\bjs-apply-job-button\b/.test(tag)))) continue
     if (contact && upload && submit) return true
   }
   return false
