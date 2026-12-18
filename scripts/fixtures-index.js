@@ -13,6 +13,18 @@ export function mockIndex() {
         async all() { return {results:statement.all(...params)} }
       }
     },
+    async batch(statements) {
+      sqlite.exec('BEGIN')
+      try {
+        const results=[]
+        for (const statement of statements) results.push(await statement.run())
+        sqlite.exec('COMMIT')
+        return results
+      } catch (e) {
+        sqlite.exec('ROLLBACK')
+        throw e
+      }
+    },
     close() { sqlite.close() }
   }
 }
