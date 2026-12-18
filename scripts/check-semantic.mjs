@@ -64,6 +64,13 @@ async function checkPair() {
   const rootTargets=new Set(root.filter(j=>URL.parse(j.url)?.hash.startsWith('#:~:text=')).map(j=>j.url))
   const visible=absorb({jobs})
   const publicIds=new Set(visible.map(j=>j.publicId))
+  // A bulletin URL without its exact numeric query would open a listing page.
+  const bulletin=jobs.filter(j=>/^(?:www\.)?jobyabi\.com$/i.test(new URL(j.url).hostname))
+  const valid=bulletin.filter(j=>/^https:\/\/(?:www\.)?jobyabi\.com\/news\.php\?p=[1-9]\d{0,8}$/.test(j.url))
+  const destinations=new Map(visible.map(j=>[j.publicId,j.url]))
+  const intact=valid.filter(j=>destinations.get(j.id)===j.url)
+  console.log('Bulletin detail visibility',JSON.stringify({feed:bulletin.length,valid:valid.length,intact:intact.length}))
+  assert.equal(intact.length,bulletin.length)
   const rootVisible=root.filter(j=>publicIds.has(j.id)).length
   console.log('Root board visibility',JSON.stringify({
     feed:root.length,uniqueTargets:rootTargets.size,visible:rootVisible
