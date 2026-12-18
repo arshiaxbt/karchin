@@ -28,7 +28,7 @@ test('Wait 25 hours, prioritize 37 boards, reserve one extra slot only when suff
  t.after(()=>db.close())
  db.exec(readFileSync('migrations/db/0001_initial.sql','utf8'))
  const stmt=(sql,args)=>({first:()=>db.prepare(sql).get(...args),all:()=>({results:db.prepare(sql).all(...args)}),run:()=>({meta:db.prepare(sql).run(...args)})})
- const DB={prepare:sql=>({bind:(...args)=>stmt(sql,args)})}
+ const DB={prepare:sql=>({...stmt(sql,[]),bind:(...args)=>stmt(sql,args)})}
  const add=(id,method,url)=>db.prepare("INSERT INTO registry(id,name,url,source,method,status) VALUES(?,'demo',?,?,?,'no_links')").run(id,url,'r'+id,method)
  add(row.id,row.method,row.url)
  const approved=new Map([[row.id,row.url]])
