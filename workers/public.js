@@ -100,6 +100,22 @@ async function pdfModule(origin,pathname,ctx,method,db){
  }
  return respond(null,503,{'X-Asset-Status':status.join(',')})
 }
+// A verified board can live at the root of a publisher's domain. Accept a
+// root URL only for an exact, card-specific text fragment on that same board.
+function verifiedRootCard(row,src,url){
+ const proof=row.sourceEvidence;
+ if(row.applyOnBoard!==true||row.basis!=='board'||proof?.confirmedTitle!==true||
+    proof.companyBasis!=='board'||proof.application!=='board-action'||
+    url.pathname!=='/'||url.search||url.hash.length>1500)return false;
+ const title=safe(row.title,220),city=safe(row.city,100);
+ if(!title||title!==row.title||city!==row.city)return false;
+ try{
+  const base=url.origin+'/';
+  if(new URL(src.indexUrl).href!==base)return false;
+  const target=[title,city||'دورکاری'].map(s=>encodeURIComponent(s).replace(/-/g,'%2D')).join(',');
+  return row.url===base+'#:~:text='+target;
+ }catch{return false}
+}
 function publicData(data){
  const catalogs=new Map((data.sources||[]).filter(validSource).map(s=>[s.source,s]));
  const jobs=[],seen=new Set(),cross=new Map();
@@ -116,7 +132,8 @@ function publicData(data){
   const lastSeen=iso(r.lastSeen),postedAt=iso(r.postedAt),expiresAt=iso(r.expiresAt);
   if(!lastSeen||now-Date.parse(lastSeen)>=86400000||(expiresAt&&Date.parse(expiresAt)<=now))continue;
   let u;try{u=new URL(r.url)}catch{continue}
-  if(u.protocol!=='https:'||u.hostname!==host||u.port||u.username||u.password||!u.pathname.replace(/\//g,''))continue;
+  if(u.protocol!=='https:'||u.hostname!==host||u.port||u.username||u.password)continue;
+  if(!u.pathname.replace(/\//g,'')&&!verifiedRootCard(r,src,u))continue;
   if(r.applyOnBoard!==true||!/^#:~:text=[^&#]{1,1500}$/.test(u.hash))u.hash='';for(const key of [...u.searchParams.keys()])if(!/^(?:id|jobId|position|job_id|job|vacancy_id|offer_id|jid|jobid|career_id)$/i.test(key)||!/^[a-z0-9_-]{1,150}$/i.test(u.searchParams.get(key)))u.searchParams.delete(key);
   const url=u.href,title=safe(r.title,220),company=safe(r.company,150),city=safe(r.city,100),sourceName=safe(src?.company,100)||u.hostname;
   const applyOnBoard=r.applyOnBoard===true;const canonical=url.replace(/\/+$/,'');const key=applyOnBoard?canonical+'|'+[normalizeJob(company),normalizeJob(title),normalizeJob(city)].join('|'):canonical;
