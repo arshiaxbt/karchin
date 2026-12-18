@@ -101,7 +101,11 @@ async function currentEmployerDetail(row, doc, href, ts, { allowed, read, extrac
   if (!(days > 90 && days <= 180)) return
   const html = doc.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, '')
   const title = strictRoleText(job.title)
-  const heading = strictRoleText(html.match(/<h1\b[^>]*>([\s\S]{1,460}?)<\/h1>/i)?.[1])
+  // Some ATS templates use an h2 as their top heading. An existing h1
+  // always wins, even when it conflicts with a later matching heading.
+  const primary = /<h1\b/i.test(html) ? /<h1\b[^>]*>([\s\S]{1,460}?)<\/h1>/i :
+    /<h2\b[^>]*>([\s\S]{1,460}?)<\/h2>/i
+  const heading = strictRoleText(html.match(primary)?.[1])
   if (!title || title !== heading || /talent pool|بانک رزومه|درخواست عمومی/i.test(title) ||
       strictClosed(strictRoleText(html))) return
   const apply = strictApplicationLink(row, html, target)
