@@ -1,4 +1,6 @@
 import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
+import { marketApproved, marketCycle } from './markets.js'
+import { marketExtra } from './market-extra.js'
 
 async function read(url,limit=1000000,partial=false,hops=0){
  const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
@@ -96,12 +98,12 @@ function vacancyKey(company,title,city){
  const employer=String(company).replace(/^(?:شرکت\s+|co\.\s+)/i,'').replace(/\s*\((?:سهامی خاص|سهامی عام|با مسئولیت محدود)\)\s*$/,'');
  return [employer,title,cityNames.get(String(city).toLowerCase())||city].map(norm).join('|');
 }
-function jobAllowed(row,reg,now){
+function jobAllowed(row,reg,now,env){
  const {title,company,city,url,source,lastSeen,verifiedAt,expiresAt}=row;
  const sameDay=v=>Number.isFinite(Date.parse(v))&&Date.parse(v)>now-86400000&&Date.parse(v)<=now+120000;
  if(!sameDay(lastSeen)||!firstParty.includes(source)&&!sameDay(verifiedAt))return false;
  if(expiresAt&&!(Date.parse(expiresAt)>now)||reg&&['held','alias'].includes(reg.method)||reg&&['restricted','access_blocked','needs_review','not_postings','duplicate'].includes(reg.status))return false;
- const ref=firstParty.includes(source)?config.find(x=>x[0]===source)?.[2]:reg&&approved.get(reg.id)===reg.url?reg.url:null;
+ const ref=firstParty.includes(source)?config.find(x=>x[0]===source)?.[2]:reg&&(reg.method==='market'?marketApproved(reg,env):approved.get(reg.id)===reg.url)?reg.url:null;
  if(!ref||!safe(title)||!safe(company)||!validTitle(title)||/^[=+@-]/.test(city)||/تکمیل ظرفیت|آگهی منقضی|پایان مهلت|لغو استخدام|no longer accepting|position closed|job expired|talent pool/i.test(title))return false;
  try{const u=new URL(url);return u.protocol==='https:'&&!u.username&&!u.password&&u.origin===new URL(ref).origin}catch{return false}
 }
@@ -176,7 +178,7 @@ async function operations(e,metrics,registry,states){
  const schemaFailure=['structure','unexpected_count','empty_index','empty_sitemap'].includes(reason)||!!(prev&&['no_links','no_valid_posting'].includes(status));
  feeds.push({source,hostname:origin.hostname,status,lastFailure,recoveredAt:lastFailure&&success&&success>lastFailure&&!failure?success:null,lastSuccess:success||null,lastCheck:(first?s?.lastAttempt:row.lastCheck)||null,dueAt:due||null,periodHours:hours,detail,reason:reason||null,count:metrics.bySource[source]?.count||0,previousCount:prev?.count??null,failure,schemaFailure,policy:'attributed-public-facts-only',removal:'disable-source-and-recheck',attribution:row?.name||cfg?.[1]||source});
  }
- for(const row of registry)if(!firstParty.includes(row.source)&&approved.get(row.id)===row.url&&row.method!=='held'&&row.method!=='alias'&&row.status!=='access_blocked')info(row.source,row,null);
+ for(const row of registry)if(!firstParty.includes(row.source)&&(row.method==='market'?marketApproved(row,e):approved.get(row.id)===row.url)&&row.method!=='held'&&row.method!=='alias'&&row.status!=='access_blocked')info(row.source,row,null);
  for(const cfg of config)if(firstParty.includes(cfg[0]))info(cfg[0],registry.find(r=>r.method==='legacy'&&r.source===cfg[0]),cfg);
  return operationalState({metrics,feeds,base:marks.baseline?.metrics,heartbeatAt:marks.heartbeat?.ts||null,lastSelfTestAt:marks.selftest?.ts||null,test:marks.selftest,backupAt,incomplete,now});
 }
@@ -310,7 +312,7 @@ async function api(req,e){
  const {source,id,url,firstSeen,lastSeen,basis}=row;
  const candidate=reconcile(row,Date.now());if(!candidate)continue;
  const {title,company,brand,city,expiresAt,postedAt,facts,sourceEvidence}=candidate;
- if(!jobAllowed(row,canonical.get(source),Date.now()))continue;
+ if(!jobAllowed(row,canonical.get(source),Date.now(),e))continue;
  const key=supplementalKey(supplemental.find(x=>x.source===source)?.kind,url,company,title,city==='دورکاری'?'':city);
  if(seen.has(key)||basis!=='board'&&urls.has(url))continue;
  seen.add(key);urls.add(url);active.add(source);
@@ -740,7 +742,7 @@ async function scan(e,ts){
  if(!rows.length)return;
  const cache=new Map(),chosen=[],hosts=new Map();
  for(const row of rows){
- if(row.id>=134||approved.get(row.id)!==row.url||['restricted','needs_review','access_blocked','not_postings','duplicate'].includes(row.status)||row.method==='held')continue;const host=new URL(row.url).hostname,n=hosts.get(host)||0;
+ if(row.method==='market'||row.id>=134||approved.get(row.id)!==row.url||['restricted','needs_review','access_blocked','not_postings','duplicate'].includes(row.status)||row.method==='held')continue;const host=new URL(row.url).hostname,n=hosts.get(host)||0;
  if(n>=1)continue;
  hosts.set(host,n+1);chosen.push(row);if(chosen.length>=8)break;
  }
@@ -1160,6 +1162,7 @@ async function supplementalCycle(e,ts) {
 
 async function scheduled(c,e,ctx){
  const ts=new Date(c.scheduledTime).toISOString();
+ if(c.cron==='*/3 * * * *')return marketCycle(e,ts,{marketExtra,permitted,roleText,validTitle,hash,factual,accept,backup,monitor});
  const marker=await e.DB.prepare("SELECT ts FROM monitor WHERE id='heartbeat'").first();
  await monitor(e,'heartbeat',{version:3},ts);
  if(!marker||c.scheduledTime-Date.parse(marker.ts)>360000||Math.floor(c.scheduledTime/60000)%15===0)await inspectPipeline(e,ts);
