@@ -127,3 +127,22 @@ test('Quera reports index totals independently of open, named detail candidates'
   assert.deepEqual(progress,{total:37,size:3})
   assert.deepEqual(rows.map(x=>x.url),['https://quera.org/magnet/jobs/abc11'])
 })
+
+test('guest errors are classified without returning upstream content or treating a refusal as jobs',async()=>{
+  for (const [body,reason] of [
+    ['','empty'],['<html>captcha</html>','denied'],
+    [rpcEnvelope({error:'quota exceeded for sample@example.com'}),'rate'],
+    [JSON.stringify({jsonrpc:'2.0',id:1,error:{message:'invalid params'}}),'schema'],
+    [JSON.stringify({jsonrpc:'2.0',id:1,result:{isError:true,jobs:[]}}),'rpc'],
+    [JSON.stringify({jsonrpc:'2.0',id:1,result:{}}),'payload']
+  ]) {
+    await assert.rejects(marketGuest('jobinja',{request:async()=>body}),
+      error=>error.message==='market_structure_'+reason)
+  }
+  const packet=JSON.parse(rpcEnvelope({jobs:[],page:2,pages:23}))
+  packet.result.structuredContent={}
+  const progress={}
+  const rows=await marketGuest('jobinja',{page:2,progress,request:async()=>JSON.stringify(packet)})
+  assert.deepEqual(rows,[])
+  assert.equal(progress.actual,2)
+})

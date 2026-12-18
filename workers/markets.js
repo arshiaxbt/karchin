@@ -367,8 +367,8 @@ async function marketTurn(env,ts,dep,row,cfg) {
     if (!refreshed) return
     finished = run.end || run.refresh>=11 || page===1
   } catch (error) {
-    const name = String(error?.message)
-    const reason = /^(?:robots_\w+|crawl_delay|http_\d{3}|publisher_network|guest_unavailable|guest_budget|guest_denied|guest_throttled|publisher_challenge|page_mismatch|structure|empty_index|oversize|market_structure)$/.test(name) ? name : 'fetch_or_parse_failed'
+    const name = ({market_structure_rate:'guest_throttled',market_structure_denied:'guest_denied'})[error?.message] || String(error?.message)
+    const reason = /^(?:robots_\w+|crawl_delay|http_\d{3}|publisher_network|guest_unavailable|guest_budget|guest_denied|guest_throttled|publisher_challenge|page_mismatch|structure|empty_index|oversize|market_structure(?:_(?:empty|oversize|json|envelope|payload|text|rpc|schema))?)$/.test(name) ? name : 'fetch_or_parse_failed'
     const forbidden = ['publisher_challenge','robots_denied','crawl_delay','http_401','http_403','guest_denied'].includes(reason)
     const backoff = after(reason==='guest_throttled'?1440:cfg.guest?60:reason==='http_429'?360:15)
     const retry = Number.isFinite(error.retryAt) && error.retryAt>Date.parse(backoff) ?

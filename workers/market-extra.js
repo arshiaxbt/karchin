@@ -105,8 +105,17 @@ async function marketGuest(source, { request, page = 1, progress = {} }) {
     jsonrpc:'2.0', id:1, method:'tools/call',
     params:{name:'call_tool',arguments:{server,tool,arguments:args}}
   })
-  if (typeof raw !== 'string' || raw.length > 300000) throw Error('market_structure')
-  let result
+  // Classify failures locally. Never retain upstream messages, arguments or payloads.
+  function failure(value, fallback) {
+    const message = (typeof value==='string' ? value : JSON.stringify(value) || '').slice(0,2000)
+    if (/\b429\b|rate[ _-]?limit|too many requests|quota|limit exceeded|سقف درخواست|سهمیه/i.test(message)) return 'rate'
+    if (/\b40[13]\b|unauthori[sz]ed|permission denied|access denied|forbidden|captcha|دسترسی غیرمجاز/i.test(message)) return 'denied'
+    if (/invalid params|invalid arguments|validation error|unknown tool|tool not found/i.test(message)) return 'schema'
+    return fallback
+  }
+  if (typeof raw !== 'string' || !raw.trim()) throw Error('market_structure_empty')
+  if (raw.length > 300000) throw Error('market_structure_oversize')
+  let result, reason = 'envelope'
   try {
     const body = raw.trim()
     const messages = body.startsWith('{') ? [body] : body.split(/\r?\n\r?\n/).slice(0,20)
@@ -114,19 +123,25 @@ async function marketGuest(source, { request, page = 1, progress = {} }) {
     for (const msg of messages) {
       if (!msg || msg === '[DONE]') continue
       const packet = JSON.parse(msg)
-      if (packet.jsonrpc !== '2.0' || packet.id !== 1) continue
-      if (packet.error || packet.result?.isError) break
+      if (packet?.jsonrpc !== '2.0' || packet.id !== 1) continue
+      if (packet.error || packet.result?.isError) { reason=failure(packet.error || packet.result,'rpc'); break }
       let value = packet.result
-      for (let i=0; i<5; i++) {
-        if (typeof value === 'string') value = JSON.parse(value)
-        else if (value?.error || value?.isError) break
-        else if (value?.jobs) { result = value; break }
-        else value = value?.structuredContent ?? value?.content?.[0]?.text ?? value?.result
+      reason='payload'
+      for (let i=0; i<7; i++) {
+        if (typeof value === 'string') {
+          try { value=JSON.parse(value) } catch { reason=failure(value,'text'); break }
+        } else if (value?.error || value?.isError) { reason=failure(value,'rpc'); break }
+        else if (Array.isArray(value?.jobs)) { result = value; break }
+        else {
+          const structured = value?.structuredContent
+          value = structured && Object.keys(structured).length ? structured : value?.content?.[0]?.text ?? value?.result
+          if (value==null) break
+        }
       }
       break
     }
-  } catch { throw Error('market_structure') }
-  if (!Array.isArray(result?.jobs)) throw Error('market_structure')
+  } catch { reason='json' }
+  if (!result) throw Error('market_structure_'+failure(raw,reason))
   const rows = new Map(), talent = source === 'irantalent'
   Object.assign(progress, {actual:result.page, last:result.pages, total:result.found, size:result.jobs.length})
   for (const item of result.jobs) {

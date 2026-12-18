@@ -335,3 +335,23 @@ test('six thousand eligible vacancies survive two overlapping deep sweeps throug
   assert.ok(queries<15)
   console.log('market-capacity',JSON.stringify({jobs:result.count,payloadBytes:Buffer.byteLength(data),packetBytes:bytes,rowsReturned:reads,packetQueries:queries,ms}))
 })
+
+test('JSON-RPC throttle consumes a global reservation, carries over prior budget and defers the next call',async t=>{
+  const env = environment(t,'jobinja','https://jobinja.ir/')
+  env.KC_MARKET_GUEST='jobinja'
+  const now=Math.floor(Date.now()/86400000)*86400000
+  env.DB.db.prepare("INSERT INTO monitor(id,data,ts) VALUES('market-guest-budget',?,?)")
+    .run(JSON.stringify({count:2}),new Date(now-7200000).toISOString())
+  let hits=0
+  fakeRequests(t,async()=>{
+    hits++
+    return Response.json({jsonrpc:'2.0',id:1,error:{message:'quota exceeded for sensitive@example.com'}})
+  })
+  await tick(env,now)
+  await tick(env,now+3*3600000)
+  assert.equal(hits,1)
+  const budget=env.DB.db.prepare("SELECT data FROM monitor WHERE id='market-guest-budget'").get()
+  assert.equal(JSON.parse(budget.data).calls.length,3)
+  assert.equal(env.DB.db.prepare('select reason from registry').get().reason,'guest_throttled')
+  assert.doesNotMatch(JSON.stringify(env.DB.db.prepare('SELECT * FROM monitor').all()),/example.com/)
+})
