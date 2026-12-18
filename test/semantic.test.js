@@ -160,7 +160,9 @@ test('the 600th public posting can win from either language with one candidate e
   const jobs = (await (await site.fetch(new Request(origin+'/api/jobs'),env)).json()).jobs
   const winner = jobs.at(-1).id
   for (const role of ['تحلیلگر داده','Data Analyst']) {
+    const start=performance.now()
     const result = await send({...corpus,role})
+    console.log('Full semantic 600 jobs '+role+' (test harness including JSON, feed, D1 and validation) ms:',(performance.now()-start).toFixed(2))
     assert.equal(result.status,200)
     assert.equal(result.total,600)
     assert.equal(result.scores.length,600)
