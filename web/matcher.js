@@ -470,6 +470,9 @@ function relevantEvidence(hit,title){return hit.filter(x=>!title.includes(clean(
 function rank(raw,forced='',prefs={}){
  const p=profile(raw,forced,prefs),out=[];
  const {cv,jobText,roles}=p;
+ // An AI suggestion affects retrieval, never the candidate's stated history,
+ // requirements evidence or choice of a role. Do not remove excluded roles.
+ const guided=!p.targeted&&prefs.discoveryRole?skillsOf(asWords(prefs.discoveryRole)):null;
  const tokens=new Set(jobText.trim().split(' '));
  const cityWords=new Set(jobs.map(j=>j.city).filter(Boolean).map(asLocation));
  const cityText=typeof prefs.evidenceCity==='string'?clean(prefs.evidenceCity):cv;
@@ -519,6 +522,11 @@ function rank(raw,forced='',prefs={}){
     }
   }
   const {alternatives,reqHit,reqGap,prefHit,prefGap,conflicts,hit}=assessRequirements(j,p);
+  if(guided?.size&&!conflicts.length){
+    const id=[...guided.keys()].find(id=>jr.has(id));
+    if(id&&role?.direct)role.weight+=12;
+    else if(id)role={id,label:prefs.discoveryRole,target:j.title,direct:false,weight:94,combo:true,suggested:true}
+  }
   // Evaluate the full catalog, including jobs that have no matching title tokens.
   // Similarity never constitutes evidence of a skill or waives a hard condition.
   const similarity=prefs.semanticScores?.get(j.publicId);
@@ -558,7 +566,7 @@ function rank(raw,forced='',prefs={}){
   out.push({j,role,hit,alternatives,reqHit,reqGap,prefHit,location,remote,sameLevel,mismatch,jl,score:score+adjustment,...(semantic?{semantic:true,strong}:{}),yearsKnown,short,min,seniority:p.seniority,years,approximateYears,prefGap,conflicts,evidence,exactTitle,targeted:p.targeted});
  }
  const directCount=out.filter(x=>x.role.direct).length;
- return out.filter(x=>x.role.direct||x.strong||directCount<5||x.hit.length>=2).sort((a,b)=>b.score-a.score||Date.parse(b.j.postedAt||b.j.checkedAt)-Date.parse(a.j.postedAt||a.j.checkedAt))
+ return out.filter(x=>x.role.direct||x.role.suggested||x.strong||directCount<5||x.hit.length>=2).sort((a,b)=>b.score-a.score||Date.parse(b.j.postedAt||b.j.checkedAt)-Date.parse(a.j.postedAt||a.j.checkedAt))
 }
 const sample='کارشناس فروش با سه سال تجربهٔ فروش تلفنی، مذاکره و ارتباط با مشتریان در تهران. مسلط به CRM و Excel.';
 const validLink=s=>/^(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/[^\s/?#]+\/?(?:[?#]\S*)?$/i.test(s);
@@ -586,4 +594,50 @@ function absorb(payload){
  return [...unique.values()].sort((a,b)=>Date.parse(b.checkedAt)-Date.parse(a.checkedAt))
 }
 
-export { jobs, rank, absorb, filterJobs, analyzeProfile, clean, skillMatch, cvSegments, evidenceOnly, skillKey }
+// An explicit, local projection. The request contains only values from closed
+// dictionaries; contacts, names, document contents and preferences stay here.
+function discoveryPlan(p,desired,signalsFor){
+ const labels=new Map(roleIndex.flatMap(([,terms])=>terms.map(([label,word])=>[word,label])));
+ const edits=p.fieldEdits||[], sections=p.sections||{};
+ const content=[sections.header,sections.summary,sections.experience,sections.projects].filter(Boolean).join('\n');
+ const parts=cvSegments(content);
+ const declared=sections.objective?.split('\n')[0]?.trim();
+ const wanted=desired||declared||targetIn(parts.text)||(edits.includes('prole')?p.role:'');
+ const target=wanted?labels.get(clean(wanted)):'';
+ // Unknown explicit titles must stay in the local search. Never substitute
+ // a guessed target when the jobseeker has typed something more specific.
+ if(wanted&&!target||edits.includes('prole')&&!p.role&&!desired)return null;
+ const blocked=new Set([...(p.learning||[]),...(p.negated||[])].map(skillKey));
+ const other=cvSegments([sections.skills,sections.objective].filter(Boolean).join('\n'));
+ const denied=skillsOf(asWords([parts.negative,parts.learning,other.negative,other.learning,sections.learning,...(p.learning||[]),...(p.negated||[])].filter(Boolean).join(' ')));
+ const forbidden=label=>[...skillsOf(asWords(label)).keys()].some(id=>denied.has(id));
+ if(target&&!desired&&forbidden(target))return null;
+ const observed=labels.get(clean(p.role||''));
+ const proof=parts.claims.map(evidenceOnly).join('\n');
+ const heading=[sections.header,sections.experience].filter(Boolean).join('\n').split(/[\n|]/).some(line=>{
+   const title=asWords(line.trim()).trim(),label=clean(observed||'').trim();
+   return label&&(title===label||title.startsWith(label+' ')&&title.length-label.length<15)
+ });
+ const role=observed&&!forbidden(observed)&&clean(proof).includes(clean(observed))&&(heading||edits.includes('prole'))?observed:'';
+ const skills=[...new Set((p.skills||[]).map(x=>canonicalSkillIndex.get(clean(x))).filter(x=>x&&!blocked.has(skillKey(x))))].slice(0,16);
+ const activities=signalsFor(proof).slice(0,8);
+ if(!role&&!skills.length&&!activities.length)return null;
+ const body={consent:true,target,role,skills,signals:activities.map(a=>a.id)};
+ const terms=[target?'هدف · '+target:'',role&&role!==target?'عنوان · '+role:'',
+   skills.length?'مهارت‌ها · '+skills.join('، '):'',activities.length?'فعالیت‌ها · '+activities.map(a=>a.label).join('، '):''].filter(Boolean);
+ function read(result){
+   if(!result||result.ok!==true||typeof result.role!=='string'||!labels.has(clean(result.role)))return null;
+   const candidate=labels.get(clean(result.role));
+   if(target?(result.basis!=='target'||result.role!==target):
+       (forbidden(candidate)||!(result.basis==='inferred'||(result.basis==='observed'&&role===result.role))))return null;
+   const subset=(list,terms)=>Array.isArray(list)&&new Set(list).size===list.length&&list.every(v=>terms.includes(v));
+   if(!subset(result.evidence,skills)||!subset(result.signals,body.signals))return null;
+   const reasons=[...activities.filter(a=>result.signals.includes(a.id)).map(a=>a.label),...result.evidence];
+   if(result.basis==='inferred'&&!reasons.length)return null;
+   const label=result.basis==='target'?'هدف انتخابی تو':result.basis==='observed'?'عنوان تأییدشده در متن':'مسیر پیشنهادی هوش مصنوعی';
+   return {role:candidate,basis:result.basis,description:[label+' · '+candidate,reasons.length?'بر پایهٔ '+reasons.join('، '):''].filter(Boolean).join('\n')}
+ }
+ return {body,terms,read}
+}
+
+export { discoveryPlan, jobs, rank, absorb, filterJobs, analyzeProfile, clean, skillMatch, cvSegments, evidenceOnly, skillKey }
