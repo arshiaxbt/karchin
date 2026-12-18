@@ -163,7 +163,7 @@ function marketCards(config, source, items, ts, dep) {
     const meta = { title, url, skills, datePosted:posted, workplace:mode, employmentType:clean(card.employment,60) }
     if (card.pay && config.name === 'irantalent') meta.baseSalary = card.pay
     const facts = dep.factual({ title,url },'',meta,basis,true)
-    rows.set(url,{id:source+':market:'+dep.hash(url), title, company, city, url, posted, expires, skills:facts.skills, mode, basis, facts})
+    rows.set(url,{id:source+':market:'+dep.hash(url), source, title, company, city, url, posted, expires, skills:facts.skills, mode, basis, facts})
     if (rows.size >= 40) break
   }
   return [...rows.values()]
