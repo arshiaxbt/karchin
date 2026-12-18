@@ -715,7 +715,7 @@ function spareCards(row,data,ts,allowed){
 // An open freelance brief has its own identity and a current bid action.
 // The publisher label is never represented as the client's company.
 // An SSR countdown may start with three zero placeholders. Only a
-// single explicit, zoned deadline on its own open wrapper can override them.
+// single verified timestamp on the open timer wrapper can override them.
 function bidExpiry(panel,ts){
  if(!/\bdata-expires\b/i.test(panel))return null;
  if((panel.match(/\bdata-expires\b/ig)||[]).length!==1)return false;
@@ -727,12 +727,26 @@ function bidExpiry(panel,ts){
   if(tag[2].toLowerCase()===opener[1].toLowerCase())depth+=tag[1]?-1:1;
   if(depth<=0)return false;
  }
- const match=/^(\d{4}-\d\d-\d\d)[T ]([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|\+00:00|\+03:30)$/.exec(opener[3]);
+ const match=/^(\d{4}-\d\d-\d\d)[T ]([01]\d|2[0-3]):[0-5]\d:[0-5]\d((?:\.\d{1,6})?(?:Z|\+00:00|\+03:30))?$/.exec(opener[3]);
  if(!match)return false;
  const date=Date.parse(match[1]+'T00:00:00Z');
  if(!Number.isFinite(date)||new Date(date).toISOString().slice(0,10)!==match[1])return false;
- const limit=Date.parse(opener[3].replace(' ','T')),start=Date.parse(ts);
- return limit>start&&limit<=start+30*86400000?limit:false;
+ const stamp=opener[3].replace(' ','T'),start=Date.parse(ts),latest=start+30*86400000;
+ const zones=[...opener[0].matchAll(/\sdata-(?:time-?zone|tz)\s*=\s*(["'])([^"']{1,50})\1/ig)];
+ if(zones.length>1)return false;
+ const zone=zones[0]?.[2];
+ // Iran no longer observes DST. Never use the runtime machine's local zone.
+ const offset=['UTC','Etc/UTC','+00:00','Z'].includes(zone)?'Z':
+   zone==='+03:30'||(zone==='Asia/Tehran'&&match[1]>='2023-01-01')?'+03:30':'';
+ if(zone&&!offset||match[3]&&offset&&!stamp.endsWith(offset)&&!(offset==='Z'&&stamp.endsWith('+00:00')))return false;
+ if(match[3]||offset){
+  const limit=Date.parse(stamp+(match[3]?'':offset));
+  return limit>start&&limit<=latest?{until:limit,expires:new Date(limit).toISOString()}:false;
+ }
+ // Without an offset the whole UTC+14 through UTC-12 interval must be
+ // open and within the horizon. Its earliest edge is only a private cutoff.
+ const wall=Date.parse(stamp+'Z'),earliest=wall-14*3600000;
+ return earliest>start&&wall+12*3600000<=latest?{until:earliest,expires:null}:false;
 }
 function openBrief(row,doc,href,ts){
  if(row.id!==47||row.method!=='structured'||candidate(row,href)!==href)return;
@@ -764,8 +778,8 @@ function openBrief(row,doc,href,ts){
  facts.applicationEvidence='detail-only';
  facts.employerDisclosed=false;
  const relative=(values[0]*1440+values[1]*60+Number(values[2]))*60000;
- facts.bidWindowEnd=Math.min(deadline||Infinity,relative?Date.parse(ts)+relative:Infinity);
- return {id:row.source+':project:'+hash(href),source:row.source,url:href,title,company:'پروژهٔ فریلنسری · '+label,city:'',basis:'bid-countdown',skills:facts.skills,posted:null,expires:deadline?new Date(deadline).toISOString():null,facts};
+ facts.bidWindowEnd=Math.min(deadline?.until||Infinity,relative?Date.parse(ts)+relative:Infinity);
+ return {id:row.source+':project:'+hash(href),source:row.source,url:href,title,company:'پروژهٔ فریلنسری · '+label,city:'',basis:'bid-countdown',skills:facts.skills,posted:null,expires:deadline?.expires||null,facts};
 }
 function customDetail(row,doc,href,ts,plain){
  if(row.id===47)return openBrief(row,doc,href,ts);
