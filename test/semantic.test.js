@@ -157,6 +157,8 @@ test('the 600th public posting can win from either language with one candidate e
   }
   assert.deepEqual(progress,{ok:true,total:600,indexed:600,pending:0})
   assert.equal(inference.flat().length,600)
+  const {results}=await env.KC_INDEX.prepare('SELECT page FROM kc_bge_pack_v1 ORDER BY page').all()
+  assert.equal(results.length,4)
   const jobs = (await (await site.fetch(new Request(origin+'/api/jobs'),env)).json()).jobs
   const winner = jobs.at(-1).id
   for (const role of ['تحلیلگر داده','Data Analyst']) {
@@ -246,4 +248,17 @@ test('Divar stays excluded unless server supplies both partner markers, sole sou
   assert.equal(await count({source:'other'}),0)
   feed.sources[0]={source:'r7',hostname:'other.example.org'}
   assert.equal(await count({url:'https://other.example.org/v/Example_9'}),0)
+})
+
+test('packed-index upgrade recovers durable rows and idle ticks never rewrite vector pages',async t=>{
+  const {tick,env,inference,send} = await searchFixture(t)
+  await tick()
+  assert.equal(inference.flat().length,5)
+  await env.KC_INDEX.prepare('DROP TABLE kc_bge_pack_v1').run()
+  await tick()
+  assert.equal(inference.flat().length,5)
+  assert.equal((await send(corpus)).indexed,5)
+  const initial = await env.KC_INDEX.prepare('SELECT total_changes() AS writes').all()
+  await tick()
+  assert.deepEqual(await env.KC_INDEX.prepare('SELECT total_changes() AS writes').all(),initial)
 })
