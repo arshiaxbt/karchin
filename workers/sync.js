@@ -267,6 +267,7 @@ function reconcile(row,now){
  if(consistent&&['closed','expired','title_conflict','invalid_date','missing','access_denied','disallowed'].includes(note.state))return null;
  const proof=consistent&&note.state==='matched'&&Date.parse(note.checkedAt)>now-86400000&&Date.parse(note.checkedAt)<=now+120000?note:null;
  const facts=typeof row.facts==='string'?JSON.parse(row.facts):row.facts||{};
+ if(row.basis==='bid-countdown'&&!(Number.isFinite(facts.bidWindowEnd)&&facts.bidWindowEnd>now))return null;
  const company=proof?.company&&roleText(proof.company,110)||row.company;
  const city=roleText(row.city,70)||roleText(proof?.city,70)||'';
  const brand=company!==row.company?row.company:null;
@@ -709,7 +710,37 @@ function spareCards(row,data,ts,allowed){
  }
  return [...out.values()];
 }
+// An open freelance brief has its own identity and a current bid action.
+// The publisher label is never represented as the client's company.
+function openBrief(row,doc,href,ts){
+ if(row.id!==47||row.method!=='structured'||candidate(row,href)!==href)return;
+ const html=doc.replace(/<(script|style|template|noscript|nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<!--[\s\S]*?-->/g,'');
+ const heading=[...html.matchAll(/<h1\b[^>]*>([\s\S]{1,950}?)<\/h1>/gi)];
+ if(heading.length!==1)return;
+ const title=roleText(heading[0][1]),label=roleText(row.name,64);
+ const key=t=>normalizeFacts(t).replace(/[^\p{L}\p{N}]+/gu,'');
+ const slug=decodeURIComponent(new URL(href).pathname.split('/').filter(Boolean).at(-1));
+ if(!label||!validTitle(title)||key(title).length<8||key(title)!==key(slug))return;
+ const body=normalizeFacts(clean(html));
+ if(/پایان مهلت|بسته شده|لغو (?:پروژه|شده)|پروژه پایان|تکمیل ظرفیت|اتمام پروژه|دیگر فعال نیست|پروژه در حال انجام|برنده انتخاب/.test(body))return;
+ const grids=[...html.matchAll(/<div\b[^>]{0,800}\bclass=["'][^"']*\bdk-pd-countdown__grid\b[^"']*["'][^>]*>/ig)];
+ if(grids.length!==1)return;
+ const start=grids[0].index;
+ const panel=html.slice(Math.max(0,start-620),start);
+ if(!/ارسال پیشنهاد/.test(normalizeFacts(clean(panel)))||/disabled\b|\bhidden\b/.test(panel+grids[0][0]))return;
+ const grid=html.slice(start,start+3600);
+ const units=[...grid.matchAll(/<span\b[^>]*class=["'][^"']*\bdk-pd-countdown__num\s+(days|hours|minutes)\b[^"']*["'][^>]*>([^<]{1,14})<\/span>/ig)];
+ if(units.length!==3||units.map(x=>x[1]).join(',')!=='days,hours,minutes')return;
+ const values=units.map(m=>normalizeFacts(m[2]));
+ if(!values.every(n=>/^\d{1,2}$/.test(n))||+values[0]>30||+values[1]>23||+values[2]>59||!values.some(n=>+n>0))return;
+ const facts=factual({title,url:href},'',{},'project-detail',true);
+ facts.applicationEvidence='detail-only';
+ facts.employerDisclosed=false;
+ facts.bidWindowEnd=Date.parse(ts)+(values[0]*1440+values[1]*60+Number(values[2]))*60000;
+ return {id:row.source+':project:'+hash(href),source:row.source,url:href,title,company:'پروژهٔ فریلنسری · '+label,city:'',basis:'bid-countdown',skills:facts.skills,posted:null,expires:null,facts};
+}
 function customDetail(row,doc,href,ts,plain){
+ if(row.id===47)return openBrief(row,doc,href,ts);
  if(![29,35,131,132,73,74,75,76,109,110].includes(row.id)&&row.method!=='cando')return;
  const stamp=asDate(doc.match(/(?:property|name)=["'](?:article:published_time|datePublished|publish_date)["'][^>]*content=["']([^"']+)["']/i)?.[1]);
  const dated=stamp&&stamp<=ts&&stamp>iso(ts,-45*24)?stamp:null;
@@ -828,7 +859,7 @@ async function scanRow(e,row,ts,cache,trace={}){
  trace.phase='parse';
  const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text),...publisherCards(row,r.text,ts,allowed,{directCard,factual,asDate,freshText,hash,roleText,validTitle})];
  trace.phase='verify';
- if(row.id===45||cards.length&&[3,5,9,13,46,52,57].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
+ if(row.id===45||cards.length&&[3,5,9,13,46,52,55,57].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
  trace.phase='persist';
  if(row.id===36){
  const entries=[];
