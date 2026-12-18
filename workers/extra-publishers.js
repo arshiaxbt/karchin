@@ -68,6 +68,17 @@ function publisherCards(row,doc,ts,allowed,dep) {
 }
 
 function publisherDetail(row,doc,href,ts,dep) {
+  // A numbered vacancy may continue to the strict JobPosting validator.
+  // Never treat category routes, application pages or tracking links as jobs.
+  if (row.id === 9) {
+    const url = new URL(href,row.url)
+    if (row.method !== 'structured' || url.protocol !== 'https:' ||
+        url.origin !== new URL(row.url).origin || url.username || url.password ||
+        url.search || url.hash || !/^\/jobs\/[1-9]\d{0,14}\/?$/.test(url.pathname)) {
+      throw Error('no_job_schema')
+    }
+    return null
+  }
   if (row.id !== 5 || row.method !== 'structured' || !publisherAddress(row,href,()=>true)) return null
   const head = /<div\b[^>]*class=["']single-contacts-box["'][^>]*>([\s\S]{1,15000}?)<\/section>/i.exec(doc)?.[1]
   if (!head || !/(?:ارسال رزومه|اطلاعات تماس|درخواست همکاری|ثبت درخواست)/.test(head)) return null
