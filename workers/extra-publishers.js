@@ -141,8 +141,92 @@ function publisherProjects(row,doc,ts,allowed,dep,undated=false) {
   return [...records.values()]
 }
 
+// Read only the fields visibly paired on a public vacancy card. No
+// description, profile, phone number or employer account enters the feed.
+function publisherFactualCards(row,doc,ts,allowed,dep) {
+  const root=new URL(row.url)
+  const now=Date.parse(ts)
+  if (!Number.isFinite(now) || root.protocol!=='https:' || root.username || root.password || root.search || root.hash) return []
+  const visible=' '+doc.replace(/<!--[\s\S]*?-->/g,'').replace(/<(?:script|style|template|noscript)\b[^>]*>[\s\S]*?<\/(?:script|style|template|noscript)>/gi,'')
+  const rows=new Map()
+  const field=(body,rule)=>publisherText(rule.exec(body)?.[1])
+  const closed=/(?:لغو شده|بسته شده|غیرفعال|غیر فعال|منقضی|تکمیل ظرفیت|اتمام مهلت|پایان مهلت|پایان یافته|منصرف شده|اتمام پروژه|expired|closed|\bdisabled\b)/i
+  const digits=value=>value.replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c))
+  const recent=value=>/^(?:امروز|دیروز|لحظاتی پیش|همین الان|چند لحظه پیش|(?:[1-9]|[1-5]\d)\s*(?:دقیقه|ساعت)\s*(?:پیش|قبل)|(?:[1-9]|1\d|2\d)\s*روز\s*(?:پیش|قبل)|[1-3]\s*هفته\s*(?:پیش|قبل))$/.test(digits(value))
+  function add(raw,pattern,title,city='',posted=null) {
+    if (!raw || raw.length>960 || /[\s\\#@]|\.\.|%(?:2e|2f|5c|00|25|3f|23|40|0a|0d)/i.test(raw)) return
+    let dest
+    try {
+      dest=new URL(raw,row.url)
+      if (/[\u0000-\u001f<>@\u202a-\u202e\u2066-\u2069]|(?:^|\D)(?:0|\+98)9\d{9}(?!\d)/.test(digits(decodeURIComponent(dest.pathname)))) return
+    } catch {return}
+    const path=dest.pathname+dest.search
+    if (dest.origin!==root.origin || dest.username || dest.password || !pattern.test(path) || !allowed(path)) return
+    if (!title || title.length>170 || !dep.validTitle(title) || closed.test(title) ||
+        /&#|\/\/|(?:\.{3}|…)$|هدیه برای ثبت|ثبت[ ‌]نام رایگان|فروش اکانت|درخواست کار|جویای کار|کار می[ ‌]خواهم/.test(title)) return
+    const url=dest.href
+    const label=dep.roleText(row.name,64)
+    if (!label) return
+    const facts=dep.factual({title,url},'',{title,datePosted:posted},'publisher-card',true)
+    facts.employerDisclosed=false
+    const prefix=city?'آگهی استخدام · ':'پروژهٔ فریلنسری · '
+    const card={id:row.source+':'+dep.hash(url),source:row.source,title,city,company:prefix+label,
+      url,basis:'publisher-card',posted,expires:null,skills:facts.skills,facts}
+    rows.set(url,card)
+  }
+  if (row.id===57 || row.id===46) {
+    const employer=row.id===57
+    const blocks=employer
+      ?visible.split(/(?=<(?:article|div)\b[^>]{0,320}\sclass=["'](?:[^"']*\s)?ad-card(?=["'\s]))/i)
+      :visible.split(/(?=<(?:article|div|a|li)\b[^>]{0,320}\sclass=["'](?:[^"']*\s)?rgbf-project-card(?=["'\s]))/i)
+    for (const section of blocks.slice(1,81)) {
+      const block=section.slice(0,16000).split(/<\/(?:section|article)>/i,1)[0]
+      const path=employer?/^\/project\/[^/?#]{1,880}-[1-9]\d{0,8}\/?$/:/^\/projects\/(?!(?:category|page|tag)\/?$)[^/?#]{1,880}\/?$/
+      const links=[...block.matchAll(/<a\b[^>]{0,700}\shref=["']([^"']{1,1000})["'][^>]{0,700}>/ig)]
+        .filter(m=>!employer || /\bad-card-link\b/i.test(m[0]))
+      const targets=new Set()
+      for (const m of links) {
+        try {
+          const u=new URL(m[1],row.url)
+          if (path.test(u.pathname)) targets.add(m[1])
+        } catch {}
+      }
+      if (targets.size!==1) continue
+      let title,age
+      if (employer) {
+        const head=block.split(/<p\b[^>]*\bad-description\b/i,1)[0]
+        if (!/\brole-employer\b/.test(head) || !/\bdate-employer\b/.test(head) ||
+            /(?:role-|date-)freelancer\b/i.test(head) || closed.test(head)) continue
+        title=field(head,/<h3\b[^>]*\bad-title\b[^>]*>([\s\S]{1,500}?)<\/h3>/i)
+        age=field(head,/<div\b[^>]*\bdate-new\b[^>]*>([\s\S]{1,400}?)<\/div>/i)
+      } else {
+        const card=block.replace(/<p\b[^>]*\brgbf-project-card-excerpt\b[^>]*>[\s\S]*?<\/p>/ig,'')
+        if (closed.test(card) || !/(?:پیشنهاد بده|ارسال پیشنهاد|باز،?\s*در انتظار پیشنهاد|کم رقابت)/.test(card)) continue
+        title=field(card,/<h3\b[^>]*\brgbf-project-card-title\b[^>]*>([\s\S]{1,1200}?)<\/h3>/i)
+        age=field(card,/>\s*((?:[۰-۹٠-٩\d]+)\s*(?:روز|ساعت|دقیقه|هفته)\s*(?:پیش|قبل)|امروز|دیروز)\s*</i)
+      }
+      if (recent(age)) add([...targets][0],path,title)
+    }
+  }
+  if (row.id===13) {
+    for (const match of visible.matchAll(/<a\b([^>]{1,1250}[\s"']employments-item(?=[\s"'])[^>]{0,800})>([\s\S]{1,16000}?)<\/a>/ig)) {
+      const body=match[2]
+      if (closed.test(body) || !/\bemployments-card-head\b/.test(body)) continue
+      const href=/\shref=["']([^"']{1,320})["']/i.exec(match[1])?.[1]
+      const title=field(body.replace(/<small\b[^>]*>[\s\S]*?<\/small>/ig,''),/<span\b[^>]*\bemployments-card-title\b[^>]*>([\s\S]{1,450}?)<\/span>/i)
+      const footer=[...body.matchAll(/<div\b[^>]*\bfooter-item\b[^>]*>([\s\S]{1,580}?)<\/div>/ig)].map(m=>publisherText(m[1]))
+      if (footer.length!==2 || footer.filter(recent).length!==1) continue
+      const city=footer.find(v=>!recent(v))
+      if (!city || city.length>70 || !/[آ-ی]/.test(city) || /توافقی|حقوق|تومان|نیاز|دسته|نامشخص/.test(city)) continue
+      add(href,/^\/nw-[1-9]\d{0,14}\/?$/,title,city)
+    }
+  }
+  return [...rows.values()]
+}
+
 function publisherCards(row,doc,ts,allowed,dep) {
   if (row.method !== 'structured') return []
+  if ([13,46,57].includes(row.id)) return publisherFactualCards(row,doc,ts,allowed,dep)
   if (row.id===9) return publisherNumbered(row,doc,ts,allowed,dep)
   if (row.id===45 || row.id===52) return publisherProjects(row,doc,ts,allowed,dep)
   if (![3,5].includes(row.id)) return []
@@ -386,7 +470,7 @@ async function publisherVerifyProject(row,env,doc,ts,allowed,cards,dep) {
 async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
   if (row.method!=='structured') return
   if (row.id===45) return publisherVerifyProject(row,env,doc,ts,allowed,cards,dep)
-  if (![3,5,9,52].includes(row.id) || !cards.length) return
+  if (![3,5,9,13,46,52,55,57].includes(row.id) || !cards.length) return
   const root=new URL(row.url)
   if (root.protocol!=='https:' || root.username || root.password || root.search || root.hash) return
   const pagination=html=>{
