@@ -34,7 +34,7 @@ async function checkPair() {
   const {jobs}=await feed.json()
   // Print counts only. Coverage is a snapshot, independent of AI quality.
   const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','karboom.io',
-    'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir','careers.blubank.ir',
+    'iranestekhdam.ir','kardix.com','freelancito.com','parscoders.com','hrcando.ir','careers.blubank.ir','jobs.bimeh.com',
     'jobvision.ir','divar.ir','ponisha.ir']
   const counts=Object.fromEntries(domains.map(host=>[host,0]))
   const hosts=new Set(), boards=[]
