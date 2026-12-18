@@ -220,3 +220,28 @@ test('profile references have no upload route and stay outside feed requests', a
   assert.ok(!JSON.stringify(f.calls).includes(sentinel))
   assert.equal(f.adminReads(), 0)
 })
+
+test('cold 6000-row MCP matching keeps bilingual tail evidence and the full result count', async () => {
+  const feed = sampleFeed()
+  const records = feed.jobs
+  const size = 6000
+  feed.jobs = Array.from({ length: size }, (_, i) => {
+    const target = i >= size - 2
+    const base = target ? records[4] : records[i % 4]
+    return { ...base, title: i === size - 1 ? 'تحلیلگر داده' : base.title,
+      url: 'https://jobs.example.org/roles/' + (i + 1), company: 'نمونه ' + (i + 1),
+      evidenceVersion: 3, requiredSkills: base.skills, preferredSkills: ['Excel', 'Communication'],
+      description: 'همکاری با تیم ' + (i + 1) }
+  })
+  let reads = 0
+  const env = { FEED: { fetch() { reads++; return Response.json(feed) } } }
+  const start = performance.now()
+  const remote = await call(env, 'match_jobs', { role:'Data Analyst', skills:['SQL'], limit:2 })
+  console.log('Cold MCP bilingual corpus', JSON.stringify({
+    size, ms: Math.round(performance.now()-start), total: remote.total
+  }))
+  assert.equal(reads, 1)
+  assert.equal(remote.total, 2)
+  assert.deepEqual(remote.jobs.map(j=>j.url).sort(), feed.jobs.slice(-2).map(j=>j.url).sort())
+  assert.ok(remote.jobs.every(j=>j.match.requiredFound.includes('SQL')))
+})

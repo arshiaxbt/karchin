@@ -521,6 +521,9 @@ function rank(raw,forced='',prefs={}){
      role={label:phrase,target:phrase,direct:true,weight:94}
     }
   }
+  // A role can still come from skill-only evidence, discovery or semantic
+  // retrieval. Skip requirement expansion only if none of those paths apply.
+  if(!role&&(roles.size||p.targeted)&&!guided?.size&&!prefs.semanticScores)continue;
   const {alternatives,reqHit,reqGap,prefHit,prefGap,conflicts,hit}=assessRequirements(j,p);
   if(guided?.size&&!conflicts.length){
     const id=[...guided.keys()].find(id=>jr.has(id));
@@ -573,7 +576,11 @@ const validLink=s=>/^(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/[^\s/?#]+\/
 const filterJobs=(rows,city,remote)=>rows.filter(({j})=>(!city||j.city===city)&&(!remote||j.remote===true));
 /* KARCHIN_ABSORB */const compact=x=>String(x??'').replace(/\s+/g,' ').trim();
 const when=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('fa-IR',{timeZone:'Asia/Tehran',month:'short',day:'numeric',year:'numeric',hour:'2-digit',minute:'2-digit'}):'زمان نامشخص';
-const uniqueTerms=Array.from(new Set(skillTerms)).map(t=>[t,dict.get(clean(t))||[clean(t)]]);
+// Normalize the static vocabulary once, independently of feed size.
+const uniqueTerms=Array.from(new Set(skillTerms)).map(t=>{
+ const key=clean(t);
+ return [t,key,dict.get(key)||[key]];
+});
 function absorb(payload){
  if(!Array.isArray(payload.jobs))throw Error();
  const unique=new Map();
@@ -585,8 +592,8 @@ function absorb(payload){
   const title=compact(x.title),description=compact(x.description),normalized=clean(title+' '+description);
   const tags=Array.isArray(x.skills)?x.skills.map(compact).filter(Boolean):[];
   const known=new Set(tags.map(clean));
-  for(const [term,patterns] of uniqueTerms){
-    if(!known.has(clean(term))&&patterns.some(k=>normalized.includes(k)))tags.push(term);
+  for(const [term,key,patterns] of uniqueTerms){
+    if(!known.has(key)&&patterns.some(k=>normalized.includes(k)))tags.push(term);
   }
   const j={publicId:typeof x.id==='string'?x.id:'',employerDisclosed:typeof x.employerDisclosed==='boolean'?x.employerDisclosed:null,sourceEvidence:x.sourceEvidence??null,occupation:compact(x.occupation||''),brand:compact(x.brand||''),title,compensation:x.compensation??null,skillEvidence:Array.isArray(x.skillEvidence)?x.skillEvidence:[],freshness:x.freshness??null,closed:x.closed,expired:x.expired,requiredSkills:x.requiredSkills||[],preferredSkills:x.preferredSkills||[],alternativeSkillGroups:x.alternativeSkillGroups||[],requirements:x.requirements||{},saveKey:x.applyOnBoard?key:u.href,applyOnBoard:!!x.applyOnBoard,company:compact(x.company),url:u.href,city:compact(x.city)||'شهر نامشخص',source:compact(x.sourceName)||u.hostname,checkedAt:x.lastSeen,postedAt:x.postedAt,expiresAt:x.expiresAt,workMode:x.workMode,remote:x.workMode==='hybrid'?null:typeof x.remote==='boolean'?x.remote:null,description,skills:Array.from(new Set(tags))};
   unique.set(key,j)

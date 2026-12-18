@@ -27,6 +27,7 @@ jobs:
           node scripts/check-ranking.mjs
           node scripts/review-signals.mjs --self-test
       - name: Prepare the local PDF reader and official MCP client
+        id: dependencies
         run: |
           if ! command -v qpdf >/dev/null; then
             sudo apt-get update -qq
@@ -34,8 +35,14 @@ jobs:
           fi
           npm install --no-save --ignore-scripts --no-package-lock --no-audit --no-fund --omit=optional playwright-core@1.58.2 pdfjs-dist@4.10.38 @modelcontextprotocol/sdk@1.32.2
           npm run seed:pdf
+      - name: Verify public board coverage without an AI request
+        if: >-
+          github.event_name == 'push' && github.repository == 'arshiaxbt/karchin' &&
+          github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
+          contains(github.event.head_commit.message, '[check-feed-once]')
+        run: node scripts/check-semantic.mjs --public-coverage
       - name: Validate the five deployed tools via the official MCP client
-        if: github.event_name == 'push'
+        if: ${{ !cancelled() && github.event_name == 'push' && steps.dependencies.outcome == 'success' }}
         run: node scripts/check-mcp.js
       - name: Check an explicitly requested synthetic pair on the approved deployment
         if: >-
@@ -43,13 +50,8 @@ jobs:
           github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
           contains(github.event.head_commit.message, '[check-bge-once]')
         run: node scripts/check-semantic.mjs --opt-in-synthetic-pair
-      - name: Verify public board coverage without an AI request
-        if: >-
-          github.event_name == 'push' && github.repository == 'arshiaxbt/karchin' &&
-          github.ref == 'refs/heads/main' && github.run_attempt == '1' &&
-          contains(github.event.head_commit.message, '[check-feed-once]')
-        run: node scripts/check-semantic.mjs --public-coverage
       - name: Exercise the browser with a cold cache and disabled server egress
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         env:
           KARCHIN_OFFLINE: '1'
         run: node scripts/browser-check.js
