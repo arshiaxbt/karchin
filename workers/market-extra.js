@@ -18,22 +18,35 @@ function marketNames(items, select) {
 // destination and title. Never invent links from a heading or follow the API.
 function marketProjectCards(doc) {
   const rows = new Map()
+  const headings = new Map()
+  const key = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
+  const titleOf = s => marketLabel(s.replace(/<[^>]+>/g,' ').replace(/&amp;/gi,'&').replace(/&(?:nbsp|zwnj);/gi,' '))
   function add(rawTitle, rawSlug) {
-    const title = marketLabel(rawTitle)
-    if (!title || typeof rawSlug !== 'string' || rawSlug.length > 1500) return
+    if (typeof rawSlug !== 'string' || rawSlug.length > 1500) return
     let slug
     try { slug = decodeURIComponent(rawSlug) } catch { return }
     const match = /^[\p{L}\p{N}\p{M}._\u200c-]{1,230}-([a-z0-9]{6,40})$/iu.exec(slug)
     if (!match || !marketLabel(slug,275)) return
+    const title = titleOf(rawTitle) || headings.get(key(slug.slice(0,-match[1].length-1)))
+    if (!title) return
     rows.set(match[1], {title, company:'', city:'',
       url:'https://www.karlancer.com/projects/' + encodeURIComponent(slug)})
   }
   const visible = doc.replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'')
-  const anchors = /<a\b[^>]{0,2500}?\shref=["'](?:https:\/\/www\.karlancer\.com)?\/projects\/([^"'/?#]{1,1500})["'][^>]{0,1500}>([\s\S]{1,25000}?)<\/a\s*>/gi
+  // Overlay links may have a sibling heading. Only accept a unique heading
+  // whose literal text matches the entire slug after punctuation folding.
+  for (const match of visible.matchAll(/<h4\b[^>]*>([\s\S]{1,1000}?)<\/h4\s*>/gi)) {
+    const title = titleOf(match[1])
+    if (!title || title.length < 4) continue
+    const id = key(title)
+    if (id) headings.set(id, headings.has(id) ? '' : title)
+    if (headings.size >= 100) break
+  }
+  const anchors = /<a\b[^>]{0,2500}?\shref=["'](?:https:\/\/www\.karlancer\.com)?\/projects\/([^"'/?#]{1,1500})["'][^>]{0,1500}>([\s\S]{0,25000}?)<\/a\s*>/gi
   for (const match of visible.matchAll(anchors)) {
     const heading = /<h4\b[^>]*>([\s\S]{1,1000}?)<\/h4\s*>/i.exec(match[2])?.[1]
-    const raw = heading || (!match[2].includes('<') && match[2])
-    if (raw) add(raw.replace(/<[^>]+>/g,' ').replace(/&amp;/gi,'&').replace(/&(?:nbsp|zwnj);/gi,' '), match[1])
+    const raw = heading || (!match[2].includes('<') && match[2].trim()) || ''
+    add(raw,match[1])
     if (rows.size >= 40) break
   }
   return [...rows.values()]
