@@ -117,6 +117,12 @@ async function scenario(browser,origin,width,cv) {
         assert.deepEqual(payload.skills.map(s=>s.toLowerCase()).sort(),discoverMode?['power bi','sql']:['power bi','python','sql'])
         assert.equal(payload.scope,'all')
         sent.push(payload)
+        if(mode==='scale'){
+          // One delayed embedding and one withdrawn listing in a newer snapshot.
+          const scores=listings.slice(1).map(j=>({id:j.id,similarity:j.title==='Data Analyst'?1:0}))
+          scores.push({id:'kc_ffffffffffffffff',similarity:1})
+          return route.fulfill({json:{ok:true,total:scores.length+1,pending:1,indexed:scores.length,scores}})
+        }
         if(mode==='malformed')return route.fulfill({json:{ok:true,scores:[]}})
       } else {
         assert.equal(req.method(),'GET')
@@ -300,6 +306,42 @@ async function scenario(browser,origin,width,cv) {
     assert.equal(sent.length,5)
     assert.deepEqual(trail,['discover','analyzed','rank','discover'])
     assert.deepEqual(errors,[])
+    if(!mobile){
+      page.setDefaultTimeout(30000)
+      discoverMode=false
+      const examples=sampleFeed().jobs
+      const now=Date.now()
+      const count=4001
+      feed.jobs=Array.from({length:count},(_,i)=>({
+        ...examples[i===count-1?4:i%4],
+        company:'Example '+i,url:'https://jobs.example.org/scale/'+i,
+        lastSeen:new Date(now-i*1000).toISOString()
+      }))
+      let start=Date.now()
+      await page.goto(origin)
+      await page.waitForFunction(()=>document.querySelector('#kc-city')?.options.length>1)
+      const ingestMs=Date.now()-start
+      assert.equal(listings.length,count)
+      assert.equal(listings.at(-1).title,'Data Analyst')
+      await click('textbtn')
+      await el('text').fill(cv)
+      await page.waitForFunction(()=>document.querySelector('#kc-pyears').value==='2')
+      start=Date.now()
+      await click('go')
+      await first.waitFor()
+      assert.match(await first.innerText(),/Data Analyst/)
+      const searchMs=Date.now()-start
+      start=Date.now()
+      await request('scale')
+      await until('semanticStatus','در ترتیب لحاظ شد')
+      const status=await el('semanticStatus').textContent()
+      assert.match(status,/فهرست تغییر کرده است/)
+      assert.match(status,/هنوز در حال آماده‌سازی/)
+      assert.match(status,/برای بقیه تطبیق عادی انجام شد/)
+      assert.match(await first.innerText(),/Data Analyst/)
+      assert.deepEqual(errors,[])
+      console.log('Chromium partial index, stale ID and tail match',JSON.stringify({count,ingestMs,searchMs,rerankMs:Date.now()-start}))
+    }
     console.log('Resume AI before search, consent, inferred role, undo and fallback passed',cv===fa?'fa':'en',width)
     console.log('Full corpus rank 10 to first, remote guard, bilingual profile, date edit, consent, quota, malformed response and stale response checks passed',cv===fa?'fa':'en',width)
   } finally {
