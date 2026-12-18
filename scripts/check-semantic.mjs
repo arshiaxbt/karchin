@@ -25,6 +25,14 @@ async function checkPair() {
   const feed=await get('/api/jobs')
   assert.ok(feed.ok,'Public job feed unavailable')
   const {jobs}=await feed.json()
+  // Print counts only. Coverage is a snapshot, independent of AI quality.
+  const domains=['irantalent.com','jobinja.ir','karlancer.com','quera.org','jobvision.ir','divar.ir','ponisha.ir']
+  const counts=Object.fromEntries(domains.map(host=>[host,0]))
+  for(const listing of jobs){
+    const host=URL.parse(listing.url)?.hostname.replace(/^www\./,'')
+    if(Object.hasOwn(counts,host))counts[host]++
+  }
+  console.log('Verified public feed by destination', JSON.stringify(counts))
   const ids=new Set(jobs.map(j=>j.id))
   assert.ok(ids.size>8, 'Insufficient public corpus for a whole-feed check')
   const analyst=jobs.find(j=>/تحلیل[ ‌]*گر داده|data analyst/i.test(j.title))
@@ -50,7 +58,9 @@ async function checkPair() {
     assert.equal(seen.size,indexed)
     // The scheduled sync may publish a fresh snapshot between GET and POST.
     const overlap=scores.filter(s=>ids.has(s.id)).length
-    console.log('Public corpus coverage',language,{feed:ids.size,total,indexed,pending,overlap})
+    const beyondEight=jobs.slice(8).filter(j=>seen.has(j.id)).length
+    console.log('Public corpus coverage',language,JSON.stringify({feed:ids.size,total,indexed,pending,overlap,beyondEight}))
+    assert.ok(beyondEight>0,'Expected at least one scored job past the first eight in feed order')
     assert.ok(overlap>8,'Expected matches outside the original eight')
     if (analyst && accountant) {
       console.log('Reference pair similarities',language,{
