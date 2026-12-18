@@ -158,7 +158,7 @@ function packedCosine(value,query,storedNorm) {
   return Number.isFinite(score) ? Math.round(Math.max(0,Math.min(1,score))*10000)/10000 : null
 }
 
-async function corpusRows(db,keys,withData,visit) {
+async function sourceRows(db,keys,withData,visit) {
   const all = [...keys.keys()]
   // Keyset inputs come only from the public feed. Shard reads so no single
   // result contains more than 512 compressed vectors (~700 KiB).
@@ -174,19 +174,76 @@ async function corpusRows(db,keys,withData,visit) {
   }
 }
 
+// Pack many rows in D1 itself. A no-change tick reads only the short
+// dictionaries. Query scoring reads a few pages rather than a row per ad.
+// The cache contains no job IDs. At request time, intersect against the
+// current eligible feed; never return a score for a removed public ID.
+async function refreshPacks(db) {
+  await db.batch([
+    db.prepare('DELETE FROM kc_bge_pack_v1'),
+    db.prepare(`INSERT INTO kc_bge_pack_v1(page, terms, payload)
+      SELECT bucket, json_group_array(term), json_group_array(json_array(term,vec,norm))
+      FROM (
+        SELECT (row_number() OVER (ORDER BY term)-1) / 192 AS bucket, term, vec, norm
+        FROM kc_bge_m3_v1 WHERE length(vec)=1368 AND norm>0
+      ) GROUP BY bucket`)
+  ])
+}
+
+async function corpusRows(db,keys,withData,visit) {
+  if (!keys.size) return
+  const sql = withData ?
+    'SELECT payload AS encoded FROM kc_bge_pack_v1 WHERE page>=? ORDER BY page LIMIT 4' :
+    'SELECT terms AS encoded FROM kc_bge_pack_v1 WHERE page>=? ORDER BY page LIMIT 4'
+  let pages
+  // Bound page decoding to roughly 1.3 MiB at a time even after a burst
+  // of new terms. All pages come from one D1 batch transaction on refresh.
+  const read = offset => db.prepare(sql).bind(offset).all()
+  try { pages = (await read(0)).results }
+  catch(e) {
+    // During a rolling upgrade the first scheduled invocation may not
+    // have migrated the database yet.
+    if (!/no such table/i.test(String(e.message))) throw e
+    return sourceRows(db,keys,withData,visit)
+  }
+  if (!pages.length && withData) return sourceRows(db,keys,withData,visit)
+  for (let offset=4;;offset+=4) {
+    for (const {encoded} of pages) {
+      for (const item of JSON.parse(encoded)) {
+        const term=withData ? item[0] : item
+        const ids=keys.get(term)
+        if (ids) visit(withData ? {term,vec:item[1],norm:item[2]} : {term},ids)
+      }
+    }
+    if (pages.length<4) break
+    pages=(await read(offset)).results
+  }
+}
+
 async function buildCorpus(env) {
   if (!corpusAvailable(env)) return
   const db = env.KC_INDEX
   await db.prepare('CREATE TABLE IF NOT EXISTS kc_bge_m3_v1(term TEXT PRIMARY KEY, vec TEXT NOT NULL, norm REAL NOT NULL, created INTEGER NOT NULL) WITHOUT ROWID').run()
+  await db.prepare('CREATE TABLE IF NOT EXISTS kc_bge_pack_v1(page INTEGER PRIMARY KEY, terms TEXT NOT NULL, payload TEXT NOT NULL)').run()
   const {keys}=corpusTexts(publicData(await readFeed(env,'jobs')).jobs)
   if (!keys.size) return
   // Keep through temporary upstream gaps. Drop unused keys after seven days.
   const day = Math.floor(Date.now()/86400000)
-  if (new Date().getUTCHours() === 0 && new Date().getUTCMinutes() < 5) {
+  let changed=false
+  if (new Date().getUTCHours() === 0 && new Date().getUTCMinutes() < 30) {
     const active = JSON.stringify([...keys.keys()])
-    if (active.length < 400000) await db.prepare('DELETE FROM kc_bge_m3_v1 WHERE created < ? AND term NOT IN (SELECT value FROM json_each(?))').bind(day-7,active).run()
+    if (active.length < 400000) {
+      const removed=await db.prepare('DELETE FROM kc_bge_m3_v1 WHERE created < ? AND term NOT IN (SELECT value FROM json_each(?))').bind(day-7,active).run()
+      changed=removed.meta.changes>0
+    }
   }
   await corpusRows(db,keys,false,row=>keys.delete(row.term))
+  // A prior interrupted refresh may have left complete rows already in
+  // the source table. Repack those instead of paying to embed them again.
+  if (keys.size) await sourceRows(db,keys,false,row=>{
+    changed=true
+    keys.delete(row.term)
+  })
   // Each tick uses at most 72 embeddings, 4800 bytes total, 3 inference
   // calls. A successful batch commits immediately. No retry loop on quota.
   let budget = 4800
@@ -197,13 +254,18 @@ async function buildCorpus(env) {
     pending.push(term)
     budget-=size
   }
-  for (let i=0;i<pending.length;i+=24) {
-    const text=pending.slice(i,i+24)
-    const result=await env.AI.run(modelName,{text})
-    if (!Array.isArray(result?.data) || result.data.length!==text.length) throw Error('invalid embedding batch')
-    const rows = text.map((term,n)=>[term,...packVector(result.data[n])])
-    await db.prepare("INSERT OR REPLACE INTO kc_bge_m3_v1(term,vec,norm,created) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),? FROM json_each(?)")
-      .bind(day, JSON.stringify(rows)).run()
+  try {
+    for (let i=0;i<pending.length;i+=24) {
+      const text=pending.slice(i,i+24)
+      const result=await env.AI.run(modelName,{text})
+      if (!Array.isArray(result?.data) || result.data.length!==text.length) throw Error('invalid embedding batch')
+      const rows = text.map((term,n)=>[term,...packVector(result.data[n])])
+      await db.prepare("INSERT OR REPLACE INTO kc_bge_m3_v1(term,vec,norm,created) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),? FROM json_each(?)")
+        .bind(day, JSON.stringify(rows)).run()
+      changed=true
+    }
+  } finally {
+    if (changed) await refreshPacks(db)
   }
 }
 
@@ -241,6 +303,7 @@ async function rankCorpus(env,records,query,reply,reject,cancelled) {
   for(let i=0;i<1024;i++) unit[i]=vector[i]/norm
   const scores=[]
   await corpusRows(env.KC_INDEX,keys,true,(row,ids)=>{
+    keys.delete(row.term)
     const similarity=packedCosine(row.vec,unit,row.norm)
     if (similarity!==null) for (const id of ids) scores.push({id,similarity})
   })
