@@ -210,3 +210,28 @@ test('Explicit pages beyond twenty rotate once per refresh, respecting last and 
   await scan('<script>'+link(2)+'</script>','')
   assert.equal(requests.length,3)
 })
+
+test('The project detail permits one robots-approved canonical slug with unchanged identity',async()=>{
+  const doc='<rss><item><title>طراحی پوستر</title><link>https://example.test/project/345678?</link></item></rss>'
+  const row={...registry(45),name:'نمونه'}
+  const env={DB:{prepare(){return {bind(){return {first(){},run(){}}}}}}}
+  const dest='https://example.test/project/345678/poster'
+  const check=async(location,allow=()=>true,next=200)=>{
+    const cards=[],urls=[]
+    await publisherMore(row,env,doc,stamp,allow,cards,{...tools,factual:()=>({skills:[]}),
+      read:async(url,limit,partial,hops,manual)=>{
+        if(manual!==true) throw Error('redirect mode')
+        urls.push(url)
+        return urls.length===1 ? {status:301,location} :
+          {status:next,location:dest+'2',text:'<h1>طراحی پوستر</h1><p>باز (آماده دریافت پیشنهاد)</p>'}
+      }})
+    return [cards.length,urls.length,cards[0]?.url||'']
+  }
+  assert.deepEqual(await check(dest),[1,2,dest])
+  assert.deepEqual(await check(dest,()=>true,302),[0,2,''])
+  assert.deepEqual(await check(dest,()=>true,403),[0,2,''])
+  assert.deepEqual(await check(dest,path=>!path.endsWith('/poster')),[0,1,''])
+  for(const href of [dest.replace('example.test','invalid.test'),dest.replace('345678','123'),dest+'?x=1',dest+'#x',dest+'/apply',dest+'%2fother']) {
+    assert.deepEqual(await check(href),[0,1,''])
+  }
+})
