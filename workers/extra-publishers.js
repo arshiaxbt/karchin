@@ -99,15 +99,16 @@ function publisherRss(doc,dep) {
       const hit=new RegExp('<'+tag+'\\b[^>]*>([\\s\\S]{1,1400}?)</'+tag+'>','i').exec(block)
       return hit?.[1].trim().replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/i,'$1').trim() || ''
     }
-    const posted=dep.asDate(get('pubDate') || get('dc:date') || get('published'))
-    if (posted) rows.push([get('link'),publisherText(get('title').replace(/&quot;/gi,'"').replace(/&apos;/gi,"'")),posted])
+    const rawDate=get('pubDate') || get('dc:date') || get('published')
+    const posted=rawDate?dep.asDate(rawDate):null
+    if (!rawDate || posted) rows.push([get('link'),publisherText(get('title').replace(/&quot;/gi,'"').replace(/&apos;/gi,"'")),posted])
   }
   return rows
 }
 
 // Public project feed. Only title, timestamp and a same-publisher permalink
 // leave this parser. The publisher is labelled as the platform, not employer.
-function publisherProjects(row,doc,ts,allowed,dep) {
+function publisherProjects(row,doc,ts,allowed,dep,undated=false) {
   const rss=row.id===45
   const path=rss ? /^\/project\/[1-9]\d{0,14}(?:\/[^/]+)?\/?$/ : /^\/projects\/[A-Z]{3}\d{4}\/[^/]+\/?$/
   const basis=rss?'publisher-rss':'publisher-card'
@@ -117,7 +118,7 @@ function publisherProjects(row,doc,ts,allowed,dep) {
   if (!label || !Number.isFinite(Date.parse(ts))) return []
   for (const [href,rawTitle,posted] of rss?publisherRss(doc,dep):publisherOpenProjects(doc,ts)) {
     const age=Date.parse(ts)-Date.parse(posted)
-    if (!posted || !(age>=0 && age<(rss?3:7)*86400000)) continue
+    if (undated ? posted || !rss : !posted || !(age>=0 && age<(rss?3:7)*86400000)) continue
     const title=dep.roleText(rawTitle)
     if (!title || !dep.validTitle(title) || /&#|منقضی|لغو شد|تکمیل ظرفیت|بسته شده|پایان مهلت|اتمام پروژه|expired|closed/i.test(title)) continue
     if (!href || /\.\.|\\|%(?:2f|5c|25|00)/i.test(href)) continue
@@ -300,10 +301,66 @@ async function publisherRenderCycle(env,ts,dep) {
   }
 }
 
+// An RSS item without a date is only a discovery hint. Confirm its heading
+// and an explicit open-for-bids state on the same permitted project page.
+// Do not infer publication dates from the fetch time or feed order.
+async function publisherVerifyProject(row,env,doc,ts,allowed,cards,dep) {
+  const key='publisherProjects:'+row.id
+  const info={state:'no-candidates',next:0}
+  try {
+    const saved=await env.DB.prepare('SELECT data FROM monitor WHERE id=?').bind(key).first()
+    const old=saved?JSON.parse(saved.data):{}
+    if (old.state==='denied') {info.state='denied';return}
+    const candidates=publisherProjects(row,doc,ts,allowed,dep,true)
+    info.available=candidates.length
+    if (!candidates.length) return
+    const index=Number.isInteger(old.next)&&old.next>=0&&old.next<candidates.length?old.next:0
+    const entry=candidates[index]
+    info.next=(index+1)%candidates.length
+    info.state='unavailable'
+    const res=await dep.read(entry.url,1200000)
+    if ([401,403,429].includes(res.status)) {info.state='denied';return}
+    if (res.status!==200) return
+    const page=res.text.replace(/<(script|style|template|noscript|nav|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'')
+      .replace(/<!--[\s\S]*?-->/g,'')
+    if (/cf-chl-|\bchallenge-platform\b|<title>\s*(?:captcha|access denied|just a moment)/i.test(page)) {
+      info.state='denied'
+      return
+    }
+    const norm=s=>publisherText(s).replace(/[‌\s\u200e\u200f]+/g,' ').replace(/ي/g,'ی').replace(/ك/g,'ک').trim()
+    const title=norm(entry.title)
+    const headers=[...page.matchAll(/<(h1|h2|title)\b[^>]*>([\s\S]{1,660}?)<\/\1>/ig)]
+    const matched=title && headers.some(m=>{
+      const text=norm(m[2]).replace(/\s*[-|–]\s*پارس\s*کدرز.*$/,'')
+      return text===title || text==='پروژه '+title
+    })
+    if (!matched) {info.state='unmatched';return}
+    const visible=page.replace(/<[^>]{0,800}>/g,' ').replace(/(?:&nbsp;|&zwnj;|[\s‌\u200e\u200f])+/g,' ')
+    const normalized=visible.replace(/ي/g,'ی').replace(/ك/g,'ک')
+    if (!/(?:^|\s)باز\s*\(\s*آماده دریافت پیشنهاد\s*\)/.test(normalized) ||
+        /وضعیت\s*(?:پروژه)?\s*[:：]?\s*(?:بسته|لغو|اتمام|تکمیل|منقضی|در حال انجام)|پروژه بسته شده|پروژه لغو شده/.test(normalized)) {
+      info.state='not-open'
+      return
+    }
+    entry.basis='publisher-detail'
+    entry.facts.applicationEvidence='detail-only'
+    cards.push(entry)
+    info.state='verified'
+  } catch {
+    info.state='unavailable'
+  } finally {
+    try {
+      await env.DB.prepare('INSERT OR REPLACE INTO monitor(id,data,ts) VALUES(?,?,?)').bind(key,JSON.stringify(info),ts).run()
+    } catch {}
+  }
+}
+
 // One extra public page per refresh. Advance only through numbered links
 // seen on the preceding page. A failed tail never erases a healthy index.
 async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
-  if (row.method!=='structured' || ![3,5,9,52].includes(row.id) || !cards.length) return
+  if (row.method!=='structured') return
+  if (row.id===45) return publisherVerifyProject(row,env,doc,ts,allowed,cards,dep)
+  if (![3,5,9,52].includes(row.id) || !cards.length) return
   const root=new URL(row.url)
   if (root.protocol!=='https:' || root.username || root.password || root.search || root.hash) return
   const limit=Math.max(2,Math.min(20,1+Math.floor(20/Math.max(1,Number(row.periodHours)||12))))
