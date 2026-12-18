@@ -2,6 +2,8 @@
 // The public job texts and IDs remain in memory. All queries are fixed fixtures.
 import assert from 'node:assert/strict'
 
+import { referencePair, hybridOrder } from './semantic-reference.mjs'
+
 const origin='https://karchin.arshiaxbt.workers.dev'
 async function checkPair() {
   const {GITHUB_ACTIONS,GITHUB_REPOSITORY,GITHUB_EVENT_NAME,GITHUB_REF,GITHUB_RUN_ATTEMPT} = process.env
@@ -35,8 +37,9 @@ async function checkPair() {
   console.log('Verified public feed by destination', JSON.stringify(counts))
   const ids=new Set(jobs.map(j=>j.id))
   assert.ok(ids.size>8, 'Insufficient public corpus for a whole-feed check')
-  const analyst=jobs.find(j=>/تحلیل[ ‌]*گر داده|data analyst/i.test(j.title))
-  const accountant=jobs.find(j=>/حسابدار|accountant/i.test(j.title))
+  const pair=referencePair(jobs)
+  const {analyst,accountant}=pair
+  let prior
   for (const [language,role] of [['fa','تحلیلگر داده'],['en','data analyst']]) {
     const res=await fetch(origin+'/api/semantic',{
       method:'POST',credentials:'omit',redirect:'error',cache:'no-store',
@@ -62,10 +65,23 @@ async function checkPair() {
     console.log('Public corpus coverage',language,JSON.stringify({feed:ids.size,total,indexed,pending,overlap,beyondEight}))
     assert.ok(beyondEight>0,'Expected at least one scored job past the first eight in feed order')
     assert.ok(overlap>8,'Expected matches outside the original eight')
-    if (analyst && accountant) {
+    if(prior){
+      const shared=[...seen.keys()].filter(id=>prior.has(id))
+      const differences=shared.map(id=>Math.abs(seen.get(id)-prior.get(id)))
+      const maxDelta=differences.reduce((a,b)=>Math.max(a,b),0)
+      console.log('Cross-language score agreement',JSON.stringify({shared:shared.length,maxDelta}))
+    }
+    prior=seen
+    if (analyst && accountant && seen.has(analyst.id) && seen.has(accountant.id)) {
+      const order=hybridOrder(jobs,pair,language,role,seen)
+      console.log('Hybrid reference ranks',language,JSON.stringify(order))
       console.log('Reference pair similarities',language,{
         analyst:seen.get(analyst.id)??null, accountant:seen.get(accountant.id)??null
       })
+      assert.ok(order.analyst!==null,'Missing hybrid analyst result')
+      assert.ok(order.accountant===null||order.accountant>order.analyst,'Unexpected reference order')
+    } else {
+      console.log('Hybrid pair unavailable in the shared public snapshot',language)
     }
   }
 }
