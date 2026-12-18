@@ -335,4 +335,121 @@ test('six thousand distinct terms fit the packed read path and never truncate th
   assert.equal(new Set(result.scores.map(s=>s.id)).size,6000)
   const jobs = (await (await site.fetch(new Request(origin+'/api/jobs'),env)).json()).jobs
   assert.deepEqual(result.scores.filter(s=>s.similarity>0.5),[{id:jobs.at(-1).id,similarity:1}])
+  // A refresh after the cold migration must not rebuild any of the
+  // 31 already full pages, or issue bulk scans of the durable vectors.
+  const append = count => {
+    for(let i=0;i<count;i++){
+      const id=feed.jobs.length
+      feed.jobs.push({...base,company:'New '+id,title:'New listing '+id,
+        url:'https://jobs.example.org/new/'+id})
+    }
+  }
+  const db=env.KC_INDEX
+  const logged=[]
+  const prepare=db.prepare.bind(db)
+  db.prepare=sql=>{logged.push(sql);return prepare(sql)}
+  append(72)
+  await tick()
+  const inserts=logged.filter(sql=>sql.includes('INSERT INTO kc_bge_pack_v1'))
+  assert.equal(inserts.length,3)
+  assert.ok(inserts.every(sql=>sql.includes('j.term=a.value')))
+  assert.ok(!logged.some(sql=>/DELETE FROM kc_bge_pack|row_number\(/i.test(sql)))
+  assert.deepEqual(await status(),{ok:true,total:6072,indexed:6072,pending:0})
+  assert.equal(inference.flat().length,74) // first posting, one applicant and 72 additions
+  const after = await send(corpus)
+  const byId=new Map(after.scores.map(s=>[s.id,s.similarity]))
+  for(const s of result.scores) assert.equal(byId.get(s.id),s.similarity)
+})
+
+test('cross a partly filled tail without rewriting full pages or corrupting either JSON array',async t=>{
+  const {feed,env,tick,send}=await searchFixture(t)
+  const base=feed.jobs[0]
+  feed.jobs=Array.from({length:185},(_,i)=>({...base,company:'Demo '+i,
+    title:'Job "A", [test] '+i,url:'https://jobs.example.org/fake/'+i}))
+  for(let i=0;i<3;i++)await tick()
+  for(let i=185;i<209;i++)feed.jobs.push({...base,company:'Demo '+i,
+    title:'Job "B", [test] '+i,url:'https://jobs.example.org/fake/'+i})
+  await tick()
+  const pages=await env.KC_INDEX.prepare('SELECT page,terms,payload FROM kc_bge_pack_v1 ORDER BY page').all()
+  assert.deepEqual(pages.results.map(x=>JSON.parse(x.terms).length),[192,17])
+  for (const p of pages.results) {
+    const terms=JSON.parse(p.terms),vectors=JSON.parse(p.payload)
+    assert.deepEqual(vectors.map(v=>v[0]),terms)
+    assert.ok(vectors.every(v=>v.length===3&&v[1].length===1368&&v[2]>0))
+  }
+  const result=await send(corpus)
+  assert.equal(result.indexed,209)
+  assert.equal(new Set(result.scores.map(s=>s.id)).size,209)
+})
+
+test('daily compaction removes withdrawn scores and restores returning terms without inference',async t=>{
+  const {feed,env,tick,send,inference}=await searchFixture(t)
+  const db=env.KC_INDEX
+  await tick()
+  const dropped=feed.jobs.pop()
+  const other=feed.jobs.pop()
+  await db.prepare("UPDATE kc_bge_m3_v1 SET created=0 WHERE term LIKE 'DevOps Engineer%'").run()
+  await db.prepare('UPDATE kc_bge_state_v1 SET swept=0').run()
+  await tick()
+  const {results}=await db.prepare('SELECT count(*) AS durable FROM kc_bge_m3_v1').all()
+  assert.equal(results[0].durable,4)
+  assert.equal((await send(corpus)).indexed,3)
+  const before=inference.length
+  feed.jobs.push(dropped)
+  await tick()
+  assert.equal(inference.length,before)
+  assert.equal((await send(corpus)).indexed,4)
+  feed.jobs.push(other)
+  await tick()
+  assert.equal(inference.at(-1).length,1)
+  assert.equal((await send(corpus)).indexed,5)
+})
+
+test('an aborted append rolls back both stores and a retry is idempotent',async t=>{
+  const {feed,env,status,tick}=await searchFixture(t)
+  const db=env.KC_INDEX
+  await tick()
+  feed.jobs.push({...feed.jobs[0],title:'New occupation',url:'https://jobs.example.org/extra'})
+  await db.prepare("CREATE TRIGGER fault BEFORE UPDATE ON kc_bge_pack_v1 BEGIN SELECT RAISE(ABORT,'test failure'); END").run()
+  await assert.rejects(tick,/incomplete/)
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM kc_bge_m3_v1').all()).results[0].n,5)
+  assert.deepEqual(await status(),{ok:true,total:6,indexed:5,pending:1})
+  await db.prepare('DROP TRIGGER fault').run()
+  await tick()
+  await tick()
+  assert.deepEqual(await status(),{ok:true,total:6,indexed:6,pending:0})
+})
+
+test('a late scheduler cannot duplicate a competing append or undo a newer pack',async t=>{
+  const {feed,env,tick,status}=await searchFixture(t)
+  await tick()
+  feed.jobs.push({...feed.jobs[0],title:'New occupation',url:'https://jobs.example.org/extra'})
+  const run=env.AI.run
+  let overlap=true
+  env.AI.run=async(...args)=>{
+    if (overlap) {overlap=false;await tick()}
+    return run(...args)
+  }
+  await assert.rejects(tick,/incomplete/)
+  await tick()
+  const {results}=await env.KC_INDEX.prepare('SELECT terms FROM kc_bge_pack_v1').all()
+  const terms=JSON.parse(results[0].terms)
+  assert.equal(terms.length,6)
+  assert.equal(new Set(terms).size,6)
+  assert.deepEqual(await status(),{ok:true,total:6,indexed:6,pending:0})
+})
+
+test('overlapping page reads during compaction cannot inflate status or duplicate live scores',async t=>{
+  const {feed,env,tick,send,status}=await searchFixture(t)
+  feed.jobs.push({...feed.jobs[0],company:'Other',url:'https://jobs.example.org/copy'})
+  await tick()
+  // Model the rows observed when an active term crosses a page boundary
+  // between two reads. The now-withdrawn copy must remain excluded.
+  feed.jobs[0].closed=true
+  await env.KC_INDEX.prepare('INSERT INTO kc_bge_pack_v1 SELECT 1,terms,payload FROM kc_bge_pack_v1 WHERE page=0').run()
+  assert.deepEqual(await status(),{ok:true,total:5,indexed:5,pending:0})
+  const result=await send(corpus)
+  assert.equal(result.pending,0)
+  assert.equal(result.indexed,5)
+  assert.equal(new Set(result.scores.map(s=>s.id)).size,5)
 })

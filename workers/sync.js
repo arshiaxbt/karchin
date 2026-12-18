@@ -563,7 +563,7 @@ async function sync(e,row,ts){
  await e.DB.batch([
  e.DB.prepare("UPDATE sources SET lastAttempt=?,lastSuccess=?,count=?,error=NULL WHERE source=?").bind(ts,ts,jobs.length,source),
  e.DB.prepare("INSERT INTO jobs(id,source,company,title,city,url,firstSeen,lastSeen) SELECT value->>'id',value->>'source',value->>'company',value->>'title',value->>'city',value->>'url',?,? FROM json_each(?) WHERE 1 ON CONFLICT(id) DO UPDATE SET title=excluded.title,city=coalesce(nullif(excluded.city,''),jobs.city),url=excluded.url,lastSeen=excluded.lastSeen,misses=0").bind(ts,ts,JSON.stringify(jobs)),
- e.DB.prepare("INSERT OR REPLACE INTO job_facts(id,capturedAt,facts) SELECT j.id,?,json_extract(x.value,'$.facts') FROM json_each(?) x JOIN jobs j ON j.url=x.value->>'url' WHERE j.source=? AND json_type(x.value,'$.facts')='object'").bind(ts,JSON.stringify(jobs),source),
+ e.DB.prepare("INSERT OR REPLACE INTO job_facts(id,capturedAt,facts) SELECT j.id,?,json_extract(x.value,'$.facts') FROM json_each(?) x CROSS JOIN jobs j ON j.url=x.value->>'url' WHERE j.source=? AND json_type(x.value,'$.facts')='object'").bind(ts,JSON.stringify(jobs),source),
  e.DB.prepare("UPDATE jobs SET misses=CASE WHEN ? IN ('digikala','zargroup','snapptrip','tapsi','torob') THEN 1 ELSE misses+1 END WHERE source=? AND lastSeen<? AND misses<3").bind(source,source,ts)]);
  console.log({event:'success',source,count:jobs.length});
  }catch(ex){
@@ -891,8 +891,8 @@ async function accept(e,row,jobs,ts){
  await e.DB.batch([
  p("INSERT OR IGNORE INTO sources(source) VALUES(?)").bind(row.source),
  p("INSERT INTO jobs(id,source,title,company,city,url,firstSeen,lastSeen) SELECT value->>'id',value->>'source',value->>'title',value->>'company',value->>'city',value->>'url',?,? FROM json_each(?) WHERE 1 ON CONFLICT(url) DO UPDATE SET title=excluded.title,city=excluded.city,company=excluded.company,lastSeen=excluded.lastSeen,misses=0 WHERE jobs.source=excluded.source").bind(ts,ts,payload),
- p("INSERT OR REPLACE INTO evidence(id,verifiedAt,postedAt,expiresAt,skills,basis,workMode) SELECT j.id,?,d.value->>'posted',d.value->>'expires',json_extract(d.value,'$.skills'),d.value->>'basis',d.value->>'mode' FROM json_each(?) d JOIN jobs j ON j.url=d.value->>'url' WHERE j.source=?").bind(ts,payload,row.source),
- p("INSERT OR REPLACE INTO job_facts(id,capturedAt,facts) SELECT j.id,?,json_extract(x.value,'$.facts') FROM json_each(?) x JOIN jobs j ON j.url=x.value->>'url' WHERE j.source=? AND json_type(x.value,'$.facts')='object'").bind(ts,payload,row.source),
+ p("INSERT OR REPLACE INTO evidence(id,verifiedAt,postedAt,expiresAt,skills,basis,workMode) SELECT j.id,?,d.value->>'posted',d.value->>'expires',json_extract(d.value,'$.skills'),d.value->>'basis',d.value->>'mode' FROM json_each(?) d CROSS JOIN jobs j ON j.url=d.value->>'url' WHERE j.source=?").bind(ts,payload,row.source),
+ p("INSERT OR REPLACE INTO job_facts(id,capturedAt,facts) SELECT j.id,?,json_extract(x.value,'$.facts') FROM json_each(?) x CROSS JOIN jobs j ON j.url=x.value->>'url' WHERE j.source=? AND json_type(x.value,'$.facts')='object'").bind(ts,payload,row.source),
  p("UPDATE sources SET count=(SELECT count(*) FROM jobs j JOIN evidence e ON e.id=j.id WHERE j.source=? AND j.misses=0 AND verifiedAt>=?),lastSuccess=?,lastAttempt=?,error=NULL WHERE source=?").bind(row.source,iso(ts,-24),ts,ts,row.source),
  p("UPDATE registry SET status='validated',reason='verified role and application destination',lastSuccess=?,lastCheck=? WHERE id=?").bind(ts,ts,row.id)
  ]);
