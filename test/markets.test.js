@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import worker from '../workers/sync.js'
+import { factual } from '../workers/facts.js'
 import { marketAdvance, marketPage, marketApproved, marketConfig, marketRead, iranTalentCards } from '../workers/markets.js'
 
 // Demonstrate scheduled ingestion through the actual Worker and SQLite, offline.
@@ -267,4 +268,64 @@ test('continuous deep sweep does not get stuck on the first few pages and resets
   assert.equal(marketAdvance(state,22,{},'page21',20).next,1)
   assert.equal(marketAdvance(state,22,{},null,0).next,1)
   assert.equal(marketAdvance(state,22,{last:22},'page22',20).next,1)
+})
+
+test('six thousand eligible vacancies survive two overlapping deep sweeps through the private jobs endpoint', async t=>{
+  const env = environment(t,'irantalent','https://www.irantalent.com/jobs','it')
+  env.KC_MARKETS='irantalent,jobinja,karlancer'
+  env.KC_MARKET_GUEST='jobinja'
+  const db = env.DB.db
+  db.exec(`
+    INSERT INTO registry(id,name,url,source,method,status) VALUES
+      (11,'Jobinja','https://jobinja.ir/','jj','market','validated'),
+      (12,'Karlancer','https://www.karlancer.com/','kl','market','validated');
+    INSERT INTO sources(source) VALUES('it'),('jj'),('kl');
+    UPDATE registry SET status='validated';`)
+  const insert=db.prepare('INSERT INTO monitor(id,data,ts) VALUES(?,?,?)')
+  const now=Date.now()
+  let packets=0,bytes=0
+  for (const [source,count,size] of [['it',2400,30],['jj',400,20],['kl',3200,20]]) {
+    for(let i=0;i<count;i+=size) {
+      const rows=Array.from({length:size},(_,j)=>{
+        const id=i+j+1, token='ex'+id.toString(36).padStart(5,'0')
+        const title='طراحی و توسعه نرم افزار '+source+' '+id.toString(26).replaceAll('4','ز')
+        const url=source==='it'?'https://www.irantalent.com/job/software-development/'+id:
+          source==='jj'?'https://jobinja.ir/companies/example/jobs/'+token:
+          'https://www.karlancer.com/projects/'+encodeURIComponent('طراحی-و-توسعه-نرم-افزار-نمونه')+'-'+token
+        const basis=source==='jj'?'public-router':'publisher-card'
+        const facts=factual({title,url},'',{title,url,skills:['Python','SQL']},basis,true)
+        if(source==='kl')facts.employerDisclosed=false
+        return {id:source+':market:'+token,source,title,company:'شرکت نمونه',city:'تهران',
+          url,posted:null,expires:null,skills:facts.skills,mode:null,basis,facts}
+      })
+      const body=JSON.stringify({source,rows,page:i/size+2})
+      for(let scan=0;scan<2;scan++){
+        const ts=new Date(now-60000*(1+packets)).toISOString()
+        insert.run('marketRows:'+ts+':'+source,body,ts)
+        bytes+=Buffer.byteLength(body)
+        packets++
+      }
+    }
+  }
+  let reads=0,queries=0
+  const prepare=env.DB.prepare
+  env.DB.prepare=sql=>{
+    const statement=prepare(sql)
+    if(sql.startsWith('SELECT id,data,ts FROM monitor WHERE id>=')){
+      const all=statement.all
+      statement.all=()=>{const result=all();queries++;reads+=result.results.length;return result}
+    }
+    return statement
+  }
+  const start=performance.now()
+  const response=await worker.fetch(new Request('https://private/jobs'),env)
+  const data=await response.text()
+  const ms=Math.round(performance.now()-start)
+  assert.equal(response.status,200)
+  const result=JSON.parse(data)
+  assert.equal(result.count,6000)
+  assert.equal(new Set(result.jobs.map(x=>x.url)).size,6000)
+  assert.equal(reads,packets)
+  assert.ok(queries<15)
+  console.log('market-capacity',JSON.stringify({jobs:result.count,payloadBytes:Buffer.byteLength(data),packetBytes:bytes,rowsReturned:reads,packetQueries:queries,ms}))
 })
