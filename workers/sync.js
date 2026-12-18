@@ -714,6 +714,26 @@ function spareCards(row,data,ts,allowed){
 }
 // An open freelance brief has its own identity and a current bid action.
 // The publisher label is never represented as the client's company.
+// An SSR countdown may start with three zero placeholders. Only a
+// single explicit, zoned deadline on its own open wrapper can override them.
+function bidExpiry(panel,ts){
+ if(!/\bdata-expires\b/i.test(panel))return null;
+ if((panel.match(/\bdata-expires\b/ig)||[]).length!==1)return false;
+ const opener=/<(div|section|aside)\b[^>]{0,900}\sdata-expires\s*=\s*(["'])([^"']{1,60})\2[^>]{0,900}>/i.exec(panel);
+ if(!opener||/\/\s*>$/.test(opener[0])||!/\bclass=["'][^"']*\bdk-pd-countdown\b/i.test(opener[0]))return false;
+ let depth=1;
+ const rest=panel.slice(opener.index+opener[0].length);
+ for(const tag of rest.matchAll(/<(\/?)(div|section|aside)\b[^>]*>/ig)){
+  if(tag[2].toLowerCase()===opener[1].toLowerCase())depth+=tag[1]?-1:1;
+  if(depth<=0)return false;
+ }
+ const match=/^(\d{4}-\d\d-\d\d)[T ]([01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?(?:Z|\+00:00|\+03:30)$/.exec(opener[3]);
+ if(!match)return false;
+ const date=Date.parse(match[1]+'T00:00:00Z');
+ if(!Number.isFinite(date)||new Date(date).toISOString().slice(0,10)!==match[1])return false;
+ const limit=Date.parse(opener[3].replace(' ','T')),start=Date.parse(ts);
+ return limit>start&&limit<=start+30*86400000?limit:false;
+}
 function openBrief(row,doc,href,ts){
  if(row.id!==47||row.method!=='structured'||candidate(row,href)!==href)return;
  const html=doc.replace(/<(script|style|template|noscript|nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi,'').replace(/<!--[\s\S]*?-->/g,'');
@@ -728,18 +748,24 @@ function openBrief(row,doc,href,ts){
  const grids=[...html.matchAll(/<div\b[^>]{0,800}\bclass=["'][^"']*\bdk-pd-countdown__grid\b[^"']*["'][^>]*>/ig)];
  if(grids.length!==1)return;
  const start=grids[0].index;
- const panel=html.slice(Math.max(0,start-620),start);
- if(!/ارسال پیشنهاد/.test(normalizeFacts(clean(panel)))||/disabled\b|\bhidden\b/.test(panel+grids[0][0]))return;
+ const panel=html.slice(Math.max(0,start-1500),start);
+ const deadline=bidExpiry(panel+grids[0][0],ts);
+ if(deadline===false)return;
+ const caption=panel.slice(-620).replace(/^[^<>]*>/,' ');
+ const visible=/ارسال پیشنهاد/.test(normalizeFacts(clean(caption)));
+ const labelAction=/\s(?:aria-label|title)=["'][^"']{0,90}ارسال پیشنهاد[^"']{0,40}["']/i.test(panel.slice(-620));
+ if(!(visible||labelAction)||/disabled\b|\bhidden\b/.test((deadline?panel:caption)+grids[0][0]))return;
  const grid=html.slice(start,start+3600);
  const units=[...grid.matchAll(/<span\b[^>]*class=["'][^"']*\bdk-pd-countdown__num\s+(days|hours|minutes)\b[^"']*["'][^>]*>([^<]{1,14})<\/span>/ig)];
  if(units.length!==3||units.map(x=>x[1]).join(',')!=='days,hours,minutes')return;
  const values=units.map(m=>normalizeFacts(m[2]));
- if(!values.every(n=>/^\d{1,2}$/.test(n))||+values[0]>30||+values[1]>23||+values[2]>59||!values.some(n=>+n>0))return;
+ if(!values.every(n=>/^\d{1,2}$/.test(n))||+values[0]>30||+values[1]>23||+values[2]>59||(!deadline&&!values.some(n=>+n>0)))return;
  const facts=factual({title,url:href},'',{},'project-detail',true);
  facts.applicationEvidence='detail-only';
  facts.employerDisclosed=false;
- facts.bidWindowEnd=Date.parse(ts)+(values[0]*1440+values[1]*60+Number(values[2]))*60000;
- return {id:row.source+':project:'+hash(href),source:row.source,url:href,title,company:'پروژهٔ فریلنسری · '+label,city:'',basis:'bid-countdown',skills:facts.skills,posted:null,expires:null,facts};
+ const relative=(values[0]*1440+values[1]*60+Number(values[2]))*60000;
+ facts.bidWindowEnd=Math.min(deadline||Infinity,relative?Date.parse(ts)+relative:Infinity);
+ return {id:row.source+':project:'+hash(href),source:row.source,url:href,title,company:'پروژهٔ فریلنسری · '+label,city:'',basis:'bid-countdown',skills:facts.skills,posted:null,expires:deadline?new Date(deadline).toISOString():null,facts};
 }
 function customDetail(row,doc,href,ts,plain){
  if(row.id===47)return openBrief(row,doc,href,ts);
