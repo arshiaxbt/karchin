@@ -26,13 +26,6 @@ jobs:
           npm test
           node scripts/check-ranking.mjs
           node scripts/review-signals.mjs --self-test
-      - name: Check public adapter response metadata once on the release branch
-        if: >-
-          github.event_name == 'pull_request' && github.event.pull_request.number == 3 &&
-          github.event.pull_request.head.repo.full_name == 'arshiaxbt/karchin' &&
-          github.head_ref == 'feature/full-search' && github.run_attempt == '1'
-        timeout-minutes: 2
-        run: node scripts/check-markets.mjs --public-metadata
       - name: Prepare the local PDF reader and official MCP client
         run: |
           if ! command -v qpdf >/dev/null; then
