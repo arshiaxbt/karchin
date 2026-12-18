@@ -173,6 +173,7 @@ const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'se
 /* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
 /* KARCHIN_SEMANTIC_GATEWAY */
+/* KARCHIN_DISCOVERY */
 /* KARCHIN_GUIDE */
 async function handle(req,env,ctx){
  const {pathname,origin}=new URL(req.url);
@@ -181,6 +182,7 @@ async function handle(req,env,ctx){
  if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method,env.OWNER_DB):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
  if(pathname==='/api/semantic/status')return corpusStatus(req,env,ctx);
+ if(pathname==='/api/discover')return handleSemantic(req,env,ctx,true);
  if(pathname==='/api/semantic')return handleSemantic(req,env,ctx);
  if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin);
  if(pathname==='/mcp-guide')return get?respond(mcpGuide):respond(null,405,{Allow:'GET, HEAD'});
@@ -190,7 +192,7 @@ async function handle(req,env,ctx){
    const licensed=env.KC_LINKEDIN_APPROVAL==='licensed-ir-v1'&&env.KC_LINKEDIN_PROVIDER&&env.KC_LINKEDIN_KEY&&typeof env.KC_LINKEDIN_SERVICE?.fetch==='function'&&typeof env.KC_LINKEDIN_LIMIT?.limit==='function';
    const semantic=corpusAvailable(env);
    let page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
-   if(semantic)page=page.replace('<html ', '<html data-kc-semantic="enabled" ');
+   if(semantic)page=page.replace('<html ', '<html data-kc-semantic="enabled" data-kc-discover="enabled" ');
    return respond(page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'index, follow'})
   }
   const cache=typeof caches==='undefined'?null:caches.default;

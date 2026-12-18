@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
 import { readFileSync } from 'node:fs'
 import worker from '../workers/sync.js'
-import { marketApproved, marketConfig, marketRead, iranTalentCards } from '../workers/markets.js'
+import { factual } from '../workers/facts.js'
+import { marketAdvance, marketPage, marketApproved, marketConfig, marketRead, iranTalentCards } from '../workers/markets.js'
 
 // Demonstrate scheduled ingestion through the actual Worker and SQLite, offline.
 function localDB(t, schema) {
@@ -181,7 +182,7 @@ test('guest routing is off by default, bounded across scheduler ticks, and never
   assert.deepEqual(requests,[])
   env.KC_MARKET_GUEST='jobinja'
   await tick(env,day+2*3600000)
-  await tick(env,day+3*3600000)
+  await tick(env,day+2.5*3600000)
   assert.deepEqual(requests,['job_jobinja_search_jobs'])
   assert.equal(env.DB.db.prepare('select basis from evidence').get().basis,'public-router')
   status = 403
@@ -204,4 +205,153 @@ test('cron keeps the heartbeat, exact archival minute and bounded off-cycle work
   assert.equal(env.ARCHIVE.db.prepare('select day from metadata').get().day,'2025-01-02')
   await invoke('2025-01-02T02:42:00Z')
   assert.equal(env.DB.db.prepare("select ts from monitor where id='heartbeat'").get().ts,'2025-01-02T02:42:00.000Z')
+})
+
+test('direct API warm-up walks three different deep pages, preserves overlapping cards and honors moderation',async t=>{
+  const env = environment(t,'irantalent','https://www.irantalent.com/jobs')
+  const pages = []
+  const now = Date.now()
+  fakeRequests(t,async (url,options)=>{
+    if (url.endsWith('robots.txt')) return new Response('User-agent: *\nAllow: /')
+    const page=JSON.parse(options.body).page
+    pages.push(page)
+    const data=Array.from({length:30},(_,i)=>{
+      const id=(page-1)*29+i+1
+      return {...mockCard,id,slug:'analyst-'+id,title:'Data Analyst '+id}
+    })
+    return Response.json({data:{current_page:page,total:117,last_page:4,data}})
+  })
+  await tick(env,now-30*60000)
+  env.KC_MARKET_START=new Date(now-10*60000).toISOString()
+  await tick(env,now-3*60000)
+  assert.deepEqual(pages,[1,2,3,4])
+  const result=await feed(env)
+  assert.equal(result.count,117)
+  assert.equal(result.sources[0].count,117)
+  assert.equal(new Set(result.jobs.map(x=>x.url)).size,117)
+  assert.equal(env.DB.db.prepare('select cursor from registry').get().cursor,1)
+  assert.equal(env.ARCHIVE.db.prepare("select count(*) n from snapshots where day like 'market:%'").get().n,3)
+  assert.equal(env.DB.db.prepare('select count(*) n from jobs').get().n,30)
+  env.DB.db.exec("UPDATE registry SET status='restricted'")
+  assert.equal((await feed(env)).count,0)
+  env.DB.db.exec("UPDATE registry SET status='validated';UPDATE monitor SET ts='2020-01-01' WHERE id LIKE 'marketRows:%'")
+  assert.equal((await feed(env)).count,30)
+})
+
+test('warm-up stops on HTTP 429 and respects the longer publisher Retry-After',async t=>{
+  const env = environment(t,'irantalent','https://www.irantalent.com/jobs')
+  const pages = []
+  const now = Date.now()
+  env.KC_MARKET_START=new Date(now-10*60000).toISOString()
+  env.DB.db.prepare("UPDATE registry SET lastSuccess=?").run(env.KC_MARKET_START)
+  fakeRequests(t,async (url,options)=>{
+    if (url.endsWith('robots.txt')) return new Response('User-agent: *\nAllow: /')
+    pages.push(JSON.parse(options.body).page)
+    return new Response('',{status:429,headers:{'Retry-After':'43200'}})
+  })
+  await tick(env,now)
+  await tick(env,now+7*3600000)
+  assert.deepEqual(pages,[2])
+  assert.equal(env.DB.db.prepare('select reason from registry').get().reason,'http_429')
+})
+
+test('continuous deep sweep does not get stuck on the first few pages and resets on an actual repeat',()=>{
+  let state = null
+  const cfg={guest:true}, pages=[]
+  for(let i=0;i<24;i++){
+    const page=marketPage(state,cfg,false)
+    pages.push(page)
+    state=marketAdvance(state,page,{last:782,total:15628},'page'+page,20)
+  }
+  assert.equal(pages.filter(p=>p===1).length,4)
+  assert.equal(state.next,22)
+  const boundary=marketAdvance(state,500,{total:15628,last:782,ceiling:500},'page500',20)
+  assert.equal(boundary.last,500)
+  assert.equal(boundary.reportedLast,782)
+  assert.equal(boundary.total,15628)
+  assert.equal(boundary.next,1)
+  assert.equal(marketPage({next:501},cfg,true),1)
+  assert.equal(marketAdvance(state,22,{},'page21',20).next,1)
+  assert.equal(marketAdvance(state,22,{},null,0).next,1)
+  assert.equal(marketAdvance(state,22,{last:22},'page22',20).next,1)
+})
+
+test('six thousand eligible vacancies survive two overlapping deep sweeps through the private jobs endpoint', async t=>{
+  const env = environment(t,'irantalent','https://www.irantalent.com/jobs','it')
+  env.KC_MARKETS='irantalent,jobinja,karlancer'
+  env.KC_MARKET_GUEST='jobinja'
+  const db = env.DB.db
+  db.exec(`
+    INSERT INTO registry(id,name,url,source,method,status) VALUES
+      (11,'Jobinja','https://jobinja.ir/','jj','market','validated'),
+      (12,'Karlancer','https://www.karlancer.com/','kl','market','validated');
+    INSERT INTO sources(source) VALUES('it'),('jj'),('kl');
+    UPDATE registry SET status='validated';`)
+  const insert=db.prepare('INSERT INTO monitor(id,data,ts) VALUES(?,?,?)')
+  const now=Date.now()
+  let packets=0,bytes=0
+  for (const [source,count,size] of [['it',2400,30],['jj',400,20],['kl',3200,20]]) {
+    for(let i=0;i<count;i+=size) {
+      const rows=Array.from({length:size},(_,j)=>{
+        const id=i+j+1, token='ex'+id.toString(36).padStart(5,'0')
+        const title='طراحی و توسعه نرم افزار '+source+' '+id.toString(26).replaceAll('4','ز')
+        const url=source==='it'?'https://www.irantalent.com/job/software-development/'+id:
+          source==='jj'?'https://jobinja.ir/companies/example/jobs/'+token:
+          'https://www.karlancer.com/projects/'+encodeURIComponent('طراحی-و-توسعه-نرم-افزار-نمونه')+'-'+token
+        const basis=source==='jj'?'public-router':'publisher-card'
+        const facts=factual({title,url},'',{title,url,skills:['Python','SQL']},basis,true)
+        if(source==='kl')facts.employerDisclosed=false
+        return {id:source+':market:'+token,source,title,company:'شرکت نمونه',city:'تهران',
+          url,posted:null,expires:null,skills:facts.skills,mode:null,basis,facts}
+      })
+      const body=JSON.stringify({source,rows,page:i/size+2})
+      for(let scan=0;scan<2;scan++){
+        const ts=new Date(now-60000*(1+packets)).toISOString()
+        insert.run('marketRows:'+ts+':'+source,body,ts)
+        bytes+=Buffer.byteLength(body)
+        packets++
+      }
+    }
+  }
+  let reads=0,queries=0
+  const prepare=env.DB.prepare
+  env.DB.prepare=sql=>{
+    const statement=prepare(sql)
+    if(sql.startsWith('SELECT id,data,ts FROM monitor WHERE id>=')){
+      const all=statement.all
+      statement.all=()=>{const result=all();queries++;reads+=result.results.length;return result}
+    }
+    return statement
+  }
+  const start=performance.now()
+  const response=await worker.fetch(new Request('https://private/jobs'),env)
+  const data=await response.text()
+  const ms=Math.round(performance.now()-start)
+  assert.equal(response.status,200)
+  const result=JSON.parse(data)
+  assert.equal(result.count,6000)
+  assert.equal(new Set(result.jobs.map(x=>x.url)).size,6000)
+  assert.equal(reads,packets)
+  assert.ok(queries<15)
+  console.log('market-capacity',JSON.stringify({jobs:result.count,payloadBytes:Buffer.byteLength(data),packetBytes:bytes,rowsReturned:reads,packetQueries:queries,ms}))
+})
+
+test('JSON-RPC throttle consumes a global reservation, carries over prior budget and defers the next call',async t=>{
+  const env = environment(t,'jobinja','https://jobinja.ir/')
+  env.KC_MARKET_GUEST='jobinja'
+  const now=Math.floor(Date.now()/86400000)*86400000
+  env.DB.db.prepare("INSERT INTO monitor(id,data,ts) VALUES('market-guest-budget',?,?)")
+    .run(JSON.stringify({count:2}),new Date(now-7200000).toISOString())
+  let hits=0
+  fakeRequests(t,async()=>{
+    hits++
+    return Response.json({jsonrpc:'2.0',id:1,error:{message:'quota exceeded for sensitive@example.com'}})
+  })
+  await tick(env,now)
+  await tick(env,now+3*3600000)
+  assert.equal(hits,1)
+  const budget=env.DB.db.prepare("SELECT data FROM monitor WHERE id='market-guest-budget'").get()
+  assert.equal(JSON.parse(budget.data).calls.length,3)
+  assert.equal(env.DB.db.prepare('select reason from registry').get().reason,'guest_throttled')
+  assert.doesNotMatch(JSON.stringify(env.DB.db.prepare('SELECT * FROM monitor').all()),/example.com/)
 })

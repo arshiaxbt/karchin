@@ -301,3 +301,38 @@ test('cross-language titles yield identical scores even if the embedding model f
   const byId = new Map(fa.scores.map(s=>[s.id,s.similarity]))
   assert.ok(byId.get(body.ids[1])>byId.get(body.ids[0]))
 })
+
+test('six thousand distinct terms fit the packed read path and never truncate the final posting',async t=>{
+  const {env,feed,send,inference,status,tick} = await searchFixture(t)
+  const data = feed.jobs.pop()
+  const base = feed.jobs[0]
+  feed.jobs = [data]
+  await tick()
+  // Populate the durable layer directly to exercise a large cold upgrade
+  // without hundreds of model simulations. Only the final analyst matches.
+  const bytes = Buffer.alloc(1024)
+  bytes[1]=127
+  const n=5999
+  await env.KC_INDEX.prepare(`WITH RECURSIVE seq(i) AS (
+    SELECT 0 UNION ALL SELECT i+1 FROM seq WHERE i+1 < ?
+  ) INSERT INTO kc_bge_m3_v1(term,vec,norm,created)
+    SELECT 'Analyst support '||i||', Excel',?,127,? FROM seq`)
+    .bind(n,bytes.toString('base64'),Math.floor(Date.now()/86400000)).run()
+  feed.jobs = Array.from({length:n},(_,i)=>({...base,company:'Example '+i,
+    title:'Analyst support '+i,url:'https://jobs.example.org/desk/'+i}))
+  feed.jobs.push(data)
+  await tick()
+  assert.equal(inference.flat().length,1)
+  assert.deepEqual(await status(),{ok:true,total:6000,indexed:6000,pending:0})
+  const {results}=await env.KC_INDEX.prepare('SELECT page FROM kc_bge_pack_v1').all()
+  assert.equal(results.length,32)
+  const start=performance.now()
+  const result=await send(corpus)
+  console.log('Full semantic 6000 jobs including local SQLite feed fixtures, uncached serialization and validation (ms):',(performance.now()-start).toFixed(2))
+  assert.equal(result.status,200)
+  assert.equal(result.total,6000)
+  assert.equal(result.scores.length,6000)
+  assert.equal(new Set(result.scores.map(s=>s.id)).size,6000)
+  const jobs = (await (await site.fetch(new Request(origin+'/api/jobs'),env)).json()).jobs
+  assert.deepEqual(result.scores.filter(s=>s.similarity>0.5),[{id:jobs.at(-1).id,similarity:1}])
+})

@@ -125,7 +125,13 @@ production worker|کارگر تولید`
     }
     return [...terms].join(', ').slice(0,384)
   }
-  return {query, posting, publicTerms}
+  function discoveryRole(label) {
+    if (typeof label !== 'string' || label.length>100) return null
+    if (!label) return ''
+    const approved=roles.get(label.toLowerCase())
+    return approved ? translations.get(approved) ?? approved : null
+  }
+  return {query, posting, publicTerms, discoveryRole, knownSkill:label=>skills.has(label)}
 })()
 
 function semanticScores(ids, data) {
@@ -317,9 +323,9 @@ async function buildCorpus(env) {
     changed=true
     keys.delete(row.term)
   })
-  // Each tick uses at most 72 embeddings, 4800 bytes total, 3 inference
+  // Each tick uses at most 72 embeddings, 9600 bytes total, 3 inference
   // calls. A successful batch commits immediately. No retry loop on quota.
-  let budget = 4800
+  let budget = 9600
   const pending = []
   for (const term of keys.keys()) {
     const size = enc.encode(term).length
@@ -384,7 +390,7 @@ async function rankCorpus(env,records,query,reply,reject,cancelled) {
   return reply(200,{ok:true,total,indexed:scores.length,pending:total-scores.length,scores})
 }
 
-async function handleSemantic(req, env, ctx) {
+async function handleSemantic(req, env, ctx, discover=false) {
   const reply = (status, body) => respond(JSON.stringify(body), status, {
     'Content-Type':'application/json; charset=utf-8', 'Cache-Control':'private, no-store',
     'Cross-Origin-Resource-Policy':'same-origin'
@@ -408,9 +414,9 @@ async function handleSemantic(req, env, ctx) {
     let input
     try { input = await mcpMessage(req) }
     catch (e) { return reject(e === 413 ? 413 : 400,'invalid') }
-    const query = semanticDictionary.query(input)
+    const query = discover ? validateDiscovery(input) : semanticDictionary.query(input)
     if (!query) return reject(400,'invalid')
-    if (input.scope === 'all' && !corpusAvailable(env)) return reject(503,'unavailable')
+    if ((discover || input.scope === 'all') && !corpusAvailable(env)) return reject(503,'unavailable')
     if (expired || req.signal.aborted) return reject(504,'timeout')
     // A dedicated approximate per-location guard. The Workers Free account
     // allowance remains the hard stop. No raw address is a limiter key.
@@ -419,6 +425,7 @@ async function handleSemantic(req, env, ctx) {
     const grant = await env.KC_AI_LIMIT.limit({key})
     if (grant?.success !== true) return reject(429,'limited')
     if (expired || req.signal.aborted) return reject(504,'timeout')
+    if (discover) return discoverProfile(env,query,reply,reject,()=>expired || req.signal.aborted)
     const response = await handle(new Request(url.origin + '/api/jobs'), {FEED:env.FEED}, ctx)
     if (!response.ok) return reject(503,'unavailable')
     const {jobs: records} = await response.json()

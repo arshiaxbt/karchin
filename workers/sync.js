@@ -1,10 +1,13 @@
 import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
-import { marketApproved, marketCycle } from './markets.js'
+import { marketApproved, marketCycle, mergeMarketRows } from './markets.js'
 import { marketExtra, marketGuest } from './market-extra.js'
+import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle } from './extra-publishers.js'
 
-async function read(url,limit=1000000,partial=false,hops=0){
+async function read(url,limit=1000000,partial=false,hops=0,manual=false){
  const r=await fetch(url,{headers:{'User-Agent':'KarchinBot/1.0 (public job metadata)'},redirect:'manual',signal:AbortSignal.timeout(12000)});
- if(!r.ok){await r.body?.cancel();if(hops<2&&[301,302,307,308].includes(r.status)&&r.headers.has('location')){const from=new URL(url),to=new URL(r.headers.get('location'),from);if(to.origin===from.origin&&!to.username&&!to.password&&!to.search&&!to.hash&&to.pathname.replace(/\/$/,'')===from.pathname.replace(/\/$/,'')&&to.pathname!==from.pathname)return read(to.href,limit,partial,hops+1);}return {status:r.status,text:''}}
+ if(!r.ok){await r.body?.cancel();
+ if(manual)return {status:r.status,text:'',location:r.headers.get('location')};
+ if(hops<2&&[301,302,307,308].includes(r.status)&&r.headers.has('location')){const from=new URL(url),to=new URL(r.headers.get('location'),from);if(to.origin===from.origin&&!to.username&&!to.password&&!to.search&&!to.hash&&to.pathname.replace(/\/$/,'')===from.pathname.replace(/\/$/,'')&&to.pathname!==from.pathname)return read(to.href,limit,partial,hops+1);}return {status:r.status,text:''}}
  const dec=new TextDecoder();let text='',size=0;
  for await(const chunk of r.body){if((size+=chunk.length)>limit){if(partial)break;throw Error('oversize');}text+=dec.decode(chunk,{stream:true})}
  return {status:r.status,text:text+dec.decode(),etag:r.headers.get('etag'),modified:r.headers.get('last-modified')};
@@ -263,7 +266,7 @@ function reconcile(row,now){
  const consistent=note&&note.roleKey===hash(row.url+'|'+row.title);
  if(consistent&&['closed','expired','title_conflict','invalid_date','missing','access_denied','disallowed'].includes(note.state))return null;
  const proof=consistent&&note.state==='matched'&&Date.parse(note.checkedAt)>now-86400000&&Date.parse(note.checkedAt)<=now+120000?note:null;
- const facts=row.facts?JSON.parse(row.facts):{};
+ const facts=typeof row.facts==='string'?JSON.parse(row.facts):row.facts||{};
  const company=proof?.company&&roleText(proof.company,110)||row.company;
  const city=roleText(row.city,70)||roleText(proof?.city,70)||'';
  const brand=company!==row.company?row.company:null;
@@ -306,6 +309,7 @@ async function api(req,e){
  DB.prepare('SELECT source,lastAttempt,lastSuccess,count,error FROM sources'),
  DB.prepare("SELECT j.*,m.data AS proof,s.error AS sourceError,f.facts,e.verifiedAt,e.postedAt,e.expiresAt,e.skills,e.basis,e.workMode FROM jobs j LEFT JOIN monitor m ON m.id='proof:'||j.id LEFT JOIN job_facts f ON f.id=j.id LEFT JOIN evidence e ON e.id=j.id JOIN sources s ON s.source=j.source WHERE j.misses=0 AND (s.error IS NULL OR s.error IN ('in_progress','timeout','index_500','index_502','index_503','index_504','index_520','index_522','index_524')) AND j.lastSeen>=? ORDER BY j.lastSeen DESC,j.id").bind(new Date(Date.now()-86400000).toISOString()),
  DB.prepare("SELECT id,name,url,source,method,status,reason,lastSuccess,lastCheck,nextCheck,periodHours FROM registry ORDER BY id")]);
+ await mergeMarketRows(e,j.results,r.results,s.results);
  const canonical=new Map(r.results.filter(x=>x.method!=='alias').map(x=>[x.source,x]));
  const jobs=[],seen=new Set(),active=new Set(),urls=new Set();
  for(const row of j.results){
@@ -313,7 +317,7 @@ async function api(req,e){
  const candidate=reconcile(row,Date.now());if(!candidate)continue;
  const {title,company,brand,city,expiresAt,postedAt,facts,sourceEvidence}=candidate;
  if(!jobAllowed(row,canonical.get(source),Date.now(),e))continue;
- const key=supplementalKey(supplemental.find(x=>x.source===source)?.kind,url,company,title,city==='دورکاری'?'':city);
+ const key=facts.employerDisclosed===false?'agency:'+url:supplementalKey(supplemental.find(x=>x.source===source)?.kind,url,company,title,city==='دورکاری'?'':city);
  if(seen.has(key)||basis!=='board'&&urls.has(url))continue;
  seen.add(key);urls.add(url);active.add(source);
  const mode=facts.workMode||row.workMode||(/دورکاری|\bremote\b/i.test(title+' '+city)&&!/غیر[‌ ]?دورکاری|not remote/i.test(title+' '+city)?'remote':null);
@@ -326,10 +330,11 @@ async function api(req,e){
  if(facts.requiredSkills?.length||facts.preferredSkills?.length||facts.alternativeSkillGroups?.length)provenance.fields.push('skills');
  jobs.push({id,source,title,company,brand,sourceEvidence,occupation:primaryField(title),city:city==='دورکاری'?'':cityNames.get(city.toLowerCase())||city,url,firstSeen,lastSeen,...facts,provenance,skillEvidence:tokensForSkills(facts),freshness:{verifiedAt,refreshDelayed:!!(row.sourceError&&row.sourceError!=='in_progress'),dated:!!(postedAt||facts.postedAt),ageHours:Math.max(0,Math.floor((Date.now()-Date.parse(verifiedAt))/36e5))},postedAt:postedAt||facts.postedAt||null,expiresAt,validated:true,applyOnBoard:basis==='board',basis:basis||'employer-index',skills:[...new Set([...skillsOf(title),...(facts.skills||[])])].slice(0,32),description:'',remote:mode==='remote'?true:mode==='onsite'?false:mode==='hybrid'?null:/دورکاری|\bremote\b/i.test(title+' '+city)?true:null,workMode:mode,discoveryOnly:false,stale:false});
  }
+ const totals=new Map();for(const job of jobs)totals.set(job.source,(totals.get(job.source)||0)+1);
  const sources=s.results.filter(x=>active.has(x.source)).map(x=>{
  const row=canonical.get(x.source),cfg=config.find(c=>c[0]===x.source);
  const indexUrl=row?.url||cfg?.[2];
- return {...x,hostname:new URL(indexUrl).hostname,indexUrl,company:row?.name||cfg?.[1],count:jobs.filter(j=>j.source===x.source).length,enabled:true,discoveryOnly:false}
+ return {...x,hostname:new URL(indexUrl).hostname,indexUrl,company:row?.name||cfg?.[1],count:totals.get(x.source),enabled:true,discoveryOnly:false}
  });
  const reg=r.results,enabled=reg.filter(x=>!['held','alias'].includes(x.method)&&x.status!=='access_blocked').length;
  const blocked=reg.filter(x=>['restricted','access_blocked','needs_review'].includes(x.status)).length;
@@ -690,14 +695,49 @@ function extracted(doc){
  }
  return rows;
 }
-async function scanRow(e,row,ts,cache){
+// Quera stays on the structured detail path. Pagination discovers URLs only;
+// publication still requires a successful, current JobPosting detail check.
+async function discoverQuera(e,row,ts,allowed){
+ const id='marketRun:'+row.source;
+ const stored=await e.DB.prepare('SELECT data FROM monitor WHERE id=?').bind(id).first();
+ const state=stored?JSON.parse(stored.data):{};
+ const page=Number.isSafeInteger(state.next)&&state.next>0?state.next:1;
+ const progress={};
+ const cards=await marketExtra('quera',{page,progress,request:async input=>{
+   const url=new URL(input);
+   if(url.origin!=='https://quera.org'||!allowed(url.pathname+url.search))throw Error('robots_denied');
+   const doc=await read(url.href,2200000);
+   if(doc.status!==200)throw Error('index_'+doc.status);
+   return doc.text;
+ }});
+ const links=cards.map(card=>candidate(row,card.url)).filter(url=>url&&allowed(new URL(url).pathname));
+ if(!links.length&&page===1)throw Error('no_static_detail_links');
+ const fingerprint=hash([...links].sort().join('\n'));
+ const size=page===1?progress.size:state.size;
+ const total=Number(progress.total);
+ const more=links.length&&fingerprint!==state.fingerprint&&size>0&&(Number.isSafeInteger(total)?page*size<total:progress.size>=size);
+ const next=more?page+1:1;
+ await e.DB.batch([
+   e.DB.prepare("INSERT OR IGNORE INTO details(source,url,discovered,nextCheck) SELECT ?,value,?,? FROM json_each(?)").bind(row.source,ts,ts,JSON.stringify(links)),
+   e.DB.prepare("INSERT OR REPLACE INTO monitor(id,data,ts) VALUES(?,?,?)").bind(id,JSON.stringify({page,total,next,size,fingerprint:more?fingerprint:null}),ts),
+   e.DB.prepare("UPDATE registry SET status=CASE WHEN lastSuccess IS NOT NULL THEN 'validated' ELSE 'queued' END,reason='detail validation pending',lastCheck=?,nextCheck=?,cursor=? WHERE id=?").bind(ts,iso(ts,more?0.25:Math.min(row.periodHours||6,6)),next,row.id)
+ ]);
+}
+async function scanRow(e,row,ts,cache,trace={}){
+ trace.phase='policy';
  const url=new URL(row.url),root=new URL(indexOverrides[row.id]||row.url,row.url);
  if(!cache.has(root.origin))cache.set(root.origin,permitted(root.origin,[]));
  const allowed=await cache.get(root.origin);
- if(!allowed(root.pathname))throw Error('robots_denied');
+ if(!allowed(root.pathname+root.search))throw Error('robots_denied');
+ if(row.id===21&&row.method==='structured'&&row.url==='https://quera.org/magnet/jobs')return discoverQuera(e,row,ts,allowed);
+ trace.phase='index';
  let r=await read(root.href,2200000);
  if(r.status!==200)throw Error('index_'+r.status);
- const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text)];
+ trace.phase='parse';
+ const cards=[...careerCards(row,r.text,ts,allowed),...board(row,r.text),...publisherCards(row,r.text,ts,allowed,{directCard,factual,asDate,freshText,hash,roleText,validTitle})];
+ trace.phase='verify';
+ if(row.id===45||cards.length&&[3,5,9,52].includes(row.id))await publisherMore(row,e,r.text,ts,allowed,cards,{read,directCard,factual,asDate,freshText,hash,roleText,validTitle});
+ trace.phase='persist';
  if(row.id===36){
  const entries=[];
  for(const item of r.text.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/ig)){
@@ -725,6 +765,7 @@ async function scanRow(e,row,ts,cache){
  if(!links.size&&row.method==='cando'){
  for(const a of r.text.matchAll(/["']([^"']{0,180}\/job-detail\/[a-f0-9-]{36})["']/ig))push(a[1]);
  }
+ for(const x of publisherLinks(row,r.text))push(x);
  const all=[...links],pos=row.cursor>=all.length?0:row.cursor;
  const page=all.slice(pos,pos+80);
  const more=pos+page.length<all.length;
@@ -747,9 +788,11 @@ async function scan(e,ts){
  hosts.set(host,n+1);chosen.push(row);if(chosen.length>=8)break;
  }
  async function run(row){
- try{await scanRow(e,row,ts,cache)}
+ const trace={};
+ try{await scanRow(e,row,ts,cache,trace)}
  catch(ex){
- const why=/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:'fetch_or_parse_failed';
+ const why=/^(?:robots_\w+|index_\d+|sitemap_\d+|no_sitemap|crawl_delay|oversize)$/.test(ex.message)?ex.message:row.id===45?
+ 'project_'+(trace.phase||'setup')+'_'+(/timeout|timed out|abort/i.test(ex.message)?'timeout':/network|fetch|connection/i.test(ex.message)?'network':'failed'):'fetch_or_parse_failed';
  await e.DB.prepare("UPDATE registry SET lastCheck=?,nextCheck=?,status=?,reason=? WHERE id=?").bind(ts,iso(ts,24),/robots|403|401|crawl_delay/.test(why)?'access_blocked':'failed',why,row.id).run();
  }
  }
@@ -817,6 +860,7 @@ function parseDetail(row,doc,href,ts){
  const closed=/آگهی (?:منقضی|غیرفعال)|تکمیل ظرفیت|پایان مهلت|مهلت .*به پایان رسیده|دیگر فعال نیست|no longer accepting|job has expired|position (?:has been |is )?closed/i;
  const plain=clean(doc.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>/gi,''));
  if(closed.test(plain))throw Error('closed');
+ const added=publisherDetail(row,doc,href,ts,{directCard,factual,asDate,freshText});if(added)return added;
  const own=customDetail(row,doc,href,ts,plain);if(own)return own;
  const jd=extracted(doc);
  const j=jd.find(x=>x.url&&canonical(x.url,href)===href)||(jd.length===1&&!jd[0].url?jd[0]:null);
@@ -832,6 +876,11 @@ function parseDetail(row,doc,href,ts){
  if(!validTitle(title)||!company||j?.validThrough&&!expires||expires&&expires<=ts||posted&&posted>iso(ts,3))throw Error('invalid_or_expired');
  if(!expires&&(!posted&&strict||posted&&posted<iso(ts,-24*90)))throw Error('old_or_undated');
  if(!posted&&!expires&&!canApply)throw Error('undated');
+ if([3,5,9,13,15,20].includes(row.id)){
+   const card=j?.hiringOrganization?.name&&directCard(row,title,company,city,href,posted);
+   if(!card||!posted&&!expires)throw Error('invalid_or_expired');
+   return {...card,basis:'JobPosting',expires};
+ }
  const key=hash(href);
  const facts=factual({title},j?[j.description,'Required qualifications:',j.qualifications,typeof j.experienceRequirements==='string'?j.experienceRequirements:''].join('\n'):doc,j||{},j?'structured-posting':'employer-detail');
  facts.applicationEvidence=canApply?'action-text':'detail-only';
@@ -1164,7 +1213,8 @@ async function scheduled(c,e,ctx){
  const ts=new Date(c.scheduledTime).toISOString();
  const minute=Math.floor(c.scheduledTime/60000);
  const age=c.scheduledTime-Date.parse(e.KC_MARKET_START);
- if(e.KC_MARKETS&&(minute%5===1||minute%5!==0&&age>=0&&age<480000))ctx.waitUntil(marketCycle(e,ts,{marketExtra,marketGuest,permitted,roleText,validTitle,hash,factual,accept,backup,monitor}));else ctx.waitUntil(supplementalCycle(e,ts));
+ if(e.KC_BROWSER&&minute%5===4)ctx.waitUntil(publisherRenderCycle(e,ts,{approved,permitted,accept,backup,monitor,factual,hash,roleText,validTitle}));
+ else if(e.KC_MARKETS&&(minute%5===1||minute%5===3||minute%5!==0&&age>=0&&age<480000))ctx.waitUntil(marketCycle(e,ts,{marketExtra,marketGuest,permitted,roleText,validTitle,hash,factual,accept,backup,monitor}));else ctx.waitUntil(supplementalCycle(e,ts));
  const marker=await e.DB.prepare("SELECT ts FROM monitor WHERE id='heartbeat'").first();
  await monitor(e,'heartbeat',{version:3},ts);
  if(!marker||c.scheduledTime-Date.parse(marker.ts)>360000||minute%30===0)await inspectPipeline(e,ts);

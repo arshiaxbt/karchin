@@ -2,7 +2,7 @@
 
 [Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](web/matcher.js) · [Package for ChatGPT Sites](sites/README.md)
 
-Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher and optional full-index Cloudflare BGE-M3 search with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
+Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher and optional Cloudflare BGE-M3 role suggestions and full-index search with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
 
 **Try the sample.** Choose **رزومهٔ نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
 
@@ -26,7 +26,9 @@ Try the Persian job coach with «کارشناس فروش تلفنی در تهر�
 
 Before searching, review the detected sections, title, skills and relevant experience. Compare dates under work experience with those under education. You can revise extracted sections and recalculate, or edit the fields directly. [Try the bilingual fixtures](docs/bilingual.md) with Jalali and Gregorian ranges.
 
-The [rules matcher](web/matcher.js) runs in the browser. The optional semantic action on the results screen sends a limited, reviewed set of terms to Karchin for comparison with every indexed public listing using [BGE-M3](docs/bilingual.md). This requires a separate click. The document, its original text, private notes and contact details are excluded. You can return to the original order at any time.
+The [rules matcher](web/matcher.js) runs in the browser. Try a résumé without a title by entering **Built dashboards** on one line and **SQL, Power BI** on the next. Review the labels, then choose **تحلیل و جست‌وجو با هوش مصنوعی** when available. [BGE-M3](docs/bilingual.md) checks those labels against supported job roles before search. The suggested role guides matching and the same action starts a similarity comparison with the indexed openings. Choose **ویرایش هدف شغلی** to change the goal or **بازگشت به جست‌وجوی عادی** to remove the suggestion.
+
+You can also search normally and opt into a semantic comparison from the results. Only approved vocabulary and search controls go to Karchin on either AI path. The file, original text, private notes and contact details stay out of these requests.
 
 The daily view selects up to three matching roles, using relevance, publication dates when known and your reading history. Seen IDs stay in the tab unless you choose to remember them on this device. A separate panel offers [curated public company news](web/daily.js). These dated references are leads for research. They are not counted as jobs. Calendar reminders require a manual import. There is no background digest delivery. The [editorial helper](scripts/review-signals.mjs) only contacts selected official RSS feeds when explicitly run in review mode. It never publishes a result. Run `node scripts/review-signals.mjs --self-test` for offline fixtures.
 
@@ -91,6 +93,7 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Résumé reader](web/resume.js) | Reads PDF, DOCX, TXT and supported LinkedIn exports, handles Persian text order and flags unreliable extraction. |
 | [Bilingual parser](web/bilingual.js) | Recognizes Persian and English sections, title candidates and employment periods. |
 | [Profile review](web/intake.js) | Handles section corrections and optional semantic comparison. |
+| [Role suggestions](workers/discovery.js) | Compares [reviewed evidence](web/evidence.js) with candidate roles while preserving explicit goals. |
 | [Semantic gateway](workers/semantic.js) | Indexes public job labels in D1, validates consented requests and compares the query with active indexed jobs. |
 | [Job coach](web/coach.js) | Extracts editable job preferences locally. |
 | [Daily view](web/daily.js) | Selects roles and distinguishes company announcements from openings. |

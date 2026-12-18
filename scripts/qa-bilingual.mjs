@@ -35,7 +35,8 @@ async function scenario(browser,origin,width,cv) {
   const errors = [], sent = [], batches = []
   const feed = fixture()
   let mode = 'ok', release, allow = false, listings
-  let indexing=true
+  let indexing=true,discoverMode=false
+  const trail=[]
   const env = {
     KC_INDEX:mockIndex(),
     FEED:{async fetch(req,options) {
@@ -51,6 +52,15 @@ async function scenario(browser,origin,width,cv) {
       assert.equal(model,'@cf/baai/bge-m3')
       assert.ok(Array.isArray(text) && text.length>0)
       assert.doesNotMatch(JSON.stringify(text),protectedText)
+      if(!indexing && text.length>1){
+        assert.equal(discoverMode,'ok')
+        assert.match(text[0],/SQL/i)
+        assert.ok(text.slice(1).some(t=>/^data analyst\b/i.test(t)))
+        return {data:text.map((t,i)=>{
+          const pick=!i||/^data analyst\b/i.test(t)?0:1
+          return Array.from({length:1024},(_,n)=>+(n===pick))
+        })}
+      }
       if(!indexing){
         assert.equal(text.length,1)
         assert.match(text[0],/SQL/i)
@@ -73,7 +83,22 @@ async function scenario(browser,origin,width,cv) {
       assert.equal(url.origin,origin)
       assert.equal(url.search,'')
       if (url.pathname==='/favicon.ico') return route.abort()
-      if (url.pathname==='/api/semantic') {
+      if(url.pathname==='/api/discover'){
+        assert.equal(req.method(),'POST')
+        assert.ok(discoverMode)
+        assert.equal(headers.origin,origin)
+        assert.equal(headers.cookie,undefined)
+        assert.ok(!headers.referer||headers.referer===origin+'/')
+        const input=req.postDataJSON()
+        assert.deepEqual(Object.keys(input).sort(),['consent','role','signals','skills','target'])
+        assert.equal(input.consent,true)
+        assert.equal(input.target,'')
+        assert.equal(input.role,'')
+        assert.deepEqual(input.skills.map(s=>s.toLowerCase()).sort(),['power bi','sql'])
+        assert.ok(input.signals.includes('dashboard'))
+        trail.push('discover')
+        if(discoverMode==='offline')return route.fulfill({status:503,json:{ok:false,reason:'unavailable'}})
+      } else if (url.pathname==='/api/semantic') {
         assert.equal(req.method(),'POST')
         assert.equal(allow,true,'No request permitted without the button action')
         allow=false
@@ -84,9 +109,20 @@ async function scenario(browser,origin,width,cv) {
         assert.deepEqual(Object.keys(payload).sort(),['consent','role','scope','skills'])
         assert.equal(payload.consent,true)
         assert.match(payload.role,/^(?:data analyst|تحلیلگر داده)$/i)
-        assert.deepEqual(payload.skills.map(s=>s.toLowerCase()).sort(),['power bi','python','sql'])
+        if(discoverMode){
+          assert.equal(discoverMode,'ok')
+          assert.equal(trail.at(-1),'analyzed')
+          trail.push('rank')
+        }
+        assert.deepEqual(payload.skills.map(s=>s.toLowerCase()).sort(),discoverMode?['power bi','sql']:['power bi','python','sql'])
         assert.equal(payload.scope,'all')
         sent.push(payload)
+        if(mode==='scale'){
+          // One delayed embedding and one withdrawn listing in a newer snapshot.
+          const scores=listings.slice(1).map(j=>({id:j.id,similarity:j.title==='Data Analyst'?1:0}))
+          scores.push({id:'kc_ffffffffffffffff',similarity:1})
+          return route.fulfill({json:{ok:true,total:scores.length+1,pending:1,indexed:scores.length,scores}})
+        }
         if(mode==='malformed')return route.fulfill({json:{ok:true,scores:[]}})
       } else {
         assert.equal(req.method(),'GET')
@@ -94,6 +130,13 @@ async function scenario(browser,origin,width,cv) {
       }
       const result = await site.fetch(new Request(url,{method:req.method(),headers,body:req.postData()}),env)
       const body=await result.text()
+      if(url.pathname==='/api/discover') {
+        const profile=JSON.parse(body)
+        assert.equal(result.status,200)
+        assert.equal(profile.basis,'inferred')
+        assert.equal(profile.role.toLowerCase(),'data analyst')
+        trail.push('analyzed')
+      }
       if(url.pathname==='/api/jobs')listings=JSON.parse(body).jobs
       if(url.pathname==='/api/semantic'){
         assert.equal(result.ok,mode!=='quota')
@@ -221,6 +264,85 @@ async function scenario(browser,origin,width,cv) {
     assert.equal(await el('text').inputValue(),'')
     assert.doesNotMatch(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage])),protectedText)
     assert.deepEqual(errors,[])
+    // A skills-only CV must leave the page only as a vocabulary request
+    // and only after consent. Rank the jobs after the role has been inferred.
+    mode='ok'
+    const sample=cv===fa
+      ? 'سوابق شغلی\nداشبورد طراحی کردم\nمهارت‌ها\nSQL، Power BI'
+      : 'Work Experience\nBuilt dashboards\nSkills\nSQL, Power BI'
+    async function prepareDiscovery(){
+      await page.goto(origin)
+      await page.waitForFunction(()=>document.querySelector('#kc-city')?.options.length>1)
+      await click('textbtn')
+      await el('text').fill(sample+'\n'+marker+'@example.invalid')
+      await el('discover').waitFor({state:'visible'})
+      if(await el('discover').evaluate(n=>n.tagName==='DETAILS'))await expand('discover')
+      await el('discoverOpt').waitFor({state:'visible'})
+      assert.doesNotMatch(await el('discoverTerms').innerText(),protectedText)
+      assert.match(await el('discoverTerms').innerText(),/SQL/i)
+      await fits('discovery consent')
+    }
+    await prepareDiscovery()
+    assert.deepEqual(trail,[])
+    assert.equal(sent.length,4)
+    discoverMode='ok'
+    allow=true
+    await click('discoverOpt')
+    await until('discoverResult','مسیر پیشنهادی هوش مصنوعی')
+    await until('semanticStatus','در ترتیب لحاظ شد')
+    assert.match(await el('discoverResult').textContent(),/data analyst/i)
+    assert.deepEqual(trail,['discover','analyzed','rank'])
+    assert.equal(sent.length,5)
+    assert.match(await first.innerText(),/Data Analyst/)
+    assert.equal(await el('discoverUndo').isVisible(),true)
+    await fits('discovery result')
+    await click('discoverUndo')
+    assert.doesNotMatch(await el('semanticStatus').textContent(),/در ترتیب لحاظ شد/)
+    discoverMode=false
+    await prepareDiscovery()
+    discoverMode='offline'
+    await click('discoverOpt')
+    await until('discoverResult','جست‌وجوی عادی انجام شد')
+    assert.equal(sent.length,5)
+    assert.deepEqual(trail,['discover','analyzed','rank','discover'])
+    assert.deepEqual(errors,[])
+    if(!mobile){
+      page.setDefaultTimeout(30000)
+      discoverMode=false
+      const examples=sampleFeed().jobs
+      const now=Date.now()
+      const count=4001
+      feed.jobs=Array.from({length:count},(_,i)=>({
+        ...examples[i===count-1?4:i%4],
+        company:'Example '+i,url:'https://jobs.example.org/scale/'+i,
+        lastSeen:new Date(now-i*1000).toISOString()
+      }))
+      let start=Date.now()
+      await page.goto(origin)
+      await page.waitForFunction(()=>document.querySelector('#kc-city')?.options.length>1)
+      const ingestMs=Date.now()-start
+      assert.equal(listings.length,count)
+      assert.equal(listings.at(-1).title,'Data Analyst')
+      await click('textbtn')
+      await el('text').fill(cv)
+      await page.waitForFunction(()=>document.querySelector('#kc-pyears').value==='2')
+      start=Date.now()
+      await click('go')
+      await first.waitFor()
+      assert.match(await first.innerText(),/Data Analyst/)
+      const searchMs=Date.now()-start
+      start=Date.now()
+      await request('scale')
+      await until('semanticStatus','در ترتیب لحاظ شد')
+      const status=await el('semanticStatus').textContent()
+      assert.match(status,/فهرست تغییر کرده است/)
+      assert.match(status,/هنوز در حال آماده‌سازی/)
+      assert.match(status,/برای بقیه تطبیق عادی انجام شد/)
+      assert.match(await first.innerText(),/Data Analyst/)
+      assert.deepEqual(errors,[])
+      console.log('Chromium partial index, stale ID and tail match',JSON.stringify({count,ingestMs,searchMs,rerankMs:Date.now()-start}))
+    }
+    console.log('Resume AI before search, consent, inferred role, undo and fallback passed',cv===fa?'fa':'en',width)
     console.log('Full corpus rank 10 to first, remote guard, bilingual profile, date edit, consent, quota, malformed response and stale response checks passed',cv===fa?'fa':'en',width)
   } finally {
     release?.()

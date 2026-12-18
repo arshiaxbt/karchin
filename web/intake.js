@@ -127,13 +127,14 @@ function createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint}){
     if(!usable.size)throw Error('stale');
     return usable
   }
-  $('semanticOpt').onclick=async()=>{
+  $('semanticOpt').onclick=()=>run(false);
+  async function run(automatic){
     if(document.documentElement.dataset.kcSemantic!=='enabled'||!payload||active||scores||$('semantic').hidden||!$('semantic').open)return;
     const body=payload;
     const ctrl=new AbortController();active=ctrl;
     const timeout=setTimeout(()=>ctrl.abort(),10000);
     $('semanticOpt').disabled=true;$('semanticReset').hidden=false;
-    msg('semanticReset','لغو بررسی');$('semanticReset').focus({preventScroll:true});msg('semanticStatus','در حال بررسی شباهت معنایی…');
+    msg('semanticReset','لغو بررسی');if(!automatic)$('semanticReset').focus({preventScroll:true});msg('semanticStatus','در حال بررسی شباهت معنایی…');
     try{
       const response=await fetch('/api/semantic',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
         referrerPolicy:'origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
@@ -163,6 +164,68 @@ function createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint}){
     $('semanticOpt').disabled=false;$('semanticReset').hidden=true;
     msg('semanticStatus','ترتیب عادی نمایش داده می‌شود.');paint();$('semanticOpt').focus()
   };
-  return {reset,prepare}
+  function searchApproved(){
+    // The pre-search button explicitly covers both steps. Never replay it
+    // when the profile, catalog or target subsequently changes.
+    if(!payload||active||scores||$('semantic').hidden)return;
+    $('semantic').open=true;
+    return run(true)
+  }
+  return {reset,prepare,searchApproved}
 }
-export { createIntake, createSemantic }
+
+// Consent applies to one run only. Capture only the allowlisted plan, not
+// text fields. Invalidating a source immediately cancels an outstanding run.
+function createDiscovery({$,msg,getPlan,ready,done}){
+  let plan=null,active=null;
+  function cancel(){
+    active?.abort();active=null;
+    $('discoverOpt').disabled=false;
+    $('discoverStop').hidden=true;
+    msg('discoverStatus','')
+  }
+  function clear(){
+    cancel();plan=null;$('discover').hidden=true;msg('discoverTerms','')
+  }
+  function preview(){
+    clear();
+    if(document.documentElement.dataset.kcDiscover!=='enabled')return;
+    plan=getPlan();
+    if(!plan)return;
+    $('discover').hidden=false;
+    msg('discoverTerms',plan.terms.join('\n'))
+  }
+  $('discoverStop').onclick=()=>{
+    cancel();msg('discoverStatus','تحلیل متوقف شد.');$('discoverOpt').focus()
+  };
+  $('discoverOpt').onclick=async()=>{
+    if(!plan||active||$('discover').hidden||document.documentElement.dataset.kcDiscover!=='enabled'||!ready())return;
+    const current=getPlan();
+    if(!current||JSON.stringify(current.body)!==JSON.stringify(plan.body)){preview();return}
+    const ctrl=new AbortController();active=ctrl;
+    const timeout=setTimeout(()=>ctrl.abort(),12000);
+    $('discoverOpt').disabled=true;$('discoverStop').hidden=false;
+    msg('discoverStatus','در حال بررسی تناسب مهارت‌ها و مسیرهای شغلی…');
+    let outcome={failed:true,description:'تحلیل هوش مصنوعی در دسترس نبود. جست‌وجوی عادی انجام شد.'};
+    try{
+      const response=await fetch('/api/discover',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+        referrerPolicy:'origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(current.body),signal:ctrl.signal});
+      const result=await response.json();
+      if(ctrl.signal.aborted)throw Error('timeout');
+      const report=response.ok&&current.read(result);
+      if(report)outcome=report;
+      else if(result?.reason==='insufficient')outcome.description='برای پیشنهاد مسیر شغلی شواهد کافی پیدا نشد. جست‌وجوی عادی انجام شد.';
+      else if(result?.reason==='limited')outcome.description='سهمیهٔ تحلیل فعلاً کافی نیست. جست‌وجوی عادی انجام شد.'
+    }catch{
+      if(ctrl.signal.aborted)outcome.description='مهلت تحلیل تمام شد. جست‌وجوی عادی انجام شد.'
+    }finally{
+      clearTimeout(timeout)
+    }
+    if(active!==ctrl)return;
+    cancel();
+    if(!ready()||JSON.stringify(getPlan()?.body)!==JSON.stringify(current.body)){preview();return}
+    done(outcome)
+  };
+  return {clear,preview,cancel}
+}
+export { createIntake, createSemantic, createDiscovery }

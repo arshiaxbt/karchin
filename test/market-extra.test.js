@@ -27,10 +27,10 @@ test('Quera uses structured employer fields once per id without forwarding exter
   }])
 })
 
-test('Karlancer uses only real public project links at /search without query parameters', async () => {
+test('Karlancer uses only real public project links at /search with a numeric page only', async () => {
   const slug='طرح-آزمایشی-a12k37m'
   const found = await marketExtra('karlancer',{page:3,request:async (url, opts)=>{
-    assert.equal(url,'https://www.karlancer.com/search')
+    assert.equal(url,'https://www.karlancer.com/search?page=3')
     assert.equal(opts.text,true)
     const invalid = ['../path-a42x11','https://invalid.example/path-b12t33','%2Ffoo-f45s99','%c0','bad?path-f54a21']
     return '<script><a href="/projects/fake-x12trf">Project</a></script>'+
@@ -47,7 +47,7 @@ test('Public market readers reject unexpected pages and unapproved source names'
   for (const source of ['quera','karlancer']) {
     if (source==='quera') await assert.rejects(marketExtra(source,{request:async()=>'<html>unavailable</html>'}), /market_structure/)
     else assert.deepEqual(await marketExtra(source,{request:async()=>'<html>unavailable</html>'}),[])
-    await assert.rejects(marketExtra(source,{page:100}), /market_page/)
+    await assert.rejects(marketExtra(source,{page:1.5}), /market_page/)
   }
   for (const source of ['divar','ponisha','example.invalid']) {
     await assert.rejects(marketExtra(source,{request:()=>assert.fail('unexpected request')}), /market_source/)
@@ -102,4 +102,47 @@ test('Project overlays require a unique real heading matching the full project s
   const cards = await marketExtra('karlancer',{request})
   assert.equal(cards.length,1)
   assert.equal(cards[0].title,'ساخت داشبورد')
+})
+
+test('guest pagination forwards only the actual integer offset and captures totals', async()=>{
+  const progress={}
+  const rows=await marketGuest('jobinja',{page:33,progress,request:async rpc=>{
+    assert.deepEqual(rpc.params.arguments.arguments,{sort:'newest',page:33})
+    return rpcEnvelope({page:33,pages:782,found:15628,jobs:[]})
+  }})
+  assert.deepEqual(rows,[])
+  assert.deepEqual(progress,{actual:33,last:782,total:15628,size:0})
+  await assert.rejects(marketGuest('jobinja',{page:-1}),/market_page/)
+  await assert.rejects(marketGuest('jobinja',{page:501}),/market_page/)
+})
+
+test('Quera reports index totals independently of open, named detail candidates',async()=>{
+  const progress={}
+  const html=page([
+    {pk:'abc11',title:'Developer',company:{name:'Example'}},
+    {pk:'def22',title:'Developer',company:{name:'Example'},open:false},
+    {pk:'ghi33',title:'Analyst'}
+  ]).replace('"edges":','"totalCount":37,"edges":')
+  const rows=await marketExtra('quera',{page:3,progress,request:async()=>html})
+  assert.deepEqual(progress,{total:37,size:3})
+  assert.deepEqual(rows.map(x=>x.url),['https://quera.org/magnet/jobs/abc11'])
+})
+
+test('guest errors are classified without returning upstream content or treating a refusal as jobs',async()=>{
+  for (const [body,reason] of [
+    ['','empty'],['<html>captcha</html>','denied'],
+    [rpcEnvelope({error:'quota exceeded for sample@example.com'}),'rate'],
+    [JSON.stringify({jsonrpc:'2.0',id:1,error:{message:'invalid params'}}),'schema'],
+    [JSON.stringify({jsonrpc:'2.0',id:1,result:{isError:true,jobs:[]}}),'rpc'],
+    [JSON.stringify({jsonrpc:'2.0',id:1,result:{}}),'payload']
+  ]) {
+    await assert.rejects(marketGuest('jobinja',{request:async()=>body}),
+      error=>error.message==='market_structure_'+reason)
+  }
+  const packet=JSON.parse(rpcEnvelope({jobs:[],page:2,pages:23}))
+  packet.result.structuredContent={}
+  const progress={}
+  const rows=await marketGuest('jobinja',{page:2,progress,request:async()=>JSON.stringify(packet)})
+  assert.deepEqual(rows,[])
+  assert.equal(progress.actual,2)
 })

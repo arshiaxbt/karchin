@@ -8,7 +8,7 @@ async function inline(path) {
   if (!/\nexport \{[^}]+\}\s*$/.test(source)) throw new Error('Expected final named exports in ' + path)
   return source.replace(/\nexport \{[^}]+\}\s*$/, '')
 }
-for (const module of ['bilingual', 'intake', 'resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach']) {
+for (const module of ['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach']) {
   const label = 'KARCHIN_' + module.toUpperCase()
   const marker = '/* ' + label + ' */'
   const source = await inline('web/' + module + '.js')
@@ -55,7 +55,15 @@ if (bound <= ranking.indexOf('const roleIndex=') || !ranking.includes('const rol
     semantic.split(terms).length !== 2 || template.split(semanticSlot).length !== 2) {
   throw Error('Check the matcher dictionary and semantic gateway markers')
 }
+const discovery = await inline('workers/discovery.js')
+const evidence = await inline('web/evidence.js')
+const discoverySlot = '/* KARCHIN_DISCOVERY */'
+const evidenceSlot = '/* KARCHIN_EVIDENCE */'
+if (template.split(discoverySlot).length !== 2 || discovery.split(evidenceSlot).length !== 2) {
+  throw Error('Check the discovery and shared evidence markers')
+}
 const worker = template.replace(gatewayMarker, () => gateway)
+  .replace(discoverySlot, () => discovery.replace(evidenceSlot, () => evidence))
   .replace(semanticSlot, () => semantic.replace(terms, () => ranking.slice(0, bound)))
 if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !== 2) {
   throw new Error('Check shared matcher and MCP insertion points')
@@ -73,7 +81,7 @@ await writeFile('dist/worker.js', [...declarations, routes].join('\n'))
 // The sync deployment is a single module. Replace only the named imports
 // in the entry file; source adapters have no runtime package dependencies.
 let sync = await read('workers/sync.js')
-for (const name of ['facts', 'markets', 'market-extra']) {
+for (const name of ['facts', 'markets', 'market-extra', 'extra-publishers']) {
   const declaration = new RegExp("^import \\{[^}\\n]+\\} from '\\./" + name + "\\.js'$", 'm')
   if (!declaration.test(sync)) throw Error('Missing sync import for ' + name)
   const module = await inline('workers/' + name + '.js')
