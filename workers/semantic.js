@@ -7,6 +7,76 @@ const semanticDictionary = (() => {
   const labels = roleIndex.flatMap(([, pairs]) => pairs).sort((a,b) => b[1].length - a[1].length)
   for (const [label] of labels) roles.set(label.toLowerCase(), label)
   const skills = new Set(canonicalSkillIndex.values())
+  // Only reviewed translations qualify. A role family can include distinct
+  // occupations (e.g. product owner and product manager), tools and subjects.
+  // Never infer equivalence from membership, partial words or free text.
+  const translations = new Map()
+  const equivalents = `data analyst|تحلیلگر داده|کارشناس تحلیل داده|کارشناس تحلیلگر داده|تحلیلگر داده‌ها|تحلیل گر داده|دیتا آنالیست|دیتا انالیست|تحلیلگر دیتا|آنالیست داده|تحلیل گر دیتا
+data engineer|مهندس داده|مهندس دیتا|دیتا انجینیر
+data scientist|دانشمند داده|دانشمند علم داده
+business analyst|تحلیلگر کسب و کار|تحلیل گر کسب و کار
+business process analyst|تحلیلگر فرایندهای کسب و کار|تحلیلگر فرایند کسب و کار
+system analyst|تحلیلگر سیستم|تحلیل گر سیستم
+quant analyst|تحلیلگر کمی
+bi developer|توسعه دهنده bi
+sql developer|توسعه دهنده sql|برنامه نویس sql
+software engineer|مهندس نرم افزار
+software developer|توسعه دهنده نرم افزار
+programmer|برنامه نویس
+ios developer|برنامه نویس ios|توسعه دهنده آی او اس|برنامه نویس آی او اس|توسعه دهنده ios
+mobile developer|برنامه نویس موبایل|توسعه دهنده موبایل|موبایل دولوپر
+frontend developer|توسعه دهنده فرانت اند
+backend developer|توسعه دهنده بک اند|بک اند دولوپر
+network engineer|مهندس شبکه
+network specialist|کارشناس شبکه
+network administrator|مدیر شبکه
+ai engineer|مهندس ai
+product manager|مدیر محصول|پروداکت منیجر
+product owner|مالک محصول|صاحب محصول|پروداکت اونر
+product designer|طراح محصول
+graphic designer|طراح گرافیک|گرافیست
+art director|مدیر هنری
+industrial designer|طراح صنعتی
+project manager|مدیر پروژه
+office manager|مدیر دفتر
+executive assistant|دستیار اجرایی
+secretary|منشی
+accountant|حسابدار
+financial analyst|تحلیلگر مالی|تحلیل گر مالی
+financial manager|مدیر مالی|مدیر امور مالی
+lawyer|وکیل
+legal counsel|مشاور حقوقی
+contract specialist|کارشناس قرارداد|کارشناس قراردادها
+storekeeper|انباردار|انبار دار
+driver|راننده
+physician|پزشک
+nurse|پرستار
+pharmacist|داروساز
+dentist|دندانپزشک|دندان پزشک
+psychologist|روانشناس
+civil engineer|مهندس عمران
+structural engineer|مهندس سازه
+mechanical engineer|مهندس مکانیک
+electrical engineer|مهندس برق
+CNC operator|اپراتور CNC
+CNC machinist|تراشکار CNC|تراش کار CNC
+teacher|معلم|آموزگار
+translator|مترجم
+purchasing specialist|کارشناس خرید
+purchasing manager|مدیر خرید
+copywriter|نویسنده تبلیغاتی|کپی رایتر
+production operator|اپراتور تولید
+production line operator|اپراتور خط تولید
+production worker|کارگر تولید`
+  for (const line of equivalents.split('\n')) {
+    const [english,...aliases]=line.split('|')
+    for (const alias of aliases) {
+      if (roles.get(alias.toLowerCase())===alias && roles.get(english.toLowerCase())===english) {
+        translations.set(alias,english)
+      }
+    }
+  }
+
 
   function query(input) {
     if (!input || input.consent !== true || Object.keys(input).length !== 4) return null
@@ -20,7 +90,10 @@ const semanticDictionary = (() => {
     // Exact aliases only. A normalizer that strips contact details is not a validator.
     const target = roles.get(role.toLowerCase())
     if (role && !target) return null
-    const text = [target, ...selected].filter(Boolean).join(', ')
+    // Only the new full index shares the query representation. Leave the
+    // previous list-based client and the indexed public postings unchanged.
+    const label = all ? (translations.get(target) ?? target) : target
+    const text = [label, ...selected].filter(Boolean).join(', ')
     return text && text.length <= 384 ? text : null
   }
 
