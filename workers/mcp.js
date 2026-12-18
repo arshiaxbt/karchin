@@ -54,16 +54,16 @@ function publicToolRecord(record,memo) {
  const suspicious = /(?:ignore|disregard|override|forget)\b.{0,60}\b(?:instructions?|prompts?|rules?|previous|system)\b|(?:call|execute|invoke|run)\b.{0,40}\b(?:tool|command|function|script)\b|(?:system|developer)\s*:\s*|(?:دستور|قوانین).{0,50}(?:نادیده|فراموش|لغو)|(?:ابزار|فرمان).{0,40}اجرا کن|<\/?(?:script|iframe)\b/iu
  const clean = value => {
   if(typeof value !== 'string')return false
-  if(memo.has(value))return memo.get(value)
+  if(memo?.has(value))return memo.get(value)
   const safe = !suspicious.test(value.normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu, ''))
-  if(value.length<=128 && memo.size<2048)memo.set(value,safe)
+  if(memo && value.length<=128 && memo.size<2048)memo.set(value,safe)
   return safe
  }
  if (!clean(record.title) || !clean(record.company)) return null
  const safeList = list => Array.isArray(list) ? list.filter(clean) : []
  // The parsed JSON belongs only to this request. Reuse its records to
  // avoid keeping a second corpus in memory while ranking.
- return Object.assign(record, {
+ return Object.assign(memo ? record : {...record}, {
   city: clean(record.city) ? record.city : '', sourceName: clean(record.sourceName) ? record.sourceName : '',
   description: clean(record.description) ? record.description : '',
   skills: safeList(record.skills), requiredSkills: safeList(record.requiredSkills),

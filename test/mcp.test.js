@@ -230,7 +230,7 @@ test('cold 6000-row MCP matching keeps bilingual tail evidence and the full resu
     const base = target ? records[4] : records[i % 4]
     return { ...base, title: i === size - 1 ? 'تحلیلگر داده' : base.title,
       url: 'https://jobs.example.org/roles/' + (i + 1), company: 'نمونه ' + (i + 1),
-      requiredSkills: base.skills, preferredSkills: ['Excel', 'Communication'],
+      evidenceVersion: 3, requiredSkills: base.skills, preferredSkills: ['Excel', 'Communication'],
       description: 'همکاری با تیم ' + (i + 1) }
   })
   let reads = 0
