@@ -2,6 +2,7 @@ import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
 import { marketApproved, marketCycle, mergeMarketRows } from './markets.js'
 import { marketExtra, marketGuest } from './market-extra.js'
 import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle } from './extra-publishers.js'
+import { employerNewsLink, employerNewsJob } from './employer-board.js'
 import { indexedEmployer, currentEmployerDetail } from './strict.js'
 
 async function read(url,limit=1000000,partial=false,hops=0,manual=false){
@@ -762,6 +763,7 @@ function customDetail(row,doc,href,ts,plain){
  return directCard(row,title,company,city,href,dated);
 }
 function candidate(row,href){
+ if(row.id===11)return employerNewsLink(row,href);
  if(row.id===35&&typeof href==="string")href=href.replace(/\?page=\d+$/,"");
  const u=canonical(href,row.url);if(!u||u===row.url)return '';
  const p=decodeURI(new URL(u).pathname);
@@ -881,7 +883,7 @@ async function scanRow(e,row,ts,cache,trace={}){
  }
  const links=new Set();
  function push(raw){
- try{const u=candidate(row,raw);if(u&&allowed(new URL(u).pathname))links.add(u)}catch{}
+ try{const u=candidate(row,raw);if(u&&allowed(new URL(u).pathname+new URL(u).search))links.add(u)}catch{}
  }
  for(const a of r.text.matchAll(/<a\b[^>]*?\shref\s*=\s*["']([^"']+)["']/ig))push(a[1]);
  for(const item of r.text.matchAll(/<(?:loc|link)>\s*(?:<!\[CDATA\[)?(https:\/\/[^<\]\s]+)/ig))push(item[1]);
@@ -985,6 +987,7 @@ function parseDetail(row,doc,href,ts,proof){
  const closed=/آگهی (?:منقضی|غیرفعال)|تکمیل ظرفیت|پایان مهلت|مهلت .*به پایان رسیده|دیگر فعال نیست|no longer accepting|job has expired|position (?:has been |is )?closed/i;
  const plain=clean(doc.replace(/<(?:style|script)\b[^>]*>[\s\S]*?<\/(?:style|script)>/gi,''));
  if(closed.test(plain))throw Error('closed');
+ if(row.id===11)return employerNewsJob(row,doc,href,ts,{directCard,hash,roleText});
  const added=publisherDetail(row,doc,href,ts,{directCard,factual,asDate,freshText,hash,roleText,validTitle});if(added)return added;
  const own=customDetail(row,doc,href,ts,plain);if(own)return own;
  const jd=extracted(doc);
@@ -1064,7 +1067,7 @@ async function processDetails(e,ts){
  try{
  if(allowed)await new Promise(ok=>setTimeout(ok,row.id===36?3200:2600));
  const u=new URL(row.target);allowed=allowed||await permitted(u.origin,[]);
- if(!allowed(u.pathname))throw Error('robots_denied');
+ if(!allowed(u.pathname+u.search))throw Error('robots_denied');
  phase='detail';
  if(row.id===29&&!yazdHints){
  const root=new URL(indexOverrides[29]||row.url,row.url);
