@@ -81,4 +81,85 @@ function publisherDetail(row,doc,href,ts,dep) {
   return dep.directCard(row,title,company,city,href) || null
 }
 
-export { publisherLinks, publisherCards, publisherDetail }
+// Read visible cards from pre-approved employer career boards. The text
+// fragment points at the matching card on the employer's shared list.
+function publisherRenderedCards(row,reply,dep) {
+  const groups = Array.isArray(reply) ? reply : reply?.result
+  const samples = groups?.find?.(g=>g.selector === '.border-bottom')?.results
+  const cards = new Map()
+  if (!Array.isArray(samples)) return []
+  for (const sample of samples.slice(0,90)) {
+    if (!(sample?.height>0 && sample?.width>0) || typeof sample.html !== 'string' || sample.html.length>30000) continue
+    const html = sample.html
+    if (/تکمیل ظرفیت|بسته شده|منقضی|غیرفعال|لغو استخدام|disabled\b|no longer accepting/i.test(html)) continue
+    const headings = [...html.matchAll(/<(?:p|span|h[1-6])\b[^>]*class=["'][^"']*\btext-info\b[^"']*["'][^>]*>([\s\S]{1,450}?)<\/(?:p|span|h[1-6])>/ig)]
+    if (headings.length !== 1) continue
+    const actions = [...html.matchAll(/<(button|a)\b[^>]*>([\s\S]{1,600}?)<\/\1>/gi)]
+    if (!actions.some(m=>/ارسال رزومه|درخواست همکاری|درخواست شغل|درخواست استخدام|درخواست این موقعیت|ثبت درخواست|مشاهده و درخواست|apply\b/i.test(publisherText(m[2])))) continue
+    const title = dep.roleText(publisherText(headings[0][1]))
+    const company = dep.roleText(row.name,110)
+    const raw = /(?:location|map-pin)\.svg[^>]*>[\s\S]{0,250}?<span\b[^>]*>([\s\S]{1,130}?)<\/span>/i.exec(html)?.[1]
+    const city = dep.roleText(publisherText(raw),70)
+    if (!title || !company || !city || !dep.validTitle(title)) continue
+    const id = row.source+':card:'+dep.hash([company,title,city].join('|'))
+    const target = [title,city].map(v=>encodeURIComponent(v).replace(/-/g,'%2D')).join(',')
+    cards.set(id,{id,source:row.source,title,company,city,url:row.url+'#:~:text='+target,
+      basis:'employer-board',skills:[],posted:null,expires:null})
+  }
+  return [...cards.values()].slice(0,40)
+}
+
+async function publisherRenderCycle(env,ts,dep) {
+  if (env.KC_RENDER_FREE !== 'free-v1' || typeof env.KC_BROWSER?.quickAction !== 'function') return
+  const db = env.DB
+  const since = hours=>new Date(Date.parse(ts)-hours*3600000).toISOString()
+  const pending = await db.prepare("SELECT r.*,m.ts AS rendered FROM registry r LEFT JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND r.status IN ('validated','no_links','no_valid_posting','failed','queued','pending') AND (m.ts IS NULL OR m.ts<?) ORDER BY m.ts, r.id").bind(since(23)).all()
+  const row = pending.results.find(r=>r.url && dep.approved.get(r.id)===r.url)
+  if (!row) return
+  const key = 'render:'+row.id
+  let stage = 'robots'
+  try {
+    const url = new URL(row.url)
+    if (url.protocol!=='https:' || url.username || url.password || url.search || url.hash) return
+    await dep.permitted(url.origin,[url.pathname])
+    // The rolling hourly window per employer and the global cap are reserved
+    // atomically before making the request. Failures also consume their slot.
+    const lock = await db.prepare("INSERT OR IGNORE INTO monitor(id,data,ts) SELECT ?,?,? WHERE NOT EXISTS (SELECT 1 FROM monitor WHERE id=? AND ts>=?) AND (SELECT count(*) FROM monitor WHERE id LIKE 'render:%' AND ts>=?)<40 AND (SELECT count(*) FROM monitor WHERE id GLOB 'render-slot:*' AND ts>=?)<40")
+      .bind('render-slot:'+ts,'{}',ts,key,since(23),since(24),since(24)).run()
+    if (!lock.meta?.changes) return
+    await dep.monitor(env,key,{stage:'reserved'},ts)
+    await db.prepare("DELETE FROM monitor WHERE id GLOB 'render-slot:*' AND ts<?").bind(since(25)).run()
+    stage = 'browser'
+    const response = await env.KC_BROWSER.quickAction('scrape',{
+      url:url.href, elements:[{selector:'.border-bottom'}],
+      gotoOptions:{waitUntil:'domcontentloaded',timeout:5000},
+      waitForSelector:{selector:'.border-bottom .text-info',visible:true,timeout:4000},
+      rejectResourceTypes:['image','font','media']
+    })
+    let data=response
+    if (response?.body && typeof response.body.getReader==='function') {
+      if (!response.ok) {await response.body.cancel(); throw Error('unavailable')}
+      let bytes=0, raw=''
+      const decoder=new TextDecoder()
+      for await (const chunk of response.body) {
+        if ((bytes+=chunk.length)>1300000) throw Error('oversize')
+        raw += decoder.decode(chunk,{stream:true})
+      }
+      data=JSON.parse(raw+decoder.decode())
+    } else if (typeof response?.json==='function') data=await response.json()
+    stage = 'verify'
+    const cards=publisherRenderedCards(row,data,dep)
+    const code = {stage,count:cards.length,groups:(Array.isArray(data)?data:data?.result)?.[0]?.results?.length??0}
+    await dep.monitor(env,key,code,ts)
+    if (!cards.length) return
+    const active=await db.prepare("SELECT 1 AS ok FROM registry WHERE id=? AND url=? AND source=? AND method='cando' AND status NOT IN ('access_blocked','restricted','needs_review','not_postings','duplicate')").bind(row.id,row.url,row.source).first()
+    if (!active) return
+    stage='publish'
+    await dep.accept(env,row,cards,ts)
+    await dep.backup(env,row.source,ts)
+  } catch {
+    await dep.monitor(env,key,{stage,failed:true},ts)
+  }
+}
+
+export { publisherLinks, publisherCards, publisherDetail, publisherRenderCycle, publisherRenderedCards }
