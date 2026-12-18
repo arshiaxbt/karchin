@@ -102,6 +102,18 @@ test('An exact primary h2 is accepted only when the page has no h1', async () =>
   }
 })
 
+test('Only the observed empty employer slot can precede the template role heading', async () => {
+  const slot = '<h1 class="f-s-30 medium-font"></h1>'
+  const role = doc.replace('<h1>', '<h2 class="f-s-22 medium-font display-inline-block">').replace('</h1>', '</h2>')
+  assert.equal((await inspect({ body: slot + role })).posted, schema.datePosted)
+  for (const body of [slot.replace('</h1>', 'Another role</h1>') + role, slot + '<h1></h1>' + role,
+    slot + role.replace('f-s-22', 'f-s-26'), slot.replace('f-s-30', 'other') + role,
+    slot + '<h2>Another role</h2>' + role]) {
+    assert.equal(await inspect({ body }), undefined)
+    assert.equal(calls.length, 0)
+  }
+})
+
 test('Built sync parser retains original posting date and reconfirms proof URL and job identity', async () => {
   const bundled = readFileSync('dist/sync.js', 'utf8').replace(/export default [^;]+;?\s*$/, 'parseDetail')
   const parse = runInNewContext(bundled, { URL, TextEncoder })
