@@ -795,6 +795,7 @@ function candidate(row,href){
  const p=decodeURI(new URL(u).pathname);
  if(row.method==='cando')return /\/job-detail\/[a-f0-9-]{36}\/?$/i.test(p)&&(!row.url.includes('/co/')||u.startsWith(row.url+'/'))?u:'';
  if(row.id===21)return /^\/magnet\/jobs\/[a-z0-9]{5}\/?$/i.test(p)?u:'';
+ if(row.id===13)return row.method==='structured'&&/^\/nw-[1-9]\d{0,14}\/?$/.test(p)?u:'';
  if(row.id===55)return row.method==='structured'&&/^\/project\/[1-9]\d{0,14}\/[^/]+\/?$/.test(p)?u:'';
  if(row.id===47)return /^\/project\/[^/]+\/[^/]+\/[^/]+\/[^/]+\/?$/.test(p)?u:'';
  if(row.id===35)return /^\/career-opportunities\/\d+\//.test(p)?u:'';
