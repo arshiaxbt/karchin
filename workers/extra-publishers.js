@@ -297,4 +297,57 @@ async function publisherRenderCycle(env,ts,dep) {
   }
 }
 
-export { publisherLinks, publisherCards, publisherDetail, publisherRenderCycle, publisherRenderedCards }
+// One extra public page per refresh. Advance only through numbered links
+// seen on the preceding page. A failed tail never erases a healthy index.
+async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
+  if (row.method!=='structured' || ![3,5,9,52].includes(row.id) || !cards.length) return
+  const root=new URL(row.url)
+  if (root.protocol!=='https:' || root.username || root.password || root.search || root.hash) return
+  const limit=Math.max(2,Math.min(20,1+Math.floor(20/Math.max(1,Number(row.periodHours)||12))))
+  const listed=(html,page)=>{
+    const target=root.href+'?page='+page
+    for (const match of html.matchAll(/<(a|link)\b[^>]{0,800}\shref=["']([^"']{1,450})["'][^>]{0,800}>/ig)) {
+      if (!match[2].endsWith('?page='+page)) continue
+      if (match[1].toLowerCase()==='link' && !/\brel=["']next["']/i.test(match[0])) continue
+      try {if (new URL(match[2],row.url).href===target) return true} catch {}
+    }
+    return false
+  }
+  const key='publisherPages:'+row.id
+  const info={initial:cards.length,next:2,extra:0,state:'first-page'}
+  try {
+    const saved=await env.DB.prepare('SELECT data FROM monitor WHERE id=?').bind(key).first()
+    const old=saved?JSON.parse(saved.data):{}
+    if (old.state==='denied') {info.state='denied';return}
+    if (!listed(doc,2)) return
+    const page=Number.isInteger(old.next)&&old.next>=2&&old.next<=limit ? old.next : 2
+    info.page=page
+    const path=root.pathname+'?page='+page
+    if (!allowed(path)) {info.state='robots';return}
+    info.state='unavailable'
+    const res=await dep.read(root.origin+path,2200000)
+    if (res.status!==200) {
+      if ([401,403,429].includes(res.status)) info.state='denied'
+      return
+    }
+    if (/cf-chl-|\bchallenge-platform\b|<title>\s*(?:captcha|access denied|just a moment)/i.test(res.text)) {
+      info.state='denied'
+      return
+    }
+    const seen=new Set(cards.map(x=>x.url))
+    const more=publisherCards(row,res.text,ts,allowed,dep).filter(x=>!seen.has(x.url))
+    if (!more.length) {info.state='empty';return}
+    cards.push(...more)
+    info.extra=more.length
+    info.state='verified'
+    if (page<limit && listed(res.text,page+1)) info.next=page+1
+  } catch {
+    info.state='unavailable'
+  } finally {
+    try {
+      await env.DB.prepare('INSERT OR REPLACE INTO monitor(id,data,ts) VALUES(?,?,?)').bind(key,JSON.stringify(info),ts).run()
+    } catch {}
+  }
+}
+
+export { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle, publisherRenderedCards }
