@@ -106,26 +106,9 @@ export async function checkResume(browser, origin) {
         blocked.push('External LinkedIn request attempted: ' + url.origin)
         return route.abort()
       }
-      if (url.origin === origin && url.pathname === '/api/linkedin-public' && !url.search && req.method() === 'POST') {
-        const body = JSON.parse(req.postData() || '{}')
-        liPublicCalls.push(body.url || '')
-        if (/karchin-qa-android/i.test(body.url || '')) {
-          return route.fulfill({
-            status: 200,
-            json: {
-              ok: true,
-              slug: 'karchin-qa-android',
-              profile: {
-                name: 'آرش نمونه',
-                headline: 'Android Developer (Kotlin)',
-                role: 'Android Developer',
-                skills: ['Kotlin', 'Jetpack Compose'],
-                text: secondCV
-              }
-            }
-          })
-        }
-        return route.fulfill({ status: 200, json: { ok: false, reason: 'private_or_unavailable' } })
+      if (url.origin === origin && url.pathname === '/api/linkedin-public') {
+        blocked.push('Unsupported /api/linkedin-public route called')
+        return route.abort()
       }
       if (req.method() !== 'GET' || req.postData()) {
         blocked.push('Non-GET or unexpected request: ' + req.method() + ' ' + url.pathname)
@@ -141,7 +124,7 @@ export async function checkResume(browser, origin) {
           assets.add(url.pathname)
           return route.continue()
         }
-        if (!url.search && ['/', '/favicon.ico'].includes(url.pathname)) return route.continue()
+        if (!url.search && ['/', '/favicon.ico', '/assets/vazirmatn.woff2', '/assets/vazirmatn-license.txt'].includes(url.pathname)) return route.continue()
       }
       if (!['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname) ||
           req.url().includes('QA6719')) blocked.push('Unexpected URL: ' + url.origin)
@@ -313,37 +296,31 @@ export async function checkResume(browser, origin) {
     assert.equal(await upload(android), secondCV)
     assert.deepEqual(await result('A replaced by B'), clean)
 
-    // V4 Direct LinkedIn URL-only matching, spoofing rejection, private fallback & ZIP privacy stripping
+    // V5 Sanctioned LinkedIn URL validation, spoofing rejection, exclusive single-state fallback & ZIP privacy stripping
     await clearAll()
-    await paste('https://www.linkedin.com.evil.example/in/karchin-qa-accountant')
-    assert.ok(await el('li-badge').isHidden())
+    await el('li-url').fill('https://www.linkedin.com.evil.example/in/karchin-qa-accountant')
+    await el('li-invalid').waitFor({ state: 'visible' })
+    assert.ok(await el('li-fallback').isHidden(), 'Invalid URL must not show fallback banner simultaneously')
     assert.equal(await el('openprofile').getAttribute('href'), null)
 
-    await paste('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
-    await el('li-badge').waitFor({ state: 'visible' })
+    await el('li-url').fill('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
+    await el('li-fallback').waitFor({ state: 'visible' })
+    assert.ok(await el('li-invalid').isHidden(), 'Valid URL must hide invalid warning (exclusive states)')
     assert.equal(await el('openprofile').getAttribute('href'), 'https://www.linkedin.com/in/karchin-qa-fictitious-00000000/')
     assert.equal(await el('openprofile').getAttribute('target'), '_blank')
-    await click('go')
-    await el('li-fallback').waitFor({ state: 'visible' })
     assert.match(await el('li-fallback-msg').innerText(), /لینکدین|PDF/)
     assert.ok(await el('li-upload-pdf').isVisible())
-    assert.ok(await el('results').isHidden())
-    assert.ok(await el('text').isVisible())
-
-    // Regional subdomain without scheme -> canonical URL -> mocked public match -> #kc-linkmatch pill
-    await paste('ir.linkedin.com/in/karchin-qa-android?trk=public#test')
-    await el('li-badge').waitFor({ state: 'visible' })
-    assert.equal(await el('openprofile').getAttribute('href'), 'https://www.linkedin.com/in/karchin-qa-android/')
     await click('go')
-    await el('heading').waitFor()
-    assert.match(await el('list').locator('article h3').first().innerText(), /Android/i)
-    assert.ok(await el('linkmatch').isVisible())
-    assert.match(await el('linkmatch-txt').innerText(), /Android Developer/)
-    await click('edit')
-    assert.deepEqual(liPublicCalls, [
-      'https://www.linkedin.com/in/karchin-qa-fictitious-00000000/',
-      'https://www.linkedin.com/in/karchin-qa-android/'
-    ])
+    assert.ok(await el('results').isHidden(), 'Unimported LinkedIn URL alone must not navigate to empty results')
+    assert.ok((await el('error').innerText()).trim().length > 0)
+
+    // Regional subdomain without scheme -> canonical URL in #kc-openprofile + zero /api/linkedin-public calls
+    await el('li-url').fill('ir.linkedin.com/in/karchin-qa-android?trk=public#test')
+    await el('li-fallback').waitFor({ state: 'visible' })
+    assert.equal(await el('openprofile').getAttribute('href'), 'https://www.linkedin.com/in/karchin-qa-android/')
+    await el('li-url').fill('')
+    assert.ok(await el('li-fallback').isHidden())
+    assert.equal(liPublicCalls.length, 0)
     assert.equal(await page.evaluate(() => /karchin-qa-|linkedin\.com/i.test(
       JSON.stringify([localStorage, sessionStorage]))), false)
 
@@ -357,18 +334,23 @@ export async function checkResume(browser, origin) {
       assert.ok(imported.includes(piece), 'Missing field ' + piece)
     }
     assert.doesNotMatch(imported, /IgnoredPrivateValue/)
-    console.log('V4 direct LinkedIn URL matching, fallback and ZIP privacy stripping passed')
+    console.log('V5 sanctioned LinkedIn URL validation, exclusive fallback and ZIP privacy stripping passed')
 
     await clearAll()
     await upload(file('invalid.zip', zip({ '../Positions.csv': positions })), /ZIP|آرشیو/)
     await upload(file('other.zip', zip({ 'Messages.csv': positions })), /ZIP|آرشیو/)
     await upload(file('bomb-limit.zip', zip({ 'Positions.csv': 'X'.repeat(1500001) })), /بزرگ/)
 
-    // Active file tab supersedes stale text tab without merging
+    // V5 P0.B: File + pasted text coexist predictably, and removing text source leaves only file matches
     await clearAll()
     await paste(firstCV)
     await upload(android)
-    assert.deepEqual(await result('file tab supersedes text tab'), clean)
+    assert.ok(await el('file-pill').isVisible() && await el('text-pill').isVisible())
+    const coexisting = await result('file + text coexistence')
+    assert.ok(coexisting.titles.some(t => /Android/i.test(t)) && coexisting.titles.includes('حسابدار'))
+    await click('text-pill-rm')
+    assert.ok(await el('text-pill').isHidden())
+    assert.deepEqual(await result('after removing text source'), clean)
 
     await clearAll()
     assert.equal(await upload(file('short.txt', 'SQL')), 'SQL')

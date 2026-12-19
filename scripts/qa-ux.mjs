@@ -31,25 +31,9 @@ export async function checkUX(browser, origin) {
         errors.push('External LinkedIn request attempted: ' + url.origin)
         return route.abort()
       }
-      if (url.origin === origin && url.pathname === '/api/linkedin-public' && req.method() === 'POST') {
-        const body = JSON.parse(req.postData() || '{}')
-        if (/kc-synthetic-public/i.test(body.url || '')) {
-          return route.fulfill({
-            status: 200,
-            json: {
-              ok: true,
-              slug: 'kc-synthetic-public',
-              profile: {
-                name: 'آرش نمونه',
-                headline: 'کارشناس فروش تلفنی',
-                role: 'کارشناس فروش تلفنی',
-                skills: ['CRM', 'Excel'],
-                text: 'کارشناس فروش تلفنی مسلط به CRM و Excel در تهران'
-              }
-            }
-          })
-        }
-        return route.fulfill({ status: 200, json: { ok: false, reason: 'private_or_unavailable' } })
+      if (url.origin === origin && url.pathname === '/api/linkedin-public') {
+        errors.push('Unsupported /api/linkedin-public route called')
+        return route.abort()
       }
       if (req.method() !== 'GET' || url.origin !== origin) {
         if (req.method() !== 'GET') errors.push('Unexpected ' + req.method())
@@ -218,28 +202,19 @@ export async function checkUX(browser, origin) {
     assert.match(unknownText,/حقوق اعلام نشده/)
     assert.doesNotMatch(unknownText,/الزامی با شاهد|الزامی بی‌شاهد/)
 
-    // Direct LinkedIn URL flow (fallback + public match), preference removal, contrast on filtered details, modals, and offline retry
+    // V5 sanctioned LinkedIn URL flow (exclusive honest fallback, zero /api/linkedin-public calls), preference removal, contrast on filtered details, modals, and offline retry
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#kc-city').options.length>1)
-    await enter('tab-text')
-    await q('#kc-text').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
-    await q('#kc-li-badge').waitFor({state:'visible'})
+    await q('#kc-li-url').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
+    await q('#kc-li-fallback').waitFor({state:'visible'})
+    assert.ok(await q('#kc-li-invalid').isHidden())
     await page.waitForFunction(()=>document.querySelector('#kc-openprofile')?.href==='https://www.linkedin.com/in/kc-synthetic-fixture/')
     assert.equal(await q('#kc-openprofile').getAttribute('target'),'_blank')
-    await enter('go')
-    await q('#kc-li-fallback').waitFor({state:'visible'})
     assert.ok(await q('#kc-li-upload-pdf').isVisible())
-    assert.ok(await q('#kc-text').isVisible())
-    assert.equal(await cards.count(),0)
-
-    // Direct LinkedIn URL-only matching when /api/linkedin-public returns a public profile
-    await q('#kc-text').fill('https://www.linkedin.com/in/kc-synthetic-public/')
-    await q('#kc-li-badge').waitFor({state:'visible'})
     await enter('go')
-    await hit.waitFor()
-    assert.ok(await q('#kc-linkmatch').isVisible())
-    assert.match(await q('#kc-linkmatch-txt').innerText(),/کارشناس فروش تلفنی/)
-    await enter('edit')
+    assert.equal(await cards.count(),0)
+    await q('#kc-li-url').fill('')
+    assert.ok(await q('#kc-li-fallback').isHidden())
     await enter('tab-text')
 
     const cv = 'کارشناس فروش تلفنی مسلط به CRM و Excel\nKCPrivateMarker'

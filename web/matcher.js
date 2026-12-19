@@ -67,26 +67,184 @@ function uniqueSkills(items,skip=new Set(),skKey=skillKey){
 const roleText="android:اندروید|android|کاتلین|kotlin|Jetpack Compose\nios:برنامه نویس ios|ios developer|swiftui|توسعه دهنده آی او اس|ios engineer|برنامه نویس آی او اس|توسعه دهنده ios\nmobile:برنامه نویس موبایل|توسعه دهنده موبایل|mobile developer|mobile engineer|mobile app|موبایل دولوپر|react native|فلاتر|flutter\nfrontend:فرانت اند|front end developer|frontend developer|توسعه دهنده فرانت اند|فرانتند|صفحه آرایی وب|frontend|front end|React|reactjs|vue|vuejs|ویو جی اس|angular|next js|nextjs|nuxt|nuxtjs|ناکست|ری اکت|ریکت|انگولار|فرانت|طراح صفحات وب|frontend engineer|web frontend developer\nbackend:بک اند|backend developer|back end developer|توسعه دهنده بک اند|بکند|سمت سرور|backend|back end|server side|asp net|django|fastapi|فست ای پی آی|laravel|nodejs|node js|nestjs|نست جی اس|express js|expressjs|spring boot|جنگو|لاراول|نود جی اس|توسعه دهنده سرور|برنامه نویس سرور|بک اند دولوپر|server side developer\nfullstack:فول استک|فولستک|تمام پشته|full stack|fullstack|فول استک وب\ndotnet:دات نت|داتنت|dotnet|csharp|asp net\nsoftware:مهندسی نرم افزار|مهندس نرم افزار|توسعه نرم افزار|توسعه دهنده نرم افزار|برنامه نویس|برنامه نویسی|software engineer|software developer|programmer|software development|برنامه نویس نرم افزار|کارشناس توسعه نرم افزار|کارشناس نرم افزار|کارشناس برنامه نویسی|software programmer\nqa:تست نرم افزار|آزمون نرم افزار|کنترل کیفیت نرم افزار|تضمین کیفیت نرم افزار|تست اتوماسیون|تستر|تست خودکار|تست دستی|qa|sdet|software testing|quality assurance|test engineer|test automation|software tester|selenium|playwright\nembedded:امبدد|میکروکنترلر|میکرو کنترلر|سیستم نهفته|سیستم تعبیه شده|embedded|firmware|stm32|میکروکنترولر\ndesktop:برنامه نویس دسکتاپ|توسعه دسکتاپ|desktop|ide engineer|توسعه ابزار برنامه نویسی|محیط توسعه یکپارچه\nvision:پردازش تصویر|بینایی ماشین|بینایی کامپیوتر|computer vision|image processing|opencv\ndata:تحلیلگر داده|کارشناس تحلیل داده|کارشناس تحلیلگر داده|تحلیلگر داده‌ها|data reporting analyst|analytics analyst|تحلیل گر داده|تحلیل داده|آنالیز داده|دیتا آنالیست|دیتا انالیست|data analyst|data analytics|data analysis|تحلیلگر دیتا|آنالیست داده|کسب و کار تحلیلی|business analytics|data analytics specialist|متخصص تحلیل داده|تحلیلگر اطلاعات|آنالیزور داده|تحلیل گر دیتا\nbi:هوش تجاری|هوش کسب و کار|business intelligence|bi developer|bi analyst|bi engineer|توسعه دهنده bi|کارشناس bi|داده نمایی|گزارش سازی|تحلیل داشبورد|تحلیل هوش کسب و کار|power bi developer|کارشناس هوش سازمانی\ndataeng:مهندسی داده|مهندس داده|مهندسی دیتا|مهندس دیتا|دیتا انجینیر|data engineering|data engineer|data pipeline|زیرساخت داده|پردازش کلان داده|مهندسی کلان داده|مهندس کلان داده|etl developer\nscience:دانشمند داده|دانشمند علم داده|علم داده|علوم داده|دیتا ساینس|data scientist|data science\nml:یادگیری ماشین|یادگیری ماشینی|مهندس یادگیری عمیق|machine learning|ml engineer|deep learning|مهندس مدل سازی\nai:هوش مصنوعی|هوش ماشینی|artificial intelligence|ai engineer|applied ai|مهندس ai|برنامه نویس ai|مدل زبانی بزرگ|پردازش زبان طبیعی|nlp engineer\nmlops:پلتفرم یادگیری ماشین|ml platform|mlops|ml ops|استقرار مدل\nquant:کوانت|مالی کمی|تحلیلگر کمی|quantitative|quant analyst|quant researcher\ndba:پایگاه داده|ادمین دیتابیس|دیتابیس|بانک اطلاعاتی|dba|database administrator|database admin|database engineer|database specialist|راهبر بانک اطلاعات|مدیر بانک اطلاعات\nsql:sql developer|توسعه دهنده sql|برنامه نویس sql|توسعه sql\ndevops:دواپس|دواپز|دو اپس|دو اپز|دیواپس|دیو اپس|دیو اپز|دوآپس|devops|dev ops|دِو اُپس|دوآپس\nsre:پایداری سایت|قابلیت اطمینان سایت|پایداری سرویس|مهندس پایداری|sre|site reliability|reliability engineer\ninfra:زیرساخت|زیر ساخت|infrastructure|مهندسی ابر|cloud engineer|platform engineer\nsysadmin:ادمین سیستم|مدیر سیستم|مدیریت سرور|راهبر سیستم|سیستم ادمین|sysadmin|system administrator|systems administrator|system admin|linux administrator\nnetwork:مهندس شبکه|کارشناس شبکه|مدیر شبکه|زیرساخت شبکه|مدیریت شبکه|بهینه سازی شبکه|مهندسی شبکه|شبکه کامپیوتری|network engineer|network specialist|network administrator|network optimization|ccna|ccnp\nsecurity:امنیت اطلاعات|امنیت شبکه|امنیت نرم افزار|امنیت سایبری|عملیات امنیت|امنیت فناوری|امنیت سیستم|cyber security|cybersecurity|information security|security engineer|appsec|soc|siem|تحلیلگر امنیت\nit:فناوری اطلاعات|کارشناس it|it specialist|it support|کارشناس فناوری\ncloudsupport:پشتیبان ابری|پشتیبانی فنی مشتریان خدمات ابری|پشتیبانی ابری|پشتیبانی خدمات ابری|پشتیبانی فنی ابر|cloud support|cloud technical support\nhelpdesk:پشتیبانی فنی|هلپ دسک|هلپدسک|help desk|helpdesk|technical support|service desk|پشتیبان فنی|پشتیبانی نرم افزار|پشتیبان نرم افزار|کارشناس میز خدمت|میز خدمت فناوری اطلاعات|پشتیبان سیستم\nproduct:مدیر محصول|مدیریت محصول|مالک محصول|صاحب محصول|کارشناس محصول|پروداکت منیجر|پروداکت اونر|product manager|product owner|product management|مدیر تولید نرم افزار\nux:طراح محصول|طراحی محصول|تجربه کاربری|تجربه کاربر|رابط کاربری|طراحی رابط|ui ux|ux ui|product designer|product design|ux designer|ui designer|ux researcher|user experience\ndesign:گرافیست|طراح گرافیک|طراحی گرافیک|graphic designer|graphic design|creative designer|مدیر هنری|art director\nvideo:ویدیوگرافر|ویدئوگرافر|تدوین ویدیو|تدوینگر|فیلمبردار|videographer|video editor|video production\nproject:مدیریت پروژه|مدیر پروژه|کنترل پروژه|پروژه چابک|pmo|project manager|project management|project control|مدیر طرح\nscrum:اسکرام|scrum master|agile coach|scrum|مدیریت پروژه چابک\nprocess:سیستم ها و روش ها|سیستم و روش|بهبود فرایند|بهبود فرآیند|مدیریت فرایند|مدیریت فرآیند|bpms|process improvement|systems and methods\nbusiness:تحلیلگر فرایندهای کسب و کار|تحلیلگر فرایند کسب و کار|تحلیل فرایندهای کسب و کار|تحلیل فرایند کسب و کار|business process analyst|تحلیل کسب و کار|تحلیلگر کسب و کار|تحلیل گر کسب و کار|business analyst|business analysis|تحلیل کسب وکار\nsystem:تحلیل سیستم|تحلیلگر سیستم|تحلیل گر سیستم|system analyst|systems analyst\nhr:منابع انسانی|سرمایه انسانی|اچ ار|human resources|human resource|hr|hrbp|people operations|کارگزینی|کارشناس پرسنلی|employee relations|people partner\nrecruit:جذب و استخدام|استخدام و جذب|جذب نیرو|کارشناس استخدام|جذب استعداد|recruitment|talent acquisition|recruiter|recruiting|headhunter|کارشناس جذب|مصاحبه استخدامی|استخدام نیرو|جذب منابع انسانی|talent sourcing\npayroll:حقوق و دستمزد|محاسبه حقوق|حقوق دستمزد|payroll|جبران خدمات|compensation and benefits|لیست حقوق|کارشناس دستمزد|compensation benefits|compensation specialist\npeople:آموزش و توسعه|آموزش و توانمندسازی|توسعه کارکنان|آموزش کارکنان|آموزش منابع انسانی|توسعه منابع انسانی|training and development|staff development|employee training|توسعه سازمانی|مدیریت عملکرد|آموزش سازمانی|organization development|organizational development|learning development|learning and development|performance management\nexecutive:دستیار اجرایی|منشی|مسئول دفتر|مدیر دفتر|دستیار مدیرعامل|office manager|executive assistant|secretary\nadmin:امور اداری|کارمند اداری|کارشناس اداری|office administrator|admin specialist|administrative assistant|administrative officer|امور دفتری\nlegal:کارشناس قراردادها|کارشناس قرارداد|واحد حقوقی|مشاوره حقوقی|کارشناس امور حقوقی|پیگیری دعاوی|مشاور قراردادها|contract specialist|contract manager|legal counsel|کارشناس حقوقی|حقوقی و قرارداد|مدیریت قرارداد|وکیل|مشاور حقوقی|legal|lawyer|contracts specialist\naccounting:حسابداری|حسابدار|دفتر داری|دفترداری|دفاتر قانونی|ثبت اسناد مالی|accountant|accounting|bookkeeping|bookkeeper|ثبت اسناد حسابداری|کمک حسابدار|معین حسابداری|حسابداری صنعتی|مغایرت گیری بانکی|accounts payable|accounts receivable|accounting clerk|general ledger\nfinance:مدیر مالی|مدیریت مالی|کارشناس مالی|سرپرست مالی|تحلیل مالی|تامین مالی|تأمین مالی|برنامه و بودجه|مالی و اجراییات|financial analyst|financial manager|finance|financial planning|cfo|fp a|تحلیلگر مالی|تحلیل گر مالی|تحلیلگری مالی|کارشناس بودجه|financial analysis|budget analyst|مدیر امور مالی\ntreasury:خزانه|خزانه داری|treasury|cash management\ninvestment:سرمایه گذاری|بازار سرمایه|اوراق بدهی|تحلیل سهام|معامله گر|securities|investment|portfolio manager|trader\naudit:حسابرسی|حسابرس|internal audit|auditor|auditing|internal control specialist|کنترل داخلی|بازرس مالی\nrisk:مدیریت ریسک|ریسک اعتباری|risk|مبارزه با پولشویی|مبارزه با پول شویی|compliance|aml\nsales:فروش|فروشنده|ویزیتور|بازاریاب حضوری|sales|فروشندگی|telesales|telemarketing|بازاریاب تلفنی|کارشناس فروش و بازرگانی|فروش سازمانی|مدیریت فروش|نماینده فروش|بازاریابی تلفنی|salesperson|salesman|فروشگاه دار\nfield:فروش مویرگی|فروش حضوری|فروشنده حضوری|ویزیتور|فروش میدانی|field sales|فروش عمده|فروشگاه ها|کارشناس فروش خارج از دفتر|کارشناس ویزیت|فروش منطقه ای|outside sales\nphone:فروش تلفنی|بازاریابی تلفنی|بازاریاب تلفنی|telesales|telemarketing|inside sales|phone sales|تماس فروش|کارشناس فروش غیرحضوری|فروش غیر حضوری|outbound sales|telephone sales\nclient:مدیر ارتباط با مشتری|مدیریت ارتباط با مشتریان|مدیر ارتباط با مشتریان|مدیریت ارتباط با مشتری|crm manager|crm specialist|customer relationship manager|customer relations manager|مدیر سی ار ام|مدیریت حساب|اکانت منیجر|مدیر حساب مشتری|مدیر حساب مشتریان|مدیر حساب کلیدی|مدیریت حساب مشتریان|مدیر ارتباط با مشتریان|مدیر مشتری|account manager|account management|account executive|key account|مدیریت مشتریان کلیدی|مدیر حساب های کلیدی|کارشناس مشتریان کلیدی|key accounts\nserviceops:Consigner Support|service support\ncall:مرکز تماس|کال سنتر|تماس ورودی|پاسخگویی تلفنی|call center|contact center|تلفن ورودی\nsupport:کارشناس پشتیبانی|مرکز تماس|کال سنتر|کال‌سنتر|پشتیبانی مشتریان|پشتیبان مشتریان|پشتیبانی کاربران|خدمات مشتریان|امور مشتریان|ارتباط با مشتریان|ارتباط با مشتری|مرکز ارتباط|پاسخگویی تلفنی|customer service|customer support|customer care|call center|contact center|customer relations|customer success|پشتیبانی مشتری|خدمات پس از فروش|customer experience specialist|پاسخگوی مشتریان|مرکز ارتباط با مشتری\ngrowth:بازاریابی رشد|رشد کسب و کار|growth marketing|growth marketer|community growth|growth manager\nindustrialdesign:طراحی صنعتی|طراح صنعتی|industrial design|industrial designer\nresearch:تحقیق بازار|تحقیقات بازار|پژوهش بازار|تحلیل بازار|تحلیلگر بازار|تحقیقات بازاریابی|بینش مشتری|رفتار مصرف کننده|market research|market researcher|market research analyst|marketing research|consumer insights|customer insights\nmarketing:بازاریابی|مارکتینگ|تبلیغات|marketing|marketing manager|بازاریاب\ncampaign:کمپین|کمپین تبلیغاتی|campaign|partnership|پرفورمنس مارکتینگ|performance marketing\nsocial:شبکه اجتماعی|شبکه های اجتماعی|سوشال مدیا|social media|ادمین اینستاگرام|مدیر شبکه اجتماعی|مدیر شبکه های اجتماعی|کارشناس اینستاگرام\ncontent:محتوا|نویسنده تبلیغاتی|کپی رایتر|content writer|content marketing|copywriter|content creation|تولید محتوای متنی|تولید محتوای دیجیتال|content creator|content specialist\nbrand:برند|branding|brand|مدیر خلاقیت|creative manager\nseo:سئو|seo|search engine optimization|رشد ترافیک وب\nbizdev:توسعه کسب و کار|توسعه دهنده کسب و کار|توسعه بازار|business development|business developer\nlogistics:لجستیک|زنجیره تامین|زنجیره تأمین|حمل و نقل|logistics|supply chain|last mile|supply planning|مدیریت پخش|supply chain specialist|عملیات حمل|مدیریت حمل|برنامه ریزی حمل و نقل\ndistribution:توزیع|سرپرست پخش|مدیر پخش|distribution|dispatch|last mile|تحویل مرسوله\nfleet:ناوگان|fleet|هماهنگی رانندگان|برنامه ریزی حمل\nwarehouse:انباردار|انبارداری|انبار|انبار دار|warehouse|inventory management|کنترل موجودی|انبارگردانی|اپراتور انبار|inventory control|stock clerk|storekeeper\ndriver:راننده|رانندگی|driver|پیک موتوری\nservice:نیروی خدمات|کارمند خدمات|کارگر خدمات|نظافت|خدمات عمومی|general services|cleaner\nmechanic:مهندسی مکانیک|مهندس مکانیک|کارآموز مکانیک|کارآموزی مکانیک|مهندسی مکانيک|mechanical engineering|mechanical engineer|مکانیک صنعتی\nelectric:تکنسین برق|مهندسی برق|مهندس برق|electrical engineer|electrician\nelectronics:الکترونیک|مهندس سخت افزار|طراحی سخت افزار|مدار چاپی|pcb|electronics engineer|hardware engineer\nhardware:سخت افزار|hardware|تعمیرات کامپیوتر\nassembly:مونتاژ کار|مونتاژکار|مونتاژ|assembly|assembler\nproduction:اپراتور تولید|production operator|اپراتور خط تولید|کارگر تولید|کارگر خط تولید|کارگر کارخانه|تکنسین تولید|اپراتور دستگاه تولید|manufacturing operator|production line operator|production worker|machine operator\ntechnician:تکنسین فنی|تاسیسات|نگهداری تجهیزات|maintenance technician|تعمیر و نگهداری|نگهداری و تعمیرات|تعمیرکار صنعتی|تعمیرات صنعتی|industrial maintenance\noptical:فیبر نوری|fiber optic\ntextile:ریسندگی|بافندگی|نساجی|spinning operator|textile worker|weaving operator|textile production\ndevrel:مدافع توسعه دهندگان|مدافع توسعه|روابط توسعه دهندگان|developer advocate|developer relations|devrel\nquality:کنترل کیفیت|کنترل کیفی|quality control|بازرسی کیفیت|بازرسی محصولات|qc inspector|بازرس کنترل کیفیت|بازرس کیفی|کنترل کیفیت تولید|quality inspector|quality assurance inspector|qc specialist\nmedical:پزشک|physician|doctor|general practitioner|hospitalist\ndental:دندانپزشک|دندان پزشک|dentist\nnurse:پرستار|پرستاری|nurse|nursing|کارشناس پرستاری|پرستار بخش|registered nurse|staff nurse\npharma:داروساز|pharmacist\nvet:دامپزشک|veterinarian\ntherapy:فیزیوتراپی|physiotherapist\npsych:روانشناس|psychologist\ncnc:تراشکار CNC|تراش کار CNC|CNC machinist|اپراتور CNC|CNC operator|CNC machining|فرزکار CNC|سی ان سی|CNC\ncto:مدیر ارشد فناوری|مدیر فناوری|مدیر تکنولوژی|cto|chief technology officer\ncore:Core System Engineer|Core Systems Engineer|مهندس سیستم های هسته|مهندس سیستم هسته\nteaching:معلم|آموزگار|دبیر ریاضی|مدرس|teacher|tutor\nfood:آشپز|سرآشپز|شیرینی پز|باریستا|chef|cook|barista\ncivil:مهندس عمران|مهندسی عمران|معمار ساختمان|civil engineer|architectural designer|کارشناس عمران|نظارت ساختمان|مهندس سازه|مدیر کارگاه ساختمانی|structural engineer\ntranslate:مترجم|ترجمه|translator|interpreter\ntax:مشاور مالیاتی|کارشناس مالیاتی|کارشناس مالیات|اظهارنامه مالیاتی|مالیات بر ارزش افزوده|tax accountant|tax analyst|tax specialist|tax advisor\ntrade:کارشناس بازرگانی|مدیر بازرگانی|بازرگانی خارجی|بازرگانی بین الملل|امور بازرگانی|صادرات و واردات|کارشناس واردات|کارشناس صادرات|مدیریت بازرگانی|مسئول بازرگانی|commercial specialist|import export specialist|international trade\nprocurement:کارشناس خرید|مدیر خرید|خرید و تدارکات|خرید خارجی|خرید داخلی|مسئول تدارکات|کارشناس تدارکات|تامین کالا|مدیریت تامین کنندگان|procurement|purchasing specialist|purchasing manager|procurement buyer\nwelding:جوشکاری|جوشکار|welder|welding technician\nplanning:برنامه ریز تولید|برنامه ریز خط تولید|زمان بندی تولید|production scheduler|production scheduling|برنامه ریزی تولید|مدیر تولید|سرپرست تولید|production planning|production planner|production supervisor|manufacturing manager|production manager";
 const asWords=x=>clean(x).replace(/ (?:ارشد|سینیور|جونیور|senior|junior|sr|jr|lead|تازه کار) /g,' ');
 const asLocation=x=>clean(x).replace(/ /g,'');
-const locations={tehran:'تهران',mashhad:'مشهد',isfahan:'اصفهان',esfahan:'اصفهان',tabriz:'تبریز',shiraz:'شیراز',karaj:'کرج',ahvaz:'اهواز',ahwaz:'اهواز',kerman:'کرمان',rasht:'رشت',bandarabbas:'بندرعباس','bandar abbas':'بندرعباس',zahedan:'زاهدان',yazd:'یزد',arak:'اراک',sari:'ساری',qom:'قم',qazvin:'قزوین',bushehr:'بوشهر',urmia:'ارومیه',oromiyeh:'ارومیه',hamedan:'همدان',hamadan:'همدان',kermanshah:'کرمانشاه',ardabil:'اردبیل',zanjan:'زنجان',sanandaj:'سنندج',khorramabad:'خرم‌آباد','khorram abad':'خرم‌آباد',gorgan:'گرگان',bojnurd:'بجنورد',birjand:'بیرجند',shahrekord:'شهرکرد','shahre kord':'شهرکرد',yasuj:'یاسوج',ilam:'ایلام',semnan:'سمنان',kish:'کیش',qeshm:'قشم',asaluyeh:'عسلویه',abadan:'آبادان',kashan:'کاشان',babol:'بابل',amol:'آمل',pardis:'پردیس',dezful:'دزفول'};
+const locations={
+ tehran:'تهران',mashhad:'مشهد',isfahan:'اصفهان',esfahan:'اصفهان',tabriz:'تبریز',shiraz:'شیراز',karaj:'کرج',
+ ahvaz:'اهواز',ahwaz:'اهواز',kerman:'کرمان',rasht:'رشت',bandarabbas:'بندرعباس','bandar abbas':'بندرعباس',
+ zahedan:'زاهدان',yazd:'یزد',arak:'اراک',sari:'ساری',qom:'قم',qazvin:'قزوین',bushehr:'بوشهر',
+ urmia:'ارومیه',oromiyeh:'ارومیه',hamedan:'همدان',hamadan:'همدان',kermanshah:'کرمانشاه',ardabil:'اردبیل',
+ zanjan:'زنجان',sanandaj:'سنندج',khorramabad:'خرم‌آباد','khorram abad':'خرم‌آباد',gorgan:'گرگان',
+ bojnurd:'بجنورد',birjand:'بیرجند',shahrekord:'شهرکرد','shahre kord':'شهرکرد',yasuj:'یاسوج',
+ ilam:'ایلام',semnan:'سمنان',kish:'کیش',qeshm:'قشم',asaluyeh:'عسلویه',abadan:'آبادان',kashan:'کاشان',
+ babol:'بابل',amol:'آمل',pardis:'پردیس',dezful:'دزفول',
+ khomeinishahr:'خمینی‌شهر','khomeini shahr':'خمینی‌شهر',
+ shahinshahr:'شاهین‌شهر','shahin shahr':'شاهین‌شهر',
+ qaemshahr:'قائم‌شهر','qaem shahr':'قائم‌شهر',
+ eslamshahr:'اسلامشهر','eslam shahr':'اسلامشهر',
+ najafabad:'نجف‌آباد','najaf abad':'نجف‌آباد',
+ shahreza:'شهرضا',kalaleh:'کلاله',varamin:'ورامین',malard:'ملارد',
+ pakdasht:'پاکدشت',parand:'پرند',fardis:'فردیس',hashtgerd:'هشتگرد',nazarabad:'نظرآباد',
+ neyshabur:'نیشابور',nishapur:'نیشابور',sabzevar:'سبزوار',
+ marvdasht:'مرودشت',jahrom:'جهرم',maragheh:'مراغه',marand:'مرند',mahabad:'مهاباد',bukan:'بوکان',
+ khorramshahr:'خرمشهر',mahshahr:'ماهشهر',andimeshk:'اندیمشک',shushtar:'شوشتر',behbahan:'بهبهان',
+ sirjan:'سیرجان',rafsanjan:'رفسنجان',jiroft:'جیرفت',
+ lahijan:'لاهیجان',anzali:'بندر انزلی','bandar anzali':'بندر انزلی',astara:'آستارا',
+ chalus:'چالوس',nowshahr:'نوشهر',babolsar:'بابلسر',tonekabon:'تنکابن',ramsar:'رامسر',behshahr:'بهشهر',
+ saveh:'ساوه',borujerd:'بروجرد',dorud:'دورود',malayer:'ملایر',nahavand:'نهاوند',
+ zabol:'زابل',iranshahr:'ایرانشهر',chabahar:'چابهار',
+ gonbadkavus:'گنبد کاووس','gonbad kavus':'گنبد کاووس',
+ meybod:'میبد',ardakan:'اردکان',shahroud:'شاهرود',shahrud:'شاهرود',damghan:'دامغان',garmsar:'گرمسار',
+ takestan:'تاکستان',abyek:'آبیک',borazjan:'برازجان',kangan:'کنگان',genaveh:'گناوه',
+ golpayegan:'گلپایگان',mobarakeh:'مبارکه',zarinshahr:'زرین‌شهر',
+ saqqez:'سقز',marivan:'مریوان',baneh:'بانه',parsabad:'پارس‌آباد',meshginshahr:'مشگین‌شهر',
+ abhar:'ابهر',khorramdarreh:'خرمدره',shirvan:'شیروان',esfarayen:'اسفراین',tabas:'طبس',
+ gachsaran:'گچساران'
+};
+const iranCityPairs=[
+ ['سلمان‌شهر','سلمان شهر'],['کمال‌شهر','کمال شهر'],['شهر قدس','شهرقدس','قدس'],
+ ['شهریار'],['رباط‌کریم','رباط کریم'],['دماوند'],['بومهن'],['رودهن'],['لواسان'],
+ ['اندیشه','شهر جدید اندیشه'],['ماهدشت'],['مهرشهر'],['بهارستان'],
+ ['تربت حیدریه','تربت‌حیدریه'],['کاشمر'],['قوچان'],['فسا'],['کازرون'],['لار'],
+ ['میانه'],['اهر'],['بناب'],['خوی'],['میاندوآب'],['سلماس'],
+ ['ماهشهر','بندر ماهشهر'],['ایذه'],['بم'],['بندر انزلی','انزلی','بندرانزلی'],
+ ['لنگرود'],['تالش'],['نکا'],['محمودآباد','محمود آباد'],['فریدونکنار','فریدون‌کنار'],
+ ['خمین'],['محلات'],['دلیجان'],['الیگودرز'],['کوهدشت'],['تویسرکان'],
+ ['بندر ترکمن','بندرترکمن'],['علی‌آباد کتول','علی آباد کتول'],
+ ['آران و بیدگل'],['خوانسار'],['اردستان'],['نائین','نایین'],['لنجان'],['زرین‌شهر','زرین شهر'],
+ ['فلاورجان'],['سمیرم'],['قروه'],['بیجار'],['پارس‌آباد','پارس آباد'],
+ ['مشگین‌شهر','مشگین شهر','مشکین شهر','مشکین‌شهر'],['خلخال'],['خدابنده'],
+ ['قائن','قاین','قاين'],['فردوس'],['بروجن'],['لردگان'],['دهدشت'],
+ ['گچساران','دوگنبدان'],['دهلران'],['مهران'],['اسلام‌آباد غرب','اسلام آباد غرب'],
+ ['پاوه'],['جوانرود'],['سنقر'],['کنگاور']
+];
 const locationEntries=Object.entries(locations).map(([e,f])=>[e,f,clean(e)]);
-const locationByClean=new Map();
-for(const [e,f,ce] of locationEntries){
- locationByClean.set(ce.trim(),f);
- locationByClean.set(clean(f).trim(),f);
+const locationByClean=new Map(),locationByCollapsed=new Map();
+const addCityAlias=(alias,canon)=>{
+ const ck=clean(alias).trim(),col=asLocation(alias);
+ if(ck)locationByClean.set(ck,canon);
+ if(col)locationByCollapsed.set(col,canon);
+};
+for(const [e,f] of Object.entries(locations)){addCityAlias(e,f);addCityAlias(f,f)}
+for(const [canon,...rest] of iranCityPairs){addCityAlias(canon,canon);for(const a of rest)addCityAlias(a,canon)}
+const pureProvinces=[
+ 'آذربایجان شرقی','آذربایجان غربی','البرز','چهارمحال و بختیاری','چهارمحال بختیاری',
+ 'خراسان جنوبی','خراسان رضوی','خراسان شمالی','خوزستان','سیستان و بلوچستان','سیستان بلوچستان',
+ 'فارس','کردستان','کهگیلویه و بویراحمد','کهگیلویه و بویر احمد','بویر احمد','بویراحمد',
+ 'گلستان','گیلان','لرستان','مازندران','مرکزی','هرمزگان'
+];
+const sameNameProvinces=['اردبیل','اصفهان','ایلام','بوشهر','تهران','زنجان','سمنان','قزوین','قم','کرمان','کرمانشاه','همدان','یزد'];
+const pureProvinceSet=new Set(pureProvinces.flatMap(p=>[clean(p).trim(),asLocation(p)]));
+const sameNameProvinceSet=new Set(sameNameProvinces.flatMap(p=>[clean(p).trim(),asLocation(p)]));
+const majorHubSet=new Set(['تهران','مشهد','اصفهان','تبریز','شیراز','کرج','اهواز','کرمان','رشت','بندرعباس','زاهدان','یزد','اراک','ساری','قم','قزوین','بوشهر','ارومیه','همدان','کرمانشاه','اردبیل','زنجان','سنندج','خرم‌آباد','گرگان','بجنورد','بیرجند','شهرکرد','یاسوج','ایلام','سمنان']);
+const cityPlaceholderSet=new Set([
+ 'ایران','iran','جمهوری اسلامی ایران','سراسر کشور','سراسر ایران','کل کشور','کل ایران',
+ 'همه شهرها','سایر شهرها','تمام شهرها','نامشخص','شهر نامشخص','نامعلوم','اعلام نشده','ثبت نشده','ندارد',
+ 'توافقی','دورکاری','دورکار','غیرحضوری','غیر حضوری','remote','هیبرید','ترکیبی','hybrid','حضوری','onsite',
+ 'خارج از کشور','بین المللی','بین‌المللی','international','abroad','null','undefined','none','na'
+].flatMap(p=>[clean(p).trim(),asLocation(p)]).filter(Boolean));
+const stripOstanPrefix=s=>s.replace(/^استان\s+/u,'').trim();
+function isPureProvince(s){
+ const raw=clean(s).trim(),col=asLocation(s);
+ if(!raw)return false;
+ if(pureProvinceSet.has(raw)||pureProvinceSet.has(col))return true;
+ if(/^استان\s+/u.test(s.trim())){
+  const rest=stripOstanPrefix(s),rc=clean(rest).trim(),rcol=asLocation(rest);
+  return pureProvinceSet.has(rc)||pureProvinceSet.has(rcol)||sameNameProvinceSet.has(rc)||sameNameProvinceSet.has(rcol);
+ }
+ return false;
+}
+function isSameNameProvince(s){
+ const raw=clean(s).trim(),col=asLocation(s);
+ return sameNameProvinceSet.has(raw)||sameNameProvinceSet.has(col);
+}
+function isCityPlaceholder(s){
+ const t=String(s??'').trim();
+ if(!t)return true;
+ const ck=clean(t).trim(),col=asLocation(t);
+ if(!ck||/^\d+$/.test(ck)||cityPlaceholderSet.has(ck)||cityPlaceholderSet.has(col))return true;
+ const nd=t.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)).replace(/\s+/g,' ').trim();
+ return /^\d+\s*(?:شهر|استان|مکان|نقطه|شعبه|منطقه|محل)$/u.test(nd)||
+  /^(?:چند|چندین|سایر|همه|تمام|کلیه)\s*(?:شهر|شهرها|استان|استان[\u200c ]?ها|نقاط|مناطق)?$/u.test(nd);
+}
+function lookupCity(s){
+ const ck=clean(s).trim();
+ if(!ck||isCityPlaceholder(s))return null;
+ return locationByClean.get(ck)||locationByCollapsed.get(asLocation(s))||null;
 }
 function normalizeCityName(raw){
- const s=String(raw??'').replace(/\s*[\(（][^\)）]*[\)）]\s*/g,' ').replace(/\s+/g,' ').trim();
+ let s=String(raw??'').normalize('NFKC')
+  .replace(/[\u200b\u200d\u202a-\u202e\u2066-\u2069\ufeff]/g,'')
+  .replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+  .replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15))
+  .replace(/\s+/g,' ').trim();
  if(!s)return '';
- const direct=locationByClean.get(clean(s).trim());
- if(direct)return direct;
- const parts=s.split(/\s*[،,\/\-–—]\s*/).map(p=>p.trim()).filter(Boolean);
- if(parts.length>1){
-  for(let i=parts.length-1;i>=1;i--){
-   const hit=locationByClean.get(clean(parts[i]).trim());
-   if(hit)return hit;
+ const parenIdx=s.search(/[\(（]/);
+ if(parenIdx>0){
+  const prefix=s.slice(0,parenIdx).trim();
+  if(isPureProvince(prefix)){
+   const closeIdx=Math.max(s.lastIndexOf(')'),s.lastIndexOf('）'));
+   if(closeIdx>parenIdx+1){
+    const inner=normalizeCityName(s.slice(parenIdx+1,closeIdx));
+    if(inner)return inner;
+   }
   }
-  const first=locationByClean.get(clean(parts[0]).trim());
-  if(first)return first+'، '+parts.slice(1).join('، ');
+ }
+ while(/\([^()]*\)|（[^（）]*）/.test(s)){
+  s=s.replace(/\s*(?:\([^()]*\)|（[^（）]*）)\s*/g,' ');
+ }
+ s=s.replace(/[()（）]/g,' ').replace(/\s+/g,' ').trim();
+ if(!s||isCityPlaceholder(s))return '';
+ if(/^استان\s+/u.test(s)&&!/[،,\/|+]|[-–—]/.test(s)){
+  const hit=lookupCity(stripOstanPrefix(s));
+  if(hit)return hit;
+ }
+ const direct=lookupCity(s);
+ if(direct)return direct;
+ if((/[\/|+]|(?:\s+و\s+)/u.test(s))&&!isPureProvince(s)){
+  const multi=s.split(/\s*(?:[\/|+]|(?:\s+و\s+))\s*/u).map(p=>normalizeCityName(p)).filter(Boolean);
+  const uniq=[...new Set(multi)];
+  if(uniq.length>1)return uniq.join(' / ');
+  if(uniq.length===1)return uniq[0];
+  return '';
+ }
+ if(/[،,]/.test(s)){
+  const rawParts=s.split(/\s*[،,]\s*/).map(p=>p.trim()).filter(p=>p&&!isCityPlaceholder(p));
+  if(!rawParts.length)return '';
+  if(rawParts.length===1)return normalizeCityName(rawParts[0]);
+  if(rawParts.length===2){
+   if(isPureProvince(rawParts[0])&&!isPureProvince(rawParts[1]))return normalizeCityName(rawParts[1])||rawParts[1];
+   if(isPureProvince(rawParts[1])&&!isPureProvince(rawParts[0]))return normalizeCityName(rawParts[0])||rawParts[0];
+  }
+  const mapped=rawParts.map(p=>({raw:p,city:lookupCity(p),pure:isPureProvince(p)}));
+  const known=mapped.filter(m=>m.city&&!m.pure);
+  if(known.length>=2){
+   if(mapped.every(m=>m.city&&majorHubSet.has(m.city)))return [...new Set(known.map(m=>m.city))].join(' / ');
+   const nonCap=known.filter(m=>!isSameNameProvince(m.city)&&!majorHubSet.has(m.city));
+   return nonCap.length?nonCap[nonCap.length-1].city:known[known.length-1].city;
+  }
+  if(known.length===1)return known[0].city;
+  const nonPure=mapped.filter(m=>!m.pure);
+  if(nonPure.length===1)return normalizeCityName(nonPure[0].raw)||nonPure[0].raw;
+  return rawParts[rawParts.length-1];
+ }
+ if(/[-–—]/.test(s)){
+  const rawParts=s.split(/\s*[-–—]\s*/).map(p=>p.trim()).filter(p=>p&&!isCityPlaceholder(p));
+  if(!rawParts.length)return '';
+  if(rawParts.length===1)return normalizeCityName(rawParts[0]);
+  if(isPureProvince(rawParts[1])&&!isPureProvince(rawParts[0]))return normalizeCityName(rawParts[0])||rawParts[0];
+  if(isPureProvince(rawParts[0])&&!isPureProvince(rawParts[1]))return normalizeCityName(rawParts[1])||rawParts[1];
+  const c0=lookupCity(rawParts[0]),c1=lookupCity(rawParts[1]);
+  if(c0&&c1){
+   if(c0===c1)return c0;
+   if(isSameNameProvince(c1)&&!isSameNameProvince(c0))return c0;
+   if(isSameNameProvince(c0)&&!isSameNameProvince(c1))return c1;
+   if(majorHubSet.has(c0)&&majorHubSet.has(c1))return c0+' / '+c1;
+   return c0;
+  }
+  if(c0&&!c1)return c0;
+  if(!c0&&c1){
+   if(isSameNameProvince(c1)&&!/^(?:منطقه|ناحیه|محله|خیابان|بلوار|میدان|شهرک)\b/u.test(rawParts[0]))return rawParts[0];
+   return c1;
+  }
  }
  return s;
 }
@@ -94,13 +252,11 @@ function cityKeys(raw){
  const norm=normalizeCityName(raw);
  const out=new Set();
  if(!norm)return out;
- const parts=norm.split(/\s*[،,\/\-–—]\s*/).map(p=>p.trim()).filter(Boolean);
  out.add(clean(norm));
- if(parts.length>1){
-  const tailKnown=locationByClean.get(clean(parts[parts.length-1]).trim());
-  if(tailKnown)out.add(clean(tailKnown));
-  else{
-   for(const p of parts)out.add(clean(locationByClean.get(clean(p).trim())||p));
+ if(/[،,\/|+]|[-–—]/.test(norm)){
+  for(const p of norm.split(/\s*[،,\/|+\-–—]\s*/).map(x=>x.trim()).filter(Boolean)){
+   const c=lookupCity(p)||normalizeCityName(p);
+   if(c)out.add(clean(c));
   }
  }
  return out;
@@ -710,7 +866,10 @@ function rank(raw,forced='',prefs={}){
 }
 const sample='کارشناس فروش با سه سال تجربهٔ فروش تلفنی، مذاکره و ارتباط با مشتریان در تهران. مسلط به CRM و Excel.';
 const validLink=s=>/^(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/[^\s/?#]+\/?(?:[?#]\S*)?$/i.test(s);
-const filterJobs=(rows,city,remote)=>rows.filter(({j})=>(!city||j.city===city)&&(!remote||j.remote===true));
+const filterJobs=(rows,city,remote)=>{
+ const cf=city?clean(normalizeCityName(city)||city):'';
+ return rows.filter(({j})=>(!city||j.city===city||(cf&&cityKeys(j.city).has(cf)))&&(!remote||j.remote===true));
+};
 function matchMeter(row){
  const reqMatched=Array.isArray(row?.reqHit)?row.reqHit.length:0;
  const reqGap=Array.isArray(row?.reqGap)?row.reqGap.length:0;
@@ -752,8 +911,9 @@ for(const entry of uniqueTerms){
   if(!bucket.includes(entry))bucket.push(entry);
  }
 }
-function absorb(payload){
- if(!Array.isArray(payload.jobs))throw Error();
+function absorb(payload,opts){
+ if(!Array.isArray(payload?.jobs))throw Error();
+ const forceCompact=Boolean(opts?.compact||payload.compact);
  const unique=new Map();
  for(const x of payload.jobs){
   let u;
@@ -774,9 +934,20 @@ function absorb(payload){
    }
   }
   const rawCity=compact(x.city);
-  const city=rawCity?normalizeCityName(rawCity)||rawCity:'شهر نامشخص';
+  const normC=rawCity?normalizeCityName(rawCity):'';
+  const city=normC||'شهر نامشخص';
+  const cityHint=!normC&&rawCity&&/^\d+\s*شهر$/u.test(rawCity.replace(/[۰-۹٠-٩]/g,d=>String(d.charCodeAt(0)&15)))?rawCity:'';
   const postKey=x.postedAt||x.lastSeen;
-  const j={_ts:Date.parse(x.lastSeen)||0,_postRaw:postKey,_pts:Date.parse(postKey),_expRaw:x.expiresAt,_ets:x.expiresAt?Date.parse(x.expiresAt):NaN,_cityRaw:city,_cks:cityKeys(city),_full:description?null:normalized,publicId:typeof x.id==='string'?x.id:'',employerDisclosed:typeof x.employerDisclosed==='boolean'?x.employerDisclosed:null,sourceEvidence:x.sourceEvidence??null,occupation:compact(x.occupation||''),brand:compact(x.brand||''),title,compensation:x.compensation??null,skillEvidence:Array.isArray(x.skillEvidence)?x.skillEvidence:[],freshness:x.freshness??null,closed:x.closed,expired:x.expired,requiredSkills:x.requiredSkills||[],preferredSkills:x.preferredSkills||[],alternativeSkillGroups:x.alternativeSkillGroups||[],requirements:x.requirements||{},saveKey:x.applyOnBoard?key:u.href,applyOnBoard:!!x.applyOnBoard,company:compact(x.company),url:u.href,city,source:compact(x.sourceName)||u.hostname,checkedAt:x.lastSeen,postedAt:x.postedAt,expiresAt:x.expiresAt,workMode:x.workMode,remote:x.workMode==='hybrid'?null:typeof x.remote==='boolean'?x.remote:null,description,skills:Array.from(new Set(tags))};
+  const isCompact=forceCompact||(typeof x.id==='string'&&x.id.length>0&&typeof x.sourceName==='string'&&x.validated===undefined);
+  const sourceEvidence=Object.hasOwn(x,'sourceEvidence')?(x.sourceEvidence??null):(isCompact?{availableModes:[],confirmedTitle:true,companyBasis:'index'}:null);
+  const freshness=Object.hasOwn(x,'freshness')?(x.freshness??null):(isCompact&&x.lastSeen?{verifiedAt:x.lastSeen}:null);
+  const requiredSkills=Array.isArray(x.requiredSkills)?x.requiredSkills:[];
+  const preferredSkills=Array.isArray(x.preferredSkills)?x.preferredSkills:[];
+  const alternativeSkillGroups=Array.isArray(x.alternativeSkillGroups)?x.alternativeSkillGroups:[];
+  const skillEvidence=Array.isArray(x.skillEvidence)?x.skillEvidence:[];
+  const requirements=x.requirements&&typeof x.requirements==='object'?x.requirements:{};
+  const thinMetadata=!description&&!tags.length&&!requiredSkills.length;
+  const j={_ts:Date.parse(x.lastSeen)||0,_postRaw:postKey,_pts:Date.parse(postKey),_expRaw:x.expiresAt,_ets:x.expiresAt?Date.parse(x.expiresAt):NaN,_cityRaw:city,_cks:cityKeys(city),_full:description?null:normalized,publicId:typeof x.id==='string'?x.id:'',employerDisclosed:typeof x.employerDisclosed==='boolean'?x.employerDisclosed:null,sourceEvidence,occupation:compact(x.occupation||''),brand:compact(x.brand||''),title,compensation:x.compensation??null,skillEvidence,freshness,closed:x.closed,expired:x.expired,requiredSkills,preferredSkills,alternativeSkillGroups,requirements,thinMetadata,...(cityHint?{cityHint}:{}),saveKey:x.applyOnBoard?key:u.href,applyOnBoard:!!x.applyOnBoard,company:compact(x.company),url:u.href,city,source:compact(x.sourceName)||u.hostname,checkedAt:x.lastSeen,postedAt:x.postedAt,expiresAt:x.expiresAt,workMode:x.workMode,remote:x.workMode==='hybrid'?null:typeof x.remote==='boolean'?x.remote:null,description,skills:Array.from(new Set(tags))};
   unique.set(key,j)
  }
  return [...unique.values()].sort((a,b)=>b._ts-a._ts)
@@ -828,4 +999,4 @@ function discoveryPlan(p,desired,signalsFor){
  return {body,terms,read}
 }
 
-export { discoveryPlan, jobs, rank, absorb, filterJobs, analyzeProfile, clean, skillMatch, cvSegments, evidenceOnly, skillKey, matchMeter, locations, asWords, asLocation, roleIndex, canonicalSkillIndex, skillGroups, skillsOf, sample, validLink, when }
+export { discoveryPlan, jobs, rank, absorb, filterJobs, analyzeProfile, clean, skillMatch, cvSegments, evidenceOnly, skillKey, matchMeter, locations, normalizeCityName, cityKeys, asWords, asLocation, roleIndex, canonicalSkillIndex, skillGroups, skillsOf, sample, validLink, when }

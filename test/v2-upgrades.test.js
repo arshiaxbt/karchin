@@ -19,7 +19,7 @@ import {
   handleWaitlistPost,
   planFeatures
 } from '../workers/billing.js'
-import site, { parsePublicLinkedInHtml } from '../dist/worker.js'
+import site from '../dist/worker.js'
 
 function createD1Mock(t) {
   const db = new DatabaseSync(':memory:')
@@ -654,6 +654,10 @@ test('4a. workers/billing.js: 7 plans catalog, planFeatures, early_access status
     const feat = planFeatures(slug)
     assert.ok(feat && feat.slug === slug)
   }
+  assert.equal(PLANS.free.descriptionFa.includes('میز کار'), false)
+  assert.equal(PLANS.free.descriptionFa.includes('۹٬۴۰۰'), false)
+  assert.ok(PLANS.plus_sprint.descriptionFa.includes('دسترسی زودهنگام'))
+  assert.ok(PLANS.plus_monthly.descriptionFa.includes('دسترسی زودهنگام'))
   assert.equal(planFeatures('free').resumeReviewsLimit, 2)
   assert.equal(planFeatures('plus_monthly').unlimitedResumeReviews, true)
   assert.equal(planFeatures('plus_monthly').instantTelegramSniper, true)
@@ -979,209 +983,63 @@ test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (v4 Editorial C
 })
 
 // ---------------------------------------------------------------------------
-// 6. V4 Upgrades: /api/linkedin-public, /api/jobs?compact=1, Theme & Brand SVGs
+// 6. V5 Security & V4 Upgrades: /api/linkedin-public disabled, /api/jobs?compact=1, Theme & Brand SVGs
 // ---------------------------------------------------------------------------
 
-test('6a. dist/worker.js: POST /api/linkedin-public security (405, 403, 415, 400 SSRF/traversal, 429 rate-limit, mocked 200)', async t => {
+test('6a. dist/worker.js: /api/linkedin-public returns 404 with no-store and makes zero outbound fetch calls', async t => {
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
-
-  // 405 on GET
-  const getRes = await site.fetch(new Request('https://example.org/api/linkedin-public', { method: 'GET' }), env)
-  assert.equal(getRes.status, 405)
-  assert.equal(getRes.headers.get('allow'), 'POST')
-  assert.deepEqual(await getRes.json(), { ok: false, error: 'method_not_allowed' })
-
-  // 403 cross-origin Origin header
-  const crossOriginRes = await site.fetch(
-    new Request('https://example.org/api/linkedin-public', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
-      body: JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' })
-    }),
-    env
-  )
-  assert.equal(crossOriginRes.status, 403)
-  assert.deepEqual(await crossOriginRes.json(), { ok: false, error: 'forbidden' })
-
-  // 403 cross-site Sec-Fetch-Site
-  const crossSiteRes = await site.fetch(
-    new Request('https://example.org/api/linkedin-public', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Origin: 'https://example.org',
-        'Sec-Fetch-Site': 'cross-site'
-      },
-      body: JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' })
-    }),
-    env
-  )
-  assert.equal(crossSiteRes.status, 403)
-  assert.deepEqual(await crossSiteRes.json(), { ok: false, error: 'forbidden' })
-
-  // 415 wrong content-type
-  const badCtRes = await site.fetch(
-    new Request('https://example.org/api/linkedin-public', {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain', Origin: 'https://example.org' },
-      body: JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' })
-    }),
-    env
-  )
-  assert.equal(badCtRes.status, 415)
-  assert.deepEqual(await badCtRes.json(), { ok: false, error: 'unsupported_media_type' })
-
-  // 400 on spoofed host, /company/ path, and path traversal payloads
-  const badInputs = [
-    { url: 'https://linkedin.com.evil.example/in/alice' },
-    { url: 'https://www.linkedin.com.evil.example/in/alice' },
-    { url: 'https://www.linkedin.com/company/foo' },
-    { url: 'https://www.linkedin.com/in/../../admin' },
-    { url: 'https://www.linkedin.com/in/alice%2f..%2fsecret' },
-    { url: 'https://www.linkedin.com/in/alice/extra/path' },
-    { handle: '../etc/passwd' },
-    { handle: 'alice/bob' }
-  ]
-  for (const payload of badInputs) {
-    const res = await site.fetch(
-      new Request('https://example.org/api/linkedin-public', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
-        body: JSON.stringify(payload)
-      }),
-      env
-    )
-    assert.equal(res.status, 400, `Expected 400 for ${JSON.stringify(payload)}, got ${res.status}`)
-    assert.deepEqual(await res.json(), { ok: false, error: 'invalid_linkedin_url' })
-  }
-
-  // 429 when rate limiter rejects
-  const limitedEnv = {
-    ...env,
-    MCP_LIMIT: { limit: async () => ({ success: false }) }
-  }
-  const limitedRes = await site.fetch(
-    new Request('https://example.org/api/linkedin-public', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
-      body: JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' })
-    }),
-    limitedEnv
-  )
-  assert.equal(limitedRes.status, 429)
-  assert.equal(limitedRes.headers.get('retry-after'), '60')
-  assert.deepEqual(await limitedRes.json(), { ok: false, error: 'rate_limited' })
-
-  // Mocked upstream fetch -> 200 ok:true on synthetic JSON-LD profile & ok:false on authwall
-  let fetchedUrls = []
-  let mockHtml = ''
+  const outboundCalls = []
   t.mock.method(globalThis, 'fetch', async input => {
-    fetchedUrls.push(String(input))
-    return new Response(mockHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+    outboundCalls.push(String(input))
+    return new Response('unexpected', { status: 200 })
   })
 
-  mockHtml = `<!doctype html><html><head>
-    <title>Sara Synthetic - Senior Frontend Developer - Acme Iran | LinkedIn</title>
-    <script type="application/ld+json">${JSON.stringify({
-      '@context': 'https://schema.org',
-      '@type': 'Person',
-      name: 'Sara Synthetic',
-      jobTitle: 'Senior Frontend Developer',
-      worksFor: [{ '@type': 'Organization', name: 'Acme Iran' }],
-      address: { '@type': 'PostalAddress', addressLocality: 'Tehran, Iran' },
-      description: 'Building React and TypeScript web apps in Tehran.'
-    })}</script>
-  </head><body><h2 class="top-card-layout__headline">Senior Frontend Developer at Acme Iran</h2></body></html>`
-
-  const okRes = await site.fetch(
-    new Request('https://example.org/api/linkedin-public', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://example.org', 'Sec-Fetch-Site': 'same-origin' },
-      body: JSON.stringify({ url: 'https://ir.linkedin.com/in/sara-synthetic/?trk=public' })
-    }),
-    env
-  )
-  assert.equal(okRes.status, 200)
-  assert.equal(okRes.headers.get('cache-control'), 'private, no-store, max-age=0')
-  assert.equal(okRes.headers.get('referrer-policy'), 'no-referrer')
-  assert.equal(okRes.headers.get('cross-origin-resource-policy'), 'same-origin')
-  assert.deepEqual(fetchedUrls, ['https://www.linkedin.com/in/sara-synthetic/'])
-  const okBody = await okRes.json()
-  assert.equal(okBody.ok, true)
-  assert.equal(okBody.slug, 'sara-synthetic')
-  assert.equal(okBody.profile.name, 'Sara Synthetic')
-  assert.equal(okBody.profile.role, 'Senior Frontend Developer')
-  assert.ok(okBody.profile.companies.includes('Acme Iran'))
-  assert.ok(okBody.profile.text.includes('React'))
-
-  // Authwall response returns graceful 200 { ok: false, reason: 'private_or_unavailable' }
-  fetchedUrls = []
-  mockHtml = '<!doctype html><html><head><title>Sign In | LinkedIn</title></head><body><a href="/authwall?trk=guest">Sign in</a></body></html>'
-  const wallRes = await site.fetch(
-    new Request('https://example.org/api/linkedin-public', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
-      body: JSON.stringify({ url: 'https://www.linkedin.com/in/private-synthetic/' })
-    }),
-    env
-  )
-  assert.equal(wallRes.status, 200)
-  assert.deepEqual(await wallRes.json(), { ok: false, reason: 'private_or_unavailable' })
-  assert.equal(fetchedUrls.length, 2, 'Should try both public crawler User-Agents before failing')
+  for (const method of ['GET', 'POST', 'HEAD']) {
+    const req = new Request('https://example.org/api/linkedin-public', {
+      method,
+      headers: method === 'POST'
+        ? { 'Content-Type': 'application/json', Origin: 'https://example.org', 'Sec-Fetch-Site': 'same-origin' }
+        : {},
+      body: method === 'POST' ? JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' }) : undefined
+    })
+    const res = await site.fetch(req, env)
+    assert.equal(res.status, 404, `Expected 404 on ${method} /api/linkedin-public`)
+    assert.match(res.headers.get('cache-control') || '', /no-store/)
+    assert.equal(res.headers.get('referrer-policy'), 'no-referrer')
+    if (method === 'HEAD') {
+      assert.equal(await res.text(), '')
+    } else {
+      assert.deepEqual(await res.json(), { ok: false, error: 'not_found' })
+    }
+  }
+  assert.equal(outboundCalls.length, 0, 'Disabled /api/linkedin-public must make zero upstream fetch calls')
 })
 
-test('6b. dist/worker.js: parsePublicLinkedInHtml() handles JSON-LD Person, OpenGraph-only HTML & rejects authwall HTML', () => {
-  // 1. JSON-LD Person + top-card + experience titles
-  const ldHtml = `<!doctype html><html><head>
-    <title>Nima Synthetic - Staff Backend Engineer - ParsData | LinkedIn</title>
-    <script type="application/ld+json">${JSON.stringify({
-      '@graph': [
-        {
-          '@type': 'Person',
-          name: 'Nima Synthetic',
-          jobTitle: ['Staff Backend Engineer', 'Python Developer'],
-          worksFor: [{ '@type': 'Organization', name: 'ParsData' }],
-          alumniOf: [{ '@type': 'EducationalOrganization', name: 'Sharif University' }],
-          address: { '@type': 'PostalAddress', addressLocality: 'Tehran' },
-          description: 'Distributed systems with Python, FastAPI, PostgreSQL & Docker.'
-        }
-      ]
-    })}</script>
-  </head><body>
-    <h2 class="top-card-layout__headline">Staff Backend Engineer — Python / FastAPI</h2>
-    <h3 class="experience-item__title">Senior Backend Engineer</h3>
-    <h3 class="experience-item__title">Sharif University</h3>
-  </body></html>`
-  const ldProfile = parsePublicLinkedInHtml(ldHtml, 'nima-synthetic')
-  assert.ok(ldProfile)
-  assert.equal(ldProfile.name, 'Nima Synthetic')
-  assert.equal(ldProfile.headline, 'Staff Backend Engineer — Python / FastAPI')
-  assert.equal(ldProfile.role, 'Staff Backend Engineer')
-  assert.equal(ldProfile.location, 'Tehran')
-  assert.deepEqual(ldProfile.companies, ['ParsData'])
-  assert.ok(ldProfile.text.includes('FastAPI') && ldProfile.text.includes('Senior Backend Engineer'))
-  assert.equal(ldProfile.text.includes('Sharif University'), false, 'Alumni school title must not leak as job role')
+test('6b. workers/public.js: zero crawler User-Agent impersonation strings while sanctioned /api/linkedin stays gated by licensed-ir-v1', async () => {
+  const publicSrc = readFileSync('workers/public.js', 'utf8')
+  for (const forbidden of ['facebookexternalhit', 'Twitterbot', 'Googlebot', 'LinkedInBot', 'handlePublicLinkedIn', 'parsePublicLinkedInHtml']) {
+    assert.equal(publicSrc.includes(forbidden), false, `workers/public.js must not contain ${forbidden}`)
+  }
 
-  // 2. OpenGraph-only HTML (no JSON-LD)
-  const ogHtml = `<!doctype html><html><head>
-    <title>Amir Synthetic - DevOps Engineer - CloudPars | LinkedIn</title>
-    <meta property="og:title" content="Amir Synthetic - DevOps Engineer - CloudPars | LinkedIn">
-    <meta property="og:description" content="Experience: CloudPars · Location: Isfahan · Education: AUT · 500+ connections on LinkedIn. View Amir Synthetic's profile on LinkedIn, a professional community of 1 billion members.">
-  </head><body></body></html>`
-  const ogProfile = parsePublicLinkedInHtml(ogHtml, 'amir-synthetic')
-  assert.ok(ogProfile)
-  assert.equal(ogProfile.name, 'Amir Synthetic')
-  assert.equal(ogProfile.headline, 'DevOps Engineer')
-  assert.equal(ogProfile.role, 'DevOps Engineer')
-  assert.equal(ogProfile.location, 'Isfahan')
-  assert.deepEqual(ogProfile.companies, ['CloudPars'])
-  assert.equal(/500\+|View Amir|connections on LinkedIn/i.test(ogProfile.text), false, 'LinkedIn boilerplate must be stripped')
+  // Without KC_LINKEDIN_APPROVAL === 'licensed-ir-v1', /api/linkedin is inert (404) and / omits data-kc-linkedin
+  const unapprovedGet = await site.fetch(new Request('https://example.org/api/linkedin'), {})
+  assert.equal(unapprovedGet.status, 404)
+  const unapprovedHome = await (await site.fetch(new Request('https://example.org/'), {})).text()
+  assert.equal(unapprovedHome.includes('data-kc-linkedin="enabled"'), false)
 
-  // 3. Authwall / login / short HTML must return null
-  assert.equal(parsePublicLinkedInHtml('<html><head><title>Sign In | LinkedIn</title></head><body>Please sign in</body></html>'), null)
-  assert.equal(parsePublicLinkedInHtml('<html><head><title>Profile</title></head><body><a href="/authwall?trk=foo">Login</a></body></html>'), null)
-  assert.equal(parsePublicLinkedInHtml('<html><head><title>ورود به لینکدین</title></head><body>ورود به حساب کاربری لینکدین</body></html>'), null)
-  assert.equal(parsePublicLinkedInHtml('short'), null)
+  // With KC_LINKEDIN_APPROVAL === 'licensed-ir-v1' + private service bindings, /api/linkedin and data-kc-linkedin work
+  const approvedEnv = {
+    KC_LINKEDIN_APPROVAL: 'licensed-ir-v1',
+    KC_LINKEDIN_PROVIDER: 'Synthetic Licensed Partner',
+    KC_LINKEDIN_KEY: 's'.repeat(40),
+    KC_LINKEDIN_SERVICE: { fetch: async () => new Response(null, { status: 204 }) },
+    KC_LINKEDIN_LIMIT: { limit: async () => ({ success: true }) }
+  }
+  const approvedGet = await site.fetch(new Request('https://example.org/api/linkedin'), approvedEnv)
+  assert.equal(approvedGet.status, 200)
+  assert.deepEqual(await approvedGet.json(), { provider: 'Synthetic Licensed Partner' })
+  const approvedHome = await (await site.fetch(new Request('https://example.org/'), approvedEnv)).text()
+  assert.ok(approvedHome.includes('data-kc-linkedin="enabled"'))
 })
 
 test('6c. dist/worker.js: GET /api/jobs?compact=1 returns smaller payload with non-empty fields preserved and valid ETag/304', async () => {

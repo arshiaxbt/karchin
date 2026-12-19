@@ -14,7 +14,7 @@ const PLANS = Object.freeze({
     durationDays: null,
     autoRenew: false,
     badgeFa: '۰ تومان',
-    descriptionFa: 'کل جست‌وجوی ۹٬۴۰۰+ شغل، تطبیق رزومه، فیلترها، تفکیک استخدامی/فریلنسری، میز کار، کارت وایرال X، اتصال MCP، ۲ نقد تستی رزومه و خلاصه روزانه تلگرام.'
+    descriptionFa: 'جست‌وجو و تطبیق محلی رزومه با آگهی‌های معتبر، فیلترهای دقیق، تفکیک استخدامی و فریلنسری، کارت اشتراک‌گذاری، اتصال MCP، نقد اولیه رزومه و خلاصه روزانه تلگرام.'
   }),
   plus_sprint: Object.freeze({
     slug: 'plus_sprint',
@@ -25,7 +25,7 @@ const PLANS = Object.freeze({
     durationDays: 14,
     autoRenew: false,
     badgeFa: '۱۴۹٬۰۰۰ تومان',
-    descriptionFa: '۱۴ روز دسترسی کامل کارچین پلاس بدون تمدید خودکار، هشدار لحظه‌ای تلگرام و نقد نامحدود رزومه.'
+    descriptionFa: '۱۴ روز دسترسی کامل کارچین پلاس بدون تمدید خودکار، خبررسانی اولویت‌دار تلگرام و نقد نامحدود رزومه (در مرحله دسترسی زودهنگام).'
   }),
   plus_monthly: Object.freeze({
     slug: 'plus_monthly',
@@ -36,7 +36,7 @@ const PLANS = Object.freeze({
     durationDays: 30,
     autoRenew: false,
     badgeFa: '۲۴۹٬۰۰۰ تومان',
-    descriptionFa: '۳۰ روز هشدار لحظه‌ای تلگرام، نقد و بازنویسی نامحدود رزومه، تحلیل عمیق شکاف مهارت و پیگیری هوشمند.'
+    descriptionFa: '۳۰ روز خبررسانی اولویت‌دار تلگرام، نقد و بازنویسی نامحدود رزومه و تحلیل شکاف مهارت (در مرحله دسترسی زودهنگام).'
   }),
   plus_quarterly: Object.freeze({
     slug: 'plus_quarterly',

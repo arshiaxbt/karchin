@@ -390,76 +390,171 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
  background:var(--brand);animation:kc-bar-slide 1.2s var(--ease-standard) infinite;
 }
 
-/* Uploaded File Pill with Checkmark Stroke-Draw */
-#karchin .kc-file-pill{
- display:flex;align-items:center;gap:12px;
- padding:14px 16px;border-radius:14px;
+/* Uploaded File & Active Source Pills */
+#karchin .kc-source-list{display:grid;gap:8px}
+#karchin .kc-file-pill,#karchin .kc-src-pill{
+ display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+ padding:11px 14px;border-radius:14px;
  background:var(--ok-bg);
  border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);
  animation:kc-spring-pop 280ms var(--ease-spring) both;
 }
+#karchin .kc-src-pill--alt{
+ background:var(--surface);
+ border-color:var(--line-strong);
+}
 #karchin .kc-file-ic{
- width:40px;height:40px;border-radius:10px;flex-shrink:0;
+ width:36px;height:36px;border-radius:10px;flex-shrink:0;
  display:grid;place-items:center;background:var(--paper);color:var(--ok);
  border:1px solid color-mix(in srgb,var(--ok) 25%,transparent);
 }
+#karchin .kc-src-pill--alt .kc-file-ic{color:var(--brand);border-color:var(--line)}
 #karchin .kc-check-path{
  stroke-dasharray:24;stroke-dashoffset:0;
  animation:kc-check-draw 340ms var(--ease-enter) both;
 }
-#karchin .kc-file-meta{flex:1;min-width:0;display:grid;gap:2px;text-align:right}
+#karchin .kc-file-meta{flex:1;min-width:140px;display:grid;gap:2px;text-align:right}
+#karchin .kc-src-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:var(--text-sm);font-weight:800;color:var(--ink)}
 #karchin #kc-file-pill-name{
  font-size:var(--text-body);font-weight:800;color:var(--ink);
- overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;
 }
 #karchin .kc-file-ok{font-size:var(--text-sm);font-weight:700;color:var(--ok)}
-#karchin .kc-pill-x{
- min-width:36px;min-height:36px;padding:0;border-radius:10px;
- font-size:1.25rem;line-height:1;color:var(--muted);flex-shrink:0;
+#karchin .kc-src-pill--alt .kc-file-ok{color:var(--muted);font-weight:600}
+#karchin .kc-src-btn{
+ min-height:32px;padding:3px 10px;border-radius:8px;
+ background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);
+ font-size:var(--text-sm);font-weight:700;flex-shrink:0;
 }
-#karchin .kc-pill-x:hover{background:var(--paper);color:var(--err)}
+#karchin .kc-src-btn:hover{border-color:var(--brand);color:var(--brand)}
+#karchin .kc-pill-x{
+ min-width:34px;min-height:34px;padding:0 8px;border-radius:9px;
+ background:var(--paper);border:1px solid var(--line);
+ font-size:1.1rem;line-height:1;color:var(--ink);flex-shrink:0;
+}
+#karchin .kc-pill-x:hover{border-color:var(--err);color:var(--err)}
 
-/* Tab 2: LinkedIn URL or Text */
+/* Merged Target & Skills Preview Row */
+#karchin .kc-merged-preview{
+ display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;
+ padding:9px 12px;border-radius:12px;
+ background:var(--brand-soft);color:var(--brand-soft-ink);
+ border:1px solid color-mix(in srgb,var(--brand) 24%,transparent);
+ font-size:var(--text-sm);font-weight:700;
+}
+#karchin .kc-merged-preview button{
+ min-height:32px;padding:3px 10px;border-radius:8px;
+ background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);
+ font-size:var(--text-sm);font-weight:700;
+}
+#karchin .kc-merged-preview button:hover{border-color:var(--brand);color:var(--brand)}
+
+/* Tab 2: Resume Text & Independent Optional LinkedIn URL Row */
 #karchin #kc-pane-text{display:grid;gap:10px}
 #karchin #kc-text{
- min-height:124px;padding:12px 14px;border-radius:14px;
+ min-height:118px;padding:12px 14px;border-radius:14px;
  background:var(--surface);border-color:var(--line-strong);
 }
 #karchin #kc-text:focus{background:var(--paper);border-color:var(--brand)}
-#karchin .kc-li-badge{
- display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
- padding:9px 12px;border-radius:11px;
- background:var(--brand-soft);color:var(--brand-soft-ink);
- border:1px solid color-mix(in srgb,var(--brand) 22%,transparent);
+#karchin .kc-li-section{display:grid;gap:8px;padding-top:4px;border-top:1px solid var(--line)}
+#karchin .kc-li-row{
+ display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+#karchin .kc-li-label{
+ display:inline-flex;align-items:center;gap:6px;
+ font-size:var(--text-sm);font-weight:700;color:var(--ink);white-space:nowrap;
+}
+#karchin .kc-li-label svg{width:17px;height:17px;flex-shrink:0;border-radius:3px}
+#karchin .kc-li-input-wrap{
+ flex:1 1 220px;min-width:0;display:flex;align-items:center;gap:6px;
+}
+#karchin #kc-li-url{
+ min-height:40px;padding:7px 11px;font-size:var(--text-sm);
+ background:var(--surface);border-color:var(--line-strong);
+}
+#karchin #kc-li-url:focus{background:var(--paper);border-color:var(--brand)}
+#karchin .kc-li-invalid{
+ padding:8px 12px;border-radius:10px;
+ background:var(--err-bg);color:var(--err);
+ border:1px solid color-mix(in srgb,var(--err) 28%,transparent);
  font-size:var(--text-sm);font-weight:700;
- animation:kc-fade-up 200ms var(--ease-enter) both;
 }
-#karchin .kc-li-badge-main{display:inline-flex;align-items:center;gap:8px;min-width:0}
-#karchin .kc-li-badge svg{width:18px;height:18px;flex-shrink:0;border-radius:3px}
-#karchin .kc-li-ext{
- min-height:30px;padding:2px 8px;border-radius:var(--r-xs);
- font-size:var(--text-sm);font-weight:700;color:var(--brand-soft-ink);
+#karchin .kc-li-host{
+ padding:11px 13px;border-radius:12px;
+ background:var(--surface);border:1px solid var(--line);
+ display:grid;gap:8px;font-size:var(--text-sm);
 }
-#karchin .kc-li-ext:hover{background:var(--paper)}
+#karchin .kc-li-host label{display:flex;align-items:flex-start;gap:8px;line-height:1.55;color:var(--ink);font-weight:600}
+#karchin .kc-li-host .field{display:grid;gap:6px}
+#karchin .kc-li-host details{padding-top:6px;border-top:1px solid var(--line)}
+#karchin .kc-li-host summary{cursor:pointer;font-weight:700;color:var(--ink);min-height:32px;display:flex;align-items:center}
 #karchin .kc-li-fallback{
- display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+ display:grid;gap:8px;
  padding:11px 14px;border-radius:12px;
  background:var(--warn-bg);color:var(--warn-fg);
  border:1px solid color-mix(in srgb,var(--warn-fg) 26%,transparent);
  font-size:var(--text-sm);font-weight:600;line-height:1.55;
  animation:kc-fade-up 200ms var(--ease-enter) both;
 }
-#karchin .kc-li-fallback button{
+#karchin .kc-li-fallback-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#karchin .kc-li-fallback :is(button,a){
  min-height:36px;padding:4px 12px;border-radius:9px;
  background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);
- font-size:var(--text-sm);font-weight:700;flex-shrink:0;
+ font-size:var(--text-sm);font-weight:700;
 }
-#karchin .kc-li-fallback button:hover{border-color:var(--brand);color:var(--brand)}
+#karchin .kc-li-fallback :is(button,a):hover{border-color:var(--brand);color:var(--brand);background:var(--paper)}
 
-/* Conditional PDF Unlock / OCR / Progress */
+/* Opt-In Cloud AI Control (#kc-ai-box) */
+#karchin .kc-ai-box{
+ display:grid;gap:8px;padding:10px 13px;border-radius:12px;
+ background:var(--surface);border:1px solid var(--line);
+ font-size:var(--text-sm);
+}
+#karchin .kc-ai-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#karchin #kc-ai-optin[aria-pressed="true"]{
+ background:var(--brand-fill);color:var(--brand-fg);border-color:var(--brand-fill);
+}
+#karchin .kc-ai-terms{
+ padding:6px 10px;border-radius:8px;
+ background:var(--paper);border:1px solid var(--line);
+ font-size:var(--text-sm);color:var(--muted);white-space:pre-line;
+}
+#karchin .kc-ai-role-box{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+ padding:8px 11px;border-radius:10px;
+ background:var(--brand-soft);color:var(--brand-soft-ink);
+ border:1px solid color-mix(in srgb,var(--brand) 24%,transparent);
+ font-weight:700;white-space:pre-line;
+}
+#karchin .kc-ai-role-box button{
+ min-height:32px;padding:3px 10px;border-radius:8px;
+ background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);
+ font-size:var(--text-sm);font-weight:700;
+}
+#karchin .kc-match-mode{
+ display:inline-flex;align-items:center;padding:2px 9px;border-radius:var(--r-xs);
+ background:var(--paper);border:1px solid var(--line);
+ font-size:var(--text-sm);font-weight:700;color:var(--muted);
+}
+#karchin .kc-inferred-city{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+ padding:7px 12px;border-radius:10px;
+ background:var(--surface);border:1px solid var(--line);
+ font-size:var(--text-sm);color:var(--ink);font-weight:600;
+}
+#karchin .kc-inferred-city button{
+ min-height:32px;padding:2px 10px;border-radius:8px;
+ background:var(--paper);color:var(--ink);border:1px solid var(--line-strong);
+ font-size:var(--text-sm);font-weight:700;
+}
+#karchin .kc-inferred-city button:hover{border-color:var(--brand);color:var(--brand)}
+
+/* Conditional PDF Unlock / OCR / Progress / Error Fallback */
+#karchin .kc-progress-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 #karchin #kc-progress{font-size:var(--text-sm);font-weight:700;color:var(--brand)}
 #karchin #kc-locked{padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
 #karchin #kc-ocr{justify-self:start}
+#karchin .kc-error-wrap{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 
 /* Workbench Footer: Sample Link + Single Cobalt Primary CTA */
 #karchin .kc-wb-foot{
@@ -494,7 +589,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 #karchin .kc-mq-set span{font-size:var(--text-sm);font-weight:600;color:var(--muted)}
 #karchin .kc-mq-set i{font-style:normal;color:var(--line-strong);user-select:none}
 
-/* 4. Editorial Live Matching Transition Sheet (#kc-match-stage) */
+/* 4. Async Wait State Sheet (#kc-match-stage) */
 #karchin .kc-match-stage{
  width:100%;max-width:480px;margin:clamp(32px,8vh,72px) auto;
  background:var(--paper);border:1px solid var(--line);border-radius:20px;
@@ -1105,10 +1200,10 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
     <div class="kc-tabs" id="kc-intaketabs" role="tablist" aria-label="روش ورود رزومه">
      <span class="kc-seg-thumb" aria-hidden="true"></span>
      <button type="button" id="kc-tab-file" role="tab" aria-selected="true" aria-controls="kc-pane-file">فایل رزومه</button>
-     <button type="button" id="kc-tab-text" role="tab" aria-selected="false" aria-controls="kc-pane-text">لینکدین یا متن</button>
+     <button type="button" id="kc-tab-text" role="tab" aria-selected="false" aria-controls="kc-pane-text">متن و مهارت‌ها</button>
     </div>
 
-    <!-- Tab 1: File Drop -> Uploaded File Pill (never dumps raw extracted text) -->
+    <!-- Tab 1: File Drop (never dumps raw extracted text; #kc-preview stays permanently hidden) -->
     <div id="kc-pane-file" role="tabpanel" aria-labelledby="kc-tab-file">
      <input id="kc-file" type="file" hidden aria-label="انتخاب فایل رزومه" accept=".pdf,.docx,.txt,.md,.zip,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/zip">
      <textarea id="kc-preview" hidden aria-hidden="true" tabindex="-1"></textarea>
@@ -1121,38 +1216,88 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
        <span class="sub" dir="ltr">PDF · DOCX · TXT · MD</span>
       </span>
      </button>
+    </div>
 
+    <!-- Tab 2: Pasted Resume Text / Complementary Skills -->
+    <div id="kc-pane-text" role="tabpanel" aria-labelledby="kc-tab-text" hidden>
+     <label class="kc-sr" for="kc-text">متن رزومه یا مهارت‌های تکمیلی</label>
+     <textarea id="kc-text" rows="4" dir="auto" maxlength="200000" spellcheck="false" autocomplete="off" placeholder="متن رزومه، سوابق کاری یا مهارت‌های تکمیلی را اینجا بنویس (با فایل هم ادغام می‌شود)"></textarea>
+    </div>
+
+    <!-- Independent Optional LinkedIn Profile Row (Strictly Exclusive States) -->
+    <div class="kc-li-section" id="kc-li-section">
+     <div class="kc-li-row" id="kc-li-row">
+      <label class="kc-li-label" for="kc-li-url">
+       <svg width="17" height="17" viewBox="0 0 256 256" preserveAspectRatio="xMidYMid" aria-hidden="true"><path d="M218.123 218.127h-37.931v-59.403c0-14.165-.253-32.4-19.728-32.4-19.756 0-22.779 15.434-22.779 31.369v60.43h-37.93V95.967h36.413v16.694h.51a39.907 39.907 0 0 1 35.928-19.733c38.445 0 45.533 25.288 45.533 58.186l-.016 67.013ZM56.955 79.27c-12.157.002-22.014-9.852-22.016-22.009-.002-12.157 9.851-22.014 22.008-22.016 12.157-.003 22.014 9.851 22.016 22.008A22.013 22.013 0 0 1 56.955 79.27m18.966 138.858H37.95V95.967h37.97v122.16ZM237.033.018H18.89C8.58-.098.125 8.161-.001 18.471v219.053c.122 10.315 8.576 18.582 18.89 18.474h218.144c10.336.128 18.823-8.139 18.966-18.474V18.454c-.147-10.33-8.635-18.588-18.966-18.453" fill="#0A66C2"/></svg>
+       <span>پروفایل لینکدین (اختیاری)</span>
+      </label>
+      <div class="kc-li-input-wrap">
+       <input id="kc-li-url" type="url" dir="ltr" autocomplete="off" spellcheck="false" maxlength="1500" placeholder="https://www.linkedin.com/in/your-profile">
+       <button type="button" id="kc-li-clear" class="kc-pill-x" aria-label="پاک کردن نشانی لینکدین" hidden>×</button>
+      </div>
+     </div>
+     <p id="kc-li-invalid" class="kc-li-invalid" role="alert" hidden>نشانی باید پروفایل شخصی linkedin.com/in/... باشد.</p>
+     <div id="kc-li-host" class="kc-li-host" hidden></div>
+     <div id="kc-li-fallback" class="kc-li-fallback" role="region" aria-label="راهنمای خروجی لینکدین" hidden>
+      <span id="kc-li-fallback-msg">برای امنیت حساب شما، پروفایل لینکدین مستقیم اسکرپ نمی‌شود. از لینکدین «Save to PDF» بگیر و فایل را انتخاب کن یا متن کپی‌شده را مرتب کن:</span>
+      <div class="kc-li-fallback-actions">
+       <a id="kc-openprofile" hidden rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">باز کردن پروفایل (Save to PDF) ↗</a>
+       <button type="button" id="kc-li-upload-pdf">انتخاب PDF یا خروجی لینکدین</button>
+       <button type="button" id="kc-li-tidy">مرتب‌کردن متن کپی‌شده از لینکدین</button>
+      </div>
+     </div>
+    </div>
+
+    <!-- Active Coexisting Sources (#kc-source-list) -->
+    <div id="kc-source-list" class="kc-source-list" hidden>
      <div id="kc-file-pill" class="kc-file-pill" hidden>
       <span class="kc-file-ic" aria-hidden="true">
        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path class="kc-check-path" d="M5 13l4.5 4.5L19 7.5"/></svg>
       </span>
       <span class="kc-file-meta">
-       <bdi id="kc-file-pill-name" dir="auto">resume.pdf</bdi>
+       <span class="kc-src-title"><span>فایل:</span><bdi id="kc-file-pill-name" dir="auto">resume.pdf</bdi></span>
        <span class="kc-file-ok" id="kc-file-pill-meta">آماده تحلیل</span>
       </span>
+      <button type="button" id="kc-file-pill-replace" class="kc-src-btn">تغییر</button>
       <button type="button" id="kc-file-pill-rm" class="kc-pill-x" aria-label="حذف فایل">×</button>
      </div>
-    </div>
 
-    <!-- Tab 2: Direct LinkedIn URL or Resume Text -->
-    <div id="kc-pane-text" role="tabpanel" aria-labelledby="kc-tab-text" hidden>
-     <label class="kc-sr" for="kc-text">لینک پروفایل لینکدین یا متن رزومه</label>
-     <textarea id="kc-text" rows="4" dir="auto" maxlength="200000" spellcheck="false" autocomplete="off" placeholder="لینک پروفایل لینکدین (linkedin.com/in/...) یا متن رزومه‌ات را اینجا بگذار"></textarea>
-     <div id="kc-li-badge" class="kc-li-badge" hidden>
-      <span class="kc-li-badge-main">
-       <svg width="18" height="18" viewBox="0 0 256 256" preserveAspectRatio="xMidYMid" aria-hidden="true"><path d="M218.123 218.127h-37.931v-59.403c0-14.165-.253-32.4-19.728-32.4-19.756 0-22.779 15.434-22.779 31.369v60.43h-37.93V95.967h36.413v16.694h.51a39.907 39.907 0 0 1 35.928-19.733c38.445 0 45.533 25.288 45.533 58.186l-.016 67.013ZM56.955 79.27c-12.157.002-22.014-9.852-22.016-22.009-.002-12.157 9.851-22.014 22.008-22.016 12.157-.003 22.014 9.851 22.016 22.008A22.013 22.013 0 0 1 56.955 79.27m18.966 138.858H37.95V95.967h37.97v122.16ZM237.033.018H18.89C8.58-.098.125 8.161-.001 18.471v219.053c.122 10.315 8.576 18.582 18.89 18.474h218.144c10.336.128 18.823-8.139 18.966-18.474V18.454c-.147-10.33-8.635-18.588-18.966-18.453" fill="#0A66C2"/></svg>
-       <span>پروفایل لینکدین شناسایی شد · آماده تحلیل</span>
+     <div id="kc-li-pill" class="kc-src-pill kc-src-pill--alt" hidden>
+      <span class="kc-file-ic" aria-hidden="true">
+       <svg width="17" height="17" viewBox="0 0 256 256" preserveAspectRatio="xMidYMid"><path d="M218.123 218.127h-37.931v-59.403c0-14.165-.253-32.4-19.728-32.4-19.756 0-22.779 15.434-22.779 31.369v60.43h-37.93V95.967h36.413v16.694h.51a39.907 39.907 0 0 1 35.928-19.733c38.445 0 45.533 25.288 45.533 58.186l-.016 67.013ZM56.955 79.27c-12.157.002-22.014-9.852-22.016-22.009-.002-12.157 9.851-22.014 22.008-22.016 12.157-.003 22.014 9.851 22.016 22.008A22.013 22.013 0 0 1 56.955 79.27m18.966 138.858H37.95V95.967h37.97v122.16ZM237.033.018H18.89C8.58-.098.125 8.161-.001 18.471v219.053c.122 10.315 8.576 18.582 18.89 18.474h218.144c10.336.128 18.823-8.139 18.966-18.474V18.454c-.147-10.33-8.635-18.588-18.966-18.453" fill="#0A66C2"/></svg>
       </span>
-      <a id="kc-openprofile" class="kc-li-ext" hidden rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">مشاهده پروفایل ↗</a>
+      <span class="kc-file-meta">
+       <span class="kc-src-title">خلاصهٔ لینکدین</span>
+       <span class="kc-file-ok" id="kc-li-pill-meta">تأییدشده</span>
+      </span>
+      <button type="button" id="kc-li-pill-rm" class="kc-pill-x" aria-label="حذف خلاصه لینکدین">×</button>
      </div>
-     <div id="kc-li-fallback" class="kc-li-fallback" role="alert" hidden>
-      <span id="kc-li-fallback-msg">پروفایل عمومی باز نبود؛ از لینکدین «Save to PDF» بگیر و فایل را بینداز یا عنوان شغلی‌ات را بنویس.</span>
-      <button type="button" id="kc-li-upload-pdf">انتخاب PDF لینکدین</button>
+
+     <div id="kc-text-pill" class="kc-src-pill kc-src-pill--alt" hidden>
+      <span class="kc-file-ic" aria-hidden="true">
+       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      </span>
+      <span class="kc-file-meta">
+       <span class="kc-src-title">متن اضافه‌شده</span>
+       <span class="kc-file-ok" id="kc-text-pill-meta">آماده ادغام</span>
+      </span>
+      <button type="button" id="kc-text-pill-rm" class="kc-pill-x" aria-label="پاک کردن متن اضافه‌شده">×</button>
      </div>
     </div>
 
-    <!-- Conditional PDF Password Unlock & Optional OCR -->
-    <div id="kc-progress" role="status"></div>
+    <!-- Non-Blocking Merged Target & Skills Summary -->
+    <div id="kc-merged-preview" class="kc-merged-preview" hidden>
+     <span id="kc-merged-summary" dir="auto"></span>
+     <button type="button" id="kc-edit-merged" aria-expanded="false" aria-controls="kc-profile">ویرایش مهارت و هدف</button>
+    </div>
+    <div id="kc-intake-profile-slot"></div>
+    <div id="kc-intake-ai-slot"></div>
+
+    <!-- Conditional PDF Password Unlock, Optional OCR & Actionable Error Fallback -->
+    <div class="kc-progress-row">
+     <div id="kc-progress" role="status" aria-live="polite"></div>
+     <button type="button" id="kc-cancel-read" class="kc-src-btn" hidden>لغو خواندن فایل</button>
+    </div>
     <div id="kc-locked" class="field" hidden>
      <label for="kc-pdfpass">رمز فایل PDF</label>
      <div class="row" style="flex-wrap:nowrap">
@@ -1161,7 +1306,10 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
      </div>
     </div>
     <button type="button" id="kc-ocr" class="kc-toolbtn" hidden>خواندن متن از تصویر (OCR)</button>
-    <p class="error" id="kc-error" role="alert"></p>
+    <div class="kc-error-wrap">
+     <p class="error" id="kc-error" role="alert" aria-live="assertive"></p>
+     <button type="button" id="kc-error-paste" class="kc-src-btn" hidden>وارد کردن متن رزومه</button>
+    </div>
 
     <!-- Bottom Workbench Bar: Sample Link + Single Cobalt Primary CTA -->
     <div class="kc-wb-foot">
@@ -1194,24 +1342,24 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
    </section>
   </section>
 
-  <!-- EDITORIAL LIVE MATCHING TRANSITION SHEET -->
-  <section id="kc-match-stage" class="kc-match-stage" hidden role="status" aria-live="polite" aria-label="در حال تحلیل و تطبیق">
+  <!-- STATE-DRIVEN ASYNC WAIT SHEET (Only shown when waiting on real async feed loading) -->
+  <section id="kc-match-stage" class="kc-match-stage" hidden role="status" aria-live="polite" aria-label="دریافت فهرست آگهی‌ها">
    <div class="kc-match-bar" aria-hidden="true"><span class="kc-match-bar-fill"></span></div>
    <ol class="kc-match-steps" id="kc-match-steps">
-    <li data-step="0" class="is-active">
+    <li data-step="0" class="is-done">
      <span class="kc-step-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.5 4.5L19 7.5"/></svg></span>
-     <span class="kc-step-txt">خواندن پروفایل</span>
+     <span class="kc-step-txt">استخراج مهارت‌ها و سوابق</span>
     </li>
-    <li data-step="1">
+    <li data-step="1" class="is-active">
      <span class="kc-step-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.5 4.5L19 7.5"/></svg></span>
-     <span class="kc-step-txt">شناسایی مهارت‌ها</span>
-    </li>
-    <li data-step="2">
-     <span class="kc-step-ic" aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13l4.5 4.5L19 7.5"/></svg></span>
-     <span class="kc-step-txt">رتبه‌بندی آگهی‌های ایران</span>
+     <span class="kc-step-txt" id="kc-stage-status">دریافت فهرست آگهی‌ها...</span>
     </li>
    </ol>
    <div class="kc-match-skills" id="kc-match-skills" aria-hidden="true"></div>
+   <div class="row between">
+    <button type="button" id="kc-stage-cancel" class="kc-toolbtn">بازگشت به رزومه</button>
+    <button type="button" id="kc-stage-retry" class="action" style="min-height:40px" hidden>تلاش دوباره</button>
+   </div>
   </section>
 
   <!-- RESULTS VIEW -->
@@ -1235,6 +1383,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       </span>
       <span id="kc-summary"></span>
       <span id="kc-prof-skills" class="kc-prof-skills"></span>
+      <span id="kc-match-mode" class="kc-match-mode">تطبیق محلی در مرورگر</span>
       <span id="kc-semantic-pill" class="kc-sem-pill" hidden>
        <span id="kc-semantic-pill-txt">رتبه‌بندی معنایی</span>
        <button type="button" id="kc-semantic-pill-reset">حالت عادی</button>
@@ -1247,12 +1396,30 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
      </div>
     </div>
 
+    <!-- Reversible Opt-In Cloud Matching Control (Hidden unless data-kc-semantic or data-kc-discover is enabled) -->
+    <div id="kc-results-ai-slot">
+     <div id="kc-ai-box" class="kc-ai-box" hidden>
+      <div class="kc-ai-head">
+       <button type="button" id="kc-ai-optin" class="kc-toolbtn" aria-pressed="false">پیشنهاد و رتبه‌بندی معنایی ابری (اختیاری)</button>
+       <button type="button" id="kc-ai-undo" class="kc-src-btn" hidden>لغو / بازگشت به تطبیق محلی</button>
+      </div>
+      <p class="sub" id="kc-ai-disclosure">فقط کلیدواژه‌های مجاز مهارت و فعالیت (بدون ارسال متن رزومه، نام، ایمیل یا شماره تماس)</p>
+      <div class="kc-ai-terms" id="kc-ai-terms" dir="auto"></div>
+      <p class="sub" id="kc-ai-status" role="status" aria-live="polite"></p>
+      <div class="kc-ai-role-box" id="kc-ai-role-box" hidden>
+       <span id="kc-ai-role-desc" dir="auto"></span>
+       <button type="button" id="kc-ai-edit-role">ویرایش عنوان</button>
+      </div>
+     </div>
+    </div>
+
     <div class="kc-filter-ribbon">
      <div class="kc-ribbon-controls">
       <button type="button" id="kc-openfilter" aria-controls="kc-filters" aria-expanded="false">فیلترها</button>
       <label class="kc-togglepill" for="kc-haspay"><input id="kc-haspay" type="checkbox"><span>فقط حقوق‌دار</span></label>
       <label class="kc-sr" for="kc-city-quick">فیلتر شهر</label>
       <select id="kc-city-quick" aria-label="شهر"></select>
+      <label class="kc-togglepill" id="kc-include-remote-unknown-wrap" for="kc-include-remote-unknown" hidden><input id="kc-include-remote-unknown" type="checkbox"><span>شامل دورکاری و شهر نامشخص</span></label>
       <label class="kc-sr" for="kc-sort">مرتب‌سازی نتایج</label>
       <select id="kc-sort" aria-label="مرتب‌سازی نتایج">
        <option value="score">بهترین تناسب</option>
@@ -1262,32 +1429,39 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       <button type="button" id="kc-compare" hidden>مقایسه</button>
       <button type="button" id="kc-history" hidden>کنارگذاشته‌ها</button>
      </div>
-     <span id="kc-total" role="status"></span>
+     <span id="kc-total" role="status" aria-live="polite"></span>
+    </div>
+
+    <div id="kc-inferred-city" class="kc-inferred-city" hidden>
+     <span id="kc-inferred-city-txt"></span>
+     <button type="button" id="kc-enforce-inferred-city"></button>
     </div>
 
     <!-- Collapsible Profile Editor -->
-    <details id="kc-profile" class="sheet" hidden>
-     <summary><span>تنظیم جزئیات پروفایل</span><span id="kc-readout" class="sub" dir="auto"></span></summary>
-     <div style="display:grid;gap:10px;margin-top:10px">
-      <p class="sub" id="kc-extraction"></p>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
-       <label class="field">عنوان شغلی<input id="kc-prole" type="text" maxlength="120" dir="auto" autocomplete="off"></label>
-       <label class="field">سابقه مرتبط (سال)<input id="kc-pyears" type="text" inputmode="decimal" autocomplete="off" placeholder="نامشخص"></label>
-       <label class="field">شهر ترجیحی<input id="kc-pcity" type="text" list="kc-places" maxlength="70" autocomplete="off"></label>
-       <label class="field">سطح<select id="kc-plevel"></select></label>
+    <div id="kc-results-profile-slot">
+     <details id="kc-profile" class="sheet" hidden>
+      <summary><span>تنظیم جزئیات پروفایل</span><span id="kc-readout" class="sub" dir="auto"></span></summary>
+      <div style="display:grid;gap:10px;margin-top:10px">
+       <p class="sub" id="kc-extraction"></p>
+       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
+        <label class="field">عنوان شغلی<input id="kc-prole" type="text" maxlength="120" dir="auto" autocomplete="off"></label>
+        <label class="field">سابقه مرتبط (سال)<input id="kc-pyears" type="text" inputmode="decimal" autocomplete="off" placeholder="نامشخص"></label>
+        <label class="field">شهر ترجیحی<input id="kc-pcity" type="text" list="kc-places" maxlength="70" autocomplete="off"></label>
+        <label class="field">سطح<select id="kc-plevel"></select></label>
+       </div>
+       <label class="field">مهارت‌ها (جدا با ویرگول)<textarea rows="2" id="kc-pskills" maxlength="1500" dir="auto" autocomplete="off" spellcheck="false"></textarea></label>
+       <p class="sub" id="kc-dates"></p>
+       <p class="sub" id="kc-unconfirmed"></p>
+       <details class="sheet" id="kc-sections"><summary>بخش‌های رزومه</summary><div id="kc-sectionFields" style="display:grid;gap:8px;margin-top:8px"></div></details>
+       <p id="kc-sectionNote" class="sub" role="status"></p>
+       <details class="sheet" id="kc-original" hidden><summary>نسخه متنی</summary><p dir="auto" tabindex="0" id="kc-originalText" class="sub" style="white-space:pre-wrap;margin-top:6px"></p></details>
+       <div class="row">
+        <button type="button" id="kc-reparse" class="minor">بازخوانی فیلدها</button>
+        <button type="button" id="kc-restore" class="minor" hidden>بازگشت به حالت اولیه</button>
+       </div>
       </div>
-      <label class="field">مهارت‌ها (جدا با ویرگول)<textarea rows="2" id="kc-pskills" maxlength="1500" dir="auto" autocomplete="off" spellcheck="false"></textarea></label>
-      <p class="sub" id="kc-dates"></p>
-      <p class="sub" id="kc-unconfirmed"></p>
-      <details class="sheet" id="kc-sections"><summary>بخش‌های رزومه</summary><div id="kc-sectionFields" style="display:grid;gap:8px;margin-top:8px"></div></details>
-      <p id="kc-sectionNote" class="sub" role="status"></p>
-      <details class="sheet" id="kc-original" hidden><summary>نسخه متنی</summary><p dir="auto" tabindex="0" id="kc-originalText" class="sub" style="white-space:pre-wrap;margin-top:6px"></p></details>
-      <div class="row">
-       <button type="button" id="kc-reparse" class="minor">بازخوانی فیلدها</button>
-       <button type="button" id="kc-restore" class="minor" hidden>بازگشت به حالت اولیه</button>
-      </div>
-     </div>
-    </details>
+     </details>
+    </div>
 
     <!-- Collapsible Advanced Filters -->
     <div class="sheet" id="kc-filters" hidden>
@@ -1313,6 +1487,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 
     <div id="kc-chips" class="row"></div>
     <div id="kc-insights" class="kc-insights" hidden aria-label="خلاصه بازار نتایج"></div>
+    <p id="kc-sr-live" class="kc-sr" role="status" aria-live="polite"></p>
    </div>
 
    <!-- Desktop Master-Detail Split View -->
@@ -1499,17 +1674,23 @@ const dismissed=new Map(readStore(rejects).filter(p=>Array.isArray(p)&&typeof p[
 
 let showing='start',activeTab='file',query='',baseProfile={},prefs={},search=[],rendered=[],max=5,selection=[],openKeys=new Set(),isSample=false,prevScroll=0,prevFocus,net='loading',lastPoll=0;
 let sortMode='score',onlyWithPay=false,jobTypeFilter='all',selectedJobKey='',hydratedFromURL=false;
-let lastFile=null,reader=null,readTask=null,pendingFile=null,analysis=null,noticeTimer,previewTimer,liFetchCtrl=null;
-let lastPayMedian=null,lastPayCount=0;
+let lastFile=null,reader=null,readTask=null,pendingFile=null,analysis=null,noticeTimer,previewTimer;
+let lastPayMedian=null,lastPayCount=0,lastNonMonthlyPayCount=0;
 let companyFilter='',expandedBeforeCompany=5,companyName='';
 let roastStrict=false,roastTargetJob=null,roastReturnFocus=null,roastCustomText='';
 let shareTheme='dark',shareSummaryObj=null,shareReturnFocus=null,shareSourceOverride=null;
 let mcpReturnFocus=null;
-let stageTimers=[];
 let semState={hidden:true,open:false,status:'',resetHidden:true,resetLabel:'حالت عادی',disabled:false,terms:''};
 let semResetFn=null;
+let searchEpoch=0,feedEpoch=0;
+let linkedInImportedText='',linkedInImportedUrl='',liUrlMirroredFromText=false;
+let inferredCity='',includeRemoteOrUnknown=false;
+let aiOptIn=false,aiRunKey='',discoveredRole='',discoveredReport=null,aiFallbackReason='',aiDiscoverInFlight=false;
+let waitingForFeed=null,syncCtrl=null,syncRunId=0,showRetryTimer=null;
+let intakeProfileOpen=false,lastPrimaryRoleKey='';
 
 const employerCounts=new Map();
+const payPeriods={month:'ماهانه',year:'سالانه',week:'هفتگی',day:'روزانه',hour:'ساعتی',project:'پروژه‌ای'};
 
 /* Helpers */
 async function copyText(text){
@@ -1526,6 +1707,7 @@ async function copyText(text){
  }
 }
 const reducedMotion=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+function announcePolite(text){msg('sr-live','');if(text)requestAnimationFrame(()=>msg('sr-live',text))}
 
 /* Scrolled header hairline */
 const mastEl=$('mast');
@@ -1549,18 +1731,67 @@ function appendMixedText(el,text){
  if(last<str.length)el.append(document.createTextNode(str.slice(last)));
 }
 
-/* City normalization */
+/* City normalization (nested parens, compound ZWNJ unification, City-Province, count rejection) */
 const cityProvinces=new Set(['تهران','البرز','خراسان رضوی','خراسان شمالی','خراسان جنوبی','اصفهان','فارس','آذربایجان شرقی','آذربایجان غربی','مازندران','گیلان','گلستان','خوزستان','کرمان','کرمانشاه','هرمزگان','یزد','قم','مرکزی','قزوین','زنجان','سمنان','همدان','لرستان','بوشهر','سیستان و بلوچستان','کردستان','چهارمحال و بختیاری','کهگیلویه و بویراحمد','اردبیل','ایلام']);
+const compoundCities=[
+ [/خمینی[\s\u200c]+شهر/g,'خمینی‌شهر'],
+ [/بندر[\s\u200c]+عباس/g,'بندرعباس'],
+ [/خرم[\s\u200c]+آباد/g,'خرم‌آباد'],
+ [/شهر[\s\u200c]+کرد/g,'شهرکرد'],
+ [/قائم[\s\u200c]+شهر/g,'قائم‌شهر'],
+ [/اسلام[\s\u200c]+شهر/g,'اسلام‌شهر'],
+ [/نجف[\s\u200c]+آباد/g,'نجف‌آباد'],
+ [/علی[\s\u200c]+آباد/g,'علی‌آباد']
+];
+function stripNestedParens(str){
+ let s=String(str||''),prev;
+ do{prev=s;s=s.replace(/\s*[\(（][^()（）]*[\)）]\s*/g,' ')}while(s!==prev);
+ return s.replace(/[()（）]/g,' ');
+}
+function isCityPlaceholder(str){
+ const s=String(str||'').trim();
+ if(!s||s==='شهر نامشخص')return true;
+ if(/[\d۰-۹٠-٩]+\s*(?:شهر|استان)/u.test(s))return true;
+ if(/^(?:ایران|iran|سراسر\s*(?:کشور|ایران)|همه\s*شهرها|نامشخص|چند\s*شهر|سایر\s*شهرها)$/iu.test(s))return true;
+ return false;
+}
 function normCity(raw){
- let s=String(raw||'').normalize('NFC').replace(/ك/g,'ک').replace(/ي/g,'ی').replace(/\u200c+/g,'\u200c').replace(/\([^)]*\)/g,'').replace(/（[^）]*）/g,'').trim();
- if(!s||s==='شهر نامشخص')return '';
- const parts=s.split(/[،,\/\-–]+/).map(x=>x.trim()).filter(Boolean);
+ let s=stripNestedParens(String(raw||'').normalize('NFC').replace(/ك/g,'ک').replace(/ي/g,'ی').replace(/\u200c+/g,'\u200c')).replace(/\s+/g,' ').trim();
+ if(isCityPlaceholder(s))return '';
+ for(const [re,rep] of compoundCities)s=s.replace(re,rep);
+ const parts=s.split(/[،,\/\-–—]+/).map(x=>x.trim()).filter(x=>x&&!isCityPlaceholder(x));
+ if(!parts.length)return '';
  if(parts.length>=2){
   if(parts[0]===parts[1])s=parts[0];
+  else if(cityProvinces.has(parts[0])&&!cityProvinces.has(parts[parts.length-1]))s=parts[parts.length-1];
+  else if(cityProvinces.has(parts[parts.length-1])&&!cityProvinces.has(parts[0]))s=parts[0];
   else if(cityProvinces.has(parts[0]))s=parts[1];
   else s=parts[0];
+ }else s=parts[0];
+ for(const [re,rep] of compoundCities)s=s.replace(re,rep);
+ if(typeof locationByClean!=='undefined'){
+  const hit=locationByClean.get(clean(s).trim());
+  if(hit)s=hit;
  }
- return s.replace(/\s+/g,' ');
+ return isCityPlaceholder(s)?'':s.replace(/\s+/g,' ').trim();
+}
+const isValidSelectableCity=c=>Boolean(c&&!isCityPlaceholder(c)&&!/[()（）]/.test(c));
+function jobMatchesCity(j,targetCity){
+ if(!j||!j.city||isCityPlaceholder(j.city))return false;
+ const targetNorm=normCity(targetCity)||String(targetCity||'').trim();
+ if(!targetNorm||isCityPlaceholder(targetNorm))return false;
+ const tk=clean(targetNorm),tkCompact=tk.replace(/\s+/g,'');
+ if(j._cks instanceof Set&&j._cks.has(tk))return true;
+ const jc=normCity(j.city);
+ if(jc&&(clean(jc)===tk||clean(jc).replace(/\s+/g,'')===tkCompact))return true;
+ const rawClean=stripNestedParens(String(j.city||''));
+ if(rawClean.includes('/')){
+  for(const seg of rawClean.split('/')){
+   const sc=normCity(seg);
+   if(sc&&(clean(sc)===tk||clean(sc).replace(/\s+/g,'')===tkCompact))return true;
+  }
+ }
+ return false;
 }
 
 /* Deterministic FNV-1a company monogram */
@@ -1592,11 +1823,11 @@ const isFreelanceJob=j=>
  /پروژه[\u200c ]?ای|فریلنس/i.test(String(j.title||'')+' '+String(j.occupation||''));
 
 function freshnessBadge(j){
- const raw=j.firstSeenAt||j.postedAt;if(!raw)return null;
- const ts=Date.parse(raw);if(!Number.isFinite(ts))return null;
+ if(!j.postedAt)return null;
+ const ts=Date.parse(j.postedAt);if(!Number.isFinite(ts))return null;
  const age=Date.now()-ts;
- if(age<=86400000)return {cls:'today',label:'امروز'};
- if(age<=7*86400000)return {cls:'week',label:'این هفته'};
+ if(age<=86400000)return {cls:'today',label:'انتشار: امروز'};
+ if(age<=7*86400000)return {cls:'week',label:'انتشار: این هفته'};
  return null;
 }
 
@@ -1646,6 +1877,12 @@ function notice(s,undo){
  noticeTimer=setTimeout(()=>box.replaceChildren(),8000);
 }
 
+function setIntakeError(text,offerPaste=false){
+ msg('error',text||'');
+ const btn=$('error-paste');
+ if(btn)btn.hidden=!text||!offerPaste;
+}
+
 /* Error Shake Micro-Interaction */
 function triggerShake(){
  const card=$('intake');
@@ -1676,66 +1913,65 @@ if(typeof ResizeObserver==='function'){
  segRO.observe($('typeseg'));
 }
 
-/* Editorial Live Matching Transition Sheet (#kc-match-stage) */
+/* Truthful Async Wait Stage (#kc-match-stage) — ONLY shown during real async feed fetch */
 function cancelMatchStage(){
- for(const t of stageTimers)clearTimeout(t);
- stageTimers=[];
+ waitingForFeed=null;
  const ov=$('match-stage');
  if(ov){ov.hidden=true;ov.classList.remove('is-leaving')}
 }
-function openMatchStage(step0Label='خواندن پروفایل'){
- cancelMatchStage();
+function openFeedWaitStage(skills){
  const ov=$('match-stage');
  if(!ov)return;
- const steps=[...ov.querySelectorAll('#kc-match-steps li')];
  const skillHost=$('match-skills');
- if(steps[0]){const t=steps[0].querySelector('.kc-step-txt');if(t)t.textContent=step0Label}
- if(steps[1]){const t=steps[1].querySelector('.kc-step-txt');if(t)t.textContent='شناسایی مهارت‌ها'}
- if(steps[2]){const t=steps[2].querySelector('.kc-step-txt');if(t)t.textContent=jobs.length>0?`رتبه‌بندی ${fa(jobs.length)} آگهی ایران`:'رتبه‌بندی آگهی‌های ایران'}
- steps.forEach((li,i)=>li.className=i===0?'is-active':'');
  skillHost.replaceChildren();
+ for(const skill of (Array.isArray(skills)?skills:[]).slice(0,6)){
+  const chip=node('span',null),b=node('bdi',skill);b.dir='auto';chip.append(b);skillHost.append(chip);
+ }
+ msg('stage-status','دریافت فهرست آگهی‌ها...');
+ $('stage-retry').hidden=net!=='offline';
  $('start').hidden=true;
  $('results').hidden=true;
  $('alt').hidden=true;
  ov.classList.remove('is-leaving');
  ov.hidden=false;
 }
-function playMatchTransition(skills,onDone,opts={}){
+function updateWaitStage(slow=false){
  const ov=$('match-stage');
- if(!ov||reducedMotion()){cancelMatchStage();onDone?.();return}
- if(!opts.alreadyOpen)openMatchStage(opts.step0||'خواندن پروفایل');
- const steps=[...ov.querySelectorAll('#kc-match-steps li')];
- const skillHost=$('match-skills');
- skillHost.replaceChildren();
- const list=(Array.isArray(skills)?skills:[]).slice(0,6);
- list.forEach((skill,i)=>{
-  stageTimers.push(setTimeout(()=>{
-   const chip=node('span',null);const b=node('bdi',skill);b.dir='auto';chip.append(b);
-   skillHost.append(chip);
-  },60+i*65));
- });
- const t1=opts.alreadyOpen?80:200;
- const t2=opts.alreadyOpen?220:420;
- const t3=opts.alreadyOpen?340:580;
- stageTimers.push(setTimeout(()=>{
-  steps[0]?.classList.replace('is-active','is-done');
-  steps[1]?.classList.add('is-active');
- },t1));
- stageTimers.push(setTimeout(()=>{
-  steps[1]?.classList.replace('is-active','is-done');
-  steps[2]?.classList.add('is-active');
- },t2));
- stageTimers.push(setTimeout(()=>{
-  steps[2]?.classList.replace('is-active','is-done');
-  ov.classList.add('is-leaving');
-  stageTimers.push(setTimeout(()=>{
-   ov.hidden=true;ov.classList.remove('is-leaving');
-   onDone?.();
-  },140));
- },t3));
+ if(!ov||ov.hidden)return;
+ if(net==='offline'){
+  msg('stage-status','دریافت فهرست آگهی‌ها با خطا روبه‌رو شد.');
+  $('stage-retry').hidden=false;
+ }else if(slow){
+  msg('stage-status','دریافت فهرست آگهی‌ها کندتر از حد معمول است...');
+  $('stage-retry').hidden=false;
+ }else{
+  msg('stage-status','دریافت فهرست آگهی‌ها...');
+  $('stage-retry').hidden=true;
+ }
+}
+on('stage-cancel',()=>{cancelMatchStage();place('start',{push:false});$('go').focus({preventScroll:true})});
+on('stage-retry',()=>sync(true));
+
+/* Mount Shared Single-Instance Panels (#kc-profile & #kc-ai-box) cleanly per view */
+function mountSharedPanels(){
+ const prof=$('profile'),aiBox=$('ai-box');
+ const profSlot=showing==='start'?$('intake-profile-slot'):$('results-profile-slot');
+ const aiSlot=showing==='start'?$('intake-ai-slot'):$('results-ai-slot');
+ if(prof&&profSlot&&prof.parentElement!==profSlot)profSlot.append(prof);
+ if(aiBox&&aiSlot&&aiBox.parentElement!==aiSlot)aiSlot.append(aiBox);
+ if(prof){
+  if(showing==='start'){
+   prof.hidden=!intakeProfileOpen||!userInput();
+   prof.open=intakeProfileOpen&&!prof.hidden;
+   const btn=$('edit-merged');
+   if(btn)btn.setAttribute('aria-expanded',String(!prof.hidden&&prof.open));
+  }else{
+   prof.hidden=!query||isSample;
+  }
+ }
 }
 
-/* 2-Tab Intake Switcher */
+/* 2-Tab Intake Switcher (never discards sources in the other tab!) */
 function switchTab(tab,focusInput=false){
  activeTab=tab==='text'?'text':'file';
  const isFile=activeTab==='file';
@@ -1744,14 +1980,15 @@ function switchTab(tab,focusInput=false){
  $('pane-file').hidden=!isFile;
  $('pane-text').hidden=isFile;
  syncSegThumb($('intaketabs'));
- msg('error','');
- if(focusInput)(isFile?$('drop'):$('text')).focus({preventScroll:true});
+ setIntakeError('',false);
+ if(focusInput)(isFile?($('drop').hidden?$('file-pill-replace'):$('drop')):$('text')).focus({preventScroll:true});
 }
 on('tab-file',()=>switchTab('file',false));
 on('tab-text',()=>switchTab('text',false));
+on('error-paste',()=>{setIntakeError('',false);switchTab('text',true)});
 requestAnimationFrame(()=>syncSegThumb($('intaketabs')));
 
-/* LinkedIn URL Detector (clean, direct, zero clutter) */
+/* Strict Personal LinkedIn URL Validator & Multi-Source Deterministic Merger */
 function linkAddress(value){
  const s=String(value||'').trim();
  if(!s||s.length>1500||/[\s\\\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(s))return '';
@@ -1760,25 +1997,46 @@ function linkAddress(value){
  try{
   const slug=decodeURIComponent(m[1]);
   if(!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,119}$/u.test(slug))return '';
-  return 'https://www.linkedin.com/in/'+encodeURIComponent(slug)+'/';
+  const canonical='https://www.linkedin.com/in/'+encodeURIComponent(slug)+'/';
+  return kcProfileId(canonical)?canonical:'';
  }catch{return ''}
 }
-const withoutLinks=s=>String(s||'').replace(/(?:https?:\/\/|www\.)[^\s،؛]+|(?:[\w-]+\.)?linkedin\.com[^\s،؛]*/ig,' ').trim();
-const userInput=()=>{
- const file=withoutLinks($('preview').value),typed=withoutLinks($('text').value);
- if(activeTab==='text')return typed||file;
- return file||typed;
-};
-
-function syncLinkedInBadge(){
- const raw=$('text').value.trim();
- const url=linkAddress(raw);
- const badge=$('li-badge'),a=$('openprofile');
- badge.hidden=!url;
- if(url){a.href=url;a.hidden=false}
- else{a.removeAttribute('href');a.hidden=true}
- if(!url)$('li-fallback').hidden=true;
+const withoutLinks=s=>String(s||'').replace(/(?:https?:\/\/|www\.)[^\s،؛]+|(?:[\w-]+\.)*linkedin\.com(?:\.[\w.-]+)?\/[^\s،؛]*/ig,' ').trim();
+const headingLineRe=/^(?:سربرگ|خلاصه(?:\s+حرفه‌ای)?|هدف(?:\s+شغلی)?|سوابق(?:\s+(?:شغلی|کاری))?|تجربه(?:\s+کاری)?|مهارت(?:\s*ها|‌ها)?(?:\s+تکمیلی)?|در\s+حال\s+یادگیری|تحصیلات|پروژه(?:\s*ها|‌ها)?|گواهی(?:\s*ها|‌ها)?|زبان(?:\s*ها|‌ها)?|سایر|summary|objective|(?:work\s+)?experience|skills|learning|education|projects|certifications?|languages|other)\s*[:：]?$/iu;
+function mergeSourceTexts(parts){
+ const seen=new Set(),blocks=[];
+ let lastNorm='';
+ for(const part of parts){
+  const s=String(part||'').trim();
+  if(!s)continue;
+  const lines=[];
+  for(const rawLine of s.split(/\r?\n/)){
+   const trimmed=rawLine.trim();
+   if(!trimmed){if(lines.length&&lines[lines.length-1]!=='')lines.push('');continue}
+   const norm=trimmed.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+   if(headingLineRe.test(trimmed)){
+    if(norm!==lastNorm){lines.push(trimmed);lastNorm=norm}
+    continue;
+   }
+   if(seen.has(norm))continue;
+   seen.add(norm);lastNorm=norm;lines.push(trimmed);
+  }
+  while(lines.length&&lines[lines.length-1]==='')lines.pop();
+  if(lines.length)blocks.push(lines.join('\n'));
+ }
+ return blocks.join('\n\n');
 }
+function activeSourceParts(){
+ return {
+  fileText:withoutLinks($('preview').value),
+  liText:withoutLinks(linkedInImportedText),
+  typedText:withoutLinks($('text').value)
+ };
+}
+const userInput=()=>{
+ const {fileText,liText,typedText}=activeSourceParts();
+ return mergeSourceTexts([fileText,liText,typedText]);
+};
 
 for(const id of ['level','plevel']){
  $(id).append(new Option('مشخص نشده',''));
@@ -1789,14 +2047,104 @@ const intake=createIntake({
  $,msg,fa,node,
  parse:raw=>parseResumeProfile(raw,{analyzeProfile}),
  withoutLinks,digits,splitSkills,
- changed:()=>{clearTimeout(previewTimer);invalidateSource();msg('error','')}
+ changed:()=>{clearTimeout(previewTimer);invalidateSource();setIntakeError('',false);syncSourceChips();syncAiBox()}
 });
 
-/* Quiet Semantic AI adapter */
+/* Sanctioned LinkedIn Integration (P0.C: Strictly Exclusive States) */
+const linkedInAllowed=()=>document.documentElement.dataset.kcLinkedin==='enabled'&&document.documentElement.dataset.kcSites!=='true';
+const rawLinkedInInput=()=>$('li-url').value.trim();
+const validLinkedInUrl=()=>linkAddress(rawLinkedInInput());
+const linkedInWidget=createLinkedIn({
+ container:$('li-host'),
+ getAddress:()=>validLinkedInUrl(),
+ getText:()=>$('text').value,
+ readResume,
+ setText:(text)=>{
+  const cleanText=String(text||'').trim();
+  if(!cleanText)return false;
+  linkedInImportedText=cleanText;
+  linkedInImportedUrl=validLinkedInUrl();
+  syncLinkedInState();
+  changed();
+  syncProfile();
+  return true;
+ }
+});
+function mirrorLinkedInFromText(){
+ const raw=$('text').value;
+ const m=raw.match(/(?:https?:\/\/)?(?:[\w-]+\.)*linkedin\.com(?:\.[\w.-]+)?\/[^\s،؛()<>"']*/i);
+ if(m&&(!rawLinkedInInput()||liUrlMirroredFromText)){
+  $('li-url').value=m[0].trim();
+  liUrlMirroredFromText=true;
+ }else if(!m&&liUrlMirroredFromText){
+  $('li-url').value='';
+  liUrlMirroredFromText=false;
+ }
+}
+function syncLinkedInState(){
+ const raw=rawLinkedInInput();
+ const valid=validLinkedInUrl();
+ $('li-clear').hidden=!raw;
+ $('li-invalid').hidden=true;
+ $('li-host').hidden=true;
+ $('li-fallback').hidden=true;
+ const openLink=$('openprofile');
+ if(valid){openLink.href=valid;openLink.hidden=false}
+ else{openLink.removeAttribute('href');openLink.hidden=true}
+ if(!raw){linkedInWidget.close();return}
+ if(!valid){linkedInWidget.close();$('li-invalid').hidden=false;return}
+ if(linkedInImportedText&&linkedInImportedUrl===valid){linkedInWidget.close();return}
+ if(linkedInAllowed()){
+  $('li-host').hidden=false;
+  linkedInWidget.refresh();
+  return;
+ }
+ linkedInWidget.close();
+ $('li-fallback').hidden=false;
+}
+$('li-url').oninput=()=>{
+ liUrlMirroredFromText=false;
+ setIntakeError('',false);
+ syncLinkedInState();
+};
+on('li-clear',()=>{
+ if(liUrlMirroredFromText&&!withoutLinks($('text').value))$('text').value='';
+ liUrlMirroredFromText=false;
+ $('li-url').value='';
+ setIntakeError('',false);
+ syncLinkedInState();
+ $('li-url').focus({preventScroll:true});
+});
+on('li-pill-rm',()=>{
+ linkedInImportedText='';linkedInImportedUrl='';
+ linkedInWidget.reset();
+ syncLinkedInState();
+ changed();syncProfile();
+});
+on('li-tidy',()=>{
+ switchTab('text',false);
+ const cleaned=kcTidyCareer($('text').value);
+ if(cleaned){
+  $('text').value=cleaned;liUrlMirroredFromText=false;
+  changed();syncProfile();
+  notice('متن کپی‌شده از لینکدین مرتب شد.');
+ }else{
+  setIntakeError('متن کپی‌شده از پروفایل لینکدین را در کادر متن جای‌گذاری کن تا مرتب شود.',false);
+  $('text').focus({preventScroll:true});
+ }
+});
+
+/* Reversible Opt-In Cloud AI (P0.D: Discovery + Semantic, ZERO Auto-POST) */
+const cloudAiAvailable=()=>
+ (document.documentElement.dataset.kcSemantic==='enabled'||document.documentElement.dataset.kcDiscover==='enabled')&&
+ document.documentElement.dataset.kcSites!=='true';
+const semRoleLookup=new Map(roleIndex.flatMap(([,items])=>items.map(([s])=>[clean(s),s])));
+const semSkillLookup=new Map(canonicalSkillIndex);
+
 function syncSemanticPill(){
  const pill=$('semantic-pill');
  if(!pill)return;
- const visible=!semState.hidden&&!!semState.status;
+ const visible=aiOptIn&&!semState.hidden&&!!semState.status;
  pill.hidden=!visible;
  if(visible){
   msg('semantic-pill-txt',semState.status.includes('اعمال شد')?'رتبه‌بندی معنایی فعال':semState.status.includes('در حال')?'در حال تقویت معنایی...':'');
@@ -1804,6 +2152,7 @@ function syncSemanticPill(){
   $('semantic-pill-reset').textContent=semState.resetLabel||'حالت عادی';
   if(!$('semantic-pill-txt').textContent)pill.hidden=true;
  }
+ syncAiBox();
 }
 const semProxy={
  semantic:{
@@ -1832,7 +2181,7 @@ const semProxy={
  },
  semanticTerms:{
   get textContent(){return semState.terms},
-  set textContent(v){semState.terms=String(v||'')}
+  set textContent(v){semState.terms=String(v||'');syncAiBox()}
  }
 };
 const semantic=createSemantic({
@@ -1840,21 +2189,216 @@ const semantic=createSemantic({
  msg:(id,text)=>{if(semProxy[id])semProxy[id].textContent=text},
  fa,clean,roleIndex,canonicalSkillIndex,paint
 });
-on('semantic-pill-reset',()=>{if(typeof semResetFn==='function')semResetFn()});
 
-function updateFilePillMeta(){
- if(!lastFile)return;
- const s=intake.summary('');
- const metaParts=[];
- if(s.skillCount>0)metaParts.push(fa(s.skillCount)+' مهارت شناسایی شد');
- metaParts.push('آماده تحلیل');
- msg('file-pill-meta',metaParts.join(' · '));
+const discState={hidden:true,disabled:false,stopHidden:true,terms:'',status:'',optClick:null,stopClick:null};
+const discProxy={
+ discover:{get hidden(){return discState.hidden},set hidden(v){discState.hidden=!!v}},
+ discoverOpt:{
+  get disabled(){return discState.disabled},
+  set disabled(v){discState.disabled=!!v},
+  get onclick(){return discState.optClick},
+  set onclick(fn){discState.optClick=fn},
+  focus(){}
+ },
+ discoverStop:{
+  get hidden(){return discState.stopHidden},
+  set hidden(v){discState.stopHidden=!!v},
+  get onclick(){return discState.stopClick},
+  set onclick(fn){discState.stopClick=fn}
+ },
+ discoverTerms:{get textContent(){return discState.terms},set textContent(v){discState.terms=String(v||'')}},
+ discoverStatus:{get textContent(){return discState.status},set textContent(v){discState.status=String(v||'')}}
+};
+let activeDiscoveryEpoch=0;
+const discovery=createDiscovery({
+ $:id=>discProxy[id],
+ msg:(id,text)=>{if(discProxy[id])discProxy[id].textContent=text},
+ getPlan:()=>{
+  const prof=showing==='results'&&query?baseProfile:(analysis?intake.current():null);
+  return prof?discoveryPlan(prof,prefs.role||'',discoverySignals):null;
+ },
+ ready:()=>aiOptIn&&!isSample&&Boolean(showing==='results'?query:userInput()),
+ done:outcome=>{
+  aiDiscoverInFlight=false;
+  if(!aiOptIn||activeDiscoveryEpoch!==searchEpoch)return;
+  if(outcome&&!outcome.failed&&outcome.role){
+   discoveredRole=outcome.role;
+   discoveredReport=outcome;
+   aiFallbackReason='';
+  }else{
+   discoveredRole='';
+   discoveredReport=null;
+   aiFallbackReason=outcome?.description||'تحلیل پیشنهادی در دسترس نبود.';
+  }
+  syncAiBox();
+ }
+});
+
+function computeAllowlistedPreview(){
+ const raw=showing==='results'&&query?query:userInput();
+ if(!raw)return {plan:null,hasSem:false,text:''};
+ const prof=showing==='results'&&query?baseProfile:(analysis?intake.current():parseResumeProfile(raw,{analyzeProfile}));
+ const target=prefs.role||'';
+ const plan=document.documentElement.dataset.kcDiscover==='enabled'?discoveryPlan(prof,target,discoverySignals):null;
+ let semRole='',semSkills=[];
+ if(document.documentElement.dataset.kcSemantic==='enabled'){
+  semRole=semRoleLookup.get(clean(target||prof.role||''))||'';
+  const blocked=new Set([...(prof.learning||[]),...(prof.negated||[])].map(x=>semSkillLookup.get(clean(x))));
+  semSkills=[...new Set((prof.skills||[]).map(x=>semSkillLookup.get(clean(x))).filter(s=>s&&!blocked.has(s)))].slice(0,10);
+ }
+ const hasSem=Boolean(semRole||semSkills.length);
+ const lines=[];
+ if(plan?.terms?.length)lines.push(...plan.terms);
+ else if(hasSem){
+  if(semRole)lines.push('عنوان · '+semRole);
+  if(semSkills.length)lines.push('مهارت‌ها · '+semSkills.join('، '));
+ }
+ return {plan,hasSem,text:lines.join(' | ')};
 }
+
+function syncAiBox(){
+ const box=$('ai-box');
+ if(!box)return;
+ const avail=cloudAiAvailable();
+ const hasBody=showing==='results'?(!isSample&&Boolean(query)):Boolean(userInput());
+ box.hidden=!avail||!hasBody;
+ $('ai-optin').setAttribute('aria-pressed',String(aiOptIn));
+ $('ai-undo').hidden=!aiOptIn;
+ if(avail&&hasBody){
+  const prev=computeAllowlistedPreview();
+  msg('ai-terms',prev.text?'واژه‌های مجاز ارسالی: '+prev.text:'کلیدواژهٔ مجازی در متن شناسایی نشد؛ تطبیق محلی انجام می‌شود.');
+  $('ai-optin').disabled=!aiOptIn&&!prev.plan&&!prev.hasSem;
+ }
+ const showRole=aiOptIn&&discoveredReport&&!discoveredReport.failed;
+ $('ai-role-box').hidden=!showRole;
+ msg('ai-role-desc',showRole?discoveredReport.description:'');
+
+ const semApplied=aiOptIn&&semState.status.includes('اعمال شد');
+ const semRunning=aiOptIn&&semState.status.includes('در حال');
+ const semFailed=aiOptIn&&semState.status.includes('ترتیب عادی حفظ شد');
+ if(!aiOptIn||isSample){
+  msg('match-mode','تطبیق محلی در مرورگر');
+ }else if(aiDiscoverInFlight||semRunning){
+  msg('match-mode',aiDiscoverInFlight?'بررسی مسیر شغلی پیشنهادی...':'در حال رتبه‌بندی معنایی...');
+ }else if(discoveredRole||semApplied){
+  msg('match-mode','تطبیق محلی + پیشنهاد و رتبه‌بندی معنایی (با اجازهٔ شما)');
+ }else if(aiFallbackReason||semFailed){
+  msg('match-mode','تطبیق محلی حفظ شد (سرویس معنایی در دسترس نبود)');
+ }else{
+  msg('match-mode','تطبیق محلی در مرورگر');
+ }
+}
+
+function disableCloudAi(repaint=true){
+ aiOptIn=false;aiRunKey='';discoveredRole='';discoveredReport=null;aiFallbackReason='';aiDiscoverInFlight=false;
+ discovery.clear();semantic.reset();
+ msg('ai-status','');
+ syncAiBox();
+ if(repaint&&showing==='results')paint();
+}
+
+async function maybeRunCloudAi(){
+ if(!aiOptIn||!cloudAiAvailable()||isSample||!query||!jobs.length)return;
+ const nextKey=JSON.stringify([searchEpoch,feedEpoch,query,prefs.role||'']);
+ if(nextKey===aiRunKey)return;
+ aiRunKey=nextKey;
+ const myEpoch=searchEpoch;
+ discoveredRole='';discoveredReport=null;aiFallbackReason='';
+ if(document.documentElement.dataset.kcDiscover==='enabled'){
+  discovery.preview();
+  if(!discState.hidden&&typeof discState.optClick==='function'){
+   aiDiscoverInFlight=true;activeDiscoveryEpoch=myEpoch;
+   msg('ai-status','بررسی مسیر شغلی پیشنهادی...');syncAiBox();
+   await discState.optClick();
+   if(!aiOptIn||myEpoch!==searchEpoch)return;
+  }
+ }
+ if(document.documentElement.dataset.kcSemantic==='enabled'){
+  semantic.prepare(jobs,baseProfile,prefs.role||discoveredRole||'');
+  msg('ai-status','در حال رتبه‌بندی معنایی...');syncAiBox();
+  await semantic.searchApproved();
+  if(!aiOptIn||myEpoch!==searchEpoch)return;
+ }
+ const ok=Boolean(discoveredRole||semState.status.includes('اعمال شد'));
+ msg('ai-status',ok?'آماده نمایش':(aiFallbackReason||semState.status||'تطبیق محلی حفظ شد (سرویس معنایی در دسترس نبود)'));
+ syncAiBox();
+ if(showing==='results')paint();
+}
+
+on('ai-optin',()=>{
+ if(aiOptIn){disableCloudAi(true);return}
+ aiOptIn=true;aiRunKey='';aiFallbackReason='';
+ msg('ai-status',showing==='results'&&jobs.length?'در حال آماده‌سازی...':'پس از جست‌وجو با اجازهٔ شما اجرا می‌شود.');
+ syncAiBox();
+ if(showing==='results')maybeRunCloudAi();
+});
+on('ai-undo',()=>disableCloudAi(true));
+on('semantic-pill-reset',()=>{if(typeof semResetFn==='function')semResetFn();disableCloudAi(true)});
+on('ai-edit-role',()=>{
+ if(showing!=='results')return;
+ showFilters(true);
+ if(!$('role').value&&discoveredRole)$('role').value=discoveredRole;
+ $('role').focus();
+});
+
+/* Active Coexisting Source Chips & Merged Summary (P0.B) */
+function syncSourceChips(){
+ const {fileText,liText,typedText}=activeSourceParts();
+ const hasFile=Boolean(lastFile);
+ const hasLi=Boolean(liText);
+ const hasText=Boolean(typedText);
+ $('drop').hidden=hasFile;
+ $('file-pill').hidden=!hasFile;
+ $('li-pill').hidden=!hasLi;
+ $('text-pill').hidden=!hasText;
+ $('source-list').hidden=!hasFile&&!hasLi&&!hasText;
+ if(hasFile&&!reader){
+  const fProf=fileText?parseResumeProfile(fileText,{analyzeProfile}):null;
+  const fCount=fProf?.skills?.length||0;
+  msg('file-pill-meta',(fCount>0?fa(fCount)+' مهارت شناسایی شد · ':'')+'آماده تحلیل');
+ }
+ if(hasLi){
+  const lProf=parseResumeProfile(liText,{analyzeProfile});
+  msg('li-pill-meta',[(lProf.role||''),lProf.skills?.length?fa(lProf.skills.length)+' مهارت':'تأییدشده'].filter(Boolean).join(' · '));
+ }
+ if(hasText){
+  const tProf=parseResumeProfile(typedText,{analyzeProfile});
+  const words=(typedText.match(/[\p{L}\p{N}]+/gu)||[]).length;
+  msg('text-pill-meta',[tProf.role||'',tProf.skills?.length?fa(tProf.skills.length)+' مهارت':fa(words)+' واژه'].filter(Boolean).join(' · '));
+ }
+ const activeCount=(fileText?1:0)+(liText?1:0)+(typedText?1:0);
+ const merged=userInput();
+ $('merged-preview').hidden=!merged;
+ if(merged){
+  const s=analysis?intake.summary(''):parseResumeProfile(merged,{analyzeProfile});
+  const roleTxt=s.role||'بدون عنوان صریح';
+  const skCount=Array.isArray(s.skills)?s.skills.length:(s.skillCount||0);
+  const srcBadge=activeCount>1?'ادغام '+fa(activeCount)+' منبع · ':'';
+  msg('merged-summary',srcBadge+'هدف: '+roleTxt+' · '+fa(skCount)+' مهارت');
+ }else{
+  intakeProfileOpen=false;
+ }
+ mountSharedPanels();
+}
+on('edit-merged',()=>{
+ if(!userInput())return;
+ if(!analysis)syncProfile();
+ intakeProfileOpen=!intakeProfileOpen;
+ mountSharedPanels();
+ if(intakeProfileOpen)$('prole').focus({preventScroll:true});
+});
+on('file-pill-replace',()=>$('file').click());
+on('text-pill-rm',()=>{
+ const liOnly=liUrlMirroredFromText&&rawLinkedInInput()?rawLinkedInInput():'';
+ $('text').value=liOnly;
+ changed();syncProfile();
+});
+
 function syncProfile(){
  clearTimeout(previewTimer);
  const body=userInput();analysis=intake.reset(body);
- $('profile').hidden=!body;
- updateFilePillMeta();
+ syncSourceChips();
+ syncAiBox();
 }
 function clearReviewDrafts(drop=true){
  resetReview();if(drop)reviewNotes.clear();$('evaluate').open=false;
@@ -1862,27 +2406,35 @@ function clearReviewDrafts(drop=true){
  $('altbody').replaceChildren();openKeys.clear();selection=[];
 }
 function invalidateSource(){
+ ++searchEpoch;
+ cancelMatchStage();
+ discovery.cancel();
  semantic.reset();
- if(showing!=='start'||(!query&&!rendered.length&&!search.length&&!baseProfile.targetOnly))return;
- clearReviewDrafts();query='';baseProfile={};isSample=false;search=[];rendered=[];companyFilter='';selectedJobKey='';delete prefs.role;
- $('list').replaceChildren();$('chips').replaceChildren();$('insights').hidden=true;$('insights').replaceChildren();
- msg('summary','');msg('prof-skills','');$('linkmatch').hidden=true;msg('linkmatch-txt','');filtersFrom(prefs);stats();
+ if(!query&&!rendered.length&&!search.length&&!baseProfile.targetOnly)return;
+ if(showing==='start'){
+  clearReviewDrafts();query='';baseProfile={};isSample=false;search=[];rendered=[];companyFilter='';selectedJobKey='';inferredCity='';
+  $('list').replaceChildren();$('chips').replaceChildren();$('insights').hidden=true;$('insights').replaceChildren();
+  msg('summary','');msg('prof-skills','');$('linkmatch').hidden=true;msg('linkmatch-txt','');$('inferred-city').hidden=true;
+  filtersFrom(prefs);stats();
+ }
 }
 function changed(){
+ disableCloudAi(false);
  invalidateSource();resetReview();
- clearTimeout(previewTimer);intake.clear();semantic.reset();analysis=null;msg('error','');
- $('profile').hidden=!userInput();
+ clearTimeout(previewTimer);intake.clear();analysis=null;setIntakeError('',false);
+ syncSourceChips();
+ syncAiBox();
  if($('profile').open&&document.activeElement?.closest('#kc-profile'))syncProfile();
- else previewTimer=setTimeout(syncProfile,200);
+ else previewTimer=setTimeout(syncProfile,180);
 }
-$('text').oninput=()=>{syncLinkedInBadge();$('li-fallback').hidden=true;changed()};
+$('text').oninput=()=>{mirrorLinkedInFromText();syncLinkedInState();changed()};
 $('profile').addEventListener('focusin',()=>{if(!analysis)syncProfile()});
 $('profile').oninput=intake.edit;
 $('profile').ontoggle=()=>{if($('profile').open&&!analysis)syncProfile()};
-on('reparse',()=>{if(!analysis)syncProfile();invalidateSource();intake.reparse();focus('prole')});
+on('reparse',()=>{if(!analysis)syncProfile();invalidateSource();intake.reparse();syncSourceChips();focus('prole')});
 on('restore',()=>{invalidateSource();syncProfile();focus('prole')});
 
-/* File Upload (.pdf, .docx, .txt, .md, .zip) -> Internal Extraction + Sleek Pill (ZERO raw text dump) */
+/* File Upload (.pdf, .docx, .txt, .md, .zip) -> Internal Extraction + Parser Error Safety */
 function normalizeForReader(file){
  if(!file)return file;
  const isMd=/\.md$/i.test(file.name||'')||file.type==='text/markdown';
@@ -1890,54 +2442,66 @@ function normalizeForReader(file){
  return file;
 }
 function fileStart(file,ocr=false,password=''){
+ ++searchEpoch;
  reader?.abort();reader=null;readTask=null;pendingFile=null;
- $('locked').hidden=true;$('pdfpass').value='';$('ocr').hidden=true;msg('progress','');msg('error','');
+ $('locked').hidden=true;$('pdfpass').value='';$('ocr').hidden=true;$('cancel-read').hidden=true;
+ msg('progress','');setIntakeError('',false);
  $('drop').dataset.scanning='false';
  lastFile=file;$('file').value='';$('preview').value='';
- $('drop').hidden=!!file;
- $('file-pill').hidden=!file;
  if(file){
   msg('file-pill-name',file.name);
-  msg('file-pill-meta','در حال خواندن...');
+  msg('file-pill-meta','خواندن فایل رزومه...');
  }else{
   msg('filetitle','فایل رزومه را اینجا رها کن یا انتخاب کن');
  }
  $('go').disabled=false;changed();
- if(!file)return;
+ if(!file){syncProfile();return}
+ const myEpoch=++searchEpoch;
  const ctrl=new AbortController();reader=ctrl;
- const finish=()=>{$('go').disabled=false;reader=null;$('drop').dataset.scanning='false'};
- $('go').disabled=true;
+ const finish=()=>{$('go').disabled=false;$('cancel-read').hidden=true;reader=null;$('drop').dataset.scanning='false'};
+ $('go').disabled=true;$('cancel-read').hidden=false;
  $('drop').dataset.scanning='true';
- msg('progress','در حال خواندن فایل...');
+ msg('progress','خواندن فایل رزومه...');
  const timeout=setTimeout(()=>{
   if(ctrl===reader){
    ctrl.abort();finish();msg('progress','');
-   $('drop').hidden=false;$('file-pill').hidden=true;lastFile=null;
-   msg('error','خواندن فایل طول کشید. دوباره تلاش کن یا متن را وارد کن.');
+   lastFile=null;$('preview').value='';
+   if(showing!=='start')place('start',{push:false});
+   syncProfile();
+   setIntakeError('خواندن فایل بیش از حد طول کشید. دوباره تلاش کن یا متن رزومه را وارد کن.',true);
   }
  },60000);
- readTask=readResume(normalizeForReader(file),{signal:ctrl.signal,ocr,password:password||undefined,onProgress:s=>{if(reader===ctrl)msg('progress',s)}}).then(data=>{
-  if(ctrl!==reader)return;
+ readTask=readResume(normalizeForReader(file),{signal:ctrl.signal,ocr,password:password||undefined,onProgress:s=>{if(reader===ctrl)msg('progress',s||'خواندن فایل رزومه...')}}).then(data=>{
+  if(ctrl!==reader||myEpoch!==searchEpoch)return;
   const extracted=String(data?.text||'').trim();
   if(!extracted){
-   $('drop').hidden=false;$('file-pill').hidden=true;lastFile=null;
-   msg('error','این PDF تصویری است و متن ندارد؛ نسخهٔ متنی یا لینکدین را وارد کن.');
+   lastFile=null;$('preview').value='';
    if(data?.canOCR&&!ocr){pendingFile={file};$('ocr').hidden=false}
    msg('progress','');
+   if(showing!=='start')place('start',{push:false});
+   syncProfile();
+   setIntakeError('این PDF تصویری است و متن ندارد؛ نسخهٔ متنی را وارد کن'+(data?.canOCR&&!ocr?' یا دکمهٔ OCR را بزن.':'.'),true);
    return;
   }
+  msg('progress','استخراج مهارت‌ها و سوابق...');
   $('preview').value=extracted;
   if(data?.canOCR&&!ocr){pendingFile={file};$('ocr').hidden=false}
   msg('progress','');
   changed();syncProfile();
  }).catch(err=>{
   if(ctrl!==reader)return;
-  $('drop').hidden=false;$('file-pill').hidden=true;lastFile=null;
+  lastFile=null;$('preview').value='';
+  if(showing!=='start')place('start',{push:false});
+  syncProfile();
   const isImagePdf=err?.canOCR||err?.code==='image_only'||err?.code==='empty_pdf';
-  msg('error',isImagePdf?'این PDF تصویری است و متن ندارد؛ نسخهٔ متنی یا لینکدین را وارد کن.':(err?.code&&typeof err.code==='string'?err.message:'فایل خوانده نشد. فرمت PDF، DOCX، TXT یا MD انتخاب کن.'));
-  $('ocr').hidden=!err?.canOCR||ocr;msg('progress','');
   const locked=['encrypted','password_wrong'].includes(err?.code);
+  $('ocr').hidden=!err?.canOCR||ocr;msg('progress','');
   if(locked||err?.canOCR)pendingFile={file};
+  setIntakeError(
+   isImagePdf?'این PDF تصویری است و متن ندارد؛ نسخهٔ متنی رزومه را وارد کن.'
+   :(err?.code&&typeof err.code==='string'?err.message:'ساختار فایل خراب یا ناشناخته است؛ فایل سالم انتخاب کن یا متن رزومه را وارد کن.'),
+   !locked
+  );
   if(locked){$('locked').hidden=false;$('pdfpass').focus()}
  }).finally(()=>{clearTimeout(timeout);if(ctrl===reader)finish()});
  password='';
@@ -1946,6 +2510,14 @@ function retryFile(ocr){
  if(!pendingFile||reader)return;
  fileStart(pendingFile.file,ocr,$('pdfpass').value);
 }
+on('cancel-read',()=>{
+ if(!reader)return;
+ ++searchEpoch;
+ reader.abort();reader=null;readTask=null;
+ $('go').disabled=false;$('cancel-read').hidden=true;$('drop').dataset.scanning='false';
+ lastFile=null;$('preview').value='';msg('progress','');
+ syncProfile();
+});
 on('unlock',()=>retryFile(false));
 $('pdfpass').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();retryFile(false)}};
 on('drop',()=>$('file').click());
@@ -1954,119 +2526,95 @@ $('drop').ondragleave=()=>$('drop').classList.remove('over');
 $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(e.dataTransfer.files.length)fileStart(e.dataTransfer.files[0])};
 $('file').onchange=()=>{if($('file').files.length)fileStart($('file').files[0])};
 on('ocr',()=>retryFile(true));
-on('file-pill-rm',()=>{fileStart(null);$('drop').focus({preventScroll:true})});
+on('file-pill-rm',()=>{fileStart(null);if(activeTab==='file')$('drop').focus({preventScroll:true})});
 on('li-upload-pdf',()=>{switchTab('file',false);$('file').click()});
-
-/* Direct LinkedIn URL-Only Matching via POST /api/linkedin-public */
-function buildLinkedInProfileText(profile){
- if(!profile||typeof profile!=='object')return '';
- if(typeof profile.text==='string'&&profile.text.trim())return profile.text.trim();
- const parts=[];
- if(typeof profile.headline==='string'&&profile.headline.trim())parts.push(profile.headline.trim());
- if(typeof profile.role==='string'&&profile.role.trim()&&profile.role.trim()!==profile.headline?.trim())parts.push(profile.role.trim());
- if(typeof profile.summary==='string'&&profile.summary.trim())parts.push(profile.summary.trim());
- if(Array.isArray(profile.positions)){
-  for(const pos of profile.positions){
-   const line=typeof pos==='string'?pos:[pos?.title,pos?.company].filter(Boolean).join(' - ');
-   if(line&&line.trim())parts.push(line.trim());
-  }
- }
- if(Array.isArray(profile.skills)&&profile.skills.length){
-  parts.push('مهارت‌ها: '+profile.skills.filter(s=>typeof s==='string'&&s.trim()).join('، '));
- }
- return parts.join('\n').trim();
-}
-async function runLinkedInPublicMatch(url){
- liFetchCtrl?.abort();
- const ctrl=new AbortController();
- liFetchCtrl=ctrl;
- $('li-fallback').hidden=true;
- msg('error','');
- $('go').disabled=true;
- openMatchStage('دریافت پروفایل لینکدین...');
- const timer=setTimeout(()=>ctrl.abort(),12000);
- try{
-  const res=await fetch('/api/linkedin-public',{
-   method:'POST',credentials:'omit',cache:'no-store',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({url}),
-   signal:ctrl.signal
-  });
-  const data=await res.json().catch(()=>null);
-  if(ctrl!==liFetchCtrl)return;
-  const prof=data?.profile||(data?.text||data?.headline||data?.role?data:null);
-  if(!res.ok||data?.ok!==true||!prof)throw Error('private_or_unavailable');
-  const extractedText=buildLinkedInProfileText(prof);
-  if(!extractedText)throw Error('empty_profile');
-  const p=analyzeProfile(extractedText);
-  if(!p.role&&typeof prof.role==='string'&&prof.role.trim())p.role=prof.role.trim();
-  if(!p.role&&typeof prof.headline==='string'&&prof.headline.trim())p.role=prof.headline.trim();
-  if(Array.isArray(prof.skills)&&prof.skills.length){
-   const merged=new Set([...(p.skills||[]),...prof.skills.filter(s=>typeof s==='string'&&s.trim())]);
-   p.skills=[...merged];
-  }
-  const headline=(prof.headline||prof.role||p.role||'پروفایل لینکدین').trim();
-  p.linkedinHeadline=headline;
-  if(!p.role&&!(p.skills&&p.skills.length)&&extractedText.split(/\s+/).length<2)throw Error('insufficient_profile');
-  intake.reset(extractedText);
-  playMatchTransition(p.skills||[],()=>{
-   begin(extractedText,p,false,null,{radar:false});
-  },{alreadyOpen:true});
- }catch{
-  if(ctrl!==liFetchCtrl)return;
-  cancelMatchStage();
-  place('start',{push:false});
-  switchTab('text',false);
-  $('li-fallback').hidden=false;
-  $('text').focus({preventScroll:true});
- }finally{
-  clearTimeout(timer);
-  if(liFetchCtrl===ctrl)liFetchCtrl=null;
-  $('go').disabled=false;
- }
-}
 
 function getProfile(){if(!analysis)syncProfile();return intake.current()}
 function validYears(p){
  if(p.years!=null&&(!Number.isFinite(p.years)||p.years<0||p.years>60)){
-  msg('error','سابقه را بین صفر و ۶۰ سال وارد کن.');
-  $('profile').open=true;$('pyears').focus();return false;
+  setIntakeError('سابقه را بین صفر و ۶۰ سال وارد کن.',false);
+  if(showing==='start'){intakeProfileOpen=true;mountSharedPanels()}
+  $('profile').hidden=false;$('profile').open=true;$('pyears').focus();return false;
  }
  return true;
 }
 
-function begin(text,p,sampleMode=false,confirmed=null,opts={}){
- semantic.reset();resetReview();
+function begin(text,p,sampleMode=false,confirmed=null){
+ const myEpoch=++searchEpoch;
+ cancelMatchStage();
+ discovery.cancel();
+ semantic.reset();
+ aiRunKey='';discoveredRole='';discoveredReport=null;aiFallbackReason='';aiDiscoverInFlight=false;
+ resetReview();
  if(text!==query||sampleMode!==isSample||JSON.stringify(p.skills)!==JSON.stringify(baseProfile.skills))clearReviewDrafts();
  companyFilter='';selectedJobKey='';
+ const nextRoleKey=clean(p?.role||'').trim();
+ const roleSwitched=Boolean(!sampleMode&&lastPrimaryRoleKey&&nextRoleKey&&lastPrimaryRoleKey!==nextRoleKey);
+ if(!sampleMode&&nextRoleKey)lastPrimaryRoleKey=nextRoleKey;
  query=text;baseProfile=p;isSample=sampleMode;openKeys.clear();max=5;
- const old=prefs;
- prefs=confirmed?confirmed:{...old,remote:!!p.remoteOnly||!!old.explicitRemote,city:old.explicitCity?old.city:p.city||'',citymode:old.explicitCity?old.citymode:'prefer',rolemode:old.rolemode||'must'};
- if(sampleMode){prefs={};jobTypeFilter='all'}
+ const old={...prefs};
+ if(roleSwitched&&old.fromQuickCity){
+  delete old.city;old.explicitCity=false;old.fromQuickCity=false;includeRemoteOrUnknown=false;
+ }
+ if(sampleMode){
+  prefs={};inferredCity='';includeRemoteOrUnknown=false;jobTypeFilter='all';
+  if(aiOptIn)disableCloudAi(false);
+ }else if(confirmed){
+  prefs=confirmed;
+  inferredCity=prefs.explicitCity?'':(normCity(p.city)||'');
+ }else{
+  const keepExplicitCity=Boolean(old.explicitCity&&old.city);
+  inferredCity=normCity(p.city)||'';
+  prefs={
+   ...old,
+   remote:Boolean(p.remoteOnly||old.explicitRemote),
+   city:keepExplicitCity?old.city:'',
+   citymode:keepExplicitCity?(old.citymode||'must'):'must',
+   explicitCity:keepExplicitCity,
+   rolemode:old.rolemode||'must'
+  };
+  if(!keepExplicitCity){delete prefs.city;includeRemoteOrUnknown=false}
+ }
  selection=[];filtersFrom(prefs);syncTypeButtons();
- const finishStart=()=>{
-  showPrimary();
-  if(!sampleMode&&document.documentElement.dataset.kcSemantic==='enabled')semantic.searchApproved();
- };
- if(opts.radar&&!reducedMotion())playMatchTransition(p.skills||[],finishStart);
- else finishStart();
+ if(!jobs.length&&net==='loading'){
+  waitingForFeed={epoch:myEpoch};
+  openFeedWaitStage(p.skills||[]);
+  return;
+ }
+ showPrimary();
+ announcePolite('آماده نمایش · '+fa(rendered.length)+' فرصت متناسب پیدا شد.');
+ if(!sampleMode&&aiOptIn)maybeRunCloudAi();
 }
 
 on('go',()=>searchFromForm());
 function searchFromForm(){
- if(reader||liFetchCtrl)return;
- $('li-fallback').hidden=true;
- const rawText=$('text').value.trim();
- const onlyLinkedInUrl=activeTab==='text'&&linkAddress(rawText);
- if(onlyLinkedInUrl){
-  runLinkedInPublicMatch(onlyLinkedInUrl);
-  return;
- }
+ if(reader)return;
+ setIntakeError('',false);
  const text=userInput();
  if(!text){
-  const urlInOtherTab=linkAddress(rawText);
-  if(urlInOtherTab){switchTab('text',false);runLinkedInPublicMatch(urlInOtherTab);return}
-  msg('error',activeTab==='file'?'فایل رزومه‌ات را انتخاب کن یا به تب لینکدین و متن برو.':'لینک پروفایل لینکدین، عنوان شغلی یا متن رزومه را وارد کن.');
+  const rawLi=rawLinkedInInput();
+  const validLi=validLinkedInUrl();
+  if(rawLi&&!validLi){
+   syncLinkedInState();
+   setIntakeError('نشانی باید پروفایل شخصی linkedin.com/in/... باشد.',false);
+   triggerShake();
+   $('li-url').focus({preventScroll:true});
+   return;
+  }
+  if(validLi){
+   syncLinkedInState();
+   if(linkedInAllowed()&&!$('li-host').hidden){
+    setIntakeError('برای دریافت خلاصهٔ لینکدین، مجوز بالا را تأیید و «دریافت خلاصهٔ کاری» را بزن، یا فایل/متن رزومه را وارد کن.',false);
+    const perm=root.querySelector('#kc-linkpermission');
+    (perm||$('li-url')).focus({preventScroll:true});
+   }else{
+    setIntakeError('از پروفایل لینکدین «Save to PDF» بگیر و فایل را انتخاب کن، یا خلاصهٔ سوابق را در کادر متن بنویس.',true);
+    $('li-upload-pdf').focus({preventScroll:true});
+   }
+   triggerShake();
+   return;
+  }
+  setIntakeError(activeTab==='file'?'فایل رزومه‌ات را انتخاب کن یا متن رزومه را وارد کن.':'عنوان شغلی یا متن رزومه‌ات را وارد کن.',activeTab==='file');
   triggerShake();
   if(activeTab==='file'){$('drop').setAttribute('aria-describedby','kc-error');$('drop').focus()}
   else{$('text').setAttribute('aria-describedby','kc-error');$('text').focus()}
@@ -2076,16 +2624,17 @@ function searchFromForm(){
  const p=getProfile();
  if(!validYears(p))return;
  const finalText=intake.text()||text;
- if(!finalText){msg('error','یک بخش رزومه را کامل کن.');triggerShake();return}
- begin(finalText,p,false,null,{radar:true});
+ if(!finalText){setIntakeError('یک بخش رزومه را کامل کن.',false);triggerShake();return}
+ begin(finalText,p,false,null);
 }
 
 /* Instant Sample Launch */
 on('sample',()=>{
  const p=analyzeProfile(sample);
+ intakeProfileOpen=false;
  $('profile').open=false;
  intake.reset(sample);
- begin(sample,p,true,null,{radar:false});
+ begin(sample,p,true,null);
 });
 
 /* Segmented Type Toggle (#kc-typeseg) */
@@ -2108,19 +2657,29 @@ function clearFilterInvalid(){
  for(const id of ['wage','mode']){$(id).removeAttribute('aria-invalid');$(id).removeAttribute('aria-describedby')}
 }
 for(const id of ['wage','mode'])$(id).addEventListener('input',()=>{$(id).removeAttribute('aria-invalid');$(id).removeAttribute('aria-describedby')});
+function syncCityRemoteToggle(){
+ const wrap=$('include-remote-unknown-wrap'),cb=$('include-remote-unknown');
+ if(!wrap||!cb)return;
+ const active=Boolean(prefs.explicitCity&&prefs.city&&(prefs.citymode||'must')==='must');
+ wrap.hidden=!active;
+ cb.checked=active&&includeRemoteOrUnknown;
+}
 function filtersFrom(v){
  for(const k of keys){
   if($(k).type==='checkbox')$(k).checked=!!v[k];
   else{
-   if(k==='city'&&v[k]&&![...$(k).options].some(o=>o.value===v[k]))$(k).append(new Option(v[k],v[k]));
-   $(k).value=v[k]||'';
+   const val=k==='city'&&!v.explicitCity?'':(v[k]||'');
+   if(k==='city'&&val&&isValidSelectableCity(val)&&![...$(k).options].some(o=>o.value===val))$(k).append(new Option(val,val));
+   $(k).value=val;
   }
   if($(k+'mode'))$(k+'mode').value=v[k+'mode']||(['role','city'].includes(k)?'must':'prefer');
  }
  if($('city-quick')){
-  if(v.city&&![...$('city-quick').options].some(o=>o.value===v.city))$('city-quick').append(new Option(v.city,v.city));
-  $('city-quick').value=v.city||'';
+  const qCity=v.explicitCity&&v.city?v.city:'';
+  if(qCity&&isValidSelectableCity(qCity)&&![...$('city-quick').options].some(o=>o.value===qCity))$('city-quick').append(new Option(qCity,qCity));
+  $('city-quick').value=qCity;
  }
+ syncCityRemoteToggle();
  $('haspay').checked=onlyWithPay;
  $('sort').value=sortMode;
 }
@@ -2144,28 +2703,45 @@ on('apply',()=>{
   msg('filtererror','برای دورکاری، شرط حضور را تغییر بده.');
   $('mode').setAttribute('aria-invalid','true');$('mode').setAttribute('aria-describedby','kc-filtererror');$('mode').focus();return;
  }
- if((prefs.role||'')!==v.role){companyFilter='';clearReviewDrafts(false)}
- prefs={...v,explicitRemote:v.remote,explicitCity:!!v.city};max=5;showFilters(false);paint();focus('heading');
+ const roleChanged=(prefs.role||'')!==v.role;
+ if(roleChanged){companyFilter='';clearReviewDrafts(false)}
+ if(!v.city)includeRemoteOrUnknown=false;
+ prefs={...v,explicitRemote:v.remote,explicitCity:!!v.city,fromQuickCity:false};
+ max=5;showFilters(false);filtersFrom(prefs);paint();focus('heading');
+ if(roleChanged&&aiOptIn)maybeRunCloudAi();
 });
 on('reset',()=>{
  clearFilterInvalid();if(prefs.role)clearReviewDrafts(false);
- companyFilter='';prefs={};onlyWithPay=false;sortMode='score';jobTypeFilter='all';
+ companyFilter='';prefs={};onlyWithPay=false;sortMode='score';jobTypeFilter='all';includeRemoteOrUnknown=false;
  filtersFrom(prefs);syncTypeButtons();max=5;showFilters(false);paint();focus('heading');
 });
 $('sort').onchange=()=>{sortMode=$('sort').value||'score';max=5;paint()};
 $('haspay').onchange=()=>{onlyWithPay=$('haspay').checked;max=5;paint()};
 $('city-quick').onchange=()=>{
  const c=$('city-quick').value||'';
- if(c){prefs.city=c;prefs.citymode='must';prefs.explicitCity=true}
- else{delete prefs.city;prefs.explicitCity=false}
+ if(c){prefs.city=c;prefs.citymode='must';prefs.explicitCity=true;prefs.fromQuickCity=true}
+ else{delete prefs.city;prefs.explicitCity=false;prefs.fromQuickCity=false;includeRemoteOrUnknown=false}
  filtersFrom(prefs);max=5;paint();
 };
+$('include-remote-unknown').onchange=()=>{
+ includeRemoteOrUnknown=$('include-remote-unknown').checked;
+ max=5;paint();
+};
+on('enforce-inferred-city',()=>{
+ if(!inferredCity)return;
+ prefs.city=inferredCity;prefs.citymode='must';prefs.explicitCity=true;prefs.fromQuickCity=true;includeRemoteOrUnknown=false;
+ filtersFrom(prefs);max=5;paint();focus('heading');
+});
 
 function buildSearchURL(){
  const sp=new URLSearchParams();
- for(const k of ['role','city','mode','level','contract','must'])if(prefs[k])sp.set(k,prefs[k]);
+ for(const k of ['role','city','mode','level','contract','must']){
+  if(k==='city'&&!prefs.explicitCity)continue;
+  if(prefs[k])sp.set(k,prefs[k]);
+ }
  if(prefs.remote)sp.set('remote','1');
  if(onlyWithPay)sp.set('haspay','1');
+ if(includeRemoteOrUnknown&&prefs.explicitCity)sp.set('citywide','1');
  if(jobTypeFilter!=='all')sp.set('type',jobTypeFilter);
  if(sortMode!=='score')sp.set('sort',sortMode);
  const qs=sp.toString();
@@ -2177,22 +2753,23 @@ on('sharelink',async()=>{
  notice(ok?'لینک جست‌وجو کپی شد.':url);
 });
 
-/* Compensation Formatting */
+/* Compensation Formatting (Separating Disclosed Pay vs Period vs Monthly Median) */
+const hasDisclosedCompensation=c=>Boolean(c&&((Number.isFinite(c.min)&&c.min>0)||(Number.isFinite(c.max)&&c.max>0)));
 function formatMillion(n){
  const m=n/1e6;
  return (Number.isInteger(m)?fa(m):m.toLocaleString('fa-IR',{maximumFractionDigits:1}))+' میلیون';
 }
 function salary(j){
  const c=j.compensation;
- if(!c)return 'حقوق اعلام نشده';
+ if(!hasDisclosedCompensation(c))return 'حقوق اعلام نشده';
  const factor=c.currency==='IRR'?10:1;
  const unit=({IRR:'تومان',IRT:'تومان',USD:'دلار',EUR:'یورو'})[c.currency]||'';
- const rate=({month:'ماهانه',year:'سالانه',week:'هفتگی',day:'روزانه',hour:'ساعتی'})[c.period]||'دوره نامشخص';
+ const rate=payPeriods[c.period]||'دوره نامشخص';
  const amt=c.min&&c.max&&c.min!==c.max?fa(c.min/factor)+' تا '+fa(c.max/factor):(c.min===c.max?'':c.min?'از ':'تا ')+fa((c.min||c.max)/factor);
  return amt+' '+unit+' · '+rate;
 }
 function payPillText(j){
- const c=j.compensation;if(!c)return '';
+ const c=j.compensation;if(!hasDisclosedCompensation(c))return '';
  const isToman=['IRT','IRR'].includes(c.currency),factor=c.currency==='IRR'?10:1;
  const mn=c.min?c.min/factor:null,mx=c.max?c.max/factor:null;
  if(isToman&&c.period==='month'&&((mn&&mn>=1e6)||(mx&&mx>=1e6))){
@@ -2220,12 +2797,15 @@ const fresh=j=>Date.now()-Date.parse(j.checkedAt)<86400000&&(!j.expiresAt||Date.
 
 function preference(row){
  const j=row.j,c=j.compensation;
- if(onlyWithPay&&(!c||c.period!=='month'))return false;
+ const hasDisclosedPay=hasDisclosedCompensation(c);
+ if(onlyWithPay&&!hasDisclosedPay)return false;
  if(prefs.exclude&&splitSkills(prefs.exclude).some(s=>clean(s).trim()&&clean(j.title).includes(clean(s))))return false;
  const pay=monthlyCeiling(j);
- const jc=normCity(j.city),pc=normCity(prefs.city);
+ const cityKnown=Boolean(j.city&&!isCityPlaceholder(j.city)&&normCity(j.city));
+ const activeExplicitCity=prefs.explicitCity&&prefs.city?prefs.city:'';
+ const directCityOk=activeExplicitCity?(cityKnown?jobMatchesCity(j,activeExplicitCity):null):null;
  const tests={
-  city:jc?clean(jc)===clean(pc):null,
+  city:directCityOk,
   mode:present(j)&&present(j)===prefs.mode,
   level:(row.jl||j.requirements?.seniority)?(row.jl||j.requirements.seniority)===prefs.level:null,
   contract:j.requirements?.employmentType&&j.requirements.employmentType===prefs.contract,
@@ -2236,7 +2816,23 @@ function preference(row){
  if(prefs.must&&!skillMatch(clean([j.title,j.description,...j.skills,...j.requiredSkills,...j.preferredSkills,...j.alternativeSkillGroups.flat()].join(' ')),prefs.must))return false;
  if(prefs.role&&row.role&&!row.role.direct){if(prefs.rolemode==='must')return false;row.unmet.push('عنوان')}else if(prefs.role&&row.role)row.good.push('عنوان');
  if(prefs.must)row.good.push('مهارت');if(prefs.remote)row.good.push('فقط دورکاری');
+ if(!activeExplicitCity&&inferredCity&&jobMatchesCity(j,inferredCity)){
+  row.pref+=10;row.good.push('شهر رزومه');
+ }
  for(const [k,ok] of Object.entries(tests)){
+  if(k==='city'){
+   if(!activeExplicitCity)continue;
+   if(ok){row.pref+=10;row.good.push(names.city);continue}
+   if((prefs.citymode||'must')==='must'){
+    if(includeRemoteOrUnknown&&(present(j)==='remote'||!cityKnown)){
+     if(present(j)==='remote')row.good.push('دورکاری');else row.unknown.push(names.city);
+     continue;
+    }
+    return false;
+   }
+   (ok===false?row.unmet:row.unknown).push(names.city);
+   continue;
+  }
   if(!prefs[k])continue;
   if(ok){row.pref+=10;row.good.push(names[k])}
   else if(prefs[k+'mode']==='must')return false;
@@ -2271,7 +2867,9 @@ function editedProfileOpts(){
 
 function rerank(){
  const p={remoteOnly:!!prefs.remote,allowRelated:prefs.role?prefs.rolemode!=='must':undefined,...editedProfileOpts()};
- p.semanticScores=semantic.prepare(jobs,query?baseProfile:null,prefs.role||'');
+ const preparedScores=semantic.prepare(jobs,query?baseProfile:null,prefs.role||(aiOptIn?discoveredRole:'')||'');
+ p.semanticScores=aiOptIn?preparedScores:null;
+ if(aiOptIn&&discoveredRole)p.discoveryRole=discoveredRole;
  search=(query||prefs.role)?rank(query,prefs.role||'',p):[];
  const wantsFreelance=/فریلنس|پروژه/.test(query+' '+(prefs.role||''));
  const compare=(a,b)=>{
@@ -2290,9 +2888,15 @@ function rerank(){
  const typed=jobTypeFilter==='employment'?pool.filter(x=>!isFreelanceJob(x.j)):jobTypeFilter==='freelance'?pool.filter(x=>isFreelanceJob(x.j)):pool;
  employerCounts.clear();for(const r of typed){const key=companyKey(r.j);if(key)employerCounts.set(key,(employerCounts.get(key)||0)+1)}
  rendered=companyFilter?typed.filter(r=>companyKey(r.j)===companyFilter):typed;
- const pays=[];for(const {j} of rendered){const m=monthlyMid(j);if(m)pays.push(m)}
+ const pays=[];let nonMonthly=0;
+ for(const {j} of rendered){
+  const m=monthlyMid(j);
+  if(m)pays.push(m);
+  else if(hasDisclosedCompensation(j.compensation))nonMonthly++;
+ }
  pays.sort((a,b)=>a-b);
  lastPayCount=pays.length;
+ lastNonMonthlyPayCount=nonMonthly;
  lastPayMedian=pays.length>=3?(pays.length%2?pays[(pays.length-1)/2]:(pays[pays.length/2-1]+pays[pays.length/2])/2):null;
 }
 
@@ -2413,7 +3017,9 @@ function renderInsights(){
  strip.append(node('span',fa(Math.round((remoteCount/rendered.length)*100))+'٪ دورکاری','kc-stat'));
  if(lastPayMedian){
   const label=lastPayMedian>=1e6?formatMillion(lastPayMedian)+' تومان':fa(Math.round(lastPayMedian))+' تومان';
-  strip.append(node('span','میانه حقوق: '+label,'kc-stat kc-stat--pay'));
+  strip.append(node('span','میانهٔ حقوق ماهانه (از '+fa(lastPayCount)+' آگهی ماهانه): '+label,'kc-stat kc-stat--pay'));
+ }else if(lastNonMonthlyPayCount>0){
+  strip.append(node('span','میانهٔ حقوق ماهانه (از '+fa(lastPayCount)+' آگهی ماهانه): دادهٔ ماهانه کافی نیست','kc-stat'));
  }
  const topSkills=[...skillCounts.values()].sort((a,b)=>b.count-a.count).slice(0,3);
  for(const item of topSkills){
@@ -2426,6 +3032,9 @@ function renderInsights(){
  }
  strip.hidden=false;
 }
+
+const displayCity=j=>normCity(j?.city)||'شهر نامشخص';
+const formatSourceDates=j=>(j.postedAt?' · انتشار: '+when(j.postedAt):'')+' · بررسی: '+when(j.checkedAt);
 
 function renderDetailPane(animate=false){
  const pane=$('detail-pane');
@@ -2446,12 +3055,12 @@ function renderDetailPane(animate=false){
  const h2=node('h2',j.title);h2.dir='auto';titles.append(h2);
  const sub=node('p',null,'kc-detail-sub');
  const cBdi=node('bdi',empName||'کارفرما اعلام نشده');cBdi.dir='auto';
- const cityBdi=node('bdi',normCity(j.city)||j.city);cityBdi.dir='auto';
+ const cityBdi=node('bdi',displayCity(j));cityBdi.dir='auto';
  sub.append(cBdi,document.createTextNode(' · '),cityBdi,document.createTextNode(' · '+presence(j)));
  titles.append(sub);head.append(titles,saveBtn(j));inner.append(head);
 
  const meta=node('div',null,'kc-meta');
- if(j.compensation){
+ if(hasDisclosedCompensation(j.compensation)){
   meta.append(node('span',payPillText(j),'kc-pay-txt'));
   const pb=payBandBadge(j,lastPayMedian,lastPayCount);
   if(pb)meta.append(node('span',pb.label,'kc-payband kc-payband--'+pb.cls));
@@ -2536,7 +3145,7 @@ function renderDetailPane(animate=false){
  }
  const metaFacts=node('div',null,'kc-facts');metaFacts.append(node('h4','منبع آگهی'));
  const srcP=node('p',null,'sub');const sb=node('bdi',j.source);sb.dir='auto';
- srcP.append(sb,document.createTextNode(' · بررسی '+when(j.checkedAt)+(j.postedAt?' · انتشار '+when(j.postedAt):'')));
+ srcP.append(sb,document.createTextNode(formatSourceDates(j)));
  metaFacts.append(srcP);inner.append(metaFacts);
  pane.replaceChildren(inner);
 }
@@ -2563,7 +3172,7 @@ function card(r,aux=false){
   b.append(node('bdi',j.company),document.createTextNode(' · '+fa(count)+' فرصت'));org.append(b);
  }else org.append(node('bdi',empName||'کارفرما اعلام نشده'));
  org.append(document.createTextNode(' · '));
- const cityTag=node('bdi',normCity(j.city)||j.city);cityTag.dir='auto';org.append(cityTag,document.createTextNode(' · '+presence(j)));
+ const cityTag=node('bdi',displayCity(j));cityTag.dir='auto';org.append(cityTag,document.createTextNode(' · '+presence(j)));
  title.append(h,org);top.append(title,saveBtn(j));wrap.append(top);
 
  const meta=node('div',null,'kc-meta');
@@ -2575,7 +3184,7 @@ function card(r,aux=false){
   const fill=node('span',null,'kc-meter-fill');fill.style.width=meter.percent+'%';
   bar.append(fill);mWrap.append(bar);meta.append(mWrap);
  }
- if(j.compensation){
+ if(hasDisclosedCompensation(j.compensation)){
   meta.append(node('span',payPillText(j),'kc-pay-txt'));
   const pb=payBandBadge(j,lastPayMedian,lastPayCount);
   if(pb)meta.append(node('span',pb.label,'kc-payband kc-payband--'+pb.cls));
@@ -2601,7 +3210,7 @@ function card(r,aux=false){
  if(skillsRow.children.length)wrap.append(skillsRow);
 
  const srcLine=node('p',null,'source');const srcBdi=node('bdi',j.source);srcBdi.dir='auto';
- srcLine.append(srcBdi,document.createTextNode(' · بررسی '+when(j.checkedAt)+(j.postedAt?' · انتشار '+when(j.postedAt):'')));
+ srcLine.append(srcBdi,document.createTextNode(formatSourceDates(j)));
  wrap.append(srcLine);
 
  const foot=node('div',null,'foot');
@@ -2648,24 +3257,76 @@ function card(r,aux=false){
  return wrap;
 }
 
+function buildAlternativesNotice(){
+ const freshSearch=search.filter(x=>fresh(x.j)&&!dismissed.has(x.j.saveKey));
+ if(rendered.length>=3||freshSearch.length<=rendered.length)return null;
+ const shownKeys=new Set(rendered.map(x=>x.j.saveKey));
+ const excluded=freshSearch.filter(x=>!shownKeys.has(x.j.saveKey));
+ if(!excluded.length)return null;
+ let remoteAltCount=0,unknownCityCount=0;
+ const otherCities=new Map();
+ const activeCityNorm=prefs.explicitCity&&prefs.city?normCity(prefs.city):'';
+ for(const {j} of excluded){
+  if(present(j)==='remote')remoteAltCount++;
+  const c=normCity(j.city);
+  if(!c)unknownCityCount++;
+  else if(!activeCityNorm||clean(c)!==clean(activeCityNorm)){
+   otherCities.set(c,(otherCities.get(c)||0)+1);
+  }
+ }
+ const parts=[];
+ if(otherCities.size){
+  const top=[...otherCities.entries()].sort((a,b)=>b[1]-a[1]).slice(0,4).map(([c,n])=>c+' ('+fa(n)+')').join('، ');
+  parts.push('سایر شهرها: '+top);
+ }
+ if(remoteAltCount>0)parts.push('دورکاری ('+fa(remoteAltCount)+')');
+ if(unknownCityCount>0)parts.push('شهر نامشخص ('+fa(unknownCityCount)+')');
+ const summary=parts.length?parts.join(' · '):fa(excluded.length)+' فرصت در شرایط دیگر';
+ return {excludedCount:excluded.length,totalCount:freshSearch.length,summary,hasCityFilter:Boolean(prefs.explicitCity&&prefs.city)};
+}
+
+function makeBroadenCityBtn(totalCount){
+ const b=button('نمایش فرصت‌های سایر شهرها و دورکاری ('+fa(totalCount)+')',()=>{
+  delete prefs.city;prefs.explicitCity=false;prefs.fromQuickCity=false;includeRemoteOrUnknown=false;
+  max=5;filtersFrom(prefs);paint();focus('heading');
+ },'action');
+ b.id='kc-broaden-city';
+ b.style.minHeight='40px';
+ return b;
+}
+
 function paint(){
- $('profile').hidden=!query||isSample;
- rerank();stats();syncTypeButtons();
+ mountSharedPanels();
+ rerank();stats();syncTypeButtons();syncCityRemoteToggle();syncAiBox();
  msg('heading',isSample?'پیشنهادهای نمونه':'فرصت‌های پیشنهادی');
  const liHead=baseProfile.linkedinHeadline||'';
  $('linkmatch').hidden=!liHead;
  msg('linkmatch-txt',liHead);
- const roleLabel=prefs.role||baseProfile.role||'';
+ const roleLabel=prefs.role||(aiOptIn&&discoveredRole)||baseProfile.role||'';
  msg('summary',liHead?'':(roleLabel||(query?'بر پایه رزومه شما':'')));
  const sk=(baseProfile.skills||[]).slice(0,5);
  msg('prof-skills',sk.length?sk.join(' · '):'');
+
+ const showInferred=!isSample&&!prefs.explicitCity&&!prefs.city&&Boolean(inferredCity);
+ $('inferred-city').hidden=!showInferred;
+ if(showInferred){
+  msg('inferred-city-txt','اولویت شهر از رزومه: '+inferredCity+' (همه شهرها نمایش داده شده‌اند)');
+  msg('enforce-inferred-city','فقط '+inferredCity);
+ }
+
  const list=$('list');list.replaceChildren();$('chips').replaceChildren();$('strictlabel').hidden=!query;
  if(companyFilter){
   const b=button('شرکت: '+companyName+' ×',clearCompany);b.setAttribute('aria-label','حذف فیلتر شرکت');$('chips').append(b);
  }
- for(const k of keys.filter(k=>prefs[k])){
+ for(const k of keys.filter(k=>k==='city'?(prefs.explicitCity&&prefs.city):prefs[k])){
   const label=names[k]+(typeof prefs[k]==='string'?' · '+(stages[prefs[k]]||modes[prefs[k]]||types[prefs[k]]||prefs[k]):'');
-  const chip=button(label+' ×',()=>{if(k==='role')clearReviewDrafts(false);delete prefs[k];if(k==='city')prefs.explicitCity=false;if(k==='remote')prefs.explicitRemote=false;filtersFrom(prefs);paint()});
+  const chip=button(label+' ×',()=>{
+   if(k==='role')clearReviewDrafts(false);
+   delete prefs[k];
+   if(k==='city'){prefs.explicitCity=false;prefs.fromQuickCity=false;includeRemoteOrUnknown=false}
+   if(k==='remote')prefs.explicitRemote=false;
+   filtersFrom(prefs);paint();
+  });
   chip.setAttribute('aria-label','حذف شرط '+label);$('chips').append(chip);
  }
  if(onlyWithPay){
@@ -2679,19 +3340,39 @@ function paint(){
  msg('total',jobs.length?fa(rendered.length)+' از '+fa(jobs.length):'');
  renderInsights();
  $('more').hidden=rendered.length<=max;
+ const alt=jobs.length?buildAlternativesNotice():null;
  if(!rendered.length){
   if(!jobs.length&&net==='loading'){renderSkeletons(list)}
   else{
    const blank=node('section',null,'box');blank.style.display='grid';blank.style.gap='10px';
-   const why=!jobs.length?(net==='offline'?'ارتباط با فهرست فرصت‌ها قطع است.':'هنوز آگهی در دسترس نیست.'):$('chips').children.length?'با این فیلترها نتیجه‌ای پیدا نشد.':'برای این رزومه شواهد کافی یافت نشد. عنوان شغلی یا مهارت‌هایت را ویرایش کن.';
-   blank.append(node('p',why,'sub'));
-   if(!jobs.length)blank.append(button('تلاش دوباره',sync,'kc-toolbtn'));
-   else blank.append(button('ویرایش فیلترها',()=>showFilters(true),'kc-toolbtn'));
+   if(!jobs.length){
+    const why=net==='offline'?'ارتباط با فهرست فرصت‌ها قطع است.':'هنوز آگهی در دسترس نیست.';
+    blank.append(node('p',why,'sub'),button('تلاش دوباره',()=>sync(true),'kc-toolbtn'));
+   }else if(alt){
+    const cityPart=alt.hasCityFilter?' در «'+prefs.city+'»':'';
+    const why='با این فیلترها'+cityPart+' نتیجه‌ای پیدا نشد؛ اما '+fa(alt.excludedCount)+' فرصت مرتبط دیگر موجود است: '+alt.summary+'.';
+    blank.append(node('p',why,'sub'));
+    const actRow=node('div',null,'row');
+    if(alt.hasCityFilter)actRow.append(makeBroadenCityBtn(alt.totalCount));
+    actRow.append(button('ویرایش فیلترها',()=>showFilters(true),'kc-toolbtn'));
+    blank.append(actRow);
+   }else{
+    const why=$('chips').children.length?'با این فیلترها نتیجه‌ای پیدا نشد.':'برای این رزومه شواهد کافی یافت نشد. عنوان شغلی یا مهارت‌هایت را ویرایش کن.';
+    blank.append(node('p',why,'sub'),button('ویرایش فیلترها',()=>showFilters(true),'kc-toolbtn'));
+   }
    list.append(blank);
   }
  }else{
   if(!rendered.some(r=>r.j.saveKey===selectedJobKey))selectedJobKey=rendered[0].j.saveKey;
   list.append(...rendered.slice(0,max).map(r=>card(r,false)));
+  if(alt){
+   const moreBox=node('section',null,'box');moreBox.style.display='grid';moreBox.style.gap='10px';
+   moreBox.append(node('p',fa(alt.excludedCount)+' فرصت مرتبط دیگر خارج از فیلتر فعلی موجود است: '+alt.summary+'.','sub'));
+   if(alt.hasCityFilter){
+    const actRow=node('div',null,'row');actRow.append(makeBroadenCityBtn(alt.totalCount));moreBox.append(actRow);
+   }
+   list.append(moreBox);
+  }
  }
  renderDetailPane(false);
  $('evaluate').hidden=!query;
@@ -2806,7 +3487,7 @@ on('roast-to-share',()=>{
  openShareModal($('sharecard'),override);
 });
 
-/* Navigation & History */
+/* Navigation & History (Preserves user's explicit filters unless #kc-reset is clicked) */
 try{history.replaceState({kcView:'start'},'',location.pathname+location.search)}catch{}
 function place(next,opts={}){
  const push=opts.push!==false&&next!==showing;
@@ -2816,26 +3497,27 @@ function place(next,opts={}){
  root.classList.toggle('kc-has-results',next==='results');
  const map={start:'start',results:'results',saved:'alt',history:'alt',compare:'alt'};
  for(const id of ['start','results','alt'])$(id).hidden=id!==(map[next]||'start');
- if(next==='start')requestAnimationFrame(()=>syncSegThumb($('intaketabs')));
- if(next==='results')requestAnimationFrame(()=>syncSegThumb($('typeseg')));
+ mountSharedPanels();
+ if(next==='start'){syncSourceChips();syncLinkedInState();syncAiBox();requestAnimationFrame(()=>syncSegThumb($('intaketabs')))}
+ if(next==='results'){syncAiBox();requestAnimationFrame(()=>syncSegThumb($('typeseg')))}
  if(push){try{history.pushState({kcView:next},'',location.pathname+location.search)}catch{}}
 }
 window.addEventListener('popstate',e=>{
  const target=e.state?.kcView||'start';
  if(target==='results'&&(!query&&!prefs.role)){place('start',{push:false});return}
  place(target,{push:false});stats();
- if(target==='results'){paint();requestAnimationFrame(()=>window.scrollTo(0,prevScroll))}
+ if(target==='results'){filtersFrom(prefs);syncTypeButtons();paint();requestAnimationFrame(()=>window.scrollTo(0,prevScroll))}
  else if(['saved','history','compare'].includes(target)){renderAlt();focus('alttitle')}
  else window.scrollTo(0,0);
 });
-function showPrimary(){showFilters(false);place('results');paint();window.scrollTo(0,0);$('heading').focus({preventScroll:true})}
-function home(){liFetchCtrl?.abort();place('start');window.scrollTo(0,0);$('home').focus()}
+function showPrimary(){showFilters(false);place('results');filtersFrom(prefs);syncTypeButtons();paint();window.scrollTo(0,0);$('heading').focus({preventScroll:true})}
+function home(){++searchEpoch;cancelMatchStage();place('start');window.scrollTo(0,0);$('home').focus()}
 on('home',home);on('edit',home);
 let previous='start';
 function remember(){if(showing==='results'||showing==='start'){previous=showing;prevScroll=scrollY;prevFocus=document.activeElement}}
 function back(){
  place(previous,{push:false});try{history.replaceState({kcView:previous},'',location.pathname+location.search)}catch{}stats();
- if(previous==='results')paint();
+ if(previous==='results'){filtersFrom(prefs);syncTypeButtons();paint()}
  requestAnimationFrame(()=>{prevFocus?.focus?.({preventScroll:true});window.scrollTo(0,prevScroll)});
 }
 on('back',back);
@@ -2875,7 +3557,7 @@ function decision(box,rows){
   body.append(line);
  }
  const show=a=>a?.length?a.join('، '):'';
- add('شهر',j=>normCity(j.city)||j.city,true);
+ add('شهر',j=>displayCity(j),true);
  add('حضور',j=>presence(j));
  add('قرارداد',j=>types[j.requirements?.employmentType]);
  add('حقوق',j=>salary(j));
@@ -2952,8 +3634,9 @@ function hydrateFromURL(){
  if(!role)return;
  if(showing!=='start'||query||userInput())return;
  const next={role,rolemode:'must'};
- const city=(sp.get('city')||'').trim().slice(0,70);
- if(city){next.city=normCity(city)||city;next.citymode='prefer';next.explicitCity=true}
+ const city=normCity((sp.get('city')||'').trim().slice(0,70));
+ if(city&&isValidSelectableCity(city)){next.city=city;next.citymode='must';next.explicitCity=true}
+ if(sp.get('citywide')==='1'&&next.explicitCity)includeRemoteOrUnknown=true;
  const mode=sp.get('mode')||'';if(Object.hasOwn(modes,mode)){next.mode=mode;next.modemode='prefer'}
  const level=sp.get('level')||'';if(Object.hasOwn(stages,level)){next.level=level;next.levelmode='prefer'}
  const contract=sp.get('contract')||'';if(Object.hasOwn(types,contract)){next.contract=contract;next.contractmode='prefer'}
@@ -2966,34 +3649,21 @@ function hydrateFromURL(){
  filtersFrom(prefs);syncTypeButtons();showPrimary();
 }
 
-/* Hydrate Compact + Full /api/jobs Payloads Cleanly */
+/* Hydrate Compact + Full /api/jobs Payloads Without Duplicate Object Cloning (P0.F) */
 function hydrateFeed(source){
  if(!Array.isArray(source?.jobs))throw Error('invalid_feed');
- return absorb({
-  ...source,
-  jobs:source.jobs.map(j=>({
-   ...j,
-   requiredSkills:Array.isArray(j.requiredSkills)?j.requiredSkills:[],
-   preferredSkills:Array.isArray(j.preferredSkills)?j.preferredSkills:[],
-   skills:Array.isArray(j.skills)?j.skills:[],
-   alternativeSkillGroups:Array.isArray(j.alternativeSkillGroups)?j.alternativeSkillGroups:[],
-   skillEvidence:Array.isArray(j.skillEvidence)?j.skillEvidence:[],
-   requirements:j.requirements&&typeof j.requirements==='object'?j.requirements:{},
-   freshness:j.freshness&&typeof j.freshness==='object'?j.freshness:{verifiedAt:j.lastSeen},
-   sourceEvidence:j.sourceEvidence&&typeof j.sourceEvidence==='object'?j.sourceEvidence:{availableModes:[],confirmedTitle:true,companyBasis:'index'}
-  }))
- });
+ return absorb(source);
 }
 
 function accept(list){
  jobs.length=0;
  for(const j of list){if(fresh(j))jobs.push(j)}
  const citySet=new Set();
- for(const j of jobs){const c=normCity(j.city);if(c)citySet.add(c)}
+ for(const j of jobs){const c=normCity(j.city);if(isValidSelectableCity(c))citySet.add(c)}
  const cities=[...citySet].sort((a,b)=>a.localeCompare(b,'fa'));
  for(const id of ['city','city-quick']){
   const el=$(id);if(!el)continue;
-  const old=el.value;
+  const old=isValidSelectableCity(el.value)?el.value:'';
   el.replaceChildren(new Option('همه شهرها',''),...cities.map(c=>new Option(c,c)));
   if(old&&!cities.includes(old))el.append(new Option(old,old));
   el.value=old;
@@ -3001,63 +3671,101 @@ function accept(list){
  $('places').replaceChildren(...cities.map(c=>new Option(c,c)));
  stats();
  hydrateFromURL();
- if(showing==='results'||previous==='results'&&showing!=='start')paint();
- else if(showing==='saved')renderAlt();
+ if(waitingForFeed&&waitingForFeed.epoch===searchEpoch&&(jobs.length>0||net==='offline')){
+  waitingForFeed=null;
+  cancelMatchStage();
+  showPrimary();
+  announcePolite('آماده نمایش · '+fa(rendered.length)+' فرصت متناسب پیدا شد.');
+  if(!isSample&&aiOptIn&&jobs.length>0)maybeRunCloudAi();
+  return;
+ }
+ if(showing==='results'||previous==='results'&&showing!=='start'){
+  paint();
+  if(showing==='results'&&!isSample&&aiOptIn&&jobs.length>0)maybeRunCloudAi();
+ }else if(showing==='saved')renderAlt();
 }
 
-/* Rock-Solid /api/jobs?compact=1 Loader (35s timeout, fallback to /api/jobs, automatic retry) */
-async function fetchJobsOnce(url,timeoutMs=35000){
+/* Single 12s Bounded Feed Budget + 8s Non-Blocking Retry Reveal (P0.F) */
+async function fetchJobsOnce(url,timeoutMs,parentSignal){
+ if(timeoutMs<=0||parentSignal?.aborted)return {ok:false,status:0,httpError:false};
  const ctrl=new AbortController();
+ const onAbort=()=>ctrl.abort();
+ parentSignal?.addEventListener('abort',onAbort,{once:true});
  const t=setTimeout(()=>ctrl.abort(),timeoutMs);
  try{
   const r=await fetch(url,{cache:'default',credentials:'omit',signal:ctrl.signal});
-  if(!r.ok)return {ok:false,status:r.status};
+  if(!r.ok)return {ok:false,status:r.status,httpError:true};
   const source=await r.json();
-  if(!Array.isArray(source?.jobs))return {ok:false,status:502};
-  return {ok:true,source};
+  if(!Array.isArray(source?.jobs))return {ok:false,status:502,httpError:true};
+  return {ok:true,source,httpError:false};
  }catch{
-  return {ok:false,status:0};
+  return {ok:false,status:0,httpError:false};
  }finally{
   clearTimeout(t);
+  parentSignal?.removeEventListener('abort',onAbort);
  }
 }
-async function fetchJobsWithFallback(){
- const compact=await fetchJobsOnce('/api/jobs?compact=1',35000);
+async function fetchJobsBounded(parentSignal){
+ const started=Date.now(),TOTAL_BUDGET_MS=12000;
+ const compact=await fetchJobsOnce('/api/jobs?compact=1',10000,parentSignal);
  if(compact.ok)return compact.source;
- const full=await fetchJobsOnce('/api/jobs',35000);
- if(full.ok)return full.source;
+ const remaining=TOTAL_BUDGET_MS-(Date.now()-started);
+ if(compact.httpError&&remaining>400&&!parentSignal?.aborted){
+  const full=await fetchJobsOnce('/api/jobs',remaining,parentSignal);
+  if(full.ok)return full.source;
+ }
  throw Error('feed_unavailable');
 }
 
-let pending=false;
-async function sync(){
- if(pending)return;pending=true;$('retry').disabled=true;
- if(!jobs.length){net='loading';if(showing==='results')paint()}
+async function sync(manualForce=false){
+ const forced=manualForce===true;
+ if(syncCtrl&&!forced)return;
+ if(syncCtrl)syncCtrl.abort();
+ clearTimeout(showRetryTimer);
+ const runId=++syncRunId;
+ const ctrl=new AbortController();
+ syncCtrl=ctrl;
+ $('retry').disabled=false;
+ if(!jobs.length){
+  net='loading';
+  updateWaitStage(false);
+  if(showing==='results')paint();
+ }
+ showRetryTimer=setTimeout(()=>{
+  if(runId!==syncRunId||!syncCtrl)return;
+  $('offline').hidden=false;$('retry').disabled=false;
+  msg('offlineinfo','دریافت فهرست آگهی‌ها کندتر از حد معمول است؛ می‌توانی منتظر بمانی یا دوباره تلاش کنی.');
+  updateWaitStage(true);
+ },8000);
  try{
-  let source;
-  try{
-   source=await fetchJobsWithFallback();
-  }catch{
-   await new Promise(res=>setTimeout(res,1200));
-   source=await fetchJobsWithFallback();
-  }
+  const source=await fetchJobsBounded(ctrl.signal);
+  if(runId!==syncRunId)return;
+  clearTimeout(showRetryTimer);
   const data=hydrateFeed(source);
-  net='ok';lastPoll=Date.now();accept(data);
+  feedEpoch++;net='ok';lastPoll=Date.now();
   $('offline').hidden=true;msg('offlineinfo','');
+  accept(data);
  }catch{
-  net='offline';$('offline').hidden=false;
+  if(runId!==syncRunId||(ctrl.signal.aborted&&syncCtrl!==ctrl))return;
+  clearTimeout(showRetryTimer);
+  net='offline';$('offline').hidden=false;$('retry').disabled=false;
   msg('offlineinfo',jobs.some(fresh)?'اتصال موقتاً قطع است؛ آگهی‌های اخیر همچنان در دسترس‌اند.':'دریافت فهرست فرصت‌ها با خطا روبه‌رو شد.');
   accept(jobs.filter(fresh));
  }finally{
-  pending=false;$('retry').disabled=false;
+  if(runId===syncRunId){
+   clearTimeout(showRetryTimer);
+   syncCtrl=null;$('retry').disabled=false;
+   updateWaitStage(false);
+  }
  }
 }
 
-on('retry',sync);
-window.addEventListener('online',()=>{if(net==='offline')sync()});
+on('retry',()=>sync(true));
+window.addEventListener('online',()=>{if(net==='offline')sync(false)});
+mountSharedPanels();
 sync();
-setInterval(()=>{if(!document.hidden)sync()},900000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPoll>=900000)sync()});
+setInterval(()=>{if(!document.hidden)sync(false)},900000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastPoll>=900000)sync(false)});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
   if(root.querySelector('dialog[open]'))return;

@@ -386,7 +386,14 @@ async function ensureSemanticTables(db) {
   semanticTablesReady.add(db)
 }
 
+let lastTickCorpus = null
+async function loadPublicJobs(env) {
+  const data = publicData(await readFeed(env, 'jobs'))
+  return Array.isArray(data?.jobs) ? data.jobs : []
+}
+
 async function buildCorpus(env) {
+  lastTickCorpus = null
   if (!corpusAvailable(env)) return
   const db = env.KC_INDEX
   await ensureSemanticTables(db)
@@ -400,8 +407,13 @@ async function buildCorpus(env) {
     ;({results}=await db.prepare('SELECT generation,swept FROM kc_bge_state_v1 WHERE id=1').all())
   }
   const state={...results[0],count:0}
-  const {keys}=corpusTexts(publicData(await readFeed(env,'jobs')).jobs)
-  if (!keys.size) return
+  const jobs = await loadPublicJobs(env)
+  const {keys, total} = corpusTexts(jobs)
+  const snapshotEntries = Array.from(keys.entries(), ([t, ids]) => [t, [...ids]])
+  if (!keys.size) {
+    lastTickCorpus = { feedRef: env.FEED, feedFetch: env.FEED?.fetch, dbRef: db, packTerms: 0, at: Date.now(), total, entries: snapshotEntries }
+    return
+  }
   const day = Math.floor(Date.now()/86400000)
   const active=[...keys.keys()]
   const returning=[]
@@ -441,11 +453,13 @@ async function buildCorpus(env) {
     const rows = text.map((term,n)=>[term,...packVector(result.data[n])])
     await appendTerms(db,state,text,rows,day)
   }
+  lastTickCorpus = { feedRef: env.FEED, feedFetch: env.FEED?.fetch, dbRef: db, packTerms: state.count, at: Date.now(), total, entries: snapshotEntries }
 }
 
 async function indexTick(_event, env) {
   try { await buildCorpus(env) }
   catch {
+    lastTickCorpus = null
     // Surface a sanitized failure to scheduled-event monitoring. Retry only
     // on the next scheduled invocation, preserving previously stored batches.
     throw Error('Karchin semantic indexing incomplete')
@@ -455,18 +469,31 @@ async function indexTick(_event, env) {
 async function corpusStatus(req,env,ctx) {
   if (req.method!=='GET') return respond(null,405,{Allow:'GET'})
   if (corpusAvailable(env)) try {
-    const response=await handle(new Request(new URL('/api/jobs',req.url)),{FEED:env.FEED},ctx)
-    if (response.ok) {
-      const {keys,total}=corpusTexts((await response.json()).jobs)
-      let indexed=0
-      // A daily compaction can move a term across a page boundary between
-      // reads. Count the same current posting only once, as in rankCorpus.
-      await corpusRows(env.KC_INDEX,keys,false,(row,ids)=>{
+    const snap = lastTickCorpus
+    if (snap && snap.feedRef === env.FEED && snap.feedFetch === env.FEED.fetch &&
+        snap.dbRef === env.KC_INDEX && Date.now() - snap.at < 5000) {
+      const keys = new Map(snap.entries.map(([t, ids]) => [t, [...ids]]))
+      const total = snap.total
+      let indexed = 0
+      const scanState = { count: 0, repair: false }
+      await corpusRows(env.KC_INDEX, keys, false, (row, ids) => {
         keys.delete(row.term)
-        indexed+=ids.length
-      })
-      return json({ok:true,total,indexed,pending:total-indexed},true)
+        indexed += ids.length
+      }, scanState)
+      if (!scanState.missingTable && !scanState.repair && scanState.count === snap.packTerms) {
+        return json({ok:true,total,indexed,pending:total-indexed},true)
+      }
+      lastTickCorpus = null
     }
+    const {keys,total}=corpusTexts(await loadPublicJobs(env))
+    let indexed=0
+    // A daily compaction can move a term across a page boundary between
+    // reads. Count the same current posting only once, as in rankCorpus.
+    await corpusRows(env.KC_INDEX,keys,false,(row,ids)=>{
+      keys.delete(row.term)
+      indexed+=ids.length
+    })
+    return json({ok:true,total,indexed,pending:total-indexed},true)
   } catch {}
   return respond('{"ok":false,"reason":"unavailable"}',503,{'Content-Type':'application/json','Cache-Control':'no-store'})
 }
@@ -526,9 +553,8 @@ async function handleSemantic(req, env, ctx, discover=false) {
     if (grant?.success !== true) return reject(429,'limited')
     if (expired || req.signal.aborted) return reject(504,'timeout')
     if (discover) return discoverProfile(env,query,reply,reject,()=>expired || req.signal.aborted)
-    const response = await handle(new Request(url.origin + '/api/jobs'), {FEED:env.FEED}, ctx)
-    if (!response.ok) return reject(503,'unavailable')
-    const {jobs: records} = await response.json()
+    lastTickCorpus = null
+    const records = await loadPublicJobs(env)
     if (input.scope === 'all') return rankCorpus(env,records,query,reply,reject,()=>expired || req.signal.aborted)
     // Older pages can still submit a one-time bounded list while rolling out.
     const {ids} = input
