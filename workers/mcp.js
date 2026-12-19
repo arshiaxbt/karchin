@@ -192,14 +192,39 @@ function jobRanking(name,args,records,cachedAbsorbed=null){
    if(name==='search')return {results};
    return {jobs:results,total,offset,nextOffset:offset+results.length<total?offset+results.length:null,notice:rules}
   }
+  const buildBody=j=>{
+   if(j._mcpB!==undefined)return j._mcpB;
+   let s=j.company||'';
+   if(j.skills?.length)s+=' '+j.skills.join(' ');
+   if(j.requiredSkills?.length)s+=' '+j.requiredSkills.join(' ');
+   if(j.preferredSkills?.length)s+=' '+j.preferredSkills.join(' ');
+   if(j.alternativeSkillGroups?.length)for(const g of j.alternativeSkillGroups)if(g?.length)s+=' '+g.join(' ');
+   return (j._mcpB=clean(s));
+  };
+  const hasWords=words.length>1||words[0]!==q;
   rows=[];
-  for(const j of eligible){
+  for(let i=0;i<eligible.length;i++){
+   const j=eligible[i];
    let score=1;
    if(term){
     const primary=j._mcpP??(j._mcpP=clean(j.title));
-    const body=j._mcpB??(j._mcpB=clean([j.company,...j.skills,...j.requiredSkills||[],...j.preferredSkills||[],...j.alternativeSkillGroups?.flat()||[]].join(' ')));
-    score=primary.includes(q)?6:body.includes(q)?5:words.some(k=>primary.includes(k)||body.includes(k))?4:
-     tokens.every(token=>primary.includes(' '+token+' ')||body.includes(' '+token+' '))?3:alternatives.length&&alternatives.some(k=>asWords(primary).includes(k))?2:0
+    if(primary.includes(q)){
+     score=6;
+    }else{
+     const body=buildBody(j);
+     if(body.includes(q)){
+      score=5;
+     }else if(hasWords&&words.some(k=>primary.includes(k)||body.includes(k))){
+      score=4;
+     }else if(tokens.length>1&&tokens.every(token=>primary.includes(' '+token+' ')||body.includes(' '+token+' '))){
+      score=3;
+     }else if(alternatives.length){
+      const title=j._mcpW??(j._mcpW=asWords(primary));
+      score=alternatives.some(k=>title.includes(k))?2:0;
+     }else{
+      score=0;
+     }
+    }
    }
    if(score)rows.push({j,score,ts:tsOf(j)})
   }
