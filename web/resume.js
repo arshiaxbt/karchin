@@ -8,7 +8,7 @@ const resumeReader = (() => {
     unsupported: 'فقط PDF، DOCX، TXT، MD، CSV یا ZIP.',
     damaged: 'ساختار فایل خراب است؛ نسخهٔ تازه بده.',
     encrypted: 'PDF رمز دارد؛ رمز را وارد کن.',
-    password_wrong: 'رمز PDF نادرست است؛ دوباره امتحان کن.',
+    password_wrong: 'رمز PDF درست نبود؛ دوباره امتحان کن.',
     archive_locked: 'فایل رمز دارد؛ نسخهٔ بدون رمز بده.',
     archive: 'آرشیو ZIP معتبر نیست یا سابقه ندارد.',
     csv: 'ستون‌های سابقه یا مهارت در CSV نیست.',
