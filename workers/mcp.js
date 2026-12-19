@@ -66,7 +66,25 @@ function publicToolRecord(record,memo) {
   return safe
  }
  if (!clean(record.title) || !clean(record.company)) return null
- const safeList = list => Array.isArray(list) ? list.filter(clean) : []
+ const safeList = list => {
+  if (!Array.isArray(list) || !list.length) return []
+  for (let i = 0; i < list.length; i++) if (!clean(list[i])) return list.filter(clean)
+  return list
+ }
+ const alt = record.alternativeSkillGroups
+ let safeAlt = []
+ if (Array.isArray(alt) && alt.length) {
+  let ok = true
+  for (let i = 0; i < alt.length; i++) { if (!Array.isArray(alt[i]) || !alt[i].every(clean)) { ok = false; break } }
+  safeAlt = ok ? alt : alt.filter(g => Array.isArray(g) && g.every(clean))
+ }
+ const ev = record.skillEvidence
+ let safeEv = []
+ if (Array.isArray(ev) && ev.length) {
+  let ok = true
+  for (let i = 0; i < ev.length; i++) { if (!clean(ev[i]?.skill) || !clean(ev[i]?.source)) { ok = false; break } }
+  safeEv = ok ? ev : ev.filter(e => clean(e?.skill) && clean(e?.source))
+ }
  // The parsed JSON belongs only to this request. Reuse its records to
  // avoid keeping a second corpus in memory while ranking.
  return Object.assign(memo ? record : {...record}, {
@@ -74,9 +92,18 @@ function publicToolRecord(record,memo) {
   description: clean(record.description) ? record.description : '',
   skills: safeList(record.skills), requiredSkills: safeList(record.requiredSkills),
   preferredSkills: safeList(record.preferredSkills),
-  alternativeSkillGroups: (record.alternativeSkillGroups || []).filter(g => Array.isArray(g) && g.every(clean)),
-  skillEvidence: (record.skillEvidence || []).filter(e => clean(e.skill) && clean(e.source))
+  alternativeSkillGroups: safeAlt,
+  skillEvidence: safeEv
  })
+}
+function isFreshRecord(record,cutoffIso,nowIso,cutoffMs,nowMs){
+ const ls=record?.lastSeen;
+ if(typeof ls!=='string'||ls.length<10)return false;
+ const seenOk=ls.length>=20&&ls[10]==='T'&&ls.charCodeAt(ls.length-1)===90?ls>cutoffIso:Date.parse(ls)>cutoffMs;
+ if(!seenOk)return false;
+ const ex=record.expiresAt;
+ if(!ex)return true;
+ return typeof ex==='string'&&ex.length>=20&&ex[10]==='T'&&ex.charCodeAt(ex.length-1)===90?ex>nowIso:Date.parse(ex)>nowMs;
 }
 function jobView(j,detail=false){
  const info={id:publicJobId(j),title:j.title,company:j.company,city:j.city||null,workMode:j.workMode||(j.remote===true?'remote':j.remote===false?'onsite':null),source:j.sourceName,url:j.url,applyOnBoard:j.applyOnBoard,lastSeen:j.lastSeen,postedAt:j.postedAt,expiresAt:j.expiresAt};
@@ -135,6 +162,36 @@ function jobRanking(name,args,records,cachedAbsorbed=null){
   const synonymous=term?new Set(skillsOf(asWords(q)).keys()):new Set();
   const words=dict.get(q)||[q];
   const alternatives=roleIndex.filter(([k])=>synonymous.has(k)).flatMap(([,pairs])=>pairs.map(([,word])=>word));
+  const tsOf=j=>{
+   if(j._mcpTs!==undefined)return j._mcpTs;
+   const s=j.postedAt||j.lastSeen||'';
+   if(typeof s==='string'&&s.length>=19&&s[10]==='T'&&s.charCodeAt(s.length-1)===90)return (j._mcpTs=s);
+   const n=Date.parse(s);
+   return (j._mcpTs=Number.isFinite(n)?new Date(n).toISOString():'');
+  };
+  const topK=offset+limit;
+  if(!term&&eligible.length>120&&topK<=40){
+   const best=[];
+   for(let i=0;i<eligible.length;i++){
+    const j=eligible[i],ts=tsOf(j);
+    if(best.length<topK){
+     best.push({j,score:1,ts});
+     if(best.length===topK)best.sort((a,b)=>b.ts>a.ts?1:b.ts<a.ts?-1:0);
+    }else if(ts>best[topK-1].ts){
+     let pos=topK-1;
+     while(pos>0&&ts>best[pos-1].ts){best[pos]=best[pos-1];pos--}
+     best[pos]={j,score:1,ts};
+    }
+   }
+   if(best.length<topK)best.sort((a,b)=>b.ts>a.ts?1:b.ts<a.ts?-1:0);
+   const total=eligible.length,results=best.slice(offset,topK).map(row=>{
+    const item=jobView(row.j);
+    if(name==='search')return {id:item.id,title:item.title+' · '+item.company+(item.city?' · '+item.city:''),url:item.url};
+    return item
+   });
+   if(name==='search')return {results};
+   return {jobs:results,total,offset,nextOffset:offset+results.length<total?offset+results.length:null,notice:rules}
+  }
   rows=[];
   for(const j of eligible){
    let score=1;
@@ -144,12 +201,9 @@ function jobRanking(name,args,records,cachedAbsorbed=null){
     score=primary.includes(q)?6:body.includes(q)?5:words.some(k=>primary.includes(k)||body.includes(k))?4:
      tokens.every(token=>primary.includes(' '+token+' ')||body.includes(' '+token+' '))?3:alternatives.length&&alternatives.some(k=>asWords(primary).includes(k))?2:0
    }
-   if(score){
-    const ts=j._mcpTs??(j._mcpTs=Date.parse(j.postedAt||j.lastSeen)||0);
-    rows.push({j,score,ts})
-   }
+   if(score)rows.push({j,score,ts:tsOf(j)})
   }
-  rows.sort((a,b)=>b.score-a.score||b.ts-a.ts)
+  rows.sort((a,b)=>b.score-a.score||(b.ts>a.ts?1:b.ts<a.ts?-1:0))
  }
  const total=rows.length,results=rows.slice(offset,offset+limit).map(row=>{
   const item=jobView(row.j);
@@ -236,12 +290,14 @@ async function mcpHandler(req,feed,ctx,origin,mcpLimit){
  if(!validFields(tool.inputSchema,args))return toolError('Invalid arguments. Use short role or skill words only, without contact information or CV content. Check the tool schema.');
  try{
   // The only data source is the signed-out public GET. No headers, arguments or identity forwarded.
-  const now=Date.now();
+  const now=Date.now(),cutoffMs=now-86400000;
+  const cutoffIso=new Date(cutoffMs).toISOString(),nowIso=new Date(now).toISOString();
   const warm=_mcpCatalog&&_mcpCatalog.feedRef===feed&&_mcpCatalog.etag&&now-_mcpCatalog.at<60000;
   const pub=await handle(new Request(origin+'/api/jobs',warm?{headers:{'If-None-Match':_mcpCatalog.etag}}:undefined),{FEED:feed},ctx);
   if(pub.status!==304&&!pub.ok)return toolError('The public job feed is temporarily unavailable.');
   const etag=pub.headers.get('etag')||'';
-  let list,cachedAbsorbed=null;
+  let list,cachedAbsorbed=null,output=null;
+  const isLookup=tool.name==='get_job'||tool.name==='fetch';
   if((pub.status===304&&warm)||(etag&&_mcpCatalog&&_mcpCatalog.feedRef===feed&&_mcpCatalog.etag===etag&&now-_mcpCatalog.at<60000)){
    await pub.body?.cancel();
    list=_mcpCatalog.list;
@@ -262,24 +318,39 @@ async function mcpHandler(req,feed,ctx,origin,mcpLimit){
     const data=await pub.json();
     rawJobs=Array.isArray(data?.jobs)?data.jobs:[];
    }
-   list=[];
-   const memo=new Map();
-   for(const record of rawJobs){
-    if(!(Date.parse(record.lastSeen)>now-86400000&&(!record.expiresAt||Date.parse(record.expiresAt)>now)))continue;
-    const rec=publicToolRecord(record,memo);
-    if(rec)list.push(rec);
-   }
-   if(etag){
-    _mcpCatalog={feedRef:feed,etag,at:now,list,absorbed:null,byId:null};
-    if(tool.name==='match_jobs'){
-     const {absorb}=mcpRanker();
-     _mcpCatalog.absorbed=absorb({jobs:list});
-     _mcpCatalog.byId=new Map(list.filter(r=>r.id).map(r=>[r.id,r]));
-     cachedAbsorbed=_mcpCatalog;
+   if(isLookup){
+    // Cold-start single-record lookup: avoid sanitizing 9,600+ non-matching records.
+    const hits=[];
+    for(let i=0;i<rawJobs.length;i++){
+     const record=rawJobs[i];
+     if(!isFreshRecord(record,cutoffIso,nowIso,cutoffMs,now))continue;
+     if(publicJobId(record)===args.id){
+      const rec=publicToolRecord(record,new Map());
+      if(rec)hits.push(rec);
+     }
+    }
+    output=hits.length===1?jobLookup(tool.name,args,hits):null;
+   }else{
+    list=[];
+    const memo=new Map();
+    for(let i=0;i<rawJobs.length;i++){
+     const record=rawJobs[i];
+     if(!isFreshRecord(record,cutoffIso,nowIso,cutoffMs,now))continue;
+     const rec=publicToolRecord(record,memo);
+     if(rec)list.push(rec);
+    }
+    if(etag){
+     _mcpCatalog={feedRef:feed,etag,at:now,list,absorbed:null,byId:null};
+     if(tool.name==='match_jobs'){
+      const {absorb}=mcpRanker();
+      _mcpCatalog.absorbed=absorb({jobs:list});
+      _mcpCatalog.byId=new Map(list.filter(r=>r.id).map(r=>[r.id,r]));
+      cachedAbsorbed=_mcpCatalog;
+     }
     }
    }
   }
-  const output=tool.name==='get_job'||tool.name==='fetch'?jobLookup(tool.name,args,list):jobRanking(tool.name,args,list,cachedAbsorbed);
+  if(!output&&list)output=isLookup?jobLookup(tool.name,args,list):jobRanking(tool.name,args,list,cachedAbsorbed);
   if(!output)return toolError('Job not found or no longer listed. Run search_jobs again.');
   const text=JSON.stringify(output);
   if(enc.encode(text).length>24576)return toolError('Result too large. Request a smaller page.');
