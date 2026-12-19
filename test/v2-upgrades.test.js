@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
 
 import { roastResume, tailorBullets, renderRoastHtml } from '../web/roast.js'
@@ -18,7 +19,7 @@ import {
   handleWaitlistPost,
   planFeatures
 } from '../workers/billing.js'
-import site from '../dist/worker.js'
+import site, { parsePublicLinkedInHtml } from '../dist/worker.js'
 
 function createD1Mock(t) {
   const db = new DatabaseSync(':memory:')
@@ -877,7 +878,7 @@ test('5c. dist/worker.js: v3 security hardening (/telegram/webhook 405/503, /api
   const manifestRes = await site.fetch(new Request('https://example.org/manifest.json'), env)
   assert.equal(manifestRes.status, 200)
   const manifest = await manifestRes.json()
-  assert.equal(manifest.theme_color, '#4F46E5')
+  assert.equal(manifest.theme_color, '#0F52BA')
   assert.equal(manifest.dir, 'rtl')
   assert.equal(manifest.lang, 'fa')
 })
@@ -929,7 +930,7 @@ test('5d. dist/worker.js: /pricing (Karchin Plus plans, zero /salary or /post-jo
   assert.equal((await okWaitlist.json()).ok, true)
 })
 
-test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (v3 theme, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
+test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (v4 Editorial Cobalt theme, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
 
   const seoRes = await site.fetch(new Request('https://example.org/jobs/frontend/tehran'), env)
@@ -937,7 +938,8 @@ test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (v3 theme, zero
   const seoHtml = await seoRes.text()
   assert.ok(seoHtml.includes('lang="fa" dir="rtl"'))
   assert.ok(seoHtml.includes('<link rel="canonical" href="https://example.org/jobs/frontend/tehran">'))
-  assert.ok(seoHtml.includes('#4F46E5'), 'Expected v3 Indigo accent #4F46E5 on SEO page')
+  assert.ok(seoHtml.includes('#0F52BA'), 'Expected v4 Editorial Cobalt accent #0F52BA on SEO page')
+  assert.equal(seoHtml.includes('#4F46E5'), false, 'Legacy #4F46E5 must not appear on SEO page')
   assert.equal(seoHtml.includes('/salary'), false, '/jobs/frontend/tehran must have zero links to /salary')
   assert.equal(seoHtml.includes('/post-job'), false, '/jobs/frontend/tehran must have zero links to /post-job')
 
@@ -975,3 +977,331 @@ test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (v3 theme, zero
   assert.equal(sitemapXml.includes('/salary'), false, 'sitemap.xml must not include /salary')
   assert.equal(sitemapXml.includes('/post-job'), false, 'sitemap.xml must not include /post-job')
 })
+
+// ---------------------------------------------------------------------------
+// 6. V4 Upgrades: /api/linkedin-public, /api/jobs?compact=1, Theme & Brand SVGs
+// ---------------------------------------------------------------------------
+
+test('6a. dist/worker.js: POST /api/linkedin-public security (405, 403, 415, 400 SSRF/traversal, 429 rate-limit, mocked 200)', async t => {
+  const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
+
+  // 405 on GET
+  const getRes = await site.fetch(new Request('https://example.org/api/linkedin-public', { method: 'GET' }), env)
+  assert.equal(getRes.status, 405)
+  assert.equal(getRes.headers.get('allow'), 'POST')
+  assert.deepEqual(await getRes.json(), { ok: false, error: 'method_not_allowed' })
+
+  // 403 cross-origin Origin header
+  const crossOriginRes = await site.fetch(
+    new Request('https://example.org/api/linkedin-public', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+      body: JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' })
+    }),
+    env
+  )
+  assert.equal(crossOriginRes.status, 403)
+  assert.deepEqual(await crossOriginRes.json(), { ok: false, error: 'forbidden' })
+
+  // 403 cross-site Sec-Fetch-Site
+  const crossSiteRes = await site.fetch(
+    new Request('https://example.org/api/linkedin-public', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://example.org',
+        'Sec-Fetch-Site': 'cross-site'
+      },
+      body: JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' })
+    }),
+    env
+  )
+  assert.equal(crossSiteRes.status, 403)
+  assert.deepEqual(await crossSiteRes.json(), { ok: false, error: 'forbidden' })
+
+  // 415 wrong content-type
+  const badCtRes = await site.fetch(
+    new Request('https://example.org/api/linkedin-public', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain', Origin: 'https://example.org' },
+      body: JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' })
+    }),
+    env
+  )
+  assert.equal(badCtRes.status, 415)
+  assert.deepEqual(await badCtRes.json(), { ok: false, error: 'unsupported_media_type' })
+
+  // 400 on spoofed host, /company/ path, and path traversal payloads
+  const badInputs = [
+    { url: 'https://linkedin.com.evil.example/in/alice' },
+    { url: 'https://www.linkedin.com.evil.example/in/alice' },
+    { url: 'https://www.linkedin.com/company/foo' },
+    { url: 'https://www.linkedin.com/in/../../admin' },
+    { url: 'https://www.linkedin.com/in/alice%2f..%2fsecret' },
+    { url: 'https://www.linkedin.com/in/alice/extra/path' },
+    { handle: '../etc/passwd' },
+    { handle: 'alice/bob' }
+  ]
+  for (const payload of badInputs) {
+    const res = await site.fetch(
+      new Request('https://example.org/api/linkedin-public', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
+        body: JSON.stringify(payload)
+      }),
+      env
+    )
+    assert.equal(res.status, 400, `Expected 400 for ${JSON.stringify(payload)}, got ${res.status}`)
+    assert.deepEqual(await res.json(), { ok: false, error: 'invalid_linkedin_url' })
+  }
+
+  // 429 when rate limiter rejects
+  const limitedEnv = {
+    ...env,
+    MCP_LIMIT: { limit: async () => ({ success: false }) }
+  }
+  const limitedRes = await site.fetch(
+    new Request('https://example.org/api/linkedin-public', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
+      body: JSON.stringify({ url: 'https://www.linkedin.com/in/sara-synthetic/' })
+    }),
+    limitedEnv
+  )
+  assert.equal(limitedRes.status, 429)
+  assert.equal(limitedRes.headers.get('retry-after'), '60')
+  assert.deepEqual(await limitedRes.json(), { ok: false, error: 'rate_limited' })
+
+  // Mocked upstream fetch -> 200 ok:true on synthetic JSON-LD profile & ok:false on authwall
+  let fetchedUrls = []
+  let mockHtml = ''
+  t.mock.method(globalThis, 'fetch', async input => {
+    fetchedUrls.push(String(input))
+    return new Response(mockHtml, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+  })
+
+  mockHtml = `<!doctype html><html><head>
+    <title>Sara Synthetic - Senior Frontend Developer - Acme Iran | LinkedIn</title>
+    <script type="application/ld+json">${JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: 'Sara Synthetic',
+      jobTitle: 'Senior Frontend Developer',
+      worksFor: [{ '@type': 'Organization', name: 'Acme Iran' }],
+      address: { '@type': 'PostalAddress', addressLocality: 'Tehran, Iran' },
+      description: 'Building React and TypeScript web apps in Tehran.'
+    })}</script>
+  </head><body><h2 class="top-card-layout__headline">Senior Frontend Developer at Acme Iran</h2></body></html>`
+
+  const okRes = await site.fetch(
+    new Request('https://example.org/api/linkedin-public', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://example.org', 'Sec-Fetch-Site': 'same-origin' },
+      body: JSON.stringify({ url: 'https://ir.linkedin.com/in/sara-synthetic/?trk=public' })
+    }),
+    env
+  )
+  assert.equal(okRes.status, 200)
+  assert.equal(okRes.headers.get('cache-control'), 'private, no-store, max-age=0')
+  assert.equal(okRes.headers.get('referrer-policy'), 'no-referrer')
+  assert.equal(okRes.headers.get('cross-origin-resource-policy'), 'same-origin')
+  assert.deepEqual(fetchedUrls, ['https://www.linkedin.com/in/sara-synthetic/'])
+  const okBody = await okRes.json()
+  assert.equal(okBody.ok, true)
+  assert.equal(okBody.slug, 'sara-synthetic')
+  assert.equal(okBody.profile.name, 'Sara Synthetic')
+  assert.equal(okBody.profile.role, 'Senior Frontend Developer')
+  assert.ok(okBody.profile.companies.includes('Acme Iran'))
+  assert.ok(okBody.profile.text.includes('React'))
+
+  // Authwall response returns graceful 200 { ok: false, reason: 'private_or_unavailable' }
+  fetchedUrls = []
+  mockHtml = '<!doctype html><html><head><title>Sign In | LinkedIn</title></head><body><a href="/authwall?trk=guest">Sign in</a></body></html>'
+  const wallRes = await site.fetch(
+    new Request('https://example.org/api/linkedin-public', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
+      body: JSON.stringify({ url: 'https://www.linkedin.com/in/private-synthetic/' })
+    }),
+    env
+  )
+  assert.equal(wallRes.status, 200)
+  assert.deepEqual(await wallRes.json(), { ok: false, reason: 'private_or_unavailable' })
+  assert.equal(fetchedUrls.length, 2, 'Should try both public crawler User-Agents before failing')
+})
+
+test('6b. dist/worker.js: parsePublicLinkedInHtml() handles JSON-LD Person, OpenGraph-only HTML & rejects authwall HTML', () => {
+  // 1. JSON-LD Person + top-card + experience titles
+  const ldHtml = `<!doctype html><html><head>
+    <title>Nima Synthetic - Staff Backend Engineer - ParsData | LinkedIn</title>
+    <script type="application/ld+json">${JSON.stringify({
+      '@graph': [
+        {
+          '@type': 'Person',
+          name: 'Nima Synthetic',
+          jobTitle: ['Staff Backend Engineer', 'Python Developer'],
+          worksFor: [{ '@type': 'Organization', name: 'ParsData' }],
+          alumniOf: [{ '@type': 'EducationalOrganization', name: 'Sharif University' }],
+          address: { '@type': 'PostalAddress', addressLocality: 'Tehran' },
+          description: 'Distributed systems with Python, FastAPI, PostgreSQL & Docker.'
+        }
+      ]
+    })}</script>
+  </head><body>
+    <h2 class="top-card-layout__headline">Staff Backend Engineer — Python / FastAPI</h2>
+    <h3 class="experience-item__title">Senior Backend Engineer</h3>
+    <h3 class="experience-item__title">Sharif University</h3>
+  </body></html>`
+  const ldProfile = parsePublicLinkedInHtml(ldHtml, 'nima-synthetic')
+  assert.ok(ldProfile)
+  assert.equal(ldProfile.name, 'Nima Synthetic')
+  assert.equal(ldProfile.headline, 'Staff Backend Engineer — Python / FastAPI')
+  assert.equal(ldProfile.role, 'Staff Backend Engineer')
+  assert.equal(ldProfile.location, 'Tehran')
+  assert.deepEqual(ldProfile.companies, ['ParsData'])
+  assert.ok(ldProfile.text.includes('FastAPI') && ldProfile.text.includes('Senior Backend Engineer'))
+  assert.equal(ldProfile.text.includes('Sharif University'), false, 'Alumni school title must not leak as job role')
+
+  // 2. OpenGraph-only HTML (no JSON-LD)
+  const ogHtml = `<!doctype html><html><head>
+    <title>Amir Synthetic - DevOps Engineer - CloudPars | LinkedIn</title>
+    <meta property="og:title" content="Amir Synthetic - DevOps Engineer - CloudPars | LinkedIn">
+    <meta property="og:description" content="Experience: CloudPars · Location: Isfahan · Education: AUT · 500+ connections on LinkedIn. View Amir Synthetic's profile on LinkedIn, a professional community of 1 billion members.">
+  </head><body></body></html>`
+  const ogProfile = parsePublicLinkedInHtml(ogHtml, 'amir-synthetic')
+  assert.ok(ogProfile)
+  assert.equal(ogProfile.name, 'Amir Synthetic')
+  assert.equal(ogProfile.headline, 'DevOps Engineer')
+  assert.equal(ogProfile.role, 'DevOps Engineer')
+  assert.equal(ogProfile.location, 'Isfahan')
+  assert.deepEqual(ogProfile.companies, ['CloudPars'])
+  assert.equal(/500\+|View Amir|connections on LinkedIn/i.test(ogProfile.text), false, 'LinkedIn boilerplate must be stripped')
+
+  // 3. Authwall / login / short HTML must return null
+  assert.equal(parsePublicLinkedInHtml('<html><head><title>Sign In | LinkedIn</title></head><body>Please sign in</body></html>'), null)
+  assert.equal(parsePublicLinkedInHtml('<html><head><title>Profile</title></head><body><a href="/authwall?trk=foo">Login</a></body></html>'), null)
+  assert.equal(parsePublicLinkedInHtml('<html><head><title>ورود به لینکدین</title></head><body>ورود به حساب کاربری لینکدین</body></html>'), null)
+  assert.equal(parsePublicLinkedInHtml('short'), null)
+})
+
+test('6c. dist/worker.js: GET /api/jobs?compact=1 returns smaller payload with non-empty fields preserved and valid ETag/304', async () => {
+  const fixture = buildPublicFeedFixture()
+  const env = { FEED: { fetch: () => Response.json(fixture) } }
+
+  const fullRes = await site.fetch(new Request('https://example.org/api/jobs'), env)
+  assert.equal(fullRes.status, 200)
+  const fullEtag = fullRes.headers.get('etag')
+  assert.match(fullEtag || '', /^W\/"[0-9a-f]{16}"$/)
+  const fullText = await fullRes.text()
+  const fullJson = JSON.parse(fullText)
+
+  const compactRes = await site.fetch(new Request('https://example.org/api/jobs?compact=1'), env)
+  assert.equal(compactRes.status, 200)
+  const compactEtag = compactRes.headers.get('etag')
+  assert.match(compactEtag || '', /^W\/"[0-9a-f]{16}"$/)
+  assert.notEqual(compactEtag, fullEtag, 'Compact variant ETag must differ from full variant ETag')
+  const compactText = await compactRes.text()
+  const compactJson = JSON.parse(compactText)
+
+  assert.ok(compactText.length < fullText.length, `Expected compact (${compactText.length}) < full (${fullText.length})`)
+  assert.equal(compactJson.jobs.length, fullJson.jobs.length)
+
+  const feFull = fullJson.jobs.find(j => j.url === 'https://careers.acme.ir/jobs/frontend-tehran-1')
+  const feCompact = compactJson.jobs.find(j => j.url === 'https://careers.acme.ir/jobs/frontend-tehran-1')
+  assert.ok(feFull && feCompact)
+  assert.equal(feCompact.id, feFull.id)
+  assert.equal(feCompact.title, feFull.title)
+  assert.equal(feCompact.company, feFull.company)
+  assert.equal(feCompact.city, feFull.city)
+  assert.equal(feCompact.url, feFull.url)
+  assert.equal(feCompact.workMode, 'hybrid')
+  assert.deepEqual(feCompact.skills, feFull.skills)
+  assert.deepEqual(feCompact.requiredSkills, feFull.requiredSkills)
+  assert.deepEqual(feCompact.preferredSkills, feFull.preferredSkills)
+  assert.deepEqual(feCompact.compensation, feFull.compensation)
+  assert.equal(feCompact.requirements.minYears, 3)
+  assert.equal(feCompact.requirements.seniority, 'senior')
+  assert.equal(feCompact.requirements.employmentType, 'full-time')
+  assert.equal(feCompact.description, feFull.description)
+  // Default / empty fields stripped in compact mode
+  assert.equal('alternativeSkillGroups' in feCompact, false)
+  assert.equal('skillEvidence' in feCompact, false)
+  assert.equal('maxYears' in feCompact.requirements, false)
+
+  // Conditional 304 Not Modified on compact endpoint
+  const res304 = await site.fetch(
+    new Request('https://example.org/api/jobs?compact=1', { headers: { 'If-None-Match': compactEtag } }),
+    env
+  )
+  assert.equal(res304.status, 304)
+  assert.equal(res304.headers.get('etag'), compactEtag)
+  assert.equal(await res304.text(), '')
+
+  // HEAD returns 200 with matching ETag and empty body
+  const headRes = await site.fetch(new Request('https://example.org/api/jobs?compact=1', { method: 'HEAD' }), env)
+  assert.equal(headRes.status, 200)
+  assert.equal(headRes.headers.get('etag'), compactEtag)
+  assert.equal(await headRes.text(), '')
+})
+
+test('6d. web/*.html & web/share-card.js: :root-only theme CSS invariant, zero transition-duration: 0.01ms regressions & Editorial Cobalt #0F52BA', () => {
+  const htmlFiles = [
+    'web/index.html',
+    'web/mcp-guide.html',
+    'web/pricing.html',
+    'web/admin.html',
+    'web/sign-in.html'
+  ]
+  for (const path of htmlFiles) {
+    const src = readFileSync(path, 'utf8')
+    assert.equal(src.includes('#karchin:not([data-theme'), false, `${path} must not scope theme tokens on #karchin:not([data-theme`)
+    assert.equal(src.includes('#karchin[data-theme'), false, `${path} must not scope theme tokens on #karchin[data-theme`)
+    assert.equal(/transition-duration\s*:\s*0\.01ms/i.test(src), false, `${path} must not contain transition-duration: 0.01ms`)
+    assert.ok(src.includes(':root:not([data-theme="light"])'), `${path} must define dark media query on :root:not([data-theme="light"])`)
+    assert.ok(src.includes(':root[data-theme="dark"]'), `${path} must define :root[data-theme="dark"]`)
+    assert.ok(src.includes(':root[data-theme="light"]'), `${path} must define :root[data-theme="light"]`)
+    assert.ok(src.includes('#0F52BA'), `${path} must use Editorial Cobalt #0F52BA`)
+    assert.equal(src.includes('#4F46E5'), false, `${path} must not contain legacy #4F46E5`)
+  }
+
+  const shareCardSrc = readFileSync('web/share-card.js', 'utf8')
+  assert.ok(shareCardSrc.includes('#0F52BA'), 'web/share-card.js must use Editorial Cobalt #0F52BA')
+  assert.equal(shareCardSrc.includes('#4F46E5'), false, 'web/share-card.js must not contain legacy #4F46E5')
+
+  // Verify v4 removed extracted-text review & verbose footer telemetry IDs from web/index.html
+  const indexHtml = readFileSync('web/index.html', 'utf8')
+  for (const removedId of [
+    'kc-filepanel', 'kc-review', 'kc-reviewwrap', 'kc-extractionnote', 'kc-extractioninfo',
+    'kc-fixsource', 'kc-check', 'kc-wipe', 'kc-sync', 'kc-feedstate', 'kc-info'
+  ]) {
+    assert.equal(indexHtml.includes(`id="${removedId}"`), false, `web/index.html must not contain removed id="${removedId}"`)
+  }
+  assert.ok(indexHtml.includes('<textarea id="kc-preview" hidden aria-hidden="true" tabindex="-1"></textarea>'),
+    'web/index.html must keep #kc-preview permanently hidden for internal extraction state')
+  assert.ok(indexHtml.includes('id="kc-file-pill"'), 'web/index.html must contain #kc-file-pill')
+})
+
+test('6e. web/index.html & web/mcp-guide.html: authentic official brand SVG marks are present', () => {
+  const indexHtml = readFileSync('web/index.html', 'utf8')
+  const guideHtml = readFileSync('web/mcp-guide.html', 'utf8')
+
+  const sharedBrandMarkers = [
+    ['Claude starburst SVG', 'fill="#D97757"'],
+    ['ChatGPT knot SVG', 'viewBox="180.5 180.5 354.674 354.674"'],
+    ['Cursor isometric cube SVG', 'viewBox="0 0 466.73 532.09"'],
+    ['VS Code ribbon SVG', 'fill="#0065A9"'],
+    ['VS Code ribbon highlight', 'fill="#1F9CF0"'],
+    ['Claude Code mascot SVG', 'd="M20.998 10.949H24v3.102h-3v3.028']
+  ]
+  for (const [label, marker] of sharedBrandMarkers) {
+    assert.ok(indexHtml.includes(marker), `web/index.html missing ${label}`)
+    assert.ok(guideHtml.includes(marker), `web/mcp-guide.html missing ${label}`)
+  }
+  // LinkedIn official SVG badge in web/index.html
+  assert.ok(indexHtml.includes('fill="#0A66C2"') && indexHtml.includes('viewBox="0 0 256 256"'),
+    'web/index.html missing official LinkedIn SVG mark')
+  // Both pages have at least 5 .kc-brand-ic SVG marks (Cursor, VS Code, Claude, ChatGPT, Claude Code)
+  assert.ok((indexHtml.match(/class="kc-brand-ic"/g) || []).length >= 5, 'web/index.html must have >= 5 .kc-brand-ic SVGs')
+  assert.ok((guideHtml.match(/class="kc-brand-ic"/g) || []).length >= 5, 'web/mcp-guide.html must have >= 5 .kc-brand-ic SVGs')
+})
+

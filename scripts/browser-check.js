@@ -84,10 +84,17 @@ async function check(width, height) {
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl')
   assert.equal(await page.locator('html').getAttribute('lang'), 'fa')
 
-  // V3 removed-feature & single-CTA contract
-  for (const removed of ['#kc-all', '#kc-desk', '#kc-workspace', '#kc-discover', '#kc-discoverOpt', '#kc-ask', '#kc-stage']) {
-    assert.equal(await page.locator(removed).count(), 0, removed + ' must be removed in v3')
+  // V3/V4 removed-feature & single-CTA contract
+  for (const removed of [
+    '#kc-all', '#kc-desk', '#kc-workspace', '#kc-discover', '#kc-discoverOpt', '#kc-ask', '#kc-stage',
+    '#kc-filepanel', '#kc-review', '#kc-reviewwrap', '#kc-extractionnote', '#kc-extractioninfo',
+    '#kc-fixsource', '#kc-check', '#kc-wipe', '#kc-sync', '#kc-feedstate', '#kc-info'
+  ]) {
+    assert.equal(await page.locator(removed).count(), 0, removed + ' must be removed in v4')
   }
+  assert.equal(await page.locator('#kc-preview').getAttribute('aria-hidden'), 'true')
+  assert.ok(await page.locator('#kc-preview').isHidden())
+  assert.ok(await page.locator('#kc-foot-mcp').isVisible())
   assert.equal(await page.locator('#kc-go').count(), 1)
   assert.ok(await page.locator('#kc-go').isVisible())
   assert.equal(await page.locator('#kc-tab-file').getAttribute('aria-selected'), 'true')
@@ -207,8 +214,10 @@ async function check(width, height) {
     await page.waitForFunction(() => document.querySelector('#kc-preview').value.includes('Data Analyst'),
       null, { timeout: 50000 })
     assert.ok(await page.locator('#kc-file-pill').isVisible(), 'Uploaded file pill must be visible')
-    assert.ok(await page.locator('#kc-preview').isHidden(), 'Raw preview must stay hidden on clean PDF upload')
-    assert.ok(await page.locator('#kc-filepanel').isHidden(), 'Raw file panel must stay hidden on clean PDF upload')
+    assert.ok(await page.locator('#kc-file-pill-meta').isVisible(), 'Uploaded file pill meta must be visible')
+    assert.ok((await page.locator('#kc-file-pill-meta').innerText()).trim().length > 0)
+    assert.ok(await page.locator('#kc-preview').isHidden(), 'Raw preview must stay hidden on PDF upload')
+    assert.equal(await page.locator('#kc-filepanel').count(), 0, 'Raw file panel must stay removed')
     assert.equal((await page.locator('#kc-file-pill-name').innerText()).trim(), 'synthetic.pdf')
     assert.ok((await page.locator('#kc-preview').evaluate(el => el.value)).includes('SQL'))
     await page.locator('#kc-file-pill-rm').click()
@@ -225,10 +234,10 @@ async function check(width, height) {
       document.querySelector('#kc-preview').value.includes(prefix) &&
       !document.querySelector('#kc-go').disabled, text.split(' ')[0])
     await page.locator('#kc-file-pill').waitFor({ state: 'visible' })
+    assert.ok(await page.locator('#kc-file-pill-meta').isVisible())
     assert.equal((await page.locator('#kc-file-pill-name').innerText()).trim(), name)
-    assert.ok(await page.locator('#kc-preview').isHidden(), 'Raw preview stays hidden on valid upload: ' + name)
-    const review = page.locator('#kc-review')
-    if (await review.isVisible()) await review.check()
+    assert.ok(await page.locator('#kc-preview').isHidden(), 'Raw preview stays hidden on upload: ' + name)
+    assert.equal(await page.locator('#kc-review').count(), 0)
     await page.locator('#kc-go').click()
     await page.locator('#kc-list article h3').first().waitFor()
     assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-heading')

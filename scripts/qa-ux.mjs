@@ -22,9 +22,34 @@ export async function checkUX(browser, origin) {
     await ctx.route('**/*', async route => {
       const req = route.request()
       const url = new URL(req.url())
-      if (/KCPrivateMarker|kc-synthetic-fixture|linkedin\.com/i.test([req.url(),req.postData(),JSON.stringify(req.headers())].join(' '))) {
-        errors.push('Private marker or LinkedIn request attempted')
+      const inspected = [req.url(), req.postData() || '', JSON.stringify(req.headers())].join(' ')
+      if (/KCPrivateMarker/i.test(inspected)) {
+        errors.push('Private marker request attempted')
         return route.abort()
+      }
+      if (/linkedin\.com/i.test(url.hostname)) {
+        errors.push('External LinkedIn request attempted: ' + url.origin)
+        return route.abort()
+      }
+      if (url.origin === origin && url.pathname === '/api/linkedin-public' && req.method() === 'POST') {
+        const body = JSON.parse(req.postData() || '{}')
+        if (/kc-synthetic-public/i.test(body.url || '')) {
+          return route.fulfill({
+            status: 200,
+            json: {
+              ok: true,
+              slug: 'kc-synthetic-public',
+              profile: {
+                name: 'آرش نمونه',
+                headline: 'کارشناس فروش تلفنی',
+                role: 'کارشناس فروش تلفنی',
+                skills: ['CRM', 'Excel'],
+                text: 'کارشناس فروش تلفنی مسلط به CRM و Excel در تهران'
+              }
+            }
+          })
+        }
+        return route.fulfill({ status: 200, json: { ok: false, reason: 'private_or_unavailable' } })
       }
       if (req.method() !== 'GET' || url.origin !== origin) {
         if (req.method() !== 'GET') errors.push('Unexpected ' + req.method())
@@ -89,10 +114,14 @@ export async function checkUX(browser, origin) {
     }
     assert.deepEqual(themeStates, ['dark', 'light', 'system'])
 
-    // V3 removed-feature & single-CTA guards
-    assert.equal(await q('#kc-all').count(), 0)
-    assert.equal(await q('#kc-desk').count(), 0)
-    assert.equal(await q('#kc-discoverOpt').count(), 0)
+    // V3/V4 removed-feature & single-CTA guards
+    for (const removed of [
+      '#kc-all', '#kc-desk', '#kc-discoverOpt',
+      '#kc-filepanel', '#kc-review', '#kc-reviewwrap', '#kc-extractionnote', '#kc-extractioninfo',
+      '#kc-fixsource', '#kc-check', '#kc-wipe', '#kc-sync', '#kc-feedstate', '#kc-info'
+    ]) {
+      assert.equal(await q(removed).count(), 0, removed + ' must be absent in v4')
+    }
 
     // Enter multi-role text via #kc-tab-text to populate 10 Tehran jobs (replaces #kc-all)
     await enter('tab-text')
@@ -189,16 +218,30 @@ export async function checkUX(browser, origin) {
     assert.match(unknownText,/حقوق اعلام نشده/)
     assert.doesNotMatch(unknownText,/الزامی با شاهد|الزامی بی‌شاهد/)
 
-    // LinkedIn URL handoff, preference removal, contrast on filtered details, and offline retry
+    // Direct LinkedIn URL flow (fallback + public match), preference removal, contrast on filtered details, modals, and offline retry
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#kc-city').options.length>1)
     await enter('tab-text')
     await q('#kc-text').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
+    await q('#kc-li-badge').waitFor({state:'visible'})
     await page.waitForFunction(()=>document.querySelector('#kc-openprofile')?.href==='https://www.linkedin.com/in/kc-synthetic-fixture/')
     assert.equal(await q('#kc-openprofile').getAttribute('target'),'_blank')
     await enter('go')
+    await q('#kc-li-fallback').waitFor({state:'visible'})
+    assert.ok(await q('#kc-li-upload-pdf').isVisible())
     assert.ok(await q('#kc-text').isVisible())
     assert.equal(await cards.count(),0)
+
+    // Direct LinkedIn URL-only matching when /api/linkedin-public returns a public profile
+    await q('#kc-text').fill('https://www.linkedin.com/in/kc-synthetic-public/')
+    await q('#kc-li-badge').waitFor({state:'visible'})
+    await enter('go')
+    await hit.waitFor()
+    assert.ok(await q('#kc-linkmatch').isVisible())
+    assert.match(await q('#kc-linkmatch-txt').innerText(),/کارشناس فروش تلفنی/)
+    await enter('edit')
+    await enter('tab-text')
+
     const cv = 'کارشناس فروش تلفنی مسلط به CRM و Excel\nKCPrivateMarker'
     await q('#kc-text').fill(cv)
     await enter('go')
@@ -216,23 +259,8 @@ export async function checkUX(browser, origin) {
     assert.match(await hit.innerText(),/تفاوت\s*·\s*شهر|تفاوت با ترجیحات.*شهر|شهر.*(متفاوت|برآورده|ناهماهنگ)/)
     await textContrast(page,'filtered details')
     const heading = await hit.locator('h3').innerText()
-    outage=true
-    await enter('sync')
-    await q('#kc-offline').waitFor({state:'visible'})
-    await q('#kc-retry').waitFor()
-    assert.equal(await q('#kc-text').evaluate(e=>e.value),cv)
-    assert.match(await q('#kc-chips').innerText(),/تبریز/)
-    outage=false
-    await enter('retry')
-    await q('#kc-offline').waitFor({state:'hidden'})
-    await hit.waitFor()
-    assert.equal(await hit.locator('h3').innerText(),heading)
-    assert.equal(await q('#kc-text').evaluate(e=>e.value),cv)
-    assert.equal(await q('#kc-city').inputValue(),'تبریز')
-    assert.equal(await q('#kc-citymode').inputValue(),'prefer')
-    console.log('UX isolated LinkedIn handoff, preference removal and retry passed')
 
-    // V3 MCP, Roast & Share Card modal checks + focus return
+    // V3/V4 MCP, Roast & Share Card modal checks + focus return
     await enter('mcp-open')
     await q('#kc-mcp-modal').waitFor({ state: 'visible' })
     assert.equal(await q('#kc-mcp-modal .kc-mcp-tile svg').count(), 4)
@@ -251,9 +279,59 @@ export async function checkUX(browser, origin) {
     await enter('share-close')
     await q('#kc-share-modal').waitFor({ state: 'hidden' })
 
-    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/KCPrivateMarker|kc-synthetic-fixture/)
+    // Offline outage recovery on reload (index.html retries once after 1200ms before surfacing #kc-offline)
+    outage = true
+    await page.reload()
+    await q('#kc-offline').waitFor({ state: 'visible', timeout: 6000 })
+    await q('#kc-retry').waitFor({ state: 'visible' })
+    await page.waitForFunction(() => !document.querySelector('#kc-retry').disabled)
+    assert.ok((await q('#kc-offlineinfo').innerText()).trim().length > 0)
+    await enter('tab-text')
+    await q('#kc-text').fill(cv)
+    outage = false
+    await enter('retry')
+    await q('#kc-offline').waitFor({ state: 'hidden', timeout: 6000 })
+    await page.waitForFunction(() => document.querySelector('#kc-city').options.length > 1)
+    assert.equal(await q('#kc-text').evaluate(e => e.value), cv)
+    await enter('go')
+    await hit.waitFor()
+    assert.equal(await hit.locator('h3').innerText(), heading)
+    console.log('UX LinkedIn direct match + fallback, preference removal and offline retry passed')
+
+    assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/KCPrivateMarker|kc-synthetic-fixture|kc-synthetic-public/)
+
+    // V4 theme toggle regression guard across /, /mcp-guide, /pricing under prefers-color-scheme: dark
+    for (const path of ['/', '/mcp-guide', '/pricing']) {
+      const tp = await ctx.newPage()
+      tp.setDefaultTimeout(5000)
+      tp.on('pageerror', e => errors.push(path + ': ' + e.message))
+      try {
+        await tp.emulateMedia({ colorScheme: 'dark' })
+        await tp.goto(origin + path)
+        await tp.evaluate(() => localStorage.removeItem('kc-theme-v1'))
+        await tp.reload()
+        await tp.locator('#kc-theme').waitFor({ state: 'visible' })
+        const darkBg = await tp.evaluate(() => getComputedStyle(document.body).backgroundColor)
+        assert.equal(darkBg, 'rgb(11, 13, 18)', path + ' initial dark mode body bg')
+        // themeCycle is ['system', 'dark', 'light']: click 1 -> dark, click 2 -> light, click 3 -> system
+        await tp.locator('#kc-theme').click()
+        assert.equal(await tp.evaluate(() => document.documentElement.dataset.theme), 'dark', path + ' click 1 -> dark')
+        await tp.locator('#kc-theme').click()
+        assert.equal(await tp.evaluate(() => document.documentElement.dataset.theme), 'light', path + ' click 2 -> light')
+        const lightBg = await tp.evaluate(() => getComputedStyle(document.body).backgroundColor)
+        assert.equal(lightBg, 'rgb(255, 255, 255)', path + ' dark -> light flip body bg')
+        await tp.locator('#kc-theme').click()
+        assert.equal(await tp.evaluate(() => document.documentElement.dataset.theme || 'system'), 'system', path + ' click 3 -> system')
+        const resetBg = await tp.evaluate(() => getComputedStyle(document.body).backgroundColor)
+        assert.equal(resetBg, 'rgb(11, 13, 18)', path + ' system dark restored')
+      } finally {
+        await tp.close()
+      }
+    }
+    console.log('UX dark->light theme flip verified on /, /mcp-guide, /pricing')
+
     assert.deepEqual(errors,[])
-    console.log('UX checks passed: keyboard, contrast, zoom reflow, evidence, strict recovery, comparison, modals, no matches')
+    console.log('UX checks passed: keyboard, contrast, zoom reflow, evidence, strict recovery, comparison, modals, theme, no matches')
   } finally {
     await ctx.close()
   }

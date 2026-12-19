@@ -3,10 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#FAFAF9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FFFFFF">
 <title>مدیریت کارچین</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%234F46E5'/%3E%3Cpath d='M10 16.5l10-5.5 10 5.5-10 5.5z' fill='%23FFFFFF'/%3E%3Cpath d='M10 23l10 5.5 10-5.5' stroke='%23FFFFFF' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.88'/%3E%3Ccircle cx='30' cy='11' r='3.5' fill='%23FB923C'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230F52BA'/%3E%3Cpath d='M10 15.5L20 10L30 15.5L20 21Z' fill='%23FFFFFF'/%3E%3Cpath d='M10 21.5L20 27L30 21.5' stroke='%23FFFFFF' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.9'/%3E%3Cpath d='M10 27L20 32.5L30 27' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.55'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
@@ -14,118 +13,138 @@
 <style>
 :root{
  color-scheme:light;
- --bg:#FAFAF9;
+ --bg:#FFFFFF;
+ --surface:#F6F7F9;
+ --surface-2:#EEF0F4;
  --paper:#FFFFFF;
- --surface-2:#F4F4F5;
- --surface-glass:rgba(255,255,255,0.78);
- --ink:#09090B;
- --muted:#52525B;
- --line:#E4E4E7;
- --line-input:#71717A;
- --brand:#4F46E5;
- --brand-hover:#4338CA;
- --brand-fill:#4F46E5;
- --brand-fill-hover:#4338CA;
+ --surface-glass:rgba(255,255,255,0.90);
+ --ink:#0B0F17;
+ --muted:#525C6E;
+ --line:#E4E7EC;
+ --line-input:#94A0B4;
+ --brand:#0F52BA;
+ --brand-hover:#0A3D91;
+ --brand-fill:#0F52BA;
+ --brand-fill-hover:#0A3D91;
  --brand-fg:#FFFFFF;
- --brand-soft:#EEF2FF;
- --brand-soft-hover:#E0E7FF;
- --brand-soft-ink:#4338CA;
- --accent-warm:#EA580C;
- --accent-warm-text:#C2410C;
- --accent-warm-soft:#FFF7ED;
- --ok:#047857;
+ --brand-soft:#EDF4FF;
+ --brand-soft-hover:#DCEAFF;
+ --brand-soft-ink:#0A3D91;
+ --ok:#0D7A52;
  --ok-bg:#ECFDF5;
  --warn-fg:#92400E;
  --warn-bg:#FFFBEB;
- --err:#B91C1C;
+ --err:#C81E1E;
  --err-bg:#FEF2F2;
- --shadow-xs:0 1px 2px rgba(9,9,11,0.04);
- --shadow-sm:0 2px 6px -1px rgba(9,9,11,0.05),0 1px 2px -1px rgba(9,9,11,0.04);
- --shadow-brand:0 8px 22px -10px rgba(79,70,229,0.42);
+ --shadow-xs:0 1px 2px rgba(11,15,23,0.04);
+ --shadow-sm:0 2px 8px -2px rgba(11,15,23,0.06),0 1px 2px -1px rgba(11,15,23,0.04);
  --r-xs:8px;
  --r-sm:10px;
- --r-md:14px;
- --r-lg:20px;
+ --r-md:12px;
+ --r-lg:16px;
  --r-pill:999px;
  --font-ui:'Vazirmatn',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
  --ease-standard:cubic-bezier(0.2,0,0,1);
- --dur-quick:180ms;
+ --dur-quick:160ms;
 }
 @media (prefers-color-scheme:dark){
  :root:not([data-theme="light"]){
   color-scheme:dark;
-  --bg:#09090B;
-  --paper:#111114;
-  --surface-2:#18181B;
-  --surface-glass:rgba(17,17,20,0.78);
-  --ink:#FAFAFA;
-  --muted:#A1A1AA;
-  --line:#27272A;
-  --line-input:#71717A;
-  --brand:#818CF8;
-  --brand-hover:#A5B4FC;
-  --brand-fill:#4F46E5;
-  --brand-fill-hover:#5B52F0;
+  --bg:#0B0D12;
+  --surface:#12151E;
+  --surface-2:#1A1F2C;
+  --paper:#131722;
+  --surface-glass:rgba(11,13,18,0.90);
+  --ink:#F3F5F8;
+  --muted:#9AA3B5;
+  --line:#23293A;
+  --line-input:#64708A;
+  --brand:#5B9BFF;
+  --brand-hover:#80B3FF;
+  --brand-fill:#1D63DC;
+  --brand-fill-hover:#2970EB;
   --brand-fg:#FFFFFF;
-  --brand-soft:#1E1B4B;
-  --brand-soft-hover:#262457;
-  --brand-soft-ink:#A5B4FC;
-  --accent-warm:#FB923C;
-  --accent-warm-text:#FB923C;
-  --accent-warm-soft:#2C1509;
+  --brand-soft:#132242;
+  --brand-soft-hover:#1B315E;
+  --brand-soft-ink:#93C5FD;
   --ok:#34D399;
-  --ok-bg:#06281E;
+  --ok-bg:#08271D;
   --warn-fg:#FCD34D;
   --warn-bg:#271A06;
   --err:#FCA5A5;
-  --err-bg:#2D1114;
+  --err-bg:#2E1216;
   --shadow-xs:0 1px 2px rgba(0,0,0,0.35);
-  --shadow-sm:0 2px 8px -2px rgba(0,0,0,0.45);
-  --shadow-brand:0 8px 24px -10px rgba(79,70,229,0.55);
+  --shadow-sm:0 4px 12px -4px rgba(0,0,0,0.48);
  }
 }
 :root[data-theme="dark"]{
  color-scheme:dark;
- --bg:#09090B;
- --paper:#111114;
- --surface-2:#18181B;
- --surface-glass:rgba(17,17,20,0.78);
- --ink:#FAFAFA;
- --muted:#A1A1AA;
- --line:#27272A;
- --line-input:#71717A;
- --brand:#818CF8;
- --brand-hover:#A5B4FC;
- --brand-fill:#4F46E5;
- --brand-fill-hover:#5B52F0;
+ --bg:#0B0D12;
+ --surface:#12151E;
+ --surface-2:#1A1F2C;
+ --paper:#131722;
+ --surface-glass:rgba(11,13,18,0.90);
+ --ink:#F3F5F8;
+ --muted:#9AA3B5;
+ --line:#23293A;
+ --line-input:#64708A;
+ --brand:#5B9BFF;
+ --brand-hover:#80B3FF;
+ --brand-fill:#1D63DC;
+ --brand-fill-hover:#2970EB;
  --brand-fg:#FFFFFF;
- --brand-soft:#1E1B4B;
- --brand-soft-hover:#262457;
- --brand-soft-ink:#A5B4FC;
- --accent-warm:#FB923C;
- --accent-warm-text:#FB923C;
- --accent-warm-soft:#2C1509;
+ --brand-soft:#132242;
+ --brand-soft-hover:#1B315E;
+ --brand-soft-ink:#93C5FD;
  --ok:#34D399;
- --ok-bg:#06281E;
+ --ok-bg:#08271D;
  --warn-fg:#FCD34D;
  --warn-bg:#271A06;
  --err:#FCA5A5;
- --err-bg:#2D1114;
+ --err-bg:#2E1216;
  --shadow-xs:0 1px 2px rgba(0,0,0,0.35);
- --shadow-sm:0 2px 8px -2px rgba(0,0,0,0.45);
- --shadow-brand:0 8px 24px -10px rgba(79,70,229,0.55);
+ --shadow-sm:0 4px 12px -4px rgba(0,0,0,0.48);
+}
+:root[data-theme="light"]{
+ color-scheme:light;
+ --bg:#FFFFFF;
+ --surface:#F6F7F9;
+ --surface-2:#EEF0F4;
+ --paper:#FFFFFF;
+ --surface-glass:rgba(255,255,255,0.90);
+ --ink:#0B0F17;
+ --muted:#525C6E;
+ --line:#E4E7EC;
+ --line-input:#94A0B4;
+ --brand:#0F52BA;
+ --brand-hover:#0A3D91;
+ --brand-fill:#0F52BA;
+ --brand-fill-hover:#0A3D91;
+ --brand-fg:#FFFFFF;
+ --brand-soft:#EDF4FF;
+ --brand-soft-hover:#DCEAFF;
+ --brand-soft-ink:#0A3D91;
+ --ok:#0D7A52;
+ --ok-bg:#ECFDF5;
+ --warn-fg:#92400E;
+ --warn-bg:#FFFBEB;
+ --err:#C81E1E;
+ --err-bg:#FEF2F2;
+ --shadow-xs:0 1px 2px rgba(11,15,23,0.04);
+ --shadow-sm:0 2px 8px -2px rgba(11,15,23,0.06),0 1px 2px -1px rgba(11,15,23,0.04);
 }
 *{box-sizing:border-box}
 body{
  margin:0;
  background:var(--bg);
  color:var(--ink);
- font:400 0.9375rem/1.75 var(--font-ui);
+ font:400 0.9375rem/1.7 var(--font-ui);
  overflow-wrap:anywhere;
+ -webkit-font-smoothing:antialiased;
 }
 h1,h2,p{margin:0}
-h1{font-size:1.1875rem;font-weight:800;letter-spacing:-0.02em;color:var(--ink)}
-h2{font-size:1.125rem;font-weight:800;letter-spacing:-0.015em;color:var(--ink)}
+h1{font-size:1.125rem;font-weight:800;letter-spacing:-0.025em;color:var(--ink)}
+h2{font-size:1.0625rem;font-weight:800;letter-spacing:-0.015em;color:var(--ink)}
 form{margin:0}
 button,select,input,a{
  font:inherit;
@@ -143,7 +162,7 @@ button,a,select{cursor:pointer}
 input{
  flex:1 1 200px;
  min-width:0;
- background:var(--surface-2);
+ background:var(--surface);
 }
 input:focus-visible{
  background:var(--paper);
@@ -169,9 +188,10 @@ button:disabled{
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
  outline:2px solid var(--brand);
  outline-offset:2px;
+ scroll-margin-top:84px;
 }
 
-/* Sticky Frosted Navbar */
+/* Sticky 60px Architectural Header */
 .mast{
  position:sticky;
  top:0;
@@ -184,14 +204,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
  gap:10px;
  flex-wrap:wrap;
  background:var(--surface-glass);
- backdrop-filter:saturate(1.4) blur(14px);
- -webkit-backdrop-filter:saturate(1.4) blur(14px);
+ backdrop-filter:blur(12px);
+ -webkit-backdrop-filter:blur(12px);
  border-bottom:1px solid var(--line);
 }
 .brand{
  display:inline-flex;
  align-items:center;
- gap:10px;
+ gap:9px;
 }
 .mast-nav{
  display:flex;
@@ -202,7 +222,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
 .mast-nav a,.mast-nav button{
  min-height:38px;
  padding:6px 12px;
- font-size:0.84rem;
+ font-size:0.8125rem;
  font-weight:600;
  border-color:var(--line);
 }
@@ -210,8 +230,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
  width:38px;
  min-width:38px;
  padding:0;
- background:var(--surface-2);
- color:var(--muted);
+ background:var(--paper);
+ color:var(--ink);
 }
 
 main{
@@ -234,7 +254,6 @@ main{
  color:var(--brand-fg);
  border-color:transparent;
  font-weight:700;
- box-shadow:var(--shadow-brand);
 }
 .action:hover:not(:disabled){
  background:var(--brand-fill-hover);
@@ -255,7 +274,7 @@ main{
  border-radius:var(--r-lg);
  padding:16px 18px;
  box-shadow:var(--shadow-xs);
- font-size:0.84rem;
+ font-size:0.8125rem;
  font-weight:600;
  color:var(--muted);
 }
@@ -285,7 +304,7 @@ section .row h2{
  margin-bottom:0;
 }
 small,.hint{
- font-size:0.84rem;
+ font-size:0.8125rem;
  color:var(--muted);
 }
 strong{color:var(--ink)}
@@ -298,7 +317,7 @@ strong{color:var(--ink)}
 details{
  border:1px solid var(--line);
  border-radius:var(--r-md);
- background:var(--surface-2);
+ background:var(--surface);
  padding:10px 14px;
 }
 details details{
@@ -313,7 +332,7 @@ summary{
 }
 details p{
  margin-top:6px;
- font-size:0.84rem;
+ font-size:0.8125rem;
 }
 
 /* Badges */
@@ -352,7 +371,7 @@ details p{
  flex:1 1 220px;
 }
 .filter-field label{
- font-size:0.84rem;
+ font-size:0.8125rem;
  font-weight:600;
  color:var(--muted);
  white-space:nowrap;
@@ -367,7 +386,7 @@ details p{
  padding:2px;
 }
 .src{
- background:var(--surface-2);
+ background:var(--surface);
  border:1px solid var(--line);
  padding:14px;
  border-radius:var(--r-md);
@@ -380,8 +399,8 @@ details p{
 }
 .detail{
  font-size:0.8125rem;
- color:var(--accent-warm-text);
- font-weight:500;
+ color:var(--warn-fg);
+ font-weight:600;
 }
 
 /* Job List */
@@ -396,7 +415,7 @@ details p{
  min-width:0;
 }
 .job a{
- font-size:0.84rem;
+ font-size:0.8125rem;
  min-height:38px;
  padding:6px 12px;
  border-color:var(--line);
@@ -422,7 +441,9 @@ details p{
 }
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{
+  animation:none!important;
   transition:none!important;
+  scroll-behavior:auto!important;
  }
 }
 </style>
@@ -430,11 +451,11 @@ details p{
 <body>
 <header class="mast">
  <div class="brand">
-  <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-   <rect width="40" height="40" rx="11" fill="#4F46E5"/>
-   <path d="M10 16.5l10-5.5 10 5.5-10 5.5z" fill="#FFFFFF"/>
-   <path d="M10 23l10 5.5 10-5.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
-   <circle cx="30" cy="11" r="3.5" fill="#FB923C"/>
+  <svg width="30" height="30" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+   <rect width="40" height="40" rx="10" fill="#0F52BA"/>
+   <path d="M10 15.5L20 10L30 15.5L20 21L10 15.5Z" fill="#FFFFFF"/>
+   <path d="M10 21.5L20 27L30 21.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+   <path d="M10 27L20 32.5L30 27" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
   </svg>
   <h1>مدیریت کارچین</h1>
  </div>
@@ -442,7 +463,7 @@ details p{
   <a href="/">سایت عمومی</a>
   <a href="/admin/password">تغییر رمز</a>
   <form action="/admin/logout" method="post"><button type="submit">خروج امن</button></form>
-  <button type="button" id="kc-theme" aria-label="تغییر پوسته"></button>
+  <button type="button" id="kc-theme" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم"></button>
  </nav>
 </header>
 
@@ -525,12 +546,16 @@ details p{
    themeBtn.setAttribute('aria-label',lbl);
    themeBtn.title=lbl;
   }
+  const darkActive=cur==='dark'||(cur==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.content=darkActive?'#0B0D12':'#FFFFFF';
   if(save){
    try{if(cur==='system')localStorage.removeItem(key);else localStorage.setItem(key,cur)}catch{}
   }
  }
  try{applyTheme(localStorage.getItem(key)||'system',false)}catch{applyTheme('system',false)}
  themeBtn?.addEventListener('click',()=>applyTheme(cycle[(cycle.indexOf(cur)+1)%cycle.length],true));
+ try{window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(cur==='system')applyTheme('system',false)})}catch{}
 })();
 
 const $=s=>document.getElementById(s),mk=(tag,str='',cls='')=>{let m=document.createElement(tag);m.textContent=str;m.className=cls;return m};

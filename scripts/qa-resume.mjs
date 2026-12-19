@@ -91,25 +91,57 @@ function fixture() {
 export async function checkResume(browser, origin) {
   assert.equal(origin, 'http://127.0.0.1:8787')
   const context = await browser.newContext({ locale: 'fa-IR', serviceWorkers: 'block' })
-  const blocked = [], errors = [], assets = new Set()
+  const blocked = [], errors = [], assets = new Set(), liPublicCalls = []
   const feed = fixture()
   let denyPDF = false
   try {
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url())
-      if (req.method() !== 'GET' || req.postData() || /QA6719|LocalFixture6719|IgnoredPrivateValue|linkedin\.com|karchin-qa-/i.test(req.url() + JSON.stringify(req.headers()))) {
-        blocked.push('Non-GET or unexpected content')
+      const inspected = req.url() + ' ' + (req.postData() || '') + ' ' + JSON.stringify(req.headers())
+      if (/QA6719|LocalFixture6719|IgnoredPrivateValue/i.test(inspected)) {
+        blocked.push('Private fixture marker leaked')
+        return route.abort()
+      }
+      if (/linkedin\.com/i.test(url.hostname)) {
+        blocked.push('External LinkedIn request attempted: ' + url.origin)
+        return route.abort()
+      }
+      if (url.origin === origin && url.pathname === '/api/linkedin-public' && !url.search && req.method() === 'POST') {
+        const body = JSON.parse(req.postData() || '{}')
+        liPublicCalls.push(body.url || '')
+        if (/karchin-qa-android/i.test(body.url || '')) {
+          return route.fulfill({
+            status: 200,
+            json: {
+              ok: true,
+              slug: 'karchin-qa-android',
+              profile: {
+                name: 'آرش نمونه',
+                headline: 'Android Developer (Kotlin)',
+                role: 'Android Developer',
+                skills: ['Kotlin', 'Jetpack Compose'],
+                text: secondCV
+              }
+            }
+          })
+        }
+        return route.fulfill({ status: 200, json: { ok: false, reason: 'private_or_unavailable' } })
+      }
+      if (req.method() !== 'GET' || req.postData()) {
+        blocked.push('Non-GET or unexpected request: ' + req.method() + ' ' + url.pathname)
         return route.abort()
       }
       if (!/^https?:$/.test(url.protocol)) return route.continue()
-      if (url.origin === origin && !url.search) {
-        if (url.pathname === '/api/jobs') return route.fulfill({ json: feed })
-        if (/^\/assets\/pdf(?:\.worker)?\.min\.mjs$/.test(url.pathname)) {
+      if (url.origin === origin) {
+        if (url.pathname === '/api/jobs' && (!url.search || url.search === '?compact=1')) {
+          return route.fulfill({ json: feed })
+        }
+        if (!url.search && /^\/assets\/pdf(?:\.worker)?\.min\.mjs$/.test(url.pathname)) {
           if (denyPDF) return route.abort()
           assets.add(url.pathname)
           return route.continue()
         }
-        if (['/', '/favicon.ico'].includes(url.pathname)) return route.continue()
+        if (!url.search && ['/', '/favicon.ico'].includes(url.pathname)) return route.continue()
       }
       if (!['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname) ||
           req.url().includes('QA6719')) blocked.push('Unexpected URL: ' + url.origin)
@@ -122,14 +154,21 @@ export async function checkResume(browser, origin) {
     const click = id => el(id).click()
     async function start() {
       await page.goto(origin)
-      await page.waitForFunction(() => document.querySelector('#kc-info').textContent.includes('آگهی'))
+      await page.waitForFunction(() => document.querySelector('#kc-city').options.length > 1)
+      for (const removed of [
+        'filepanel', 'review', 'reviewwrap', 'extractionnote', 'extractioninfo',
+        'fixsource', 'check', 'wipe', 'sync', 'feedstate', 'info',
+        'link', 'linkwrap', 'localcard', 'linkfile', 'lrole', 'remember', 'forget', 'merge'
+      ]) {
+        assert.equal(await el(removed).count(), 0, '#kc-' + removed + ' must be absent in v4')
+      }
     }
     async function clearAll() {
+      if (await el('tab-file').getAttribute('aria-selected') !== 'true') await click('tab-file')
       if (await el('file-pill-rm').isVisible()) await click('file-pill-rm')
       if (await el('tab-text').getAttribute('aria-selected') !== 'true') await click('tab-text')
-      if (await el('link').isVisible()) await el('link').fill('')
       await el('text').fill('')
-      if (await el('file-pill-rm').isVisible()) await click('file-pill-rm')
+      await click('tab-file')
     }
     async function upload(f, error) {
       if (await el('tab-file').getAttribute('aria-selected') !== 'true') await click('tab-file')
@@ -148,14 +187,13 @@ export async function checkResume(browser, origin) {
         assert.equal(message, '', f.name + ' failed to parse: ' + message)
         assert.ok(preview.trim())
         assert.ok(await el('file-pill').isVisible(), 'File pill must be visible after upload: ' + f.name)
+        assert.ok(await el('file-pill-meta').isVisible(), 'File pill meta must be visible after upload: ' + f.name)
+        assert.ok((await el('file-pill-meta').innerText()).trim().length > 0)
         assert.ok(await el('drop').isHidden(), 'Dropzone must hide behind file pill: ' + f.name)
         assert.equal((await el('file-pill-name').innerText()).trim(), f.name)
-        if (await el('reviewwrap').isVisible()) {
-          assert.ok(await el('preview').isVisible(), 'Low-confidence upload must expand preview for review: ' + f.name)
-        } else {
-          assert.ok(await el('preview').isHidden(), 'High-confidence upload must keep #kc-preview hidden: ' + f.name)
-          assert.ok(await el('filepanel').isHidden(), 'High-confidence upload must keep #kc-filepanel hidden: ' + f.name)
-        }
+        assert.ok(await el('preview').isHidden(), '#kc-preview must stay hidden on all uploads: ' + f.name)
+        assert.equal(await el('filepanel').count(), 0, '#kc-filepanel must stay absent in v4')
+        assert.equal(await el('reviewwrap').count(), 0, '#kc-reviewwrap must stay absent in v4')
       }
       return preview
     }
@@ -164,7 +202,6 @@ export async function checkResume(browser, origin) {
       await el('text').fill(text)
     }
     async function result(label) {
-      if (await el('review').isVisible()) await el('review').check()
       await click('go')
       await el('heading').waitFor()
       const titles = await el('list').locator('article h3').allTextContents()
@@ -185,7 +222,7 @@ export async function checkResume(browser, origin) {
     const rtlPDF = file('persian.pdf', await printed(heading))
     const mixedPDF = file('bilingual.pdf', await printed(heading + '<p dir="ltr">' + en + '</p>'))
     // A readable bilingual first page. The second version adds an image-only
-    // page with SQL, so the same visible text demands a different diagnosis.
+    // page with SQL, so the same visible text lacks SQL until supplied.
     const visibleCV = heading + '<p dir="ltr">' + en.replace(' SQL ', ' ') + '</p>'
     const noSQL = file('clean-no-sql.pdf', await printed(visibleCV))
     // Raster only, without an accessible text layer.
@@ -228,12 +265,11 @@ export async function checkResume(browser, origin) {
       assert.equal(await upload(f), rtl)
       assert.deepEqual(await result(f.name), expected)
     }
-    await upload(partial)
-    assert.ok(await el('review').isVisible(), 'Missing review for partly scanned PDF')
-    assert.match(await el('check').innerText(), /تصویر|صفحه/)
+    const partialRtl = await upload(partial)
+    assert.match(partialRtl, /مهندس داده/)
+    assert.deepEqual(await result('partly scanned PDF'), expected)
     await upload(file('download.pdf', '<!doctype html><html>Login</html>'), /وب/)
     assert.equal(await upload(file('plain.pdf', fa)), fa)
-    assert.ok(await el('review').isVisible(), 'Plain text mislabeled as PDF needs review')
 
     const locked = file('password.pdf', lockPDF(rtlPDF.buffer))
     await el('file').setInputFiles(locked)
@@ -277,150 +313,70 @@ export async function checkResume(browser, origin) {
     assert.equal(await upload(android), secondCV)
     assert.deepEqual(await result('A replaced by B'), clean)
 
-    // LinkedIn local opt-in, export mismatch, canonical repeat, privacy, expiry and deletion
-    const memoryKey = 'karchin-profile-1'
-    const remembered = () => page.evaluate(k => localStorage.getItem(k), memoryKey)
-    const address = 'https://www.linkedin.com/in/karchin-qa-accountant/'
-    const linkInput = async (url = address) => {
-      if (await el('tab-text').getAttribute('aria-selected') !== 'true') await click('tab-text')
-      if (!await el('link').isVisible()) {
-        await el('text').fill(address)
-        await el('link').waitFor({ state: 'visible' })
-      }
-      await el('link').fill(url)
-    }
-    const openDraft = async () => {
-      if (!await el('lrole').isVisible()) await el('localcard').locator('summary').click()
-    }
-    const saveReviewed = async () => {
-      await el('own').check()
-      await click('remember')
-      await page.waitForFunction(() => document.querySelector('#kc-memorymsg').textContent.includes('خلاصه ذخیره شد'))
-    }
-
+    // V4 Direct LinkedIn URL-only matching, spoofing rejection, private fallback & ZIP privacy stripping
     await clearAll()
+    await paste('https://www.linkedin.com.evil.example/in/karchin-qa-accountant')
+    assert.ok(await el('li-badge').isHidden())
+    assert.equal(await el('openprofile').getAttribute('href'), null)
+
     await paste('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
-    assert.ok(await el('linkwrap').isVisible())
+    await el('li-badge').waitFor({ state: 'visible' })
+    assert.equal(await el('openprofile').getAttribute('href'), 'https://www.linkedin.com/in/karchin-qa-fictitious-00000000/')
+    assert.equal(await el('openprofile').getAttribute('target'), '_blank')
     await click('go')
-    assert.match(await el('error').textContent(), /سوابق|عنوان|لینک|نشانی/)
+    await el('li-fallback').waitFor({ state: 'visible' })
+    assert.match(await el('li-fallback-msg').innerText(), /لینکدین|PDF/)
+    assert.ok(await el('li-upload-pdf').isVisible())
+    assert.ok(await el('results').isHidden())
+    assert.ok(await el('text').isVisible())
+
+    // Regional subdomain without scheme -> canonical URL -> mocked public match -> #kc-linkmatch pill
+    await paste('ir.linkedin.com/in/karchin-qa-android?trk=public#test')
+    await el('li-badge').waitFor({ state: 'visible' })
+    assert.equal(await el('openprofile').getAttribute('href'), 'https://www.linkedin.com/in/karchin-qa-android/')
+    await click('go')
+    await el('heading').waitFor()
+    assert.match(await el('list').locator('article h3').first().innerText(), /Android/i)
+    assert.ok(await el('linkmatch').isVisible())
+    assert.match(await el('linkmatch-txt').innerText(), /Android Developer/)
+    await click('edit')
+    assert.deepEqual(liPublicCalls, [
+      'https://www.linkedin.com/in/karchin-qa-fictitious-00000000/',
+      'https://www.linkedin.com/in/karchin-qa-android/'
+    ])
+    assert.equal(await page.evaluate(() => /karchin-qa-|linkedin\.com/i.test(
+      JSON.stringify([localStorage, sessionStorage]))), false)
+
+    // LinkedIn ZIP archive upload strips Messages/Connections while keeping Positions & Skills
+    await clearAll()
     const positions = 'Company Name,Title,Description,Started On,Finished On\r\n"Demo, Inc.",Data Engineer,IgnoredPrivateValue,Jan 2020,Feb 2024'
     const history = zip({ 'Export/Positions.csv': positions, 'Export/Skills.csv': 'Name\nSQL\nPython',
       'Export/Messages.csv': 'Message\nIgnoredPrivateValue', 'Connections.csv': 'Name\nIgnoredPrivateValue' })
-    await el('linkfile').setInputFiles({ ...file('personal.zip', history), mimeType: 'application/zip' })
-    await page.waitForFunction(() => document.querySelector('#kc-text').value.includes('Python'))
-    const imported = await el('text').inputValue()
+    const imported = await upload({ ...file('personal.zip', history), mimeType: 'application/zip' })
     for (const piece of ['Demo, Inc.', 'Data Engineer', 'Jan 2020', 'Feb 2024', 'SQL', 'Python']) {
       assert.ok(imported.includes(piece), 'Missing field ' + piece)
     }
     assert.doesNotMatch(imported, /IgnoredPrivateValue/)
-
-    await clearAll()
-    await linkInput('https://www.linkedin.com.evil.example/in/karchin-qa-accountant')
-    assert.equal(await el('openprofile').getAttribute('href'), null)
-    await linkInput()
-    await openDraft()
-    assert.equal(await remembered(), null)
-    const profileZip = zip({
-      'Profile.csv': 'First Name,Public Profile URL\nIgnoredPrivateValue,https://linkedin.com/in/karchin-qa-another',
-      'Positions.csv': positions,
-      'Skills.csv': 'Name\nPython\nSQL'
-    })
-    await el('linkfile').setInputFiles({ ...file('owner.zip', profileZip), mimeType: 'application/zip' })
-    await page.waitForFunction(() => document.querySelector('#kc-text').value.includes('Python'))
-    assert.doesNotMatch(await el('text').inputValue(), /IgnoredPrivateValue|karchin-qa-another/)
-    assert.match(await el('linkproof').innerText(), /متفاوت|مبهم/)
-    assert.ok(await el('remember').isDisabled())
-    assert.equal(await remembered(), null)
-    await clearAll()
-    await linkInput()
-    await openDraft()
-    await el('lrole').fill('Android developer')
-    await click('tryrole')
-    await el('heading').waitFor()
-    assert.match(await el('list').locator('h3').first().innerText(), /Android/)
-    assert.equal(await remembered(), null)
-    await click('edit')
-    await clearAll()
-    await upload(android)
-    await linkInput()
-    await openDraft()
-    await click('prefill')
-    assert.match(await el('lrole').inputValue(), /اندروید|Android/i)
-    assert.match(await el('lskills').inputValue(), /Kotlin/i)
-    assert.equal(await el('own').isChecked(), false)
-    await click('remember')
-    assert.equal(await remembered(), null)
-    await el('lrole').fill('QA6719@example.org')
-    await el('own').check()
-    await click('remember')
-    assert.equal(await remembered(), null)
-    await el('lrole').fill('Android developer')
-    await el('lyears').fill('۳')
-    assert.equal(await el('own').isChecked(), false)
-    await saveReviewed()
-    const stored = await remembered()
-    assert.doesNotMatch(stored, /Android|Kotlin|linkedin\.com|karchin-qa-accountant|QA6719/)
-    assert.deepEqual(Object.keys(JSON.parse(stored)).sort(), ['blob','expires','iv','salt'])
-    const age = JSON.parse(stored).expires - Date.now()
-    assert.ok(age > 29 * 86400000 && age <= 30 * 86400000)
-    await start()
-    await linkInput('https://linkedin.com/in/karchin-qa-another')
-    await click('go')
-    await page.waitForFunction(() => document.querySelector('#kc-memorymsg').textContent.includes('بازیابی خلاصه ممکن نشد'))
-    assert.equal(await el('lrole').evaluate(node => node.value), '')
-    assert.ok(await el('results').isHidden())
-    await linkInput('ir.linkedin.com/in/karchin-qa-accountant?trk=QA6719#test')
-    await click('go')
-    await el('heading').waitFor()
-    assert.match(await el('list').locator('h3').first().innerText(), /Android/)
-    assert.match(await el('linkmatch').innerText(), /خلاصه/)
-    assert.equal(await el('text').evaluate(node => node.value), '')
-    assert.equal(await el('preview').evaluate(node => node.value), '')
-    await click('edit')
-    assert.equal(await el('lyears').evaluate(node => node.value), '3')
-    await clearAll()
-    await paste('linkedin.com/in/karchin-qa-accountant')
-    await click('go')
-    await el('heading').waitFor()
-    assert.match(await el('list').locator('h3').first().innerText(), /Android/)
-    await click('edit')
-    await openDraft()
-    await click('forget')
-    assert.equal((await el('forget').textContent()).trim(), 'تأیید حذف')
-    await click('forget')
-    assert.equal(await remembered(), null)
-    await page.evaluate(({ k, value }) => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(value), expires: Date.now()-1000 })), { k:memoryKey, value:stored })
-    await start()
-    assert.equal(await remembered(), null)
-    await page.evaluate(({ k, value }) => localStorage.setItem(k, value), { k:memoryKey, value:stored })
-    await start()
-    await click('wipe')
-    assert.equal((await el('wipe').textContent()).trim(), 'برای تأیید دوباره بزن')
-    await click('wipe')
-    assert.equal(await remembered(), null)
-    console.log('LinkedIn local opt-in, export mismatch, canonical repeat, privacy, expiry and inline deletion passed')
+    console.log('V4 direct LinkedIn URL matching, fallback and ZIP privacy stripping passed')
 
     await clearAll()
     await upload(file('invalid.zip', zip({ '../Positions.csv': positions })), /ZIP|آرشیو/)
     await upload(file('other.zip', zip({ 'Messages.csv': positions })), /ZIP|آرشیو/)
     await upload(file('bomb-limit.zip', zip({ 'Positions.csv': 'X'.repeat(1500001) })), /بزرگ/)
+
+    // Active file tab supersedes stale text tab without merging
     await clearAll()
     await paste(firstCV)
     await upload(android)
-    assert.ok(await el('merge').isVisible())
-    assert.equal(await el('merge').isChecked(), false)
-    assert.deepEqual(await result('file without merge consent'), clean)
+    assert.deepEqual(await result('file tab supersedes text tab'), clean)
 
     await clearAll()
-    await upload(file('short.txt', 'SQL'))
-    assert.ok(await el('review').isVisible())
-    await click('go')
-    assert.match(await el('error').textContent(), /تأیید/)
+    assert.equal(await upload(file('short.txt', 'SQL')), 'SQL')
     await upload(file('damaged.pdf', '%PDF-1.4\nbroken'), /ساختار|خراب/)
     await upload(file('damaged.docx', 'invalid'), /ساختار|خراب/)
     await upload(file('empty.txt', ''), /خالی/)
     await upload(file('large.txt', Buffer.alloc(10485761)), /مگابایت/)
-    await upload(scan, /تصویر|متن قابل انتخاب/)
+    await upload(scan, /تصویر|متن/)
     await paste(fa)
     assert.deepEqual(await result('manual after failed upload'), expected)
 
@@ -440,8 +396,8 @@ export async function checkResume(browser, origin) {
     assert.equal(await page.evaluate(() => /QA6719|LocalFixture6719|IgnoredPrivateValue/.test(
       JSON.stringify([localStorage, sessionStorage]))), false)
 
-    // Separate extraction uncertainty from the absence of a required skill.
-    feed.jobs.forEach(j => {j.requiredSkills = ['SQL']})
+    // Bilingual partly scanned PDF vs readable missing SQL (honest required-skill evidence without raw preview panel)
+    feed.jobs.forEach(j => { j.requiredSkills = ['SQL'] })
     await start()
     const top = el('list').locator('article').first()
     const inspectFirst = async () => {
@@ -455,32 +411,17 @@ export async function checkResume(browser, origin) {
     assert.match(partialText, /مهندس داده/)
     assert.match(partialText, /Data Engineer/)
     assert.doesNotMatch(partialText, /\bSQL\b/i)
-    await el('review').check()
     assert.match(await inspectFirst(), /الزامی بی‌شاهد.*SQL/)
-    assert.ok(await el('extractionnote').isVisible())
-    assert.match(await el('extractioninfo').innerText(), /تصویر|صفحه/)
-    await click('fixsource')
-    await el('preview').waitFor({ state: 'visible' })
-    assert.ok(await el('preview').evaluate(e => document.activeElement === e))
-    await el('preview').fill(partialText + '\nSQL')
-    assert.equal(await el('review').isChecked(), false)
-    await el('review').check()
-    assert.match(await inspectFirst(), /الزامی با شاهد.*SQL/)
-    assert.ok(await el('extractionnote').isHidden())
     await click('edit')
-    await upload(partialMixed)
-    await el('review').check()
-    await inspectFirst()
-    assert.ok(await el('extractionnote').isVisible())
-    await click('fixsource')
+    await paste(partialText + '\nSQL')
+    assert.match(await inspectFirst(), /الزامی با شاهد.*SQL/)
+    await click('edit')
+    await clearAll()
     await upload(noSQL)
-    assert.ok(await el('review').isHidden())
     assert.ok(await el('file-pill').isVisible())
     assert.ok(await el('preview').isHidden())
     assert.match(await inspectFirst(), /الزامی بی‌شاهد.*SQL/)
-    assert.ok(await el('extractionnote').isHidden())
-    assert.equal(await el('extractioninfo').innerText(), '')
-    console.log('Bilingual partly scanned PDF vs readable missing SQL, correction and reset checks passed')
+    console.log('Bilingual partly scanned PDF vs readable missing SQL checks passed')
 
     // Reload clears the JS module registry. An offline dependency is not a bad CV.
     denyPDF = true
