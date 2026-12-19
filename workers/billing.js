@@ -14,7 +14,7 @@ const PLANS = Object.freeze({
     durationDays: null,
     autoRenew: false,
     badgeFa: '۰ تومان',
-    descriptionFa: 'کل جست‌وجوی ۹٬۴۰۰+ شغل، تطبیق رزومه، فیلترها، تفکیک استخدامی/فریلنسری، میز کار، کارت وایرال X، ماشین‌حساب حقوق، اتصال MCP، ۲ نقد تستی رزومه و خلاصه روزانه تلگرام.'
+    descriptionFa: 'کل جست‌وجوی ۹٬۴۰۰+ شغل، تطبیق رزومه، فیلترها، تفکیک استخدامی/فریلنسری، میز کار، کارت وایرال X، اتصال MCP، ۲ نقد تستی رزومه و خلاصه روزانه تلگرام.'
   }),
   plus_sprint: Object.freeze({
     slug: 'plus_sprint',
@@ -52,13 +52,13 @@ const PLANS = Object.freeze({
   employer_free: Object.freeze({
     slug: 'employer_free',
     tier: 'employer',
-    titleFa: 'ثبت آگهی مستقیم کارفرما',
+    titleFa: 'همکاری مستقیم کارفرما',
     priceToman: 0,
     priceRial: 0,
     durationDays: 30,
     autoRenew: false,
     badgeFa: 'رایگان',
-    descriptionFa: 'انتشار مستقیم فرصت شغلی تأییدشده در فهرست عمومی کارچین و جست‌وجوهای MCP بدون هزینه.'
+    descriptionFa: 'نمایه شدن فرصت‌های شغلی تأییدشدهٔ کارفرما در فهرست عمومی کارچین و جست‌وجوهای MCP از طریق دسترسی زودهنگام.'
   }),
   employer_featured: Object.freeze({
     slug: 'employer_featured',
@@ -91,6 +91,8 @@ function billJson(body, status = 200, extraHeaders = {}) {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'private, no-store, max-age=0',
       'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
       ...extraHeaders
     }
   });
@@ -138,7 +140,6 @@ function planFeatures(slugOrPlan) {
     searchAllJobs: true,
     resumeMatchInBrowser: true,
     workTypeSplit: true,
-    salaryCalculator: true,
     mcpAccess: true,
     viralXCard: true,
     resumeReviewsLimit: isPlus ? null : (plan.slug === 'free' ? 2 : 0),
@@ -546,6 +547,20 @@ function billParseContact(body) {
 async function handleWaitlistPost(request, env = {}) {
   if (request.method !== 'POST') {
     return billJson({ ok: false, error: 'method_not_allowed' }, 405, { Allow: 'POST' });
+  }
+  const reqOrigin = request.headers.get('origin');
+  if (reqOrigin) {
+    try {
+      if (reqOrigin !== new URL(request.url).origin) {
+        return billJson({ ok: false, error: 'forbidden' }, 403);
+      }
+    } catch {
+      return billJson({ ok: false, error: 'forbidden' }, 403);
+    }
+  }
+  const secFetch = request.headers.get('sec-fetch-site');
+  if (secFetch && !['same-origin', 'none'].includes(secFetch)) {
+    return billJson({ ok: false, error: 'forbidden' }, 403);
   }
 
   const limiter = env?.WAITLIST_LIMIT || env?.LOGIN_LIMIT;

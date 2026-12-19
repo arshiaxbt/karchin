@@ -466,7 +466,13 @@ test('2b. web/share-card.js: adversarial PII stripping and valid shareCardLinks 
 // 3. workers/telegram-bot.js
 // ---------------------------------------------------------------------------
 
-test('3a. workers/telegram-bot.js: returns 503 when unconfigured and 403 on webhook secret mismatch', async () => {
+test('3a. workers/telegram-bot.js: returns 405 on GET, 503 when unconfigured, and 403 on webhook secret mismatch', async () => {
+  const req405 = new Request('https://example.org/telegram/webhook', { method: 'GET' })
+  const res405 = await handleTelegramWebhook(req405, {}, () => ({ jobs: [] }))
+  assert.equal(res405.status, 405)
+  assert.equal(res405.headers.get('allow'), 'POST')
+  assert.deepEqual(await res405.json(), { ok: false, error: 'method_not_allowed' })
+
   const req503 = new Request('https://example.org/telegram/webhook', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -557,6 +563,71 @@ test('3c. workers/telegram-bot.js: matchTelegramAlert & telegramDigestForJob mat
   assert.equal(freeTarget?.delivery, 'daily_digest')
   assert.equal(plusTarget?.delivery, 'instant')
   assert.ok(digest.card.includes('Senior Frontend Developer'))
+})
+
+test('3d. workers/telegram-bot.js: tgMonthlyToman rejects period: null in /salary stats and alert minSalary matching', async t => {
+  const unknownPeriodJob = {
+    id: 'tg-unknown-period',
+    title: 'Senior Frontend Developer',
+    company: 'آکمه',
+    city: 'تهران',
+    workMode: 'remote',
+    skills: ['React'],
+    compensation: { min: 120000000, max: 140000000, currency: 'IRT', period: null }
+  }
+  const monthlyJob = {
+    id: 'tg-monthly',
+    title: 'Frontend Engineer',
+    company: 'پارس‌دیتا',
+    city: 'تهران',
+    workMode: 'hybrid',
+    skills: ['React'],
+    compensation: { min: 40000000, max: 40000000, currency: 'IRT', period: 'month' }
+  }
+
+  // minSalary filter must reject unknown pay period (period: null)
+  assert.equal(
+    matchTelegramAlert({ chatId: '1005', role: 'فرانت‌اند', minSalary: 10000000 }, unknownPeriodJob),
+    false
+  )
+  assert.equal(
+    matchTelegramAlert({ chatId: '1005', role: 'فرانت‌اند', minSalary: 10000000 }, monthlyJob),
+    true
+  )
+
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ ok: true }))
+  const env = { TELEGRAM_BOT_TOKEN: '123:test-token', TELEGRAM_WEBHOOK_SECRET: 'sec-v3' }
+
+  // Feed containing ONLY period: null job -> /salary must report 0 sampled jobs
+  const onlyNullRes = await handleTelegramWebhook(
+    new Request('https://example.org/telegram/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': 'sec-v3' },
+      body: JSON.stringify({ update_id: 10, message: { chat: { id: 555 }, text: '/salary فرانت‌اند' } })
+    }),
+    env,
+    () => ({ jobs: [unknownPeriodJob] })
+  )
+  assert.equal(onlyNullRes.status, 200)
+  const onlyNullBody = await onlyNullRes.json()
+  assert.equal(onlyNullBody.command, 'salary')
+  assert.equal(onlyNullBody.resultsCount, 0)
+
+  // Mixed feed -> only period: 'month' job (40M) is counted, never 120-140M period: null job
+  const mixedRes = await handleTelegramWebhook(
+    new Request('https://example.org/telegram/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Telegram-Bot-Api-Secret-Token': 'sec-v3' },
+      body: JSON.stringify({ update_id: 11, message: { chat: { id: 555 }, text: '/salary فرانت‌اند' } })
+    }),
+    env,
+    () => ({ jobs: [unknownPeriodJob, monthlyJob] })
+  )
+  assert.equal(mixedRes.status, 200)
+  const mixedBody = await mixedRes.json()
+  assert.equal(mixedBody.command, 'salary')
+  assert.equal(mixedBody.resultsCount, 1)
+  assert.ok(mixedBody.reply.includes('۴۰ میلیون تومان'))
 })
 
 // ---------------------------------------------------------------------------
@@ -696,10 +767,10 @@ test('4b. workers/billing.js: handleWaitlistPost validates input, rejects bad co
 })
 
 // ---------------------------------------------------------------------------
-// 5. Public Worker V2 Routes & Pages (dist/worker.js)
+// 5. Public Worker V3 Routes, Removals & Security Hardening (dist/worker.js)
 // ---------------------------------------------------------------------------
 
-test('5a. dist/worker.js: /llms.txt and /mcp-guide (HTML + Accept: text/markdown content negotiation)', async () => {
+test('5a. dist/worker.js: /llms.txt and /mcp-guide (authentic brand-logo MCP setup + Accept: text/markdown)', async () => {
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
 
   const llmsRes = await site.fetch(new Request('https://example.org/llms.txt'), env)
@@ -707,6 +778,10 @@ test('5a. dist/worker.js: /llms.txt and /mcp-guide (HTML + Accept: text/markdown
   assert.ok((llmsRes.headers.get('content-type') || '').includes('text/plain'))
   const llmsText = await llmsRes.text()
   assert.ok(llmsText.includes('https://example.org/mcp'))
+  assert.ok(llmsText.includes('https://example.org/pricing'))
+  assert.ok(llmsText.includes('https://example.org/mcp-guide'))
+  assert.equal(llmsText.includes('/salary'), false, 'llms.txt must not reference removed /salary')
+  assert.equal(llmsText.includes('/post-job'), false, 'llms.txt must not reference removed /post-job')
   for (const toolName of ['search_jobs', 'match_jobs', 'get_job', 'search', 'fetch']) {
     assert.ok(llmsText.includes(toolName), `llms.txt missing tool ${toolName}`)
   }
@@ -715,9 +790,15 @@ test('5a. dist/worker.js: /llms.txt and /mcp-guide (HTML + Accept: text/markdown
   assert.equal(guideHtmlRes.status, 200)
   assert.ok((guideHtmlRes.headers.get('content-type') || '').includes('text/html'))
   const guideHtml = await guideHtmlRes.text()
+  assert.ok(guideHtml.includes('lang="fa" dir="rtl"'))
+  assert.ok(guideHtml.includes('Claude'))
+  assert.ok(guideHtml.includes('ChatGPT'))
+  assert.ok(guideHtml.includes('kc-brand-ic') && guideHtml.includes('<svg'))
   assert.ok(guideHtml.includes('cursor://anysphere.cursor-deeplink/mcp/install'))
   assert.ok(guideHtml.includes('vscode:mcp/install'))
   assert.ok(guideHtml.includes('claude mcp add'))
+  assert.equal(guideHtml.includes('/salary'), false, '/mcp-guide must not link to /salary')
+  assert.equal(guideHtml.includes('/post-job'), false, '/mcp-guide must not link to /post-job')
 
   const guideMdRes = await site.fetch(
     new Request('https://example.org/mcp-guide', { headers: { Accept: 'text/markdown, text/html;q=0.8' } }),
@@ -731,106 +812,88 @@ test('5a. dist/worker.js: /llms.txt and /mcp-guide (HTML + Accept: text/markdown
   assert.ok(guideMd.includes('cursor://anysphere.cursor-deeplink/mcp/install'))
   assert.ok(guideMd.includes('vscode:mcp/install'))
   assert.ok(guideMd.includes('claude mcp add'))
+  assert.equal(guideMd.includes('/salary'), false)
+  assert.equal(guideMd.includes('/post-job'), false)
 })
 
-test('5b. dist/worker.js: /salary and /api/salary compute percentiles & topRoles from mock Toman/Rial jobs', async () => {
-  const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
-
-  const pageRes = await site.fetch(new Request('https://example.org/salary'), env)
-  assert.equal(pageRes.status, 200)
-  const pageHtml = await pageRes.text()
-  assert.ok(pageHtml.includes('lang="fa" dir="rtl"'))
-
-  const apiRes = await site.fetch(new Request('https://example.org/api/salary'), env)
-  assert.equal(apiRes.status, 200)
-  const data = await apiRes.json()
-  assert.equal(data.ok, true)
-  assert.equal(data.count, 4)
-  // Samples (in IRT): [30M (IRR/10), 40M, 50M, 80M]
-  assert.equal(typeof data.p25, 'number')
-  assert.equal(typeof data.p50, 'number')
-  assert.equal(data.median, data.p50)
-  assert.equal(typeof data.p75, 'number')
-  assert.ok(data.p25 <= data.p50 && data.p50 <= data.p75)
-  assert.ok(Array.isArray(data.topRoles) && data.topRoles.length >= 3)
-
-  const feRes = await site.fetch(new Request('https://example.org/api/salary?role=frontend&city=tehran'), env)
-  assert.equal(feRes.status, 200)
-  const feData = await feRes.json()
-  assert.equal(feData.count, 2)
-  assert.equal(feData.median, 40000000)
-  assert.equal(feData.remotePct, 50)
-})
-
-test('5c. dist/worker.js: /post-job and /api/post-job validate applyUrl, persist job & never echo employer email', async t => {
+test('5b. dist/worker.js: removed /salary and /post-job return 302 -> /, and /api/salary & /api/post-job return 404 JSON', async t => {
   const OWNER_DB = createD1Mock(t)
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) }, OWNER_DB }
 
-  const pageRes = await site.fetch(new Request('https://example.org/post-job'), env)
-  assert.equal(pageRes.status, 200)
-  assert.ok((await pageRes.text()).includes('lang="fa" dir="rtl"'))
-
-  // Reject non-HTTPS or localhost applyUrl
-  for (const badUrl of ['http://careers.example.ir/apply', 'https://localhost/apply', 'not-a-url']) {
-    const badRes = await site.fetch(
-      new Request('https://example.org/api/post-job', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
-        body: JSON.stringify({
-          title: 'توسعه‌دهنده بک‌اند',
-          company: 'نوین‌پرداز',
-          applyUrl: badUrl,
-          email: 'hr@novinpardaz.ir'
-        })
-      }),
-      env
-    )
-    assert.equal(badRes.status, 400, `Expected 400 for applyUrl=${badUrl}`)
-    assert.equal((await badRes.json()).error, 'invalid_url')
+  for (const path of ['/salary', '/salary/', '/post-job', '/post-job/']) {
+    const res = await site.fetch(new Request('https://example.org' + path), env)
+    assert.equal(res.status, 302, `Expected 302 redirect for ${path}`)
+    assert.equal(res.headers.get('location'), '/', `Expected Location: / for ${path}`)
   }
 
-  // Accept valid HTTPS posting and never echo back employer email
-  const employerEmail = 'private-hr@novinpardaz.ir'
-  const okRes = await site.fetch(
+  const apiSalaryRes = await site.fetch(new Request('https://example.org/api/salary'), env)
+  assert.equal(apiSalaryRes.status, 404)
+  assert.deepEqual(await apiSalaryRes.json(), { ok: false, error: 'not_found' })
+
+  const apiPostJobRes = await site.fetch(
     new Request('https://example.org/api/post-job', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
-      body: JSON.stringify({
-        title: 'توسعه‌دهنده بک‌اند پایتون',
-        company: 'نوین‌پرداز',
-        city: 'تهران',
-        workMode: 'remote',
-        employmentType: 'full-time',
-        salaryMin: 45,
-        salaryMax: 65,
-        skills: ['Python', 'FastAPI', 'PostgreSQL'],
-        applyUrl: 'https://careers.novinpardaz.ir/jobs/backend-1',
-        email: employerEmail
-      })
+      body: JSON.stringify({ title: 'Test', company: 'TestCo', applyUrl: 'https://example.org/jobs/1' })
     }),
     env
   )
-  assert.ok(okRes.status === 200 || okRes.status === 201)
-  const rawBody = await okRes.text()
-  assert.equal(rawBody.includes(employerEmail), false, 'Response must never echo employer email')
-  const okJson = JSON.parse(rawBody)
-  assert.equal(okJson.ok, true)
-  assert.equal(okJson.stored, true)
-  assert.ok(okJson.id && okJson.id.startsWith('kc_dj_'))
-
-  const row = OWNER_DB.raw.prepare('SELECT id, apply_url, employer_email, status FROM kc_direct_jobs WHERE id = ?').get(okJson.id)
-  assert.equal(row.apply_url, 'https://careers.novinpardaz.ir/jobs/backend-1')
-  assert.equal(row.employer_email, employerEmail)
-  assert.equal(row.status, 'pending')
+  assert.equal(apiPostJobRes.status, 404)
+  assert.deepEqual(await apiPostJobRes.json(), { ok: false, error: 'not_found' })
 })
 
-test('5d. dist/worker.js: /pricing, /api/billing/status, /api/waitlist & /telegram/webhook', async t => {
+test('5c. dist/worker.js: v3 security hardening (/telegram/webhook 405/503, /api/waitlist cross-origin 403 & headers, /manifest.json theme)', async t => {
+  const OWNER_DB = createD1Mock(t)
+  const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) }, OWNER_DB }
+
+  const tgGet = await site.fetch(new Request('https://example.org/telegram/webhook', { method: 'GET' }), env)
+  assert.equal(tgGet.status, 405)
+  assert.equal(tgGet.headers.get('allow'), 'POST')
+
+  const tgPost = await site.fetch(
+    new Request('https://example.org/telegram/webhook', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ update_id: 1 })
+    }),
+    env
+  )
+  assert.equal(tgPost.status, 503)
+  assert.deepEqual(await tgPost.json(), { ok: false, configured: false })
+
+  const crossOriginWaitlist = await site.fetch(
+    new Request('https://example.org/api/waitlist', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example' },
+      body: JSON.stringify({ plan: 'plus_monthly', contact: 'seeker@example.ir' })
+    }),
+    env
+  )
+  assert.equal(crossOriginWaitlist.status, 403)
+  assert.equal(crossOriginWaitlist.headers.get('x-frame-options'), 'DENY')
+  assert.equal(crossOriginWaitlist.headers.get('referrer-policy'), 'no-referrer')
+  assert.deepEqual(await crossOriginWaitlist.json(), { ok: false, error: 'forbidden' })
+
+  const manifestRes = await site.fetch(new Request('https://example.org/manifest.json'), env)
+  assert.equal(manifestRes.status, 200)
+  const manifest = await manifestRes.json()
+  assert.equal(manifest.theme_color, '#4F46E5')
+  assert.equal(manifest.dir, 'rtl')
+  assert.equal(manifest.lang, 'fa')
+})
+
+test('5d. dist/worker.js: /pricing (Karchin Plus plans, zero /salary or /post-job links), /api/billing/status & /api/waitlist', async t => {
   const OWNER_DB = createD1Mock(t)
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) }, OWNER_DB }
 
   const pricingRes = await site.fetch(new Request('https://example.org/pricing'), env)
   assert.equal(pricingRes.status, 200)
-  assert.ok((await pricingRes.text()).includes('lang="fa" dir="rtl"'))
+  const pricingHtml = await pricingRes.text()
+  assert.ok(pricingHtml.includes('lang="fa" dir="rtl"'))
+  assert.ok(pricingHtml.includes('کارچین پلاس'))
+  assert.ok(pricingHtml.includes('plus_sprint') && pricingHtml.includes('plus_monthly') && pricingHtml.includes('plus_quarterly'))
+  assert.equal(pricingHtml.includes('/salary'), false, '/pricing must have zero links to /salary')
+  assert.equal(pricingHtml.includes('/post-job'), false, '/pricing must have zero links to /post-job')
 
   const statusRes = await site.fetch(new Request('https://example.org/api/billing/status'), env)
   assert.equal(statusRes.status, 200)
@@ -843,37 +906,30 @@ test('5d. dist/worker.js: /pricing, /api/billing/status, /api/waitlist & /telegr
   const badWaitlist = await site.fetch(
     new Request('https://example.org/api/waitlist', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
       body: JSON.stringify({ plan: 'plus_monthly', contact: 'bad' })
     }),
     env
   )
   assert.equal(badWaitlist.status, 400)
+  assert.equal(badWaitlist.headers.get('x-frame-options'), 'DENY')
+  assert.equal(badWaitlist.headers.get('referrer-policy'), 'no-referrer')
 
   const okWaitlist = await site.fetch(
     new Request('https://example.org/api/waitlist', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', Origin: 'https://example.org' },
       body: JSON.stringify({ plan: 'plus_sprint', contact: 'seeker@example.ir', role: 'Frontend' })
     }),
     env
   )
   assert.ok(okWaitlist.status === 200 || okWaitlist.status === 201)
+  assert.equal(okWaitlist.headers.get('x-frame-options'), 'DENY')
+  assert.equal(okWaitlist.headers.get('referrer-policy'), 'no-referrer')
   assert.equal((await okWaitlist.json()).ok, true)
-
-  const tgRes = await site.fetch(
-    new Request('https://example.org/telegram/webhook', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ update_id: 1 })
-    }),
-    env
-  )
-  assert.equal(tgRes.status, 503)
-  assert.deepEqual(await tgRes.json(), { ok: false, configured: false })
 })
 
-test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran, 404 unknown route, /robots.txt & /sitemap.xml', async () => {
+test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (v3 theme, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
 
   const seoRes = await site.fetch(new Request('https://example.org/jobs/frontend/tehran'), env)
@@ -881,6 +937,9 @@ test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran, 404 unknown ro
   const seoHtml = await seoRes.text()
   assert.ok(seoHtml.includes('lang="fa" dir="rtl"'))
   assert.ok(seoHtml.includes('<link rel="canonical" href="https://example.org/jobs/frontend/tehran">'))
+  assert.ok(seoHtml.includes('#4F46E5'), 'Expected v3 Indigo accent #4F46E5 on SEO page')
+  assert.equal(seoHtml.includes('/salary'), false, '/jobs/frontend/tehran must have zero links to /salary')
+  assert.equal(seoHtml.includes('/post-job'), false, '/jobs/frontend/tehran must have zero links to /post-job')
 
   const ldMatch = seoHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i)
   assert.ok(ldMatch, 'Expected application/ld+json block on SEO page')
@@ -896,19 +955,23 @@ test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran, 404 unknown ro
   const robotsRes = await site.fetch(new Request('https://example.org/robots.txt'), env)
   assert.equal(robotsRes.status, 200)
   const robotsTxt = await robotsRes.text()
-  for (const allowed of ['/llms.txt', '/salary', '/post-job', '/pricing', '/jobs/']) {
+  for (const allowed of ['/', '/mcp-guide', '/pricing', '/jobs/', '/llms.txt']) {
     assert.ok(robotsTxt.includes(`Allow: ${allowed}`), `robots.txt missing Allow: ${allowed}`)
   }
-  for (const disallowed of ['/api/', '/admin', '/telegram/']) {
+  for (const disallowed of ['/api/', '/admin', '/telegram/', '/mcp']) {
     assert.ok(robotsTxt.includes(`Disallow: ${disallowed}`), `robots.txt missing Disallow: ${disallowed}`)
   }
+  assert.equal(robotsTxt.includes('/salary'), false, 'robots.txt must not include /salary')
+  assert.equal(robotsTxt.includes('/post-job'), false, 'robots.txt must not include /post-job')
 
   const sitemapRes = await site.fetch(new Request('https://example.org/sitemap.xml'), env)
   assert.equal(sitemapRes.status, 200)
   assert.ok((sitemapRes.headers.get('content-type') || '').includes('application/xml'))
   const sitemapXml = await sitemapRes.text()
   assert.ok(sitemapXml.startsWith('<?xml') && sitemapXml.includes('<urlset') && sitemapXml.includes('</urlset>'))
-  for (const loc of ['/', '/mcp-guide', '/salary', '/post-job', '/pricing', '/llms.txt', '/jobs/frontend/tehran']) {
+  for (const loc of ['/', '/mcp-guide', '/pricing', '/llms.txt', '/jobs/frontend/tehran']) {
     assert.ok(sitemapXml.includes(`<loc>https://example.org${loc}</loc>`), `sitemap.xml missing ${loc}`)
   }
+  assert.equal(sitemapXml.includes('/salary'), false, 'sitemap.xml must not include /salary')
+  assert.equal(sitemapXml.includes('/post-job'), false, 'sitemap.xml must not include /post-job')
 })

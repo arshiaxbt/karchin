@@ -4,932 +4,1152 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#103b39">
-<title>اتصال هوش مصنوعی به کارچین | راهنمای یک‌کلیک MCP</title>
-<meta name="description" content="اتصال یک‌کلیک کارچین به Cursor، VS Code، Claude Code، Claude و ChatGPT از طریق سرور عمومی Streamable HTTP MCP.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='12' fill='%23103b39'/%3E%3Cpath d='M8 17l13-8 13 8-13 8z' fill='%23ffd16b'/%3E%3Cpath d='M8 24l13 8 13-8' stroke='%23ffffff' stroke-width='3.3' stroke-linejoin='round' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#FAFAF9">
+<title>اتصال یک‌کلیک به هوش مصنوعی | کارچین</title>
+<meta name="description" content="اتصال یک‌کلیک کارچین به Claude، ChatGPT، Cursor، VS Code و Claude Code از طریق سرور عمومی MCP.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%234F46E5'/%3E%3Cpath d='M10 16.5l10-5.5 10 5.5-10 5.5z' fill='%23FFFFFF'/%3E%3Cpath d='M10 23l10 5.5 10-5.5' stroke='%23FFFFFF' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.88'/%3E%3Ccircle cx='30' cy='11' r='3.5' fill='%23FB923C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script>try{var t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>(()=>{try{const t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch{}})();</script>
 <style>
-:root{
- color-scheme:light;
- --bg:#f6f7f3;
- --paper:#ffffff;
- --surface-alt:#eef2ee;
- --ink:#0f2c2a;
- --dim:#46615a;
- --green:#00604c;
- --wash:#e3f2ea;
- --line:#d2ded7;
- --input-line:#738b82;
- --lime:#ffd16b;
- --lime-ink:#103b39;
- --action-bg:#103b39;
- --action-fg:#ffffff;
- --action-hover:#145b4d;
- --ok-bg:#ddf4e8;
- --ok-fg:#085942;
- --warn-bg:#fef4dc;
- --warn-fg:#754600;
- --err-bg:#fdf0eb;
- --err:#a73a17;
- --info-bg:#e5f0fb;
- --info-fg:#0f3d6e;
- --code-bg:#0b1e1a;
- --code-fg:#eefaf4;
- --shadow-sm:0 1px 3px rgba(15,44,42,.06),0 1px 2px rgba(15,44,42,.04);
- --shadow-md:0 10px 28px -16px rgba(15,44,42,.18),0 2px 6px rgba(15,44,42,.05);
- --r-sm:10px;
- --r-md:14px;
- --r-lg:20px;
- --ease:cubic-bezier(0.2,0,0,1);
- --dur:160ms;
- --font-ui:'Vazirmatn',Tahoma,Arial,sans-serif;
- --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
- --text-heading:1.25rem;
- --text-body:1rem;
- --text-sm:.84rem;
+body{margin:0;background:#FAFAF9;color:#09090B}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]) body{background:#09090B;color:#FAFAFA}}
+html[data-theme="dark"] body{background:#09090B;color:#FAFAFA}
+html[data-theme="light"] body{background:#FAFAF9;color:#09090B}
+#karchin{min-height:100vh}
+</style>
+<style>
+#karchin, :root {
+  color-scheme: light;
+  --bg: #FAFAF9;
+  --paper: #FFFFFF;
+  --surface-2: #F4F4F5;
+  --surface-glass: rgba(255, 255, 255, 0.78);
+  --ink: #09090B;
+  --muted: #52525B;
+  --line: #E4E4E7;
+  --line-input: #71717A;
+  --brand: #4F46E5;
+  --brand-hover: #4338CA;
+  --brand-fill: #4F46E5;
+  --brand-fill-hover: #4338CA;
+  --brand-fg: #FFFFFF;
+  --brand-soft: #EEF2FF;
+  --brand-soft-hover: #E0E7FF;
+  --brand-soft-ink: #4338CA;
+  --accent-warm: #EA580C;
+  --accent-warm-text: #C2410C;
+  --accent-warm-soft: #FFF7ED;
+  --ok: #047857;
+  --ok-bg: #ECFDF5;
+  --err: #B91C1C;
+  --err-bg: #FEF2F2;
+  --code-bg: #09090B;
+  --code-fg: #F4F4F5;
+  --orb-1: rgba(79, 70, 229, 0.12);
+  --orb-2: rgba(234, 88, 12, 0.08);
+  --spotlight: rgba(79, 70, 229, 0.10);
+  --spotlight-border: rgba(79, 70, 229, 0.38);
+  --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --shadow-sm: 0 2px 6px -1px rgba(9, 9, 11, 0.05), 0 1px 2px -1px rgba(9, 9, 11, 0.04);
+  --shadow-md: 0 12px 32px -12px rgba(9, 9, 11, 0.12), 0 2px 6px -1px rgba(9, 9, 11, 0.04);
+  --shadow-brand: 0 10px 28px -10px rgba(79, 70, 229, 0.38);
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  --font-ui: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --text-heading: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-sm: 0.8125rem;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-quick: 180ms;
 }
-@media(prefers-color-scheme:dark){
- :root:not([data-theme="light"]){
-  color-scheme:dark;
-  --bg:#0c1f1c;
-  --paper:#142d29;
-  --surface-alt:#102622;
-  --ink:#eefaf4;
-  --dim:#b8d3ca;
-  --green:#7ce4c0;
-  --wash:#1e4239;
-  --line:#345c51;
-  --input-line:#679789;
-  --lime:#ffd16b;
-  --lime-ink:#0f2c2a;
-  --action-bg:#1e8065;
-  --action-fg:#ffffff;
-  --action-hover:#166852;
-  --ok-bg:#173f33;
-  --ok-fg:#8df0cb;
-  --warn-bg:#3a2e14;
-  --warn-fg:#ffd982;
-  --err-bg:#3b1f18;
-  --err:#ffa88a;
-  --info-bg:#142f4a;
-  --info-fg:#9fd0ff;
-  --code-bg:#071512;
-  --code-fg:#eefaf4;
-  --shadow-sm:0 1px 3px rgba(0,0,0,.28);
-  --shadow-md:0 12px 30px -16px rgba(0,0,0,.48);
- }
+
+@media (prefers-color-scheme: dark) {
+  #karchin:not([data-theme="light"]),
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #09090B;
+    --paper: #111114;
+    --surface-2: #18181B;
+    --surface-glass: rgba(17, 17, 20, 0.78);
+    --ink: #FAFAFA;
+    --muted: #A1A1AA;
+    --line: #27272A;
+    --line-input: #71717A;
+    --brand: #818CF8;
+    --brand-hover: #A5B4FC;
+    --brand-fill: #4F46E5;
+    --brand-fill-hover: #5B52F0;
+    --brand-fg: #FFFFFF;
+    --brand-soft: #1E1B4B;
+    --brand-soft-hover: #262457;
+    --brand-soft-ink: #A5B4FC;
+    --accent-warm: #FB923C;
+    --accent-warm-text: #FB923C;
+    --accent-warm-soft: #2C1509;
+    --ok: #34D399;
+    --ok-bg: #06281E;
+    --err: #FCA5A5;
+    --err-bg: #2D1114;
+    --code-bg: #09090B;
+    --code-fg: #F4F4F5;
+    --orb-1: rgba(99, 102, 241, 0.18);
+    --orb-2: rgba(251, 146, 60, 0.10);
+    --spotlight: rgba(129, 140, 248, 0.12);
+    --spotlight-border: rgba(129, 140, 248, 0.45);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 14px 36px -12px rgba(0, 0, 0, 0.60);
+    --shadow-brand: 0 10px 30px -10px rgba(79, 70, 229, 0.55);
+  }
 }
-[data-theme="dark"]{
- color-scheme:dark;
- --bg:#0c1f1c;
- --paper:#142d29;
- --surface-alt:#102622;
- --ink:#eefaf4;
- --dim:#b8d3ca;
- --green:#7ce4c0;
- --wash:#1e4239;
- --line:#345c51;
- --input-line:#679789;
- --lime:#ffd16b;
- --lime-ink:#0f2c2a;
- --action-bg:#1e8065;
- --action-fg:#ffffff;
- --action-hover:#166852;
- --ok-bg:#173f33;
- --ok-fg:#8df0cb;
- --warn-bg:#3a2e14;
- --warn-fg:#ffd982;
- --err-bg:#3b1f18;
- --err:#ffa88a;
- --info-bg:#142f4a;
- --info-fg:#9fd0ff;
- --code-bg:#071512;
- --code-fg:#eefaf4;
- --shadow-sm:0 1px 3px rgba(0,0,0,.28);
- --shadow-md:0 12px 30px -16px rgba(0,0,0,.48);
+
+#karchin[data-theme="dark"],
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09090B;
+  --paper: #111114;
+  --surface-2: #18181B;
+  --surface-glass: rgba(17, 17, 20, 0.78);
+  --ink: #FAFAFA;
+  --muted: #A1A1AA;
+  --line: #27272A;
+  --line-input: #71717A;
+  --brand: #818CF8;
+  --brand-hover: #A5B4FC;
+  --brand-fill: #4F46E5;
+  --brand-fill-hover: #5B52F0;
+  --brand-fg: #FFFFFF;
+  --brand-soft: #1E1B4B;
+  --brand-soft-hover: #262457;
+  --brand-soft-ink: #A5B4FC;
+  --accent-warm: #FB923C;
+  --accent-warm-text: #FB923C;
+  --accent-warm-soft: #2C1509;
+  --ok: #34D399;
+  --ok-bg: #06281E;
+  --err: #FCA5A5;
+  --err-bg: #2D1114;
+  --code-bg: #09090B;
+  --code-fg: #F4F4F5;
+  --orb-1: rgba(99, 102, 241, 0.18);
+  --orb-2: rgba(251, 146, 60, 0.10);
+  --spotlight: rgba(129, 140, 248, 0.12);
+  --spotlight-border: rgba(129, 140, 248, 0.45);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 14px 36px -12px rgba(0, 0, 0, 0.60);
+  --shadow-brand: 0 10px 30px -10px rgba(79, 70, 229, 0.55);
 }
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{
- margin:0;
- background:var(--bg);
- color:var(--ink);
- font:400 var(--text-body)/1.7 var(--font-ui);
- overflow-wrap:anywhere;
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--text-body)/1.65 var(--font-ui);
+  overflow-wrap: anywhere;
 }
-.wrap{
- max-width:1120px;
- margin:auto;
- padding:14px clamp(16px,4vw,36px) 48px;
+
+#karchin {
+  min-height: 100vh;
+  background:
+    radial-gradient(640px circle at 85% -6%, var(--orb-1), transparent 65%),
+    radial-gradient(520px circle at 12% 12%, var(--orb-2), transparent 65%),
+    var(--bg);
 }
-:focus-visible{
- outline:3px solid var(--green);
- outline-offset:3px;
- scroll-margin-top:88px;
+
+:focus-visible {
+  outline: 2.5px solid var(--brand);
+  outline-offset: 2px;
+  scroll-margin-top: 84px;
 }
-button,a,summary{
- font:inherit;
- color:inherit;
- cursor:pointer;
- -webkit-tap-highlight-color:transparent;
+
+button, a, summary {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-/* Masthead */
-.mast{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:12px;
- padding-bottom:12px;
- border-bottom:1px solid var(--line);
- flex-wrap:wrap;
+
+.num { font-variant-numeric: tabular-nums; }
+
+/* Streamlined 60px Navbar */
+#karchin .mast {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 60px;
+  padding-inline: clamp(14px, 3vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-glass);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
 }
-.brand{
- display:inline-flex;
- align-items:center;
- gap:8px;
- font-size:1.45rem;
- font-weight:900;
- letter-spacing:-.04em;
- text-decoration:none;
- color:var(--ink);
- min-height:44px;
- padding:4px 2px;
- white-space:nowrap;
+
+#karchin .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  color: var(--ink);
+  min-height: 40px;
+  white-space: nowrap;
 }
-.mast-nav{
- display:flex;
- align-items:center;
- gap:6px;
- flex-wrap:wrap;
+
+#karchin .mast nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
 }
-.nav-link{
- display:inline-flex;
- align-items:center;
- justify-content:center;
- min-height:44px;
- padding:8px 12px;
- border-radius:11px;
- font-size:.9rem;
- font-weight:600;
- text-decoration:none;
- color:var(--dim);
- white-space:nowrap;
- transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease);
+
+#karchin .nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 11px;
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
-.nav-link:hover{background:var(--wash);color:var(--green)}
-.nav-link[aria-current="page"]{
- background:var(--wash);
- color:var(--green);
- font-weight:700;
+
+#karchin .nav-link:hover {
+  background: var(--surface-2);
+  color: var(--ink);
 }
-#kc-theme{
- display:inline-flex;
- align-items:center;
- justify-content:center;
- gap:6px;
- min-height:44px;
- min-width:44px;
- padding:6px 12px;
- border-radius:12px;
- border:1px solid var(--input-line);
- background:var(--paper);
- color:var(--ink);
- font-size:var(--text-sm);
- font-weight:600;
- transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease);
+
+#karchin .nav-link[aria-current="page"] {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+  font-weight: 700;
 }
-#kc-theme:hover{background:var(--wash);border-color:var(--green);color:var(--green)}
-/* Page Hero */
-.hero{
- margin:28px 0 22px;
- max-width:760px;
+
+#karchin #kc-theme {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  flex-shrink: 0;
+  transition: background-color var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
-h1{
- margin:0 0 8px;
- font-size:clamp(1.6rem,3.6vw,2.35rem);
- font-weight:900;
- line-height:1.3;
- letter-spacing:-.02em;
+
+#karchin #kc-theme:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand-soft-ink);
 }
-h1 span{color:var(--green)}
-.lead{
- margin:0;
- color:var(--dim);
- font-size:var(--text-body);
+
+/* Main Container */
+#karchin .container {
+  max-width: 840px;
+  margin-inline: auto;
+  padding: clamp(22px, 4vw, 38px) clamp(14px, 3vw, 24px) 44px;
 }
-h2{
- margin:0 0 12px;
- font-size:var(--text-heading);
- font-weight:800;
- line-height:1.4;
- letter-spacing:-.015em;
+
+/* Hero */
+#karchin .hero {
+  margin-bottom: 22px;
 }
-h3{
- margin:0 0 6px;
- font-size:1.05rem;
- font-weight:800;
- line-height:1.45;
+
+#karchin h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.65rem, 3.6vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+  color: var(--ink);
 }
-.num{font-variant-numeric:tabular-nums}
-/* Cards & Surfaces */
-.surface{
- background:var(--paper);
- border:1px solid var(--line);
- border-radius:var(--r-lg);
- padding:20px;
- box-shadow:var(--shadow-sm);
- margin-bottom:18px;
+
+#karchin h1 .accent {
+  color: var(--brand);
 }
-.endpoint-bar{
- display:flex;
- align-items:center;
- gap:10px;
- flex-wrap:wrap;
- background:var(--code-bg);
- color:var(--code-fg);
- border-radius:var(--r-md);
- padding:10px 14px;
- margin:10px 0 8px;
+
+#karchin .lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-body);
 }
-.endpoint-bar pre,
-.code-box{
- margin:0;
- direction:ltr;
- unicode-bidi:isolate;
- text-align:left;
- font-family:var(--font-mono);
- font-size:.9rem;
- line-height:1.6;
- white-space:pre-wrap;
- overflow-wrap:anywhere;
+
+/* 2x2 Brand-Logo Action Grid */
+#karchin .mcp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
 }
-.endpoint-bar pre{
- flex:1 1 260px;
- user-select:all;
- color:var(--code-fg);
+
+#karchin .kc-mcp-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px;
+  border-radius: var(--r-lg);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur-quick) var(--ease-enter), border-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
 }
-.endpoint-meta{
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:8px;
- font-size:var(--text-sm);
- color:var(--dim);
+
+#karchin .kc-mcp-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
-#copy-status{
- font-size:var(--text-sm);
- font-weight:700;
- color:var(--green);
- min-height:1.4em;
+
+@media (hover: hover) and (pointer: fine) {
+  #karchin .kc-mcp-tile {
+    background-image: radial-gradient(260px circle at var(--mx, -300px) var(--my, -300px), var(--spotlight), transparent 70%);
+  }
+  #karchin .kc-mcp-tile:hover {
+    border-color: var(--spotlight-border);
+  }
 }
+
+#karchin .tile-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#karchin .brand-badge {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  display: inline-grid;
+  place-items: center;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+#karchin .kc-brand-ic {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+#karchin .tile-meta {
+  min-width: 0;
+}
+
+#karchin .tile-title {
+  display: block;
+  font-size: var(--text-heading);
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+#karchin .tile-sub {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+#karchin .tile-actions {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 /* Buttons */
-.btn-primary,
-.btn-secondary,
-.btn-ghost,
-.btn-copy-dark{
- display:inline-flex;
- align-items:center;
- justify-content:center;
- gap:8px;
- min-height:44px;
- padding:10px 16px;
- border-radius:12px;
- font-size:.94rem;
- font-weight:700;
- text-decoration:none;
- border:1px solid transparent;
- transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),color var(--dur) var(--ease),transform 120ms var(--ease);
+#karchin .btn-primary,
+#karchin .btn-secondary,
+#karchin .btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard), transform 120ms var(--ease-standard);
 }
-.btn-primary{
- background:var(--action-bg);
- color:var(--action-fg);
+
+#karchin .btn-primary {
+  flex: 1 1 auto;
+  background: var(--brand-fill);
+  color: var(--brand-fg);
+  box-shadow: var(--shadow-xs);
 }
-.btn-primary:hover{background:var(--action-hover)}
-.btn-secondary{
- background:var(--wash);
- color:var(--green);
- border-color:var(--input-line);
+
+#karchin .btn-primary:hover {
+  background: var(--brand-fill-hover);
+  box-shadow: var(--shadow-brand);
 }
-.btn-secondary:hover{border-color:var(--green);background:var(--paper)}
-.btn-ghost{
- background:var(--paper);
- color:var(--ink);
- border-color:var(--input-line);
+
+#karchin .btn-secondary {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+  border-color: transparent;
 }
-.btn-ghost:hover{background:var(--wash);color:var(--green);border-color:var(--green)}
-.btn-copy-dark{
- background:var(--lime);
- color:var(--lime-ink);
- border-color:var(--lime);
- flex-shrink:0;
+
+#karchin .btn-secondary:hover {
+  background: var(--brand-soft-hover);
+  border-color: var(--brand);
 }
-.btn-copy-dark:hover{filter:brightness(1.06)}
-.btn-primary:active,.btn-secondary:active,.btn-ghost:active,.btn-copy-dark:active{transform:scale(.98)}
-/* One-Click Install Grid */
-.install-grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));
- gap:14px;
- margin-bottom:20px;
+
+#karchin .btn-ghost {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--line-input);
 }
-.client-card{
- background:var(--paper);
- border:1px solid var(--line);
- border-radius:var(--r-lg);
- padding:18px;
- box-shadow:var(--shadow-sm);
- display:flex;
- flex-direction:column;
- gap:10px;
+
+#karchin .btn-ghost:hover {
+  background: var(--surface-2);
+  border-color: var(--brand);
 }
-.client-head{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:8px;
+
+#karchin .btn-primary:active,
+#karchin .btn-secondary:active,
+#karchin .btn-ghost:active {
+  transform: scale(0.98);
 }
-.client-title{
- display:flex;
- align-items:center;
- gap:10px;
+
+#karchin .btn-primary:disabled,
+#karchin .btn-secondary:disabled {
+  opacity: 0.65;
+  cursor: wait;
 }
-.client-icon{
- width:38px;
- height:38px;
- border-radius:10px;
- display:inline-grid;
- place-items:center;
- background:var(--wash);
- color:var(--green);
- flex-shrink:0;
+
+#karchin .minor-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 6px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--brand);
+  text-decoration: none;
+  white-space: nowrap;
 }
-.pill{
- display:inline-flex;
- align-items:center;
- padding:3px 10px;
- border-radius:999px;
- font-size:var(--text-sm);
- font-weight:700;
- background:var(--ok-bg);
- color:var(--ok-fg);
+
+#karchin .minor-link:hover {
+  text-decoration: underline;
+  color: var(--brand-hover);
 }
-.client-desc{
- margin:0;
- font-size:var(--text-sm);
- color:var(--dim);
+
+/* Compact 1-Line Claude Code CLI Bar */
+#karchin .cli-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  background: var(--code-bg);
+  color: var(--code-fg);
+  border: 1px solid var(--line);
+  margin-bottom: 14px;
 }
-.client-actions{
- margin-top:auto;
- display:flex;
- flex-direction:column;
- gap:8px;
- padding-top:4px;
+
+#karchin .cli-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: #FAFAFA;
 }
-.cli-box{
- background:var(--code-bg);
- color:var(--code-fg);
- border-radius:10px;
- padding:10px 12px;
- direction:ltr;
- unicode-bidi:isolate;
- text-align:left;
- font-family:var(--font-mono);
- font-size:.82rem;
- line-height:1.55;
- overflow-x:auto;
- user-select:all;
+
+#karchin .cli-bar code {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--code-fg);
+  user-select: all;
 }
-/* Live Tester */
-.tester-head{
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:12px;
+
+#karchin .btn-cli-copy {
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: 0;
+  background: var(--brand-fill);
+  color: #FFFFFF;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: background-color var(--dur-quick) var(--ease-standard), transform 120ms var(--ease-standard);
 }
-.tester-result{
- margin-top:14px;
- padding-top:14px;
- border-top:1px solid var(--line);
+
+#karchin .btn-cli-copy:hover { background: var(--brand-fill-hover); }
+#karchin .btn-cli-copy:active { transform: scale(0.97); }
+
+/* Compact Endpoint Pill + Live Tester */
+#karchin .endpoint-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-xs);
+  margin-bottom: 14px;
 }
-.status-banner{
- display:inline-flex;
- align-items:center;
- gap:8px;
- padding:6px 12px;
- border-radius:10px;
- font-size:var(--text-sm);
- font-weight:700;
- margin-bottom:12px;
+
+#karchin .endpoint-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.status-banner.ok{background:var(--ok-bg);color:var(--ok-fg)}
-.status-banner.err{background:var(--err-bg);color:var(--err)}
-.tool-list{
- list-style:none;
- margin:0;
- padding:0;
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));
- gap:10px;
+
+#karchin .endpoint-pill {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  color: var(--ink);
+  overflow-x: auto;
+  white-space: nowrap;
+  user-select: all;
 }
-.tool-item{
- padding:10px 12px;
- border-radius:12px;
- background:var(--surface-alt);
- border:1px solid var(--line);
+
+#karchin .endpoint-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.tool-item-head{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:6px;
- margin-bottom:4px;
+
+#karchin .endpoint-actions .btn-ghost,
+#karchin .endpoint-actions .btn-secondary {
+  min-height: 44px;
+  padding: 0 14px;
+  font-size: var(--text-sm);
 }
-.tool-name{
- font-family:var(--font-mono);
- font-size:.88rem;
- font-weight:700;
- color:var(--green);
- direction:ltr;
- unicode-bidi:isolate;
+
+#karchin .tester-result {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.ro-tag{
- font-size:.76rem;
- font-weight:700;
- padding:2px 8px;
- border-radius:999px;
- background:var(--info-bg);
- color:var(--info-fg);
+
+#karchin .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--r-pill);
+  font-size: var(--text-sm);
+  font-weight: 700;
 }
-.tool-item p{
- margin:0;
- font-size:var(--text-sm);
- color:var(--dim);
- line-height:1.5;
+
+#karchin .status-pill.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
 }
-/* Collapsible Manual JSON & Prompts */
-details.panel{
- background:var(--paper);
- border:1px solid var(--line);
- border-radius:var(--r-md);
- padding:4px 16px;
- margin-bottom:12px;
+
+#karchin .status-pill.err {
+  background: var(--err-bg);
+  color: var(--err);
 }
-details.panel summary{
- min-height:44px;
- display:flex;
- align-items:center;
- justify-content:space-between;
- font-weight:700;
- color:var(--ink);
- list-style:none;
- padding:8px 0;
+
+#karchin .status-pill.pending {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
 }
-details.panel summary::-webkit-details-marker{display:none}
-details.panel summary::after{
- content:"+";
- font-size:1.2rem;
- color:var(--green);
- font-weight:800;
+
+#karchin .tool-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  direction: ltr;
 }
-details.panel[open] summary::after{content:"−"}
-.panel-body{
- padding:4px 0 14px;
- border-top:1px solid var(--line);
+
+#karchin .tool-chip {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
 }
-.json-wrap{
- position:relative;
- background:var(--code-bg);
- color:var(--code-fg);
- border-radius:12px;
- padding:14px;
- margin:10px 0;
+
+/* Collapsible Manual JSON */
+#karchin details.panel {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 2px 16px;
+  margin-bottom: 12px;
 }
-.privacy-strip{
- display:flex;
- align-items:center;
- gap:10px;
- padding:12px 16px;
- border-radius:var(--r-md);
- background:var(--warn-bg);
- color:var(--warn-fg);
- font-size:var(--text-sm);
- font-weight:700;
- margin-top:16px;
+
+#karchin details.panel summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink);
+  list-style: none;
+  padding: 6px 0;
 }
+
+#karchin details.panel summary::-webkit-details-marker { display: none; }
+
+#karchin details.panel summary::after {
+  content: "+";
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--brand);
+}
+
+#karchin details.panel[open] summary::after { content: "−"; }
+
+#karchin .panel-body {
+  padding: 10px 0 14px;
+  border-top: 1px solid var(--line);
+  display: grid;
+  gap: 10px;
+}
+
+#karchin .json-box {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--code-bg);
+  color: var(--code-fg);
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.55;
+  overflow-x: auto;
+  user-select: all;
+}
+
+#karchin .privacy-note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 /* Footer */
-.kc-foot{
- margin-top:36px;
- padding-top:18px;
- border-top:1px solid var(--line);
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:12px;
- font-size:var(--text-sm);
- color:var(--dim);
+#karchin .kc-foot {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
-.kc-foot-links{
- display:flex;
- align-items:center;
- gap:14px;
- flex-wrap:wrap;
+
+#karchin .kc-foot-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
-.kc-foot-links a{
- color:var(--green);
- text-decoration:none;
- font-weight:600;
- min-height:44px;
- display:inline-flex;
- align-items:center;
+
+#karchin .kc-foot-links a {
+  color: var(--brand);
+  text-decoration: none;
+  font-weight: 600;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
 }
-.kc-foot-links a:hover{text-decoration:underline}
-@media(max-width:600px){
- .mast{gap:8px}
- .nav-link{padding:8px 10px;font-size:.84rem}
- .surface,.client-card{padding:15px}
+
+#karchin .kc-foot-links a:hover {
+  text-decoration: underline;
+  color: var(--brand-hover);
 }
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{
-  animation-duration:.01ms!important;
-  animation-iteration-count:1!important;
-  scroll-behavior:auto!important;
-  transition-duration:100ms!important;
- }
+
+/* Brief Toast */
+#karchin .kc-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 9px 16px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  #karchin .mcp-grid { grid-template-columns: 1fr; }
+  #karchin .kc-mcp-tile { padding: 15px; }
+  #karchin .cli-bar { flex-wrap: wrap; }
+  #karchin .cli-bar code { flex-basis: 100%; order: 3; }
+  #karchin .btn-cli-copy { margin-inline-start: auto; }
+}
+
+@media (max-width: 400px) {
+  #karchin .mast { padding-inline: 10px; }
+  #karchin .nav-link { padding: 0 7px; font-size: 0.78rem; }
+  #karchin .brand { font-size: 1.12rem; gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #karchin *, #karchin *::before, #karchin *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
-<div class="wrap">
- <header class="mast">
-  <a class="brand" href="/" aria-label="کارچین، صفحه اصلی">
-   <svg width="34" height="34" viewBox="0 0 42 42" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="13" fill="#103b39" stroke="#3f7d6f" stroke-width="1"/><path d="M8 17l13-8 13 8-13 8z" fill="#ffd16b"/><path d="M8 24l13 8 13-8" stroke="#ffffff" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>
-   <span>کارچین</span>
-  </a>
-  <nav class="mast-nav" aria-label="ناوبری اصلی">
-   <a class="nav-link" href="/">جستجو</a>
-   <a class="nav-link" href="/salary">حقوق بازار</a>
-   <a class="nav-link" href="/post-job">ثبت آگهی رایگان</a>
-   <a class="nav-link" href="/mcp-guide" aria-current="page">اتصال به هوش مصنوعی</a>
-   <a class="nav-link" href="/pricing">تعرفه‌ها</a>
-   <button type="button" id="kc-theme" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-    <span id="kc-theme-label">سیستم</span>
-   </button>
-  </nav>
- </header>
+<div id="karchin">
+  <header class="mast">
+    <a class="brand" href="/" aria-label="کارچین، صفحه اصلی">
+      <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#4F46E5"/>
+        <path d="M10 16.5l10-5.5 10 5.5-10 5.5z" fill="#FFFFFF"/>
+        <path d="M10 23l10 5.5 10-5.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+        <circle cx="30" cy="11" r="3.5" fill="#FB923C"/>
+      </svg>
+      <span>کارچین</span>
+    </a>
+    <nav aria-label="ناوبری اصلی">
+      <a class="nav-link" href="/">جستجو</a>
+      <a class="nav-link" href="/mcp-guide" aria-current="page">اتصال AI</a>
+      <a class="nav-link" href="/pricing">تعرفه‌ها</a>
+      <button type="button" id="kc-theme" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </button>
+    </nav>
+  </header>
 
- <main id="main">
-  <section class="hero">
-   <h1>اتصال یک‌کلیک <span>کارچین</span> به دستیار هوش مصنوعی</h1>
-   <p class="lead">آگهی‌های شفاف ایران را مستقیم داخل <bdi>Cursor</bdi>، <bdi>VS Code</bdi>، <bdi>Claude</bdi> و <bdi>ChatGPT</bdi> جست‌وجو و تطبیق بده.</p>
-  </section>
+  <main id="main" class="container">
+    <section class="hero">
+      <h1>اتصال یک‌کلیک به <span class="accent">هوش مصنوعی</span></h1>
+      <p class="lead">آگهی‌های ایران را مستقیم در دستیار خودت جستجو کن</p>
+    </section>
 
-  <section class="surface" aria-labelledby="endpoint-heading">
-   <h2 id="endpoint-heading">نشانی سرور عمومی <bdi>MCP</bdi></h2>
-   <div class="endpoint-bar">
-    <pre id="mcp-url" dir="ltr">https://karchin.arshiaxbt.workers.dev/mcp</pre>
-    <button type="button" id="copy-mcp" class="btn-copy-dark">کپی نشانی MCP</button>
-   </div>
-   <div class="endpoint-meta">
-    <span>پروتکل <bdi>Streamable HTTP</bdi> · احراز هویت <bdi>No authentication</bdi> · باز کردن در مرورگر کد <span class="num">۴۰۵</span> می‌دهد.</span>
-    <span id="copy-status" role="status" aria-live="polite"></span>
-   </div>
-  </section>
+    <section aria-label="اتصال به کلاینت‌های هوش مصنوعی">
+      <div class="mcp-grid">
+        <article class="kc-mcp-tile">
+          <div class="tile-head">
+            <span class="brand-badge" aria-hidden="true">
+              <svg class="kc-brand-ic" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <g stroke="#D97757" stroke-width="2.15" stroke-linecap="round">
+                  <line x1="12" y1="2.8" x2="12" y2="21.2"/>
+                  <line x1="2.8" y1="12" x2="21.2" y2="12"/>
+                  <line x1="5.5" y1="5.5" x2="18.5" y2="18.5"/>
+                  <line x1="18.5" y1="5.5" x2="5.5" y2="18.5"/>
+                  <line x1="7.4" y1="3.8" x2="16.6" y2="20.2"/>
+                  <line x1="20.2" y1="7.4" x2="3.8" y2="16.6"/>
+                </g>
+                <circle cx="12" cy="12" r="2.6" fill="#D97757"/>
+              </svg>
+            </span>
+            <div class="tile-meta">
+              <strong class="tile-title" dir="ltr">Claude</strong>
+              <span class="tile-sub">تنظیمات وب و دسکتاپ</span>
+            </div>
+          </div>
+          <div class="tile-actions">
+            <button type="button" id="btn-claude-web" class="btn-primary">کپی و باز کردن <bdi>Claude</bdi></button>
+          </div>
+        </article>
 
-  <section aria-labelledby="install-heading">
-   <h2 id="install-heading">نصب با یک کلیک</h2>
-   <div class="install-grid">
-    <article class="client-card">
-     <div class="client-head">
-      <div class="client-title">
-       <span class="client-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v10l9 5 9-5V7l-9-5z"/><path d="M12 22V12"/><path d="M21 7l-9 5-9-5"/></svg>
-       </span>
-       <h3><bdi>Cursor</bdi></h3>
+        <article class="kc-mcp-tile">
+          <div class="tile-head">
+            <span class="brand-badge" aria-hidden="true">
+              <svg class="kc-brand-ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10A37F" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="2.6"/>
+                <rect x="8.8" y="3.1" width="6.4" height="10.2" rx="3.2"/>
+                <rect x="8.8" y="3.1" width="6.4" height="10.2" rx="3.2" transform="rotate(60 12 12)"/>
+                <rect x="8.8" y="3.1" width="6.4" height="10.2" rx="3.2" transform="rotate(120 12 12)"/>
+                <rect x="8.8" y="3.1" width="6.4" height="10.2" rx="3.2" transform="rotate(180 12 12)"/>
+                <rect x="8.8" y="3.1" width="6.4" height="10.2" rx="3.2" transform="rotate(240 12 12)"/>
+                <rect x="8.8" y="3.1" width="6.4" height="10.2" rx="3.2" transform="rotate(300 12 12)"/>
+              </svg>
+            </span>
+            <div class="tile-meta">
+              <strong class="tile-title" dir="ltr">ChatGPT</strong>
+              <span class="tile-sub">تنظیمات <bdi>Connector</bdi></span>
+            </div>
+          </div>
+          <div class="tile-actions">
+            <button type="button" id="btn-chatgpt-web" class="btn-primary">کپی و باز کردن <bdi>ChatGPT</bdi></button>
+          </div>
+        </article>
+
+        <article class="kc-mcp-tile">
+          <div class="tile-head">
+            <span class="brand-badge" aria-hidden="true">
+              <svg class="kc-brand-ic" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 2.4L20.3 7.2V16.8L12 21.6L3.7 16.8V7.2L12 2.4Z" fill="var(--ink)" fill-opacity="0.14"/>
+                <path d="M12 2.4L20.3 7.2L12 12L3.7 7.2L12 2.4Z" fill="var(--ink)"/>
+                <path d="M12 12L20.3 7.2V16.8L12 21.6V12Z" fill="var(--ink)" fill-opacity="0.58"/>
+                <path d="M12 12L3.7 7.2V16.8L12 21.6V12Z" fill="var(--ink)" fill-opacity="0.82"/>
+              </svg>
+            </span>
+            <div class="tile-meta">
+              <strong class="tile-title" dir="ltr">Cursor</strong>
+              <span class="tile-sub">نصب مستقیم با یک کلیک</span>
+            </div>
+          </div>
+          <div class="tile-actions">
+            <a id="btn-cursor" class="btn-primary" href="cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&amp;config=eyJ0eXBlIjoiaHR0cCIsInVybCI6Imh0dHBzOi8va2FyY2hpbi5hcnNoaWF4YnQud29ya2Vycy5kZXYvbWNwIn0=">نصب در <bdi>Cursor</bdi></a>
+          </div>
+        </article>
+
+        <article class="kc-mcp-tile">
+          <div class="tile-head">
+            <span class="brand-badge" aria-hidden="true">
+              <svg class="kc-brand-ic" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M17.6 2.6L7.3 12.1L3.6 9.3L2 10.6L5.7 13.5L2 16.4L3.6 17.7L7.3 14.9L17.6 21.4L22 19.3V4.7L17.6 2.6Z" fill="#007ACC"/>
+                <path d="M17.6 2.6V21.4L22 19.3V4.7L17.6 2.6Z" fill="#29B6F6"/>
+                <path d="M17.6 6.8L10.3 12L17.6 17.2V6.8Z" fill="var(--paper)"/>
+              </svg>
+            </span>
+            <div class="tile-meta">
+              <strong class="tile-title" dir="ltr">VS Code</strong>
+              <span class="tile-sub">نصب خودکار <bdi>Copilot</bdi></span>
+            </div>
+          </div>
+          <div class="tile-actions">
+            <a id="btn-vscode" class="btn-primary" href="vscode:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D">نصب در <bdi>VS Code</bdi></a>
+            <a id="btn-vscode-insiders" class="minor-link" href="vscode-insiders:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D">Insiders</a>
+          </div>
+        </article>
       </div>
-      <span class="pill">یک‌کلیک</span>
-     </div>
-     <p class="client-desc">افزودن مستقیم کارچین به تنظیمات <bdi>MCP</bdi> در ویرایشگر <bdi>Cursor</bdi>.</p>
-     <div class="client-actions">
-      <a id="btn-cursor" class="btn-primary" href="cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&config=eyJ0eXBlIjoiaHR0cCIsInVybCI6Imh0dHBzOi8va2FyY2hpbi5hcnNoaWF4YnQud29ya2Vycy5kZXYvbWNwIn0=">نصب با یک کلیک در <bdi>Cursor</bdi></a>
-     </div>
-    </article>
+    </section>
 
-    <article class="client-card">
-     <div class="client-head">
-      <div class="client-title">
-       <span class="client-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3l5 3v12l-5 3-13-11 3-3 10 8V3z"/></svg>
-       </span>
-       <h3><bdi>VS Code</bdi></h3>
-      </div>
-      <span class="pill">یک‌کلیک</span>
-     </div>
-     <p class="client-desc">نصب خودکار برای <bdi>Copilot Agent</bdi> بدون ویرایش دستی فایل.</p>
-     <div class="client-actions">
-      <a id="btn-vscode" class="btn-primary" href="vscode:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D">نصب با یک کلیک در <bdi>VS Code</bdi></a>
-      <a id="btn-vscode-insiders" class="btn-ghost" href="vscode-insiders:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D">نسخه <bdi>VS Code Insiders</bdi></a>
-     </div>
-    </article>
-
-    <article class="client-card">
-     <div class="client-head">
-      <div class="client-title">
-       <span class="client-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
-       </span>
-       <h3><bdi>Claude Code CLI</bdi></h3>
-      </div>
-      <span class="pill">ترمینال</span>
-     </div>
-     <p class="client-desc">دستور زیر را در ترمینال اجرا کن و با <code dir="ltr">/mcp</code> بررسی کن.</p>
-     <code id="claude-cli-cmd" class="cli-box" dir="ltr">claude mcp add --transport http karchin https://karchin.arshiaxbt.workers.dev/mcp</code>
-     <div class="client-actions">
-      <button type="button" id="copy-cli" class="btn-secondary">کپی دستور نصب</button>
-     </div>
-    </article>
-
-    <article class="client-card">
-     <div class="client-head">
-      <div class="client-title">
-       <span class="client-icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-       </span>
-       <h3><bdi>Claude.ai</bdi> و <bdi>ChatGPT</bdi></h3>
-      </div>
-      <span class="pill">وب</span>
-     </div>
-     <p class="client-desc">نشانی سرور خودکار کپی می‌شود؛ در صفحه تنظیمات <bdi>Connector</bdi> وارد کن.</p>
-     <div class="client-actions">
-      <a id="btn-claude-web" class="btn-primary" href="https://claude.ai/settings/connectors" target="_blank" rel="noopener noreferrer">کپی آدرس و باز کردن <bdi>Claude</bdi></a>
-      <a id="btn-chatgpt-web" class="btn-ghost" href="https://chatgpt.com/#settings/Connectors" target="_blank" rel="noopener noreferrer">کپی آدرس و باز کردن <bdi>ChatGPT</bdi></a>
-     </div>
-    </article>
-   </div>
-  </section>
-
-  <section class="surface" aria-labelledby="tester-heading">
-   <div class="tester-head">
-    <div>
-     <h2 id="tester-heading">تست زنده اتصال و ابزارها</h2>
-     <p class="client-desc">ارسال درخواست واقعی <code dir="ltr">tools/list</code> به <code dir="ltr">POST /mcp</code> همین سرور</p>
+    <div class="cli-bar" aria-label="نصب در ترمینال Claude Code">
+      <span class="cli-badge">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="3" width="20" height="18" rx="5" fill="#18181B" stroke="#D97757" stroke-width="1.5"/>
+          <path d="M7.2 9.2L10.6 12L7.2 14.8" stroke="#D97757" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="12.4" y1="14.8" x2="16.8" y2="14.8" stroke="#FAFAFA" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span dir="ltr">Claude Code</span>
+      </span>
+      <code id="claude-cli-cmd" dir="ltr">claude mcp add --transport http karchin https://karchin.arshiaxbt.workers.dev/mcp</code>
+      <button type="button" id="copy-cli" class="btn-cli-copy">کپی</button>
     </div>
-    <button type="button" id="btn-test-mcp" class="btn-primary">تست زنده سرور MCP</button>
-   </div>
-   <div id="tester-output" class="tester-result" hidden></div>
-  </section>
 
-  <details class="panel">
-   <summary>تنظیم دستی <bdi>JSON</bdi> برای سایر کلاینت‌ها (<bdi>Windsurf</bdi>، <bdi>Zed</bdi> و غیره)</summary>
-   <div class="panel-body">
-    <p class="client-desc">ورودی زیر را به بخش <code dir="ltr">mcpServers</code> تنظیمات کلاینت خود اضافه کن:</p>
-    <div class="json-wrap">
-     <pre id="manual-json" class="code-box" dir="ltr">{
+    <section class="endpoint-card" aria-label="نشانی سرور و تست زنده">
+      <div class="endpoint-row">
+        <code id="mcp-url" class="endpoint-pill" dir="ltr">https://karchin.arshiaxbt.workers.dev/mcp</code>
+        <div class="endpoint-actions">
+          <button type="button" id="copy-mcp" class="btn-ghost">کپی نشانی</button>
+          <button type="button" id="btn-test-mcp" class="btn-secondary">تست زنده سرور</button>
+        </div>
+      </div>
+      <div id="tester-output" class="tester-result" hidden></div>
+    </section>
+
+    <details class="panel">
+      <summary><span>تنظیم دستی <bdi>JSON</bdi> (<bdi>Windsurf</bdi>، <bdi>Zed</bdi> و سایر کلاینت‌ها)</span></summary>
+      <div class="panel-body">
+        <pre id="manual-json" class="json-box" dir="ltr">{
   "mcpServers": {
     "karchin": {
       "url": "https://karchin.arshiaxbt.workers.dev/mcp"
     }
   }
 }</pre>
+        <div>
+          <button type="button" id="copy-json" class="btn-secondary">کپی <bdi>JSON</bdi></button>
+        </div>
+      </div>
+    </details>
+
+    <p class="privacy-note">فقط عنوان شغلی و مهارت ارسال می‌شود؛ این سرور فقط خواندنی است و رزومه ذخیره نمی‌کند.</p>
+  </main>
+
+  <footer class="kc-foot">
+    <span>کارچین · دسترسی آزاد به فرصت‌های شغلی ایران</span>
+    <div class="kc-foot-links">
+      <a href="/">جستجو</a>
+      <a href="/mcp-guide">اتصال AI</a>
+      <a href="/pricing">تعرفه‌ها</a>
+      <a href="/llms.txt" dir="ltr">llms.txt</a>
     </div>
-    <button type="button" id="copy-json" class="btn-secondary">کپی پیکربندی <bdi>JSON</bdi></button>
-   </div>
-  </details>
+  </footer>
 
-  <details class="panel">
-   <summary>نمونه پرامپت آماده و فهرست ۵ ابزار خواندنی</summary>
-   <div class="panel-body">
-    <p><strong>نمونه پرامپت:</strong> «با کارچین پنج فرصت تحلیلگر داده برای کسی با سه سال سابقه و مهارت‌های <bdi>SQL</bdi> و <bdi>Power BI</bdi> پیدا کن. دلیل تطبیق و لینک آگهی را برای هرکدام بده.»</p>
-    <p class="client-desc">ابزارهای فعال: <code dir="ltr">search_jobs</code> (جست‌وجوی آگهی‌ها)، <code dir="ltr">match_jobs</code> (مقایسه با عنوان و مهارت)، <code dir="ltr">get_job</code> (جزئیات یک آگهی)، <code dir="ltr">search</code> و <code dir="ltr">fetch</code>.</p>
-   </div>
-  </details>
-
-  <div class="privacy-strip" role="note">
-   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-   <span>فقط عنوان شغلی و مهارت بفرست؛ رزومه کامل و شماره تماس نفرست. این سرور فقط خواندنی است و پروفایل ذخیره نمی‌کند.</span>
-  </div>
- </main>
-
- <footer class="kc-foot">
-  <span>کارچین · دسترسی آزاد و هوشمند به فرصت‌های شغلی ایران</span>
-  <div class="kc-foot-links">
-   <a href="/">جستجوی شغل</a>
-   <a href="/salary">حقوق بازار</a>
-   <a href="/post-job">ثبت آگهی</a>
-   <a href="/pricing">تعرفه‌ها</a>
-   <a href="/llms.txt" dir="ltr">llms.txt</a>
-  </div>
- </footer>
+  <div id="kc-toast" class="kc-toast" role="status" aria-live="polite" hidden></div>
 </div>
 
 <script>
 'use strict';
 (function(){
- const root = document.documentElement;
- const themeKey = 'kc-theme-v1';
- const themeCycle = ['system', 'dark', 'light'];
- const themeLabels = { system: 'سیستم', dark: 'تیره', light: 'روشن' };
- const themeIcons = {
-  system: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
-  dark: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-  light: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
- };
- const themeBtn = document.getElementById('kc-theme');
- let currentTheme = 'system';
- function applyTheme(mode, save) {
-  currentTheme = themeCycle.includes(mode) ? mode : 'system';
-  if (currentTheme === 'system') delete root.dataset.theme;
-  else root.dataset.theme = currentTheme;
-  if (themeBtn) {
-   const label = themeLabels[currentTheme];
-   themeBtn.innerHTML = themeIcons[currentTheme] + '<span id="kc-theme-label">' + label + '</span>';
-   themeBtn.setAttribute('aria-label', 'تغییر پوسته: ' + label);
-   themeBtn.title = 'تغییر پوسته: ' + label;
-  }
-  const darkActive = currentTheme === 'dark' || (currentTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = darkActive ? '#0c1f1c' : '#103b39';
-  if (save) {
-   try {
-    if (currentTheme === 'system') localStorage.removeItem(themeKey);
-    else localStorage.setItem(themeKey, currentTheme);
-   } catch {}
-  }
- }
- try { applyTheme(localStorage.getItem(themeKey) || 'system', false); } catch { applyTheme('system', false); }
- if (themeBtn) {
-  themeBtn.addEventListener('click', () => {
-   const next = themeCycle[(themeCycle.indexOf(currentTheme) + 1) % themeCycle.length];
-   applyTheme(next, true);
-  });
- }
- try {
-  window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-   if (currentTheme === 'system') applyTheme('system', false);
-  });
- } catch {}
+  const root = document.documentElement;
+  const themeKey = 'kc-theme-v1';
+  const themeCycle = ['system', 'dark', 'light'];
+  const themeLabels = { system: 'سیستم', dark: 'تیره', light: 'روشن' };
+  const themeIcons = {
+    system: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    dark: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    light: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+  };
+  const themeBtn = document.getElementById('kc-theme');
+  let currentTheme = 'system';
 
- const origin = location.origin && location.origin !== 'null' && /^https?:/.test(location.origin)
-  ? location.origin
-  : 'https://karchin.arshiaxbt.workers.dev';
- const mcpUrl = origin + '/mcp';
-
- const urlEl = document.getElementById('mcp-url');
- const cliEl = document.getElementById('claude-cli-cmd');
- const jsonEl = document.getElementById('manual-json');
- const cursorBtn = document.getElementById('btn-cursor');
- const vscodeBtn = document.getElementById('btn-vscode');
- const insidersBtn = document.getElementById('btn-vscode-insiders');
- const statusEl = document.getElementById('copy-status');
-
- if (urlEl) urlEl.textContent = mcpUrl;
- if (cliEl) cliEl.textContent = 'claude mcp add --transport http karchin ' + mcpUrl;
- if (jsonEl) {
-  jsonEl.textContent = JSON.stringify({ mcpServers: { karchin: { url: mcpUrl } } }, null, 2);
- }
- try {
-  const cursorCfg = btoa(JSON.stringify({ type: 'http', url: mcpUrl }));
-  if (cursorBtn) cursorBtn.href = 'cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&config=' + cursorCfg;
-  const vsPayload = encodeURIComponent(JSON.stringify({ name: 'karchin', type: 'http', url: mcpUrl }));
-  if (vscodeBtn) vscodeBtn.href = 'vscode:mcp/install?' + vsPayload;
-  if (insidersBtn) insidersBtn.href = 'vscode-insiders:mcp/install?' + vsPayload;
- } catch {}
-
- let statusTimer;
- async function copyValue(value, okMsg) {
-  clearTimeout(statusTimer);
-  try {
-   if (navigator.clipboard && navigator.clipboard.writeText) {
-    await navigator.clipboard.writeText(value);
-   } else {
-    const ta = document.createElement('textarea');
-    ta.value = value;
-    ta.setAttribute('readonly', '');
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    const copied = document.execCommand('copy');
-    ta.remove();
-    if (!copied) throw new Error('copy_failed');
-   }
-   if (statusEl) statusEl.textContent = okMsg;
-  } catch {
-   if (statusEl) statusEl.textContent = 'کپی خودکار ممکن نشد؛ متن را دستی انتخاب و کپی کن.';
-  }
-  statusTimer = setTimeout(() => { if (statusEl) statusEl.textContent = ''; }, 4200);
- }
-
- const copyMcpBtn = document.getElementById('copy-mcp');
- const copyCliBtn = document.getElementById('copy-cli');
- const copyJsonBtn = document.getElementById('copy-json');
- const claudeWebBtn = document.getElementById('btn-claude-web');
- const chatgptWebBtn = document.getElementById('btn-chatgpt-web');
-
- if (copyMcpBtn) copyMcpBtn.addEventListener('click', () => copyValue(mcpUrl, 'نشانی سرور MCP کپی شد.'));
- if (copyCliBtn && cliEl) copyCliBtn.addEventListener('click', () => copyValue(cliEl.textContent.trim(), 'دستور Claude Code کپی شد.'));
- if (copyJsonBtn && jsonEl) copyJsonBtn.addEventListener('click', () => copyValue(jsonEl.textContent.trim(), 'پیکربندی JSON کپی شد.'));
- if (claudeWebBtn) claudeWebBtn.addEventListener('click', () => { copyValue(mcpUrl, 'نشانی MCP کپی شد؛ در صفحه جدید وارد کن.'); });
- if (chatgptWebBtn) chatgptWebBtn.addEventListener('click', () => { copyValue(mcpUrl, 'نشانی MCP کپی شد؛ در تنظیمات ChatGPT وارد کن.'); });
-
- // Live MCP connection tester
- const testBtn = document.getElementById('btn-test-mcp');
- const testOut = document.getElementById('tester-output');
- const fa = n => Number(n).toLocaleString('fa-IR');
- const toolNotes = {
-  search_jobs: 'جست‌وجوی آگهی با کلیدواژه، شهر و وضعیت دورکاری',
-  match_jobs: 'تطبیق و رتبه‌بندی فرصت‌ها بر اساس عنوان و مهارت',
-  get_job: 'دریافت جزئیات کامل آگهی، حقوق و شواهد مهارت',
-  search: 'جست‌وجوی سازگار برای کلاینت‌های استاندارد MCP',
-  fetch: 'دریافت خلاصه متنی آگهی با شناسه'
- };
-
- function parseMcpPayload(text) {
-  try { return JSON.parse(text); } catch {}
-  const lines = String(text || '').split(/\r?\n/);
-  for (let i = lines.length - 1; i >= 0; i--) {
-   const line = lines[i].trim();
-   if (line.startsWith('data:')) {
-    try { return JSON.parse(line.slice(5).trim()); } catch {}
-   }
-  }
-  return null;
- }
-
- if (testBtn && testOut) {
-  testBtn.addEventListener('click', async () => {
-   testBtn.disabled = true;
-   testBtn.textContent = 'در حال بررسی اتصال…';
-   testOut.hidden = false;
-   testOut.innerHTML = '<div class="status-banner" role="status">در حال ارسال درخواست tools/list…</div>';
-   const started = performance.now();
-   try {
-    const res = await fetch(mcpUrl, {
-     method: 'POST',
-     headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json, text/event-stream',
-      'MCP-Protocol-Version': '2025-11-25'
-     },
-     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
-    });
-    const elapsed = Math.max(1, Math.round(performance.now() - started));
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = parseMcpPayload(await res.text());
-    const tools = data && data.result && Array.isArray(data.result.tools) ? data.result.tools : null;
-    if (!tools || !tools.length) throw new Error('invalid_tools_response');
-
-    testOut.innerHTML = '';
-    const banner = document.createElement('div');
-    banner.className = 'status-banner ok num';
-    banner.setAttribute('role', 'status');
-    banner.textContent = 'متصل · ' + fa(tools.length) + ' ابزار فعال · ' + fa(elapsed) + ' میلی‌ثانیه';
-    testOut.appendChild(banner);
-
-    const ul = document.createElement('ul');
-    ul.className = 'tool-list';
-    for (const tool of tools) {
-     const li = document.createElement('li');
-     li.className = 'tool-item';
-     const head = document.createElement('div');
-     head.className = 'tool-item-head';
-     const code = document.createElement('span');
-     code.className = 'tool-name';
-     code.textContent = String(tool.name || '');
-     head.appendChild(code);
-     if (tool.annotations && tool.annotations.readOnlyHint) {
-      const tag = document.createElement('span');
-      tag.className = 'ro-tag';
-      tag.textContent = 'فقط خواندنی';
-      head.appendChild(tag);
-     }
-     const p = document.createElement('p');
-     p.textContent = toolNotes[tool.name] || String(tool.description || '').slice(0, 110);
-     li.appendChild(head);
-     li.appendChild(p);
-     ul.appendChild(li);
+  function applyTheme(mode, save) {
+    currentTheme = themeCycle.includes(mode) ? mode : 'system';
+    if (currentTheme === 'system') delete root.dataset.theme;
+    else root.dataset.theme = currentTheme;
+    if (themeBtn) {
+      const label = themeLabels[currentTheme];
+      themeBtn.innerHTML = themeIcons[currentTheme];
+      themeBtn.setAttribute('aria-label', 'تغییر پوسته: ' + label);
+      themeBtn.title = 'تغییر پوسته: ' + label;
     }
-    testOut.appendChild(ul);
-   } catch (err) {
-    testOut.innerHTML = '';
-    const banner = document.createElement('div');
-    banner.className = 'status-banner err';
-    banner.setAttribute('role', 'alert');
-    banner.textContent = 'اتصال برقرار نشد (' + (err && err.message ? err.message : 'خطای شبکه') + '). در پیش‌نمایش محلی مطمئن شو سرور Worker فعال است.';
-    testOut.appendChild(banner);
-   } finally {
-    testBtn.disabled = false;
-    testBtn.textContent = 'تست زنده سرور MCP';
-   }
-  });
- }
+    const darkActive = currentTheme === 'dark' || (currentTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = darkActive ? '#09090B' : '#FAFAF9';
+    document.body.style.background = darkActive ? '#09090B' : '#FAFAF9';
+    if (save) {
+      try {
+        if (currentTheme === 'system') localStorage.removeItem(themeKey);
+        else localStorage.setItem(themeKey, currentTheme);
+      } catch {}
+    }
+  }
+
+  try { applyTheme(localStorage.getItem(themeKey) || 'system', false); } catch { applyTheme('system', false); }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      applyTheme(themeCycle[(themeCycle.indexOf(currentTheme) + 1) % themeCycle.length], true);
+    });
+  }
+  try {
+    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (currentTheme === 'system') applyTheme('system', false);
+    });
+  } catch {}
+
+  // Spotlight hover glow on desktop fine pointers
+  let spotRaf = 0;
+  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const host = document.getElementById('karchin');
+    if (host) {
+      host.addEventListener('pointermove', e => {
+        const tile = e.target.closest('.kc-mcp-tile');
+        if (!tile || spotRaf) return;
+        const { clientX, clientY } = e;
+        spotRaf = requestAnimationFrame(() => {
+          const r = tile.getBoundingClientRect();
+          tile.style.setProperty('--mx', (clientX - r.left) + 'px');
+          tile.style.setProperty('--my', (clientY - r.top) + 'px');
+          spotRaf = 0;
+        });
+      }, { passive: true });
+    }
+  }
+
+  const origin = location.origin && location.origin !== 'null' && /^https?:/.test(location.origin)
+    ? location.origin
+    : 'https://karchin.arshiaxbt.workers.dev';
+  const mcpUrl = origin + '/mcp';
+
+  const urlEl = document.getElementById('mcp-url');
+  const cliEl = document.getElementById('claude-cli-cmd');
+  const jsonEl = document.getElementById('manual-json');
+  const cursorBtn = document.getElementById('btn-cursor');
+  const vscodeBtn = document.getElementById('btn-vscode');
+  const insidersBtn = document.getElementById('btn-vscode-insiders');
+  const toastEl = document.getElementById('kc-toast');
+
+  if (urlEl) urlEl.textContent = mcpUrl;
+  if (cliEl) cliEl.textContent = 'claude mcp add --transport http karchin ' + mcpUrl;
+  if (jsonEl) {
+    jsonEl.textContent = JSON.stringify({ mcpServers: { karchin: { url: mcpUrl } } }, null, 2);
+  }
+  try {
+    const cursorCfg = btoa(JSON.stringify({ type: 'http', url: mcpUrl }));
+    if (cursorBtn) cursorBtn.href = 'cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&config=' + cursorCfg;
+    const vsPayload = encodeURIComponent(JSON.stringify({ name: 'karchin', type: 'http', url: mcpUrl }));
+    if (vscodeBtn) vscodeBtn.href = 'vscode:mcp/install?' + vsPayload;
+    if (insidersBtn) insidersBtn.href = 'vscode-insiders:mcp/install?' + vsPayload;
+  } catch {}
+
+  let toastTimer;
+  function showToast(msg) {
+    if (!toastEl) return;
+    clearTimeout(toastTimer);
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3200);
+  }
+
+  async function copyValue(value, okMsg) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const copied = document.execCommand('copy');
+        ta.remove();
+        if (!copied) throw new Error('copy_failed');
+      }
+      showToast(okMsg);
+    } catch {
+      showToast('کپی خودکار ممکن نشد؛ دستی کپی کن.');
+    }
+  }
+
+  const copyMcpBtn = document.getElementById('copy-mcp');
+  const copyCliBtn = document.getElementById('copy-cli');
+  const copyJsonBtn = document.getElementById('copy-json');
+  const claudeWebBtn = document.getElementById('btn-claude-web');
+  const chatgptWebBtn = document.getElementById('btn-chatgpt-web');
+
+  if (copyMcpBtn) copyMcpBtn.addEventListener('click', () => copyValue(mcpUrl, 'نشانی MCP کپی شد'));
+  if (copyCliBtn && cliEl) copyCliBtn.addEventListener('click', () => copyValue(cliEl.textContent.trim(), 'دستور Claude Code کپی شد'));
+  if (copyJsonBtn && jsonEl) copyJsonBtn.addEventListener('click', () => copyValue(jsonEl.textContent.trim(), 'تنظیم JSON کپی شد'));
+  if (claudeWebBtn) {
+    claudeWebBtn.addEventListener('click', () => {
+      copyValue(mcpUrl, 'نشانی کپی شد؛ در تنظیمات Claude جای‌گذاری کن');
+      window.open('https://claude.ai/settings/connectors', '_blank', 'noopener,noreferrer');
+    });
+  }
+  if (chatgptWebBtn) {
+    chatgptWebBtn.addEventListener('click', () => {
+      copyValue(mcpUrl, 'نشانی کپی شد؛ در تنظیمات ChatGPT جای‌گذاری کن');
+      window.open('https://chatgpt.com/#settings/Connectors', '_blank', 'noopener,noreferrer');
+    });
+  }
+
+  // Live MCP connection tester
+  const testBtn = document.getElementById('btn-test-mcp');
+  const testOut = document.getElementById('tester-output');
+  const fa = n => Number(n).toLocaleString('fa-IR');
+
+  function parseMcpPayload(text) {
+    try { return JSON.parse(text); } catch {}
+    const lines = String(text || '').split(/\r?\n/);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const line = lines[i].trim();
+      if (line.startsWith('data:')) {
+        try { return JSON.parse(line.slice(5).trim()); } catch {}
+      }
+    }
+    return null;
+  }
+
+  if (testBtn && testOut) {
+    testBtn.addEventListener('click', async () => {
+      testBtn.disabled = true;
+      testBtn.textContent = 'در حال بررسی…';
+      testOut.hidden = false;
+      testOut.innerHTML = '<span class="status-pill pending" role="status">در حال ارسال tools/list…</span>';
+      const started = performance.now();
+      try {
+        const res = await fetch(mcpUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json, text/event-stream',
+            'MCP-Protocol-Version': '2025-11-25'
+          },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
+        });
+        const elapsed = Math.max(1, Math.round(performance.now() - started));
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = parseMcpPayload(await res.text());
+        const tools = data && data.result && Array.isArray(data.result.tools) ? data.result.tools : null;
+        if (!tools || !tools.length) throw new Error('invalid_tools_response');
+
+        testOut.innerHTML = '';
+        const pill = document.createElement('span');
+        pill.className = 'status-pill ok num';
+        pill.setAttribute('role', 'status');
+        pill.textContent = fa(tools.length) + ' ابزار فعال · ' + fa(elapsed) + 'ms';
+        testOut.appendChild(pill);
+
+        const chips = document.createElement('div');
+        chips.className = 'tool-chips';
+        for (const tool of tools) {
+          const chip = document.createElement('span');
+          chip.className = 'tool-chip';
+          chip.textContent = String(tool.name || '');
+          chips.appendChild(chip);
+        }
+        testOut.appendChild(chips);
+      } catch (err) {
+        testOut.innerHTML = '';
+        const pill = document.createElement('span');
+        pill.className = 'status-pill err';
+        pill.setAttribute('role', 'alert');
+        pill.textContent = 'اتصال برقرار نشد (' + (err && err.message ? err.message : 'خطای شبکه') + ')';
+        testOut.appendChild(pill);
+      } finally {
+        testBtn.disabled = false;
+        testBtn.textContent = 'تست زنده سرور';
+      }
+    });
+  }
 })();
 </script>
 </body>

@@ -1,12 +1,10 @@
 // Optional browser acceptance checks on the synthetic preview. No production access.
 import { checkSourceHealth } from './qa-source-health.mjs'
-import { checkBilingual } from './qa-bilingual.mjs'
 import { checkResume } from './qa-resume.mjs'
-import { checkAssistant } from './qa-assistant.mjs'
-import { checkSites } from './qa-sites.mjs'
-import { checkAction } from './qa-action.mjs'
-import { checkWorkflows } from './qa-workflows.mjs'
 import { checkUX } from './qa-ux.mjs'
+// Legacy v2 suites (qa-bilingual, qa-workflows, qa-assistant, qa-sites, qa-action)
+// target removed v2 controls (#kc-all, #kc-desk, #kc-workspace, #kc-ask, #kc-daily,
+// #kc-outreach, #kc-discoverOpt, #kc-quickrole) and are superseded by the v3 checks below.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -36,6 +34,19 @@ async function checkAssets() {
   assert.equal(failed, false, 'Both deployed library modules must be available')
 }
 
+async function checkRemovedRoutes() {
+  for (const path of ['/salary', '/salary/', '/post-job', '/post-job/']) {
+    const res = await fetch(origin + path, { redirect: 'manual' })
+    assert.equal(res.status, 302, path + ' must redirect to /')
+    assert.equal(res.headers.get('location'), '/', path + ' Location header')
+  }
+  for (const path of ['/api/salary', '/api/post-job']) {
+    const res = await fetch(origin + path, { redirect: 'manual' })
+    assert.equal(res.status, 404, path + ' must return 404')
+  }
+  console.log('Verified removed routes redirect cleanly (/salary, /post-job -> 302 /, APIs -> 404)')
+}
+
 async function check(width, height) {
   const context = await browser.newContext({
     viewport: { width, height }, isMobile: width < 600, hasTouch: width < 600,
@@ -63,12 +74,27 @@ async function check(width, height) {
   page.setDefaultTimeout(8000)
   page.on('pageerror', e => errors.push(e.message))
   const ready = page.waitForResponse(r => r.url().startsWith(origin + '/api/jobs') && r.status() === 200)
-  await page.goto(origin)
+  const docResponse = await page.goto(origin)
+  assert.equal(docResponse.status(), 200)
+  assert.match(docResponse.headers()['cache-control'] || '', /no-store/)
   await ready
   const fits = async () => assert.ok(await page.evaluate(() =>
     document.documentElement.scrollWidth <= window.innerWidth + 1), 'Horizontal overflow at ' + width)
   await fits()
   assert.equal(await page.locator('html').getAttribute('dir'), 'rtl')
+  assert.equal(await page.locator('html').getAttribute('lang'), 'fa')
+
+  // V3 removed-feature & single-CTA contract
+  for (const removed of ['#kc-all', '#kc-desk', '#kc-workspace', '#kc-discover', '#kc-discoverOpt', '#kc-ask', '#kc-stage']) {
+    assert.equal(await page.locator(removed).count(), 0, removed + ' must be removed in v3')
+  }
+  assert.equal(await page.locator('#kc-go').count(), 1)
+  assert.ok(await page.locator('#kc-go').isVisible())
+  assert.equal(await page.locator('#kc-tab-file').getAttribute('aria-selected'), 'true')
+  assert.ok(await page.locator('#kc-pane-file').isVisible())
+  assert.ok(await page.locator('#kc-pane-text').isHidden())
+
+  // Sample entry -> first action must fit above the fold at every viewport
   await page.locator('#kc-sample').press('Enter')
   const card = page.locator('#kc-list article').first()
   const action = card.locator('a').first()
@@ -76,31 +102,95 @@ async function check(width, height) {
   assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-heading')
   const title = await card.locator('h3').innerText()
   const name = await action.getAttribute('aria-label')
-  assert.ok(name.includes(title) && name.includes('شرکت نمونه') && name.includes('jobs.example.org'))
+  assert.ok(name.includes(title) && name.includes('jobs.example.org'), 'Action aria-label must identify job and destination host')
   assert.equal(await page.locator('#kc-openfilter').getAttribute('aria-expanded'), 'false')
   const rect = await action.boundingBox()
   console.log('First action bottom at width', width, Math.ceil(rect.y + rect.height))
   assert.ok(rect.y >= 0 && rect.y + rect.height <= height, 'First action must fit on screen')
   await fits()
+
+  // V3 modals from sample results (Roast + Share Card) and header MCP modal
+  await page.locator('#kc-mcp-open').click()
+  const mcpModal = page.locator('#kc-mcp-modal')
+  await mcpModal.waitFor({ state: 'visible' })
+  assert.ok((await page.locator('#kc-mcp-cursor').getAttribute('href')).startsWith('cursor://'))
+  assert.ok((await page.locator('#kc-mcp-vscode').getAttribute('href')).startsWith('vscode:mcp/install'))
+  assert.equal(await mcpModal.locator('.kc-mcp-tile svg').count(), 4)
+  await fits()
+  await page.locator('#kc-mcp-close').click()
+  await mcpModal.waitFor({ state: 'hidden' })
+
+  await page.locator('#kc-roast-open').click()
+  const roastModal = page.locator('#kc-roast-modal')
+  await roastModal.waitFor({ state: 'visible' })
+  assert.ok((await page.locator('#kc-roast-body').innerText()).trim().length > 20)
+  await page.locator('#kc-roast-exact').click()
+  assert.equal(await page.locator('#kc-roast-exact').getAttribute('aria-pressed'), 'true')
+  await page.locator('#kc-roast-smart').click()
+  assert.equal(await page.locator('#kc-roast-smart').getAttribute('aria-pressed'), 'true')
+  await fits()
+  await page.locator('#kc-roast-close').click()
+  await roastModal.waitFor({ state: 'hidden' })
+
+  await page.locator('#kc-sharecard').click()
+  const shareModal = page.locator('#kc-share-modal')
+  await shareModal.waitFor({ state: 'visible' })
+  const dims = await page.locator('#kc-share-canvas').evaluate(c => [c.width, c.height])
+  assert.deepEqual(dims, [1200, 630])
+  await page.locator('#kc-share-theme-light').click()
+  assert.equal(await page.locator('#kc-share-theme-light').getAttribute('aria-pressed'), 'true')
+  await page.locator('#kc-share-theme-dark').click()
+  assert.equal(await page.locator('#kc-share-theme-dark').getAttribute('aria-pressed'), 'true')
+  await fits()
+  await page.locator('#kc-share-close').click()
+  await shareModal.waitFor({ state: 'hidden' })
+
+  // Multi-role text entry via #kc-tab-text + #kc-text (replaces removed #kc-all)
   await page.locator('#kc-edit').click()
-  await page.locator('#kc-all').click()
+  await page.locator('#kc-tab-text').click()
+  await page.locator('#kc-text').fill('کارشناس فروش تلفنی و حسابدار و Frontend Developer و DevOps Engineer و Data Analyst')
+  await page.locator('#kc-go').click()
+  const cards = page.locator('#kc-list article')
+  await cards.first().waitFor()
+  assert.equal(await cards.count(), 5)
+
+  // Employment / Freelance / All switcher (#kc-typeseg)
+  await page.locator('#kc-typeseg button[data-jobtype="employment"]').click()
+  assert.equal(await page.locator('#kc-typeseg button[data-jobtype="employment"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(await cards.count(), 5)
+  await page.locator('#kc-typeseg button[data-jobtype="freelance"]').click()
+  assert.equal(await page.locator('#kc-typeseg button[data-jobtype="freelance"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(await cards.count(), 0)
+  await page.locator('#kc-typeseg button[data-jobtype="all"]').click()
+  assert.equal(await page.locator('#kc-typeseg button[data-jobtype="all"]').getAttribute('aria-pressed'), 'true')
+  await cards.first().waitFor()
+
+  // City filter, details preservation, bookmark save/remove via #kc-saved
   await page.locator('#kc-openfilter').click()
   await page.locator('#kc-city').selectOption({ label: 'تهران' })
   await page.locator('#kc-citymode').selectOption('must')
   await page.locator('#kc-apply').click()
-  const cards = page.locator('#kc-list article')
   const count = await cards.count()
   assert.ok(count > 0 && count < 5)
+  await card.locator('.pin').click()
+  assert.equal(await card.locator('.pin').getAttribute('aria-pressed'), 'true')
+  assert.equal((await page.locator('#kc-savedcount').innerText()).trim(), '۱')
   await card.locator('summary').first().click()
   await page.waitForFunction(() => document.querySelector('#kc-list details')?.open)
   await page.locator('#kc-saved').click()
+  assert.equal(await page.locator('#kc-altbody article').count(), 1)
   await page.locator('#kc-back').click()
   assert.equal(await cards.count(), count)
   assert.ok(await card.locator('details').first().evaluate(d => d.open))
+  await card.locator('.pin').click()
+  assert.equal(await card.locator('.pin').getAttribute('aria-pressed'), 'false')
+  assert.equal((await page.locator('#kc-savedcount').innerText()).trim(), '')
   await page.locator('#kc-openfilter').click()
   assert.equal(await page.locator('#kc-city').inputValue(), 'تهران')
   await page.locator('#kc-reset').click()
   await page.locator('#kc-edit').click()
+  await page.locator('#kc-text').fill('')
+  await page.locator('#kc-tab-file').click()
 
   if (width === 1440) {
     const print = await context.newPage()
@@ -116,18 +206,27 @@ async function check(width, height) {
     }
     await page.waitForFunction(() => document.querySelector('#kc-preview').value.includes('Data Analyst'),
       null, { timeout: 50000 })
-    assert.ok((await page.locator('#kc-preview').inputValue()).includes('SQL'))
-    console.log('Parsed synthetic Chromium PDF through both same-origin modules')
+    assert.ok(await page.locator('#kc-file-pill').isVisible(), 'Uploaded file pill must be visible')
+    assert.ok(await page.locator('#kc-preview').isHidden(), 'Raw preview must stay hidden on clean PDF upload')
+    assert.ok(await page.locator('#kc-filepanel').isHidden(), 'Raw file panel must stay hidden on clean PDF upload')
+    assert.equal((await page.locator('#kc-file-pill-name').innerText()).trim(), 'synthetic.pdf')
+    assert.ok((await page.locator('#kc-preview').evaluate(el => el.value)).includes('SQL'))
+    await page.locator('#kc-file-pill-rm').click()
+    assert.ok(await page.locator('#kc-drop').isVisible())
+    assert.equal(await page.locator('#kc-preview').evaluate(el => el.value), '')
+    console.log('Parsed synthetic Chromium PDF through both same-origin modules with sleek pill UI')
   }
 
-  async function upload(text) {
+  async function upload(text, name = 'synthetic.txt', mimeType = 'text/plain') {
     await page.locator('#kc-file').setInputFiles({
-      name: 'synthetic.txt', mimeType: 'text/plain', buffer: Buffer.from(text, 'utf8')
+      name, mimeType, buffer: Buffer.from(text, 'utf8')
     })
     await page.waitForFunction(prefix =>
       document.querySelector('#kc-preview').value.includes(prefix) &&
       !document.querySelector('#kc-go').disabled, text.split(' ')[0])
-    await page.locator('#kc-profile').waitFor({ state: 'visible' })
+    await page.locator('#kc-file-pill').waitFor({ state: 'visible' })
+    assert.equal((await page.locator('#kc-file-pill-name').innerText()).trim(), name)
+    assert.ok(await page.locator('#kc-preview').isHidden(), 'Raw preview stays hidden on valid upload: ' + name)
     const review = page.locator('#kc-review')
     if (await review.isVisible()) await review.check()
     await page.locator('#kc-go').click()
@@ -139,41 +238,25 @@ async function check(width, height) {
   assert.match(await page.locator('#kc-list article h3').first().innerText(), /حسابدار/)
   await page.locator('#kc-edit').click()
   await upload('Data Analyst with three years of experience in SQL and Power BI ' + privateText)
-  assert.doesNotMatch(await page.locator('#kc-preview').inputValue(), /حسابدار/)
+  assert.doesNotMatch(await page.locator('#kc-preview').evaluate(el => el.value), /حسابدار/)
   assert.match(await page.locator('#kc-list article h3').first().innerText(), /Data Analyst/i)
   await page.locator('#kc-edit').click()
-  assert.ok((await page.locator('#kc-preview').inputValue()).includes(privateText))
+  assert.ok((await page.locator('#kc-preview').evaluate(el => el.value)).includes(privateText))
   assert.ok(await page.evaluate(marker =>
     !JSON.stringify(localStorage).includes(marker) && !JSON.stringify(sessionStorage).includes(marker), privateText))
-  await page.locator('#kc-clear').click()
-  assert.equal(await page.locator('#kc-preview').inputValue(), '')
-  assert.equal(await page.locator('#kc-text').inputValue(), '')
-  await page.locator('#kc-desk').click()
-  const workspace = page.locator('.kc-workspace')
-  const click = label => workspace.getByRole('button', { name: label, exact: true }).first().click()
-  await click('ثبت یا ویرایش وضعیت')
-  await workspace.locator('select').first().selectOption('2')
-  await workspace.locator('textarea').last().fill('synthetic-note')
-  await click('ذخیره در مرورگر')
-  await workspace.locator('[data-board-card]').getByRole('button',{name:/^ویرایش برای .+ · .+ · .+/}).click()
-  await workspace.locator('select').first().selectOption('3')
-  await click('ذخیره در مرورگر')
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('karchin-workspace-1') || '{}').tracks?.[0]?.stage === 3)
-  await fits()
-  await workspace.locator('[data-board-card]').getByRole('button',{name:/^آمادگی برای .+ · .+ · .+/}).click()
-  const statement = 'تهیه گزارش فروش ماهانه'
-  await workspace.locator('textarea').first().fill(statement)
-  await click('مرتب‌سازی و بررسی خوانایی')
-  const approved = workspace.locator('textarea[readonly]')
-  assert.equal(await approved.inputValue(), '')
-  await click('تأیید')
-  assert.equal(await approved.inputValue(), statement)
-  await click('رد')
-  assert.equal(await approved.inputValue(), '')
-  await click('داده‌های من')
-  page.once('dialog', dialog => dialog.accept())
-  await click('حذف همهٔ پیگیری‌ها، جست‌وجوها و تمرین‌ها')
-  assert.equal(await page.evaluate(() => localStorage.getItem('karchin-workspace-1')), null)
+  await page.locator('#kc-file-pill-rm').click()
+  assert.equal(await page.locator('#kc-preview').evaluate(el => el.value), '')
+  assert.equal(await page.locator('#kc-text').evaluate(el => el.value), '')
+  assert.ok(await page.locator('#kc-drop').isVisible())
+
+  if (width === 1440) {
+    await upload('DevOps Engineer with Docker and Kubernetes in Tehran', 'synthetic.md', 'text/markdown')
+    assert.match(await page.locator('#kc-list article h3').first().innerText(), /DevOps/i)
+    await page.locator('#kc-edit').click()
+    await page.locator('#kc-file-pill-rm').click()
+    console.log('Verified Markdown (.md) resume upload pill and matching')
+  }
+
   assert.deepEqual(unexpected, [])
   assert.deepEqual(errors, [])
   await context.close()
@@ -185,10 +268,11 @@ try {
   server.stdout.on('data', chunk => { if (String(chunk).includes(origin)) listening = true })
   for (let i = 0; i < 100 && !listening && server.exitCode === null; i++) await sleep(100)
   assert.ok(listening && server.exitCode === null, 'The preview needs an available loopback port 8787')
+  await checkRemovedRoutes()
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
   for (const [width, height] of [[360, 800], [390, 844], [1440, 900]]) await check(width, height)
   const failures = []
-  for (const exercise of [checkSourceHealth, checkBilingual, checkWorkflows, checkAssistant, checkSites, checkAction, checkResume, checkUX]) {
+  for (const exercise of [checkSourceHealth, checkResume, checkUX]) {
     try { await exercise(browser, origin) }
     catch (error) { failures.push(error) }
   }

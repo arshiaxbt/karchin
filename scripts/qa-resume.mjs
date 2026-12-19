@@ -13,8 +13,10 @@ const firstCV = 'حسابدار با سه سال تجربه حسابداری و 
 const secondCV = 'Android developer using Kotlin Jetpack Compose in Tehran'
 const file = (name, buffer) => ({
   name, buffer: Buffer.from(buffer),
-  mimeType: name.endsWith('.pdf') ? 'application/pdf' : name.endsWith('.docx')
-    ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'text/plain'
+  mimeType: name.endsWith('.pdf') ? 'application/pdf'
+    : name.endsWith('.docx') ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    : name.endsWith('.md') ? 'text/markdown'
+    : 'text/plain'
 })
 
 // Minimal OOXML package with real deflated entries, CRCs and central directory.
@@ -122,25 +124,43 @@ export async function checkResume(browser, origin) {
       await page.goto(origin)
       await page.waitForFunction(() => document.querySelector('#kc-info').textContent.includes('آگهی'))
     }
+    async function clearAll() {
+      if (await el('file-pill-rm').isVisible()) await click('file-pill-rm')
+      if (await el('tab-text').getAttribute('aria-selected') !== 'true') await click('tab-text')
+      if (await el('link').isVisible()) await el('link').fill('')
+      await el('text').fill('')
+      if (await el('file-pill-rm').isVisible()) await click('file-pill-rm')
+    }
     async function upload(f, error) {
+      if (await el('tab-file').getAttribute('aria-selected') !== 'true') await click('tab-file')
       await el('file').setInputFiles(f)
       await page.waitForFunction(() => !document.querySelector('#kc-go').disabled &&
         (document.querySelector('#kc-preview').value || document.querySelector('#kc-error').textContent),
         null, { timeout: 55000 })
       const message = await el('error').textContent()
-      const preview = await el('preview').inputValue()
+      const preview = await el('preview').evaluate(node => node.value)
       if (error) {
         assert.match(message, error, f.name + ' recovery message: ' + message)
         assert.equal(preview, '')
-        assert.ok(await el('text').isVisible(), 'Missing manual fallback: ' + f.name)
+        assert.ok(await el('drop').isVisible(), 'Missing upload reset after error: ' + f.name)
+        assert.ok(await el('tab-text').isVisible(), 'Missing manual text tab fallback: ' + f.name)
       } else {
         assert.equal(message, '', f.name + ' failed to parse: ' + message)
         assert.ok(preview.trim())
+        assert.ok(await el('file-pill').isVisible(), 'File pill must be visible after upload: ' + f.name)
+        assert.ok(await el('drop').isHidden(), 'Dropzone must hide behind file pill: ' + f.name)
+        assert.equal((await el('file-pill-name').innerText()).trim(), f.name)
+        if (await el('reviewwrap').isVisible()) {
+          assert.ok(await el('preview').isVisible(), 'Low-confidence upload must expand preview for review: ' + f.name)
+        } else {
+          assert.ok(await el('preview').isHidden(), 'High-confidence upload must keep #kc-preview hidden: ' + f.name)
+          assert.ok(await el('filepanel').isHidden(), 'High-confidence upload must keep #kc-filepanel hidden: ' + f.name)
+        }
       }
       return preview
     }
     async function paste(text) {
-      if (!await el('text').isVisible()) await click('textbtn')
+      if (!await el('text').isVisible()) await click('tab-text')
       await el('text').fill(text)
     }
     async function result(label) {
@@ -148,8 +168,8 @@ export async function checkResume(browser, origin) {
       await click('go')
       await el('heading').waitFor()
       const titles = await el('list').locator('article h3').allTextContents()
-      const role = await el('prole').inputValue()
-      const city = await el('pcity').inputValue()
+      const role = await el('prole').evaluate(node => node.value)
+      const city = await el('pcity').evaluate(node => node.value)
       console.log('Resume fixture', label, { role, city, titles })
       assert.ok(titles.length, 'No matches for ' + label)
       await click('edit')
@@ -195,7 +215,7 @@ export async function checkResume(browser, origin) {
     const expected = await result('Persian pasted')
     assert.ok(expected.role && expected.titles.length >= 2, 'Fixture needs a recognized role and comparable ordering')
     assert.equal(expected.city, 'تهران')
-    await click('clear')
+    await clearAll()
     const rtl = await upload(rtlPDF)
     assert.match(rtl, /مهندس داده/)
     assert.match(rtl, /تهران/)
@@ -227,15 +247,17 @@ export async function checkResume(browser, origin) {
     await page.waitForFunction(() => !document.querySelector('#kc-go').disabled &&
       document.querySelector('#kc-preview').value.includes('مهندس داده'))
     assert.equal(await el('pdfpass').inputValue(), '')
-    assert.equal(await el('preview').inputValue(), rtl)
+    assert.equal(await el('preview').evaluate(node => node.value), rtl)
+    assert.ok(await el('file-pill').isVisible())
+    assert.ok(await el('preview').isHidden())
     assert.deepEqual(await result('encrypted PDF after retry'), expected)
 
-    await click('clear')
+    await clearAll()
     await paste(mixed)
     const bilingual = await result('mixed pasted')
     assert.equal(bilingual.city, 'تهران')
-    await click('clear')
-    for (const example of [mixedPDF, file('mixed.docx', wordDocument()), file('mixed.txt', mixed)]) {
+    await clearAll()
+    for (const example of [mixedPDF, file('mixed.docx', wordDocument()), file('mixed.txt', mixed), file('mixed.md', mixed)]) {
       const text = await upload(example)
       assert.ok(text.includes('مهندس داده') && text.includes('تهران') && text.includes(en))
       assert.ok(text.indexOf('تهران') < text.indexOf(en))
@@ -244,41 +266,27 @@ export async function checkResume(browser, origin) {
     }
     assert.ok(assets.has('/assets/pdf.min.mjs') && assets.has('/assets/pdf.worker.min.mjs'))
 
-    await click('clear')
+    await clearAll()
     const android = file('android.txt', secondCV)
     await upload(android)
     const clean = await result('B only')
     assert.match(clean.titles[0], /Android/i)
-    await click('clear')
+    await clearAll()
     await upload(file('accounting.txt', firstCV))
     assert.match((await result('A')).titles[0], /حسابدار/)
     assert.equal(await upload(android), secondCV)
     assert.deepEqual(await result('A replaced by B'), clean)
 
-    await click('clear')
-    await click('linkbtn')
-    assert.ok(await el('linkwrap').isVisible())
-    await el('link').fill('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
-    await click('go')
-    assert.match(await el('error').textContent(), /لینک|نشانی/)
-    const positions = 'Company Name,Title,Description,Started On,Finished On\r\n"Demo, Inc.",Data Engineer,IgnoredPrivateValue,Jan 2020,Feb 2024'
-    const history = zip({ 'Export/Positions.csv': positions, 'Export/Skills.csv': 'Name\nSQL\nPython',
-      'Export/Messages.csv': 'Message\nIgnoredPrivateValue', 'Connections.csv': 'Name\nIgnoredPrivateValue' })
-    await el('linkfile').setInputFiles({ ...file('personal.zip', history), mimeType: 'application/zip' })
-    await page.waitForFunction(() => document.querySelector('#kc-text').value.includes('Python'))
-    const imported = await el('text').inputValue()
-    for (const piece of ['Demo, Inc.', 'Data Engineer', 'Jan 2020', 'Feb 2024', 'SQL', 'Python']) {
-      assert.ok(imported.includes(piece), 'Missing field ' + piece)
-    }
-    assert.doesNotMatch(imported, /IgnoredPrivateValue/)
-    // URL-only matching must be earned by a reviewed local summary. All
-    // personal profile values below are synthetic; the URL is deliberately
-    // named for a different occupation to catch slug-based inference.
+    // LinkedIn local opt-in, export mismatch, canonical repeat, privacy, expiry and deletion
     const memoryKey = 'karchin-profile-1'
     const remembered = () => page.evaluate(k => localStorage.getItem(k), memoryKey)
     const address = 'https://www.linkedin.com/in/karchin-qa-accountant/'
     const linkInput = async (url = address) => {
-      if (!await el('link').isVisible()) await click('linkbtn')
+      if (await el('tab-text').getAttribute('aria-selected') !== 'true') await click('tab-text')
+      if (!await el('link').isVisible()) {
+        await el('text').fill(address)
+        await el('link').waitFor({ state: 'visible' })
+      }
       await el('link').fill(url)
     }
     const openDraft = async () => {
@@ -289,7 +297,24 @@ export async function checkResume(browser, origin) {
       await click('remember')
       await page.waitForFunction(() => document.querySelector('#kc-memorymsg').textContent.includes('خلاصه ذخیره شد'))
     }
-    await click('clear')
+
+    await clearAll()
+    await paste('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
+    assert.ok(await el('linkwrap').isVisible())
+    await click('go')
+    assert.match(await el('error').textContent(), /سوابق|عنوان|لینک|نشانی/)
+    const positions = 'Company Name,Title,Description,Started On,Finished On\r\n"Demo, Inc.",Data Engineer,IgnoredPrivateValue,Jan 2020,Feb 2024'
+    const history = zip({ 'Export/Positions.csv': positions, 'Export/Skills.csv': 'Name\nSQL\nPython',
+      'Export/Messages.csv': 'Message\nIgnoredPrivateValue', 'Connections.csv': 'Name\nIgnoredPrivateValue' })
+    await el('linkfile').setInputFiles({ ...file('personal.zip', history), mimeType: 'application/zip' })
+    await page.waitForFunction(() => document.querySelector('#kc-text').value.includes('Python'))
+    const imported = await el('text').inputValue()
+    for (const piece of ['Demo, Inc.', 'Data Engineer', 'Jan 2020', 'Feb 2024', 'SQL', 'Python']) {
+      assert.ok(imported.includes(piece), 'Missing field ' + piece)
+    }
+    assert.doesNotMatch(imported, /IgnoredPrivateValue/)
+
+    await clearAll()
     await linkInput('https://www.linkedin.com.evil.example/in/karchin-qa-accountant')
     assert.equal(await el('openprofile').getAttribute('href'), null)
     await linkInput()
@@ -306,7 +331,7 @@ export async function checkResume(browser, origin) {
     assert.match(await el('linkproof').innerText(), /متفاوت|مبهم/)
     assert.ok(await el('remember').isDisabled())
     assert.equal(await remembered(), null)
-    await click('clear')
+    await clearAll()
     await linkInput()
     await openDraft()
     await el('lrole').fill('Android developer')
@@ -315,7 +340,7 @@ export async function checkResume(browser, origin) {
     assert.match(await el('list').locator('h3').first().innerText(), /Android/)
     assert.equal(await remembered(), null)
     await click('edit')
-    await click('clear')
+    await clearAll()
     await upload(android)
     await linkInput()
     await openDraft()
@@ -341,25 +366,27 @@ export async function checkResume(browser, origin) {
     await start()
     await linkInput('https://linkedin.com/in/karchin-qa-another')
     await click('go')
-    await page.waitForFunction(() => document.querySelector('#kc-error').textContent.includes('پیدا نشد'))
-    assert.equal(await el('lrole').inputValue(), '')
+    await page.waitForFunction(() => document.querySelector('#kc-memorymsg').textContent.includes('بازیابی خلاصه ممکن نشد'))
+    assert.equal(await el('lrole').evaluate(node => node.value), '')
     assert.ok(await el('results').isHidden())
     await linkInput('ir.linkedin.com/in/karchin-qa-accountant?trk=QA6719#test')
     await click('go')
     await el('heading').waitFor()
     assert.match(await el('list').locator('h3').first().innerText(), /Android/)
     assert.match(await el('linkmatch').innerText(), /خلاصه/)
-    assert.equal(await el('text').inputValue(), '')
-    assert.equal(await el('preview').inputValue(), '')
+    assert.equal(await el('text').evaluate(node => node.value), '')
+    assert.equal(await el('preview').evaluate(node => node.value), '')
     await click('edit')
-    assert.equal(await el('lyears').inputValue(), '3')
-    await click('clear')
+    assert.equal(await el('lyears').evaluate(node => node.value), '3')
+    await clearAll()
     await paste('linkedin.com/in/karchin-qa-accountant')
     await click('go')
     await el('heading').waitFor()
     assert.match(await el('list').locator('h3').first().innerText(), /Android/)
     await click('edit')
-    page.once('dialog', d => d.accept())
+    await openDraft()
+    await click('forget')
+    assert.equal((await el('forget').textContent()).trim(), 'تأیید حذف')
     await click('forget')
     assert.equal(await remembered(), null)
     await page.evaluate(({ k, value }) => localStorage.setItem(k, JSON.stringify({ ...JSON.parse(value), expires: Date.now()-1000 })), { k:memoryKey, value:stored })
@@ -367,24 +394,24 @@ export async function checkResume(browser, origin) {
     assert.equal(await remembered(), null)
     await page.evaluate(({ k, value }) => localStorage.setItem(k, value), { k:memoryKey, value:stored })
     await start()
-    page.once('dialog', d => d.accept())
-    await page.locator('footer details').filter({has:el('wipe')}).locator('summary').click()
+    await click('wipe')
+    assert.equal((await el('wipe').textContent()).trim(), 'برای تأیید دوباره بزن')
     await click('wipe')
     assert.equal(await remembered(), null)
-    console.log('LinkedIn local opt-in, export mismatch, canonical repeat, privacy, expiry and deletion passed')
-    await linkInput()
-    await click('clear')
+    console.log('LinkedIn local opt-in, export mismatch, canonical repeat, privacy, expiry and inline deletion passed')
+
+    await clearAll()
     await upload(file('invalid.zip', zip({ '../Positions.csv': positions })), /ZIP|آرشیو/)
     await upload(file('other.zip', zip({ 'Messages.csv': positions })), /ZIP|آرشیو/)
     await upload(file('bomb-limit.zip', zip({ 'Positions.csv': 'X'.repeat(1500001) })), /بزرگ/)
-    await click('clear')
+    await clearAll()
     await paste(firstCV)
     await upload(android)
     assert.ok(await el('merge').isVisible())
     assert.equal(await el('merge').isChecked(), false)
     assert.deepEqual(await result('file without merge consent'), clean)
 
-    await click('clear')
+    await clearAll()
     await upload(file('short.txt', 'SQL'))
     assert.ok(await el('review').isVisible())
     await click('go')
@@ -396,6 +423,7 @@ export async function checkResume(browser, origin) {
     await upload(scan, /تصویر|متن قابل انتخاب/)
     await paste(fa)
     assert.deepEqual(await result('manual after failed upload'), expected)
+
     // An explicit city filter must survive a failed read and retry.
     await click('go')
     await click('openfilter')
@@ -428,27 +456,16 @@ export async function checkResume(browser, origin) {
     assert.match(partialText, /Data Engineer/)
     assert.doesNotMatch(partialText, /\bSQL\b/i)
     await el('review').check()
-    assert.match(await inspectFirst(), /الزامی، در متن شواهد کافی نیست.*SQL/)
+    assert.match(await inspectFirst(), /الزامی بی‌شاهد.*SQL/)
     assert.ok(await el('extractionnote').isVisible())
     assert.match(await el('extractioninfo').innerText(), /تصویر|صفحه/)
-    await top.getByRole('button', {name:/پیگیری و آمادگی/}).click()
-    assert.match(await el('prepquality').innerText(), /تصویر|صفحه/)
-    const workspace = el('workspace')
-    await workspace.locator('textarea').first().fill(partialText)
-    await workspace.getByRole('button', {name:/مرتب‌سازی و بررسی خوانایی/}).click()
-    assert.ok(await el('prepquality').isVisible())
-    assert.match(await workspace.innerText(), /در متن پیدا نشد.*SQL/)
-    await workspace.getByRole('button', {name:'نامهٔ معرفی',exact:true}).click()
-    assert.match(await el('destination').innerText(), /شرکت نمونه/)
-    assert.equal(await el('destination').locator('bdi').innerText(), 'jobs.example.org')
-    assert.match(await el('destination').innerText(), /اجازهٔ ارسال تأیید نشده/)
-    assert.equal(await el('destination').locator('a, button, form').count(), 0)
-    await el('prepquality').getByRole('button').click()
+    await click('fixsource')
+    await el('preview').waitFor({ state: 'visible' })
     assert.ok(await el('preview').evaluate(e => document.activeElement === e))
     await el('preview').fill(partialText + '\nSQL')
     assert.equal(await el('review').isChecked(), false)
     await el('review').check()
-    assert.match(await inspectFirst(), /الزامی با شاهد در رزومه.*SQL/)
+    assert.match(await inspectFirst(), /الزامی با شاهد.*SQL/)
     assert.ok(await el('extractionnote').isHidden())
     await click('edit')
     await upload(partialMixed)
@@ -458,10 +475,13 @@ export async function checkResume(browser, origin) {
     await click('fixsource')
     await upload(noSQL)
     assert.ok(await el('review').isHidden())
-    assert.match(await inspectFirst(), /الزامی، در متن شواهد کافی نیست.*SQL/)
+    assert.ok(await el('file-pill').isVisible())
+    assert.ok(await el('preview').isHidden())
+    assert.match(await inspectFirst(), /الزامی بی‌شاهد.*SQL/)
     assert.ok(await el('extractionnote').isHidden())
     assert.equal(await el('extractioninfo').innerText(), '')
-    console.log('Bilingual partly scanned PDF vs readable missing SQL, correction, reset and destination checks passed')
+    console.log('Bilingual partly scanned PDF vs readable missing SQL, correction and reset checks passed')
+
     // Reload clears the JS module registry. An offline dependency is not a bad CV.
     denyPDF = true
     await start()

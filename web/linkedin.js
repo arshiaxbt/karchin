@@ -1,17 +1,29 @@
 // Only the local export and text tools run in the standard build.
 function kcProfileId(value) {
-  const m = /^(?:https:\/\/)?(?:(?:www|[a-z]{2})\.)?linkedin\.com\/in\/([^/?#\\\s]+)\/?(?:[?#][^\s]*)?$/i.exec(value.trim())
-  if (!m) return ''
-  try {
-    const id = decodeURIComponent(m[1])
-    return /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,119}$/u.test(id) ? id : ''
-  } catch { return '' }
+  const raw = String(value ?? '').trim()
+  if (!raw || raw.length > 1500) return ''
+  const m = /^(?:https?:\/\/)?(?:(?:www|[a-z]{2})\.)?linkedin\.com\/in\/([^/?#\\\s]+)\/?(?:[?#][^\s]*)?$/i.exec(raw)
+  if (m) {
+    try {
+      const id = decodeURIComponent(m[1])
+      return /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,119}$/u.test(id) ? id : ''
+    } catch { return '' }
+  }
+  const short = /^\/?in\/([^/?#\\\s]+)\/?$/i.exec(raw)
+  if (short) {
+    try {
+      const id = decodeURIComponent(short[1])
+      return /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_-]{0,119}$/u.test(id) ? id : ''
+    } catch { return '' }
+  }
+  const slug = /^@?([a-z0-9][a-z0-9_-]{2,99})$/i.exec(raw)
+  return slug ? slug[1] : ''
 }
 
 function kcTidyCareer(value) {
   const cleaned = []
-  const noise = /^(?:show (?:all(?: \d+)?|more|less)|see more|follow|connect|message|contact info|like|comment|repost|send|more|ارتباط|مشاهده همه|نمایش بیشتر|مشاهده بیشتر|پیام|دنبال کردن|ارسال|اطلاعات تماس|[\d۰-۹,+٬]+ (?:followers|connections|دنبال‌کننده))$/i
-  for (const raw of value.slice(0,200000).split(/[\r\n]+/)) {
+  const noise = /^(?:show (?:all(?:\s+\d+)?(?:\s+(?:skills?|experiences?|licenses?|certifications?|projects?|courses?|languages?|publications?|honors?|education|recommendations?))?|more|less|credentials?)|see (?:more|all|credentials?)|follow(?:ing)?|connect|pending|message|contact info|like|comment|repost|send|more|endorse|recommend|open to work|providing services|save to pdf|page\s+\d+\s+of\s+\d+|·?\s*(?:1st|2nd|3rd\+?)|ارتباط(?: دوطرفه)?|مشاهده همه(?: موارد)?|نمایش بیشتر|مشاهده بیشتر|پیام|دنبال کردن|در حال دنبال کردن|دنبال می[\u200c\s]*کنم|ت[اأ]یید مهارت|ذخیره به[\u200c\s]*عنوان pdf|صفحه\s*[\d۰-۹]+\s*از\s*[\d۰-۹]+|ارسال|اطلاعات تماس|[\d۰-۹,+٬]+\s*(?:نفر\s+)?(?:followers|connections|endorsements?|mutual connections?|دنبال[\u200c\s]*کننده|ارتباط|کانکشن))$/i
+  for (const raw of String(value ?? '').slice(0,200000).split(/[\r\n]+/)) {
     const s = raw
       .replace(/(?:https?:\/\/|www\.|(?:[a-z]{2}\.)?linkedin\.com\/)\S+|[^\s@]+@[^\s@]+/gi,' ')
       .replace(/(?:\+?[0-9۰-۹٠-٩][ .()-]*){10,}/g,' ')
@@ -24,16 +36,16 @@ function kcTidyCareer(value) {
 
 async function kcPairHistory(files, read, address, signal) {
   if (files.length !== 2 || files.some(f => !/\.csv$/i.test(f.name) || !f.size || f.size > 1500000))
-    throw Error('دو فایل CSV، یکی سوابق و دیگری مهارت‌ها را با هم انتخاب کن. هر فایل تا ۱٫۵ مگابایت.')
+    throw Error('دو فایل Positions.csv و Skills.csv را انتخاب کن.')
   const parts = await Promise.all(files.map(file => read(file,{signal})))
   const jobs = parts.find(p => p.format === 'csv' && p.linkedin?.positions?.length)
   const skills = parts.find(p => p.format === 'csv' && p.linkedin?.skills?.length)
   if (!jobs || !skills || jobs === skills) throw Error('یک فایل سوابق و یک فایل مهارت لازم است.')
   const ownerLinks = parts.flatMap(p => p.ownerLinks || [])
   const ids = [...ownerLinks, ...(address ? [address] : [])].map(v => kcProfileId(v).toLowerCase())
-  if (ids.includes('') || new Set(ids).size > 1) throw Error('نشانی‌های پروفایل با هم سازگار نیستند. فایل‌ها و نشانی بالا را بررسی کن.')
+  if (ids.includes('') || new Set(ids).size > 1) throw Error('نشانی پروفایل با فایل‌ها هم‌خوان نیست.')
   const text = jobs.text + '\n' + skills.text
-  if (text.length > 200000) throw Error('متن دو فایل بیش از حد طولانی است. فقط سوابق مرتبط را وارد کن.')
+  if (text.length > 200000) throw Error('متن فایل‌ها بیش‌ازحد طولانی است.')
   return {text,ownerLinks,warning:[...(jobs.warnings || []),
     ...(skills.warnings || []).filter(w => !w.startsWith('فقط مهارت‌ها'))].join(' ')}
 }
@@ -61,18 +73,18 @@ function createLinkedIn({container, getAddress, setText, getText, readResume}) {
   const tools = item('details','linktools')
   tools.className = 'refine'
   item('summary',null,'ترکیب دو فایل CSV یا مرتب‌کردن متن کپی‌شده',tools)
-  const fileLabel = item('label',null,'فایل‌های Positions.csv و Skills.csv خودت را با هم انتخاب کن.',tools)
+  const fileLabel = item('label',null,'انتخاب هم‌زمان Positions.csv و Skills.csv',tools)
   fileLabel.className = 'field'
   const files = item('input','linkpair','',fileLabel)
   files.type = 'file'
   files.accept = '.csv'
   files.multiple = true
-  item('p',null,'اگر متن بخش تجربه‌ها و مهارت‌ها را در کادر متن چسباندی، می‌توانی نسخه‌ای بدون پیوندها و سطرهای تکراری پشت سر هم ببینی.',tools)
+  item('p',null,'پیوندها و سطرهای تکراری را از متن پاک می‌کند.',tools)
   const tidy = item('button','linktidy','مرتب‌کردن متن',tools)
   const status = item('p','linkprogress')
   status.setAttribute('role','status')
   const preview = item('div','linkdraftwrap')
-  const edit = item('label',null,'خلاصه را بررسی کن و نام و راه‌های تماس را بردار.',preview)
+  const edit = item('label',null,'متن را بررسی و اطلاعات تماس را حذف کن.',preview)
   const draft = item('textarea','linkdraft','',edit)
   draft.dir = 'auto'
   draft.rows = 6
@@ -105,7 +117,7 @@ function createLinkedIn({container, getAddress, setText, getText, readResume}) {
     ...(payload ? {headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)} : {})
   })
   async function refresh() {
-    const next = getAddress()
+    const next = String(getAddress() ?? '').trim()
     if (address !== next) { close(); address = next }
     if (!allowed || !kcProfileId(address) || provider || configTask) return
     const ctrl = configTask = new AbortController()
@@ -114,9 +126,9 @@ function createLinkedIn({container, getAddress, setText, getText, readResume}) {
       const res = await request(ctrl.signal)
       if (!res.ok) return
       const data = await res.json()
-      if (ctrl.signal.aborted || ctrl !== configTask || next !== getAddress() || !data.provider) return
+      if (ctrl.signal.aborted || ctrl !== configTask || next !== String(getAddress() ?? '').trim() || !data.provider) return
       provider = data.provider
-      disclosure.textContent = ' این پروفایل متعلق به من است. اجازه می‌دهم کارچین فقط برای این درخواست شناسهٔ پروفایلم را به «' + provider + '» بفرستد و سمت‌ها، تاریخ‌ها و مهارت‌ها را دریافت کند. قبل از استفاده، خلاصه را بازبینی می‌کنم.'
+      disclosure.textContent = ' این پروفایل متعلق به من است. اجازه می‌دهم شناسهٔ آن فقط برای همین درخواست به «' + provider + '» ارسال شود تا سمت‌ها، تاریخ‌ها و مهارت‌ها را بازبینی کنم.'
       remote.hidden = false
     } catch { /* Local tools remain available. */ }
     finally { clearTimeout(timer); if (configTask === ctrl) configTask = null }
@@ -137,49 +149,50 @@ function createLinkedIn({container, getAddress, setText, getText, readResume}) {
   function fail(message) { clear(); status.textContent = message }
   tidy.onclick = () => {
     clear()
-    const raw = getText()
+    const raw = String(getText() ?? '')
     const text = kcTidyCareer(raw)
-    if (!text) return fail('ابتدا عنوان و سوابق خودت را در کادر متن وارد کن.')
+    if (!text) return fail('ابتدا سوابق خودت را در کادر وارد کن.')
     const refs = raw.match(/(?:https?:\/\/)?(?:[\w-]+\.)?linkedin\.com\/in\/[^\s،؛()<>"']+/ig) || []
-    show(text,{preserveOwner:true, ownerLinks:refs.slice(0,4)},'متن قبلی تا تأیید تو تغییر نمی‌کند. عنوان‌ها و تاریخ‌ها را هم بررسی کن.')
+    show(text,{preserveOwner:true, ownerLinks:refs.slice(0,4)},'متن تمیز شد؛ پیش از تأیید بازبینی کن.')
   }
   files.onchange = async () => {
     const selected = Array.from(files.files || [])
     if (!selected.length) return
-    const ctrl = begin('در حال خواندن دو فایل در همین مرورگر…')
+    const ctrl = begin('در حال خواندن فایل‌های CSV…')
     try {
       const result = await kcPairHistory(selected,readResume,getAddress(),ctrl.signal)
       if (ctrl !== task) return
-      show(result.text,{ownerLinks:result.ownerLinks}, result.warning || 'هر دو فایل خوانده شدند. سمت‌ها و مهارت‌ها را بررسی کن.')
+      show(result.text,{ownerLinks:result.ownerLinks}, result.warning || 'فایل‌ها خوانده شدند؛ پیش از تأیید بازبینی کن.')
     } catch(e) {
-      if (ctrl === task) fail(e.message || 'فایل‌ها خوانده نشدند. از خروجی اصلی لینکدین استفاده کن.')
+      if (ctrl === task) fail(e.message || 'فایل‌ها خوانده نشدند؛ از خروجی لینکدین استفاده کن.')
     }
   }
   consent.onchange = () => { send.disabled = !consent.checked }
   send.onclick = async () => {
     const id = kcProfileId(address)
-    if (!allowed || !id || !provider || !consent.checked || address !== getAddress()) return
+    if (!allowed || !id || !provider || !consent.checked || address !== String(getAddress() ?? '').trim()) return
     const ctrl = begin('در حال دریافت خلاصهٔ کاری…')
     const timer = setTimeout(() => ctrl.abort(), 12000)
     try {
       const res = await request(ctrl.signal,{id,provider,consent:'self-summary-v1'})
       if (ctrl !== task) return
-      if (res.status === 429) return fail('کمی بعد دوباره امتحان کن یا فایل خودت را وارد کن.')
+      if (res.status === 429) return fail('سهمیه فعلاً تمام است؛ فایل خودت را بده.')
       if (!res.ok) throw Error()
       const data = await res.json()
-      if (ctrl !== task || ctrl.signal.aborted || address !== getAddress()) return
-      const lines = data.positions.map(p => [p.title, [p.start, p.end === 'present' ? 'اکنون' : p.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | '))
-      if (data.skills.length) lines.push('مهارت‌ها\n' + data.skills.join('، '))
+      if (ctrl !== task || ctrl.signal.aborted || address !== String(getAddress() ?? '').trim()) return
+      const lines = (Array.isArray(data.positions) ? data.positions : []).map(p => [p.title, [p.start, p.end === 'present' ? 'اکنون' : p.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | '))
+      const skills = Array.isArray(data.skills) ? data.skills : []
+      if (skills.length) lines.push('مهارت‌ها\n' + skills.join('، '))
       if (!lines.length) throw Error()
-      show(lines.join('\n'),{ownerLinks:[address]},'این خلاصه ممکن است ناقص یا قدیمی باشد. آن را با سوابق خودت مقایسه کن.')
+      show(lines.join('\n'),{ownerLinks:[address]},'خلاصه آماده شد؛ با سوابق خودت مقایسه کن.')
     } catch {
-      if (ctrl === task) fail('خلاصه دریافت نشد. عنوان شغلی را بنویس یا فایل شخصی خودت را وارد کن.')
+      if (ctrl === task) fail('خلاصه دریافت نشد؛ عنوان یا فایل وارد کن.')
     } finally { clearTimeout(timer) }
   }
   accept.onclick = () => {
     const text = draft.value.trim()
-    if (address && address !== getAddress()) { close(); return }
-    if (!text) { status.textContent = 'متن قابل استفاده نیست. یک عنوان شغلی اضافه کن.'; return }
+    if (address && address !== String(getAddress() ?? '').trim()) { close(); return }
+    if (!text) { status.textContent = 'متن خالی است؛ عنوان شغلی اضافه کن.'; return }
     if (source && setText(text,source)) {
       clear()
       tools.open = false

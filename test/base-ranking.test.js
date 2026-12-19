@@ -19,7 +19,7 @@ test('both builds serve the shared rules matcher without browser model weights o
     assert.doesNotMatch(html, /data-kc-semantic="enabled"/)
     assert.doesNotMatch(html, /@cf\/baai\/bge-m3|\.AI\.run\(/)
     assert.match(html, /function parseResumeProfile\(/)
-    for (const marker of ['function rank(', 'kc-ask', 'kc-dailywrap', 'kc-go']) {
+    for (const marker of ['function rank(', 'kc-file', 'kc-roast-modal', 'kc-go']) {
       assert.ok(html.includes(marker), marker)
     }
   }

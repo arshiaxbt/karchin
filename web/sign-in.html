@@ -1,54 +1,351 @@
-<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ورود خصوصی</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='13' fill='%23093e35'/%3E%3Cpath d='M8 20q9-2 12 7 3-14 13-17-3 16-13 21Q11 30 8 20' fill='%23dbff7e'/%3E%3Cpath d='M9 8q13 1 10 12Q10 18 9 8' fill='%2373e1be'/%3E%3C/svg%3E">
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#FAFAF9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#09090B" media="(prefers-color-scheme: dark)">
+<title>ورود خصوصی | کارچین</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%234F46E5'/%3E%3Cpath d='M10 16.5l10-5.5 10 5.5-10 5.5z' fill='%23FFFFFF'/%3E%3Cpath d='M10 23l10 5.5 10-5.5' stroke='%23FFFFFF' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.88'/%3E%3Ccircle cx='30' cy='11' r='3.5' fill='%23FB923C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
-<style>:root{color-scheme:light dark}body{margin:0;background:radial-gradient(circle at 50% 25%,#e1faeb,#f5f9f8);color:#193932;display:grid;place-items:center;min-height:100svh;font:16px/1.8 Vazirmatn,Tahoma,sans-serif}main{background:white;width:min(86%,400px);padding:26px;box-sizing:border-box;border:1px solid #dce8e1;border-radius:24px;box-shadow:0 20px 60px -38px #17463560}h1{font-size:1.45rem;margin:14px 0}label,p{display:block;font-size:.94rem;color:#46645c}input,button{box-sizing:border-box;border-radius:12px;width:100%;font:inherit;min-height:50px;padding:10px;margin-top:8px}input{border:1px solid #b0c9be;background:#f8fcfa;color:inherit}button{cursor:pointer;border:0;background:#093e35;color:white;font-weight:700;margin-top:18px}button:hover{background:#125f51}button:disabled{opacity:.6}a{color:#006953;text-decoration:none}a:hover{text-decoration:underline}input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #006953;outline-offset:2px}p{margin-bottom:0;font-size:.86rem}[role=alert]{color:#ab3829}
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
+<script>(()=>{try{const t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch{}})();</script>
+<style>
+:root{
+ color-scheme:light;
+ --bg:#FAFAF9;
+ --paper:#FFFFFF;
+ --surface-2:#F4F4F5;
+ --surface-glass:rgba(255,255,255,0.78);
+ --ink:#09090B;
+ --muted:#52525B;
+ --line:#E4E4E7;
+ --line-input:#71717A;
+ --brand:#4F46E5;
+ --brand-hover:#4338CA;
+ --brand-fill:#4F46E5;
+ --brand-fill-hover:#4338CA;
+ --brand-fg:#FFFFFF;
+ --brand-soft:#EEF2FF;
+ --brand-soft-hover:#E0E7FF;
+ --brand-soft-ink:#4338CA;
+ --accent-warm:#EA580C;
+ --err:#B91C1C;
+ --err-bg:#FEF2F2;
+ --orb-1:rgba(79,70,229,0.14);
+ --orb-2:rgba(234,88,12,0.10);
+ --shadow-xs:0 1px 2px rgba(9,9,11,0.04);
+ --shadow-md:0 12px 32px -12px rgba(9,9,11,0.12),0 2px 6px -1px rgba(9,9,11,0.04);
+ --shadow-brand:0 10px 28px -10px rgba(79,70,229,0.42);
+ --r-sm:10px;
+ --r-md:14px;
+ --r-xl:24px;
+ --font-ui:'Vazirmatn',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+ --ease-standard:cubic-bezier(0.2,0,0,1);
+ --dur-quick:180ms;
+}
 @media (prefers-color-scheme:dark){
- body{background:radial-gradient(circle at 50% 25%,#122d26,#0b1613);color:#e8f1ee}
- main{background:#12231f;border-color:#233e37;box-shadow:0 20px 60px -30px #000000b0}
- label,p{color:#a5bfb7}
- input{border-color:#2e4f46;background:#0f1d1a;color:#e8f1ee}
- button{background:#145b4d;color:#ffffff}
- button:hover{background:#1b7361}
- a{color:#73e1be}
- input:focus-visible,button:focus-visible,a:focus-visible{outline-color:#73e1be}
- [role=alert]{color:#ff9b8e}
+ :root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#09090B;
+  --paper:#111114;
+  --surface-2:#18181B;
+  --surface-glass:rgba(17,17,20,0.78);
+  --ink:#FAFAFA;
+  --muted:#A1A1AA;
+  --line:#27272A;
+  --line-input:#71717A;
+  --brand:#818CF8;
+  --brand-hover:#A5B4FC;
+  --brand-fill:#4F46E5;
+  --brand-fill-hover:#5B52F0;
+  --brand-fg:#FFFFFF;
+  --brand-soft:#1E1B4B;
+  --brand-soft-hover:#262457;
+  --brand-soft-ink:#A5B4FC;
+  --accent-warm:#FB923C;
+  --err:#FCA5A5;
+  --err-bg:#2D1114;
+  --orb-1:rgba(99,102,241,0.22);
+  --orb-2:rgba(251,146,60,0.14);
+  --shadow-xs:0 1px 2px rgba(0,0,0,0.35);
+  --shadow-md:0 14px 36px -12px rgba(0,0,0,0.60);
+  --shadow-brand:0 10px 30px -10px rgba(79,70,229,0.55);
+ }
 }
-</style></head><body>
-<main><svg width="43" height="43" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="13" fill="#093e35"/><path d="M8 20q9-2 12 7 3-14 13-17-3 16-13 21Q11 30 8 20" fill="#dbff7e"/><path d="M9 8q13 1 10 12Q10 18 9 8" fill="#73e1be"/></svg>
-<h1>%HEADING%</h1>
-<form id="signin" method="post" action="/admin/%MODE%" autocomplete="on">
-<input type="text" name="username" value="karchin" autocomplete="username" hidden>
-%FIELDS%
-<p role="alert" id="warn">%WARNING%</p>
-<button id="submit-btn" type="submit" disabled>%BUTTON%</button>
-<noscript>جاوااسکریپت را فعال کنید.</noscript>
-</form>
-<p><a href="%BACK%">%LINK%</a></p>
-<script>
-const form=document.getElementById('signin'),btn=document.getElementById('submit-btn'),warn=document.getElementById('warn');
-async function derive(value,salt){
- const enc=new TextEncoder();
- const k=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits']);
- const out=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('kc-owner-v1:'+salt),iterations:600000},k,256);
- return Array.from(new Uint8Array(out),n=>n.toString(16).padStart(2,'0')).join('')
+:root[data-theme="dark"]{
+ color-scheme:dark;
+ --bg:#09090B;
+ --paper:#111114;
+ --surface-2:#18181B;
+ --surface-glass:rgba(17,17,20,0.78);
+ --ink:#FAFAFA;
+ --muted:#A1A1AA;
+ --line:#27272A;
+ --line-input:#71717A;
+ --brand:#818CF8;
+ --brand-hover:#A5B4FC;
+ --brand-fill:#4F46E5;
+ --brand-fill-hover:#5B52F0;
+ --brand-fg:#FFFFFF;
+ --brand-soft:#1E1B4B;
+ --brand-soft-hover:#262457;
+ --brand-soft-ink:#A5B4FC;
+ --accent-warm:#FB923C;
+ --err:#FCA5A5;
+ --err-bg:#2D1114;
+ --orb-1:rgba(99,102,241,0.22);
+ --orb-2:rgba(251,146,60,0.14);
+ --shadow-xs:0 1px 2px rgba(0,0,0,0.35);
+ --shadow-md:0 14px 36px -12px rgba(0,0,0,0.60);
+ --shadow-brand:0 10px 30px -10px rgba(79,70,229,0.55);
 }
-form.onsubmit=async e=>{
- e.preventDefault();
- if(btn.disabled)return;
- const old=document.getElementById('previous'),fresh=document.getElementById('fresh'),check=document.getElementById('confirm');
- if(fresh&&(fresh.value.trim().length<16||fresh.value.length>256)){warn.textContent='رمز باید ۱۶ تا ۲۵۶ کاراکتر باشد.';return}
- if(fresh&&fresh.value!==check.value){warn.textContent='رمز و تکرار آن یکسان نیستند.';return}
- if(old&&fresh&&old.value===fresh.value){warn.textContent='رمز متفاوتی انتخاب کنید.';return}
- btn.disabled=true;warn.textContent='در حال بررسی…';
- try{
-  const payload=[];
-  if(old)payload.push(['current',await derive(old.value,'%CURRENT_SALT%')]);
-  if(fresh)payload.push(['next',await derive(fresh.value,'%FRESH_SALT%')],['challenge','%CHALLENGE%']);
-  for(const [name,value] of payload){const hidden=document.createElement('input');hidden.type='hidden';hidden.name=name;hidden.value=value;form.appendChild(hidden)}
-  form.submit();
- }catch{btn.disabled=false;warn.textContent='مرورگر از ورود امن پشتیبانی نمی‌کند.'}
-};
-btn.disabled=false;
-</script></main></body></html>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ min-height:100svh;
+ padding:20px 16px;
+ display:grid;
+ place-items:center;
+ background-color:var(--bg);
+ background-image:
+  radial-gradient(620px circle at 85% 15%,var(--orb-1),transparent 65%),
+  radial-gradient(520px circle at 15% 85%,var(--orb-2),transparent 65%);
+ color:var(--ink);
+ font:400 0.9375rem/1.75 var(--font-ui);
+}
+main{
+ width:min(100%,410px);
+ padding:28px 26px 24px;
+ border-radius:var(--r-xl);
+ background:var(--paper);
+ border:1px solid var(--line);
+ box-shadow:var(--shadow-md);
+}
+.card-head{
+ display:flex;
+ align-items:center;
+ justify-content:space-between;
+ gap:12px;
+}
+.brand{
+ display:inline-flex;
+ align-items:center;
+ gap:10px;
+ font-size:1.125rem;
+ font-weight:800;
+ letter-spacing:-0.025em;
+ color:var(--ink);
+}
+#kc-theme{
+ display:inline-flex;
+ align-items:center;
+ justify-content:center;
+ width:40px;
+ height:40px;
+ padding:0;
+ border-radius:var(--r-sm);
+ border:1px solid var(--line);
+ background:var(--surface-2);
+ color:var(--muted);
+ cursor:pointer;
+ transition:background-color var(--dur-quick) var(--ease-standard),border-color var(--dur-quick) var(--ease-standard),color var(--dur-quick) var(--ease-standard);
+}
+#kc-theme:hover{
+ background:var(--brand-soft);
+ border-color:var(--brand);
+ color:var(--brand-soft-ink);
+}
+h1{
+ margin:18px 0 6px;
+ font-size:1.375rem;
+ font-weight:800;
+ letter-spacing:-0.025em;
+ line-height:1.35;
+ color:var(--ink);
+}
+form{margin:0}
+label,form p{
+ display:block;
+ font-size:0.875rem;
+ color:var(--muted);
+}
+label{
+ font-weight:600;
+}
+form p{
+ margin:12px 0 0;
+ line-height:1.65;
+}
+input{
+ width:100%;
+ min-height:48px;
+ margin-top:6px;
+ padding:10px 14px;
+ border-radius:var(--r-sm);
+ border:1px solid var(--line-input);
+ background:var(--surface-2);
+ color:var(--ink);
+ font:inherit;
+ transition:border-color var(--dur-quick) var(--ease-standard),background-color var(--dur-quick) var(--ease-standard);
+}
+input:focus-visible{
+ outline:2px solid var(--brand);
+ outline-offset:2px;
+ border-color:var(--brand);
+ background:var(--paper);
+}
+#submit-btn{
+ width:100%;
+ min-height:50px;
+ margin-top:20px;
+ padding:12px 16px;
+ border:0;
+ border-radius:var(--r-md);
+ background:var(--brand-fill);
+ color:var(--brand-fg);
+ font:700 0.9375rem/1.4 var(--font-ui);
+ cursor:pointer;
+ box-shadow:var(--shadow-brand);
+ transition:background-color var(--dur-quick) var(--ease-standard),transform var(--dur-quick) var(--ease-standard);
+}
+#submit-btn:hover:not(:disabled){
+ background:var(--brand-fill-hover);
+}
+#submit-btn:active:not(:disabled){
+ transform:translateY(1px);
+}
+#submit-btn:disabled{
+ opacity:0.55;
+ cursor:not-allowed;
+ box-shadow:none;
+}
+#kc-theme:focus-visible,#submit-btn:focus-visible,a:focus-visible{
+ outline:2px solid var(--brand);
+ outline-offset:2px;
+}
+#warn{
+ margin:14px 0 0;
+ padding:10px 12px;
+ border-radius:var(--r-sm);
+ background:var(--err-bg);
+ color:var(--err);
+ font-size:0.84rem;
+ font-weight:600;
+ line-height:1.6;
+}
+#warn:empty{display:none}
+.back-row{
+ margin:18px 0 0;
+ padding-top:16px;
+ border-top:1px solid var(--line);
+ text-align:center;
+ font-size:0.875rem;
+}
+.back-row a{
+ color:var(--brand);
+ font-weight:600;
+ text-decoration:none;
+ border-radius:6px;
+ padding:4px 8px;
+}
+.back-row a:hover{
+ color:var(--brand-hover);
+ text-decoration:underline;
+}
+noscript{
+ display:block;
+ margin-top:12px;
+ color:var(--err);
+ font-size:0.84rem;
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{
+  transition-duration:0.01ms!important;
+ }
+}
+</style>
+</head>
+<body>
+<main>
+ <div class="card-head">
+  <span class="brand">
+   <svg width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <rect width="40" height="40" rx="11" fill="#4F46E5"/>
+    <path d="M10 16.5l10-5.5 10 5.5-10 5.5z" fill="#FFFFFF"/>
+    <path d="M10 23l10 5.5 10-5.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+    <circle cx="30" cy="11" r="3.5" fill="#FB923C"/>
+   </svg>
+   <span>کارچین</span>
+  </span>
+  <button type="button" id="kc-theme" aria-label="تغییر پوسته"></button>
+ </div>
+ <h1>%HEADING%</h1>
+ <form id="signin" method="post" action="/admin/%MODE%" autocomplete="on">
+  <input type="text" name="username" value="karchin" autocomplete="username" hidden>
+  %FIELDS%
+  <p role="alert" id="warn">%WARNING%</p>
+  <button id="submit-btn" type="submit" disabled>%BUTTON%</button>
+  <noscript>جاوااسکریپت را فعال کنید.</noscript>
+ </form>
+ <p class="back-row"><a href="%BACK%">%LINK%</a></p>
+ <script>
+ (()=>{
+  const root=document.documentElement,key='kc-theme-v1',cycle=['system','dark','light'];
+  const labels={system:'سیستم',dark:'تیره',light:'روشن'};
+  const icons={
+   system:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+   dark:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+   light:'<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+  };
+  const themeBtn=document.getElementById('kc-theme');
+  let cur='system';
+  function applyTheme(mode,save){
+   cur=cycle.includes(mode)?mode:'system';
+   if(cur==='system')delete root.dataset.theme;
+   else root.dataset.theme=cur;
+   if(themeBtn){
+    themeBtn.innerHTML=icons[cur];
+    const lbl='تغییر پوسته: '+labels[cur];
+    themeBtn.setAttribute('aria-label',lbl);
+    themeBtn.title=lbl;
+   }
+   const darkActive=cur==='dark'||(cur==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+   document.querySelectorAll('meta[name="theme-color"]').forEach(m=>{if(!m.media)m.content=darkActive?'#09090B':'#FAFAF9'});
+   if(save){
+    try{if(cur==='system')localStorage.removeItem(key);else localStorage.setItem(key,cur)}catch{}
+   }
+  }
+  try{applyTheme(localStorage.getItem(key)||'system',false)}catch{applyTheme('system',false)}
+  themeBtn?.addEventListener('click',()=>applyTheme(cycle[(cycle.indexOf(cur)+1)%cycle.length],true));
+ })();
+
+ const form=document.getElementById('signin'),btn=document.getElementById('submit-btn'),warn=document.getElementById('warn');
+ async function derive(value,salt){
+  const enc=new TextEncoder();
+  const k=await crypto.subtle.importKey('raw',enc.encode(value),'PBKDF2',false,['deriveBits']);
+  const out=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('kc-owner-v1:'+salt),iterations:600000},k,256);
+  return Array.from(new Uint8Array(out),n=>n.toString(16).padStart(2,'0')).join('')
+ }
+ form.onsubmit=async e=>{
+  e.preventDefault();
+  if(btn.disabled)return;
+  const old=document.getElementById('previous'),fresh=document.getElementById('fresh'),check=document.getElementById('confirm');
+  if(fresh&&(fresh.value.trim().length<16||fresh.value.length>256)){warn.textContent='رمز باید ۱۶ تا ۲۵۶ کاراکتر باشد.';return}
+  if(fresh&&fresh.value!==check.value){warn.textContent='رمز و تکرار آن یکسان نیستند.';return}
+  if(old&&fresh&&old.value===fresh.value){warn.textContent='رمز متفاوتی انتخاب کنید.';return}
+  btn.disabled=true;warn.textContent='در حال بررسی…';
+  try{
+   const payload=[];
+   if(old)payload.push(['current',await derive(old.value,'%CURRENT_SALT%')]);
+   if(fresh)payload.push(['next',await derive(fresh.value,'%FRESH_SALT%')],['challenge','%CHALLENGE%']);
+   for(const [name,value] of payload){const hidden=document.createElement('input');hidden.type='hidden';hidden.name=name;hidden.value=value;form.appendChild(hidden)}
+   form.submit();
+  }catch{btn.disabled=false;warn.textContent='مرورگر از ورود امن پشتیبانی نمی‌کند.'}
+ };
+ btn.disabled=false;
+ </script>
+</main>
+</body>
+</html>

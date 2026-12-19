@@ -17,17 +17,29 @@ function createIntake({$,msg,fa,node,parse,withoutLinks,splitSkills,digits,chang
     box.rows=name==='experience'?5:3;box.maxLength=400000;
     label.append(box);$('sectionFields').append(label)
   }
+  function computeSummary(fileName=''){
+    const role=String($('prole').value??'').trim();
+    const skills=splitSkills(String($('pskills').value??''));
+    const skillCount=skills.length;
+    const yearsRaw=String($('pyears').value??'').trim();
+    const years=yearsRaw?Number(digits(yearsRaw)):(data.years??null);
+    const city=String($('pcity').value??'').trim();
+    const wordCount=raw?(raw.match(/[\p{L}\p{N}]+/gu)||[]).length:0;
+    const quality=!wordCount?'empty':(role&&skillCount>=3&&(wordCount>=35||years!==null)||role&&skillCount>=4&&wordCount>=15)?'strong':((role||skillCount>=2)&&wordCount>=5)?'good':'sparse';
+    const label=[fileName,skillCount?fa(skillCount)+' مهارت':wordCount?fa(wordCount)+' واژه':'',role].filter(Boolean).join(' · ');
+    return {role,skills,skillCount,years:Number.isFinite(years)?years:null,city,wordCount,quality,label}
+  }
   function draw(){
     const a=data,language={fa:'فارسی',en:'انگلیسی',mixed:'فارسی و انگلیسی'}[a.language];
     const fieldsNow={prole:a.role||'',pskills:(a.skills||[]).join('، '),pyears:a.years??'',pcity:a.city||'',plevel:a.seniority||''};
     for(const id of fields)if(!touched.has(id))$(id).value=fieldsNow[id];
-    msg('extraction',[language,a.approximateYears&&!touched.has('pyears')?'سابقهٔ مرتبط تقریبی است':'',...(a.warnings||[])].filter(Boolean).join(' · '));
+    msg('extraction',[language,a.approximateYears&&!touched.has('pyears')?'سابقه تقریبی است':'',...(a.warnings||[])].filter(Boolean).join(' · '));
     msg('readout',raw?[$('prole').value.trim()||'عنوان نامشخص',fa(splitSkills($('pskills').value).length)+' مهارت'].join(' · '):'');
     const ranges=a.intervals||[];
-    msg('dates',raw?(ranges.length?'بازه‌ها · '+ranges.map(v=>[v.role,v.start+' تا '+v.end,v.approximate?'تقریبی':''].filter(Boolean).join(' ')).join('، '):'بازهٔ مطمئن پیدا نشد. سابقهٔ مرتبط را خودت وارد کن.'):'');
+    msg('dates',raw?(ranges.length?'بازه‌ها · '+ranges.map(v=>[v.role,v.start+' تا '+v.end,v.approximate?'تقریبی':''].filter(Boolean).join(' ')).join('، '):'بازهٔ دقیق نیست؛ سابقه را وارد کن.'):'');
     msg('unconfirmed',[a.negated?.length?'نفی شده · '+a.negated.join('، '):'',a.learning?.length?'در حال یادگیری · '+a.learning.join('، '):''].filter(Boolean).join(' · '));
     $('restore').hidden=!modified&&!touched.size;
-    msg('sectionNote',modified?'متن بخش‌ها برای جست‌وجو جایگزین نسخهٔ اصلی شد.':'')
+    msg('sectionNote',modified?'ویرایش بخش‌ها جایگزین نسخهٔ اصلی شد.': '')
   }
   function reset(body){
     clearTimeout(timer);dirty=false;touched.clear();modified=false;original=raw=body;
@@ -37,7 +49,9 @@ function createIntake({$,msg,fa,node,parse,withoutLinks,splitSkills,digits,chang
     $('sections').open=false;
     msg('originalText','');$('original').open=false;
     draw();
-    return data
+    if(!body)return data;
+    const s=computeSummary();
+    return {...data,wordCount:s.wordCount,quality:s.quality}
   }
   function rebuild(){
     clearTimeout(timer);
@@ -66,11 +80,12 @@ function createIntake({$,msg,fa,node,parse,withoutLinks,splitSkills,digits,chang
   function reparse(){
     touched.clear();
     if(dirty)rebuild();else{data=raw?parse(raw):{};draw()}
-    msg('sectionNote','عنوان، مهارت و سابقه دوباره از متن خوانده شدند.')
+    msg('sectionNote','پروفایل دوباره از متن خوانده شد.')
   }
   function current(){
     rebuild();
-    const p={...data};
+    const s=computeSummary();
+    const p={...data,wordCount:s.wordCount,quality:s.quality};
     if(touched.size){
       const years=$('pyears').value.trim();
       Object.assign(p,{role:$('prole').value.trim(),skills:splitSkills($('pskills').value),
@@ -79,7 +94,7 @@ function createIntake({$,msg,fa,node,parse,withoutLinks,splitSkills,digits,chang
     }
     return p
   }
-  return {reset,edit,current,reparse,text:()=>{rebuild();return raw},clear:()=>reset('')}
+  return {reset,edit,current,reparse,summary:(fileName='')=>{rebuild();return computeSummary(fileName)},text:()=>{rebuild();return raw},clear:()=>reset('')}
 }
 
 // Only vocabulary constants can leave the page. Never serialize the profile or a job object.
@@ -142,15 +157,15 @@ function createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint}){
       if(active!==ctrl||body!==payload)return;
       if(ctrl.signal.aborted||!response.ok||result?.ok!==true)throw Error(result?.reason||'unavailable');
       scores=parseScores(result);
-      const note=result.pending?' '+fa(result.pending)+' آگهی هنوز در حال آماده‌سازی است.':'';
-      const drift=result.indexed!==scores.size||result.total!==catalog.size?' فهرست تغییر کرده است. برای دریافت نسخهٔ تازه، آگهی‌ها را به‌روز کن.':'';
-      const fallback=scores.size<catalog.size?' برای بقیه تطبیق عادی انجام شد.':'';
-      msg('semanticStatus','شباهت معنایی برای '+fa(scores.size)+' از '+fa(catalog.size)+' آگهی در ترتیب لحاظ شد.'+note+drift+fallback+' فیلترها همچنان اعمال می‌شوند.');
+      const note=result.pending?' '+fa(result.pending)+' آگهی در حال آماده‌سازی است.':'';
+      const drift=result.indexed!==scores.size||result.total!==catalog.size?' فهرست تغییر کرده؛ آگهی‌ها را به‌روز کن.':'';
+      const fallback=scores.size<catalog.size?' بقیه با تطبیق عادی.':'';
+      msg('semanticStatus','شباهت معنایی روی '+fa(scores.size)+' از '+fa(catalog.size)+' آگهی اعمال شد.'+note+drift+fallback);
       msg('semanticReset','بازگشت به ترتیب عادی');
       paint()
     }catch(error){
       if(active!==ctrl||body!==payload)return;
-      const why=ctrl.signal.aborted||error.message==='timeout'?'مهلت بررسی تمام شد.':error.message==='limited'?'سهمیهٔ بررسی فعلاً در دسترس نیست.':error.message==='indexing'?'آگهی‌ها برای جست‌وجوی معنایی در حال آماده‌سازی‌اند.':error.message==='stale'?'آگهی‌ها تغییر کرده‌اند.':'بررسی معنایی در دسترس نیست.';
+      const why=ctrl.signal.aborted||error.message==='timeout'?'مهلت بررسی تمام شد.':error.message==='limited'?'سهمیه فعلاً تمام است.':error.message==='indexing'?'آگهی‌ها در حال آماده‌سازی‌اند.':error.message==='stale'?'فهرست آگهی‌ها تغییر کرده.':'بررسی معنایی در دسترس نیست.';
       scores=null;msg('semanticStatus',why+' ترتیب عادی حفظ شد.');
       $('semanticOpt').disabled=false;
       if(document.activeElement===$('semanticReset'))$('semanticOpt').focus({preventScroll:true});
@@ -162,7 +177,7 @@ function createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint}){
   $('semanticReset').onclick=()=>{
     active?.abort();active=null;scores=null;
     $('semanticOpt').disabled=false;$('semanticReset').hidden=true;
-    msg('semanticStatus','ترتیب عادی نمایش داده می‌شود.');paint();$('semanticOpt').focus()
+    msg('semanticStatus','ترتیب عادی فعال شد.');paint();$('semanticOpt').focus()
   };
   function searchApproved(){
     // The pre-search button explicitly covers both steps. Never replay it
@@ -205,8 +220,8 @@ function createDiscovery({$,msg,getPlan,ready,done}){
     const ctrl=new AbortController();active=ctrl;
     const timeout=setTimeout(()=>ctrl.abort(),12000);
     $('discoverOpt').disabled=true;$('discoverStop').hidden=false;
-    msg('discoverStatus','در حال بررسی تناسب مهارت‌ها و مسیرهای شغلی…');
-    let outcome={failed:true,description:'تحلیل هوش مصنوعی در دسترس نبود. جست‌وجوی عادی انجام شد.'};
+    msg('discoverStatus','در حال بررسی مسیرهای شغلی…');
+    let outcome={failed:true,description:'تحلیل در دسترس نبود؛ جست‌وجوی عادی انجام شد.'};
     try{
       const response=await fetch('/api/discover',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
         referrerPolicy:'origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(current.body),signal:ctrl.signal});
@@ -214,10 +229,10 @@ function createDiscovery({$,msg,getPlan,ready,done}){
       if(ctrl.signal.aborted)throw Error('timeout');
       const report=response.ok&&current.read(result);
       if(report)outcome=report;
-      else if(result?.reason==='insufficient')outcome.description='برای پیشنهاد مسیر شغلی شواهد کافی پیدا نشد. جست‌وجوی عادی انجام شد.';
-      else if(result?.reason==='limited')outcome.description='سهمیهٔ تحلیل فعلاً کافی نیست. جست‌وجوی عادی انجام شد.'
+      else if(result?.reason==='insufficient')outcome.description='شواهد کافی نیست؛ جست‌وجوی عادی انجام شد.';
+      else if(result?.reason==='limited')outcome.description='سهمیه کافی نیست؛ جست‌وجوی عادی انجام شد.'
     }catch{
-      if(ctrl.signal.aborted)outcome.description='مهلت تحلیل تمام شد. جست‌وجوی عادی انجام شد.'
+      if(ctrl.signal.aborted)outcome.description='مهلت تمام شد؛ جست‌وجوی عادی انجام شد.'
     }finally{
       clearTimeout(timeout)
     }

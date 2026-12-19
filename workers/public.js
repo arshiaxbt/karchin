@@ -311,7 +311,7 @@ async function readFeed(env,path){
 }
 const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':publicRead?'public, max-age=60, s-maxage=120':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
 const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",'Referrer-Policy':'same-origin'};
-const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#093e35"/><path d="M8 20q9-2 12 7 3-14 13-17-3 16-13 21Q11 30 8 20" fill="#dbff7e"/><path d="M9 8q13 1 10 12Q10 18 9 8" fill="#73e1be"/></svg>';
+const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="11" fill="#4F46E5"/><path d="M10 16.5l10-5.5 10 5.5-10 5.5z" fill="#FFFFFF"/><path d="M10 23l10 5.5 10-5.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none" opacity=".88"/><circle cx="30" cy="11" r="3.5" fill="#FB923C"/></svg>';
 /* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
 /* KARCHIN_SEMANTIC_GATEWAY */
@@ -319,8 +319,6 @@ const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40
 /* KARCHIN_TELEGRAM_BOT */
 /* KARCHIN_BILLING */
 /* KARCHIN_GUIDE */
-/* KARCHIN_SALARY_PAGE */
-/* KARCHIN_POST_JOB_PAGE */
 /* KARCHIN_PRICING_PAGE */
 
 const KC_SEO_ROLES=[
@@ -373,24 +371,22 @@ const kcEscHtml=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 const kcEscXml=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const kcApiJson=(body,status=200,extra={})=>new Response(body===null?null:JSON.stringify(body),{status,headers:{...common,'Content-Type':'application/json; charset=utf-8','Cross-Origin-Resource-Policy':'same-origin',...extra}});
 
-let kcFeedMemo={feedRef:null,at:0,jobs:null,payJobs:null,topRoles:null};
+let kcFeedMemo={feedRef:null,at:0,jobs:null,etag:null};
 async function kcGetPublicFeed(origin,env,ctx){
  if(typeof env?.FEED?.fetch!=='function')return {jobs:[]};
  const now=Date.now();
  if(kcFeedMemo.feedRef===env.FEED&&kcFeedMemo.jobs&&now-kcFeedMemo.at<60000){
-  return {jobs:kcFeedMemo.jobs,_payJobs:kcFeedMemo.payJobs,_memo:kcFeedMemo};
+  return {jobs:kcFeedMemo.jobs};
  }
  try{
   const data=publicData(await readFeed(env,'jobs'));
   const jobs=Array.isArray(data?.jobs)?data.jobs:[];
-  const payJobs=[];
   for(let i=0;i<jobs.length;i++){
    const j=jobs[i];
-   const pay=kcMonthlyToman(j.compensation);
-   if(pay){j._p=pay;payJobs.push(j);}
+   j._p=kcMonthlyToman(j.compensation);
   }
-  kcFeedMemo={feedRef:env.FEED,at:now,jobs,payJobs,topRoles:null};
-  return {jobs,_payJobs:payJobs,_memo:kcFeedMemo};
+  kcFeedMemo={feedRef:env.FEED,at:now,jobs,etag:null};
+  return {jobs};
  }catch{return {jobs:[]}}
 }
 
@@ -487,99 +483,16 @@ function kcMatchCity(job,cityQuery){
  return pred?pred(job):true;
 }
 
-function kcMakeSeniorityPredicate(seniority){
- const s=kcFastNorm(seniority);
- if(!s)return null;
- const re=s==='junior'?/\b(?:junior|jr|intern)\b|جونیور|کارآموز|تازه[\s‌]?کار/
-  :s==='mid'?/\bmid\b|میدلول|میانی/
-  :s==='senior'?/\b(?:senior|sr)\b|سینیور|ارشد/
-  :s==='lead'?/\b(?:lead|manager|head|principal)\b|لید|سرپرست|مدیر/:null;
- return job=>{
-  const js=job.requirements?.seniority?kcFastNorm(job.requirements.seniority):'';
-  if(js)return s==='lead'?(js==='lead'||js==='manager'):js===s;
-  return re?re.test(kcFastNorm(job.title||'')):true;
- };
-}
-
-function kcComputeTopRoles(jobs,payJobs,memo){
- if(memo?.topRoles)return memo.topRoles;
- const source=payJobs||jobs.filter(j=>{const p=j._p??kcMonthlyToman(j.compensation);if(p){j._p=p;return true}return false});
- const buckets=KC_SEO_ROLES.map(()=>[]);
- for(let i=0;i<source.length;i++){
-  const j=source[i],hay=kcJobHay(j),mid=Math.round(j._p.mid);
-  for(let r=0;r<KC_SEO_ROLES.length;r++){
-   const terms=KC_SEO_ROLES[r]._terms;
-   for(let t=0;t<terms.length;t++){
-    if(hay.includes(terms[t])){buckets[r].push(mid);break}
-   }
-  }
- }
- const topRoles=[];
- for(let r=0;r<KC_SEO_ROLES.length;r++){
-  const vals=buckets[r];
-  if(!vals.length)continue;
-  vals.sort((a,b)=>a-b);
-  const p50=Math.round(kcPercentile(vals,0.5));
-  const spec=KC_SEO_ROLES[r];
-  topRoles.push({
-   role:spec.shortFa,label:spec.shortFa,slug:spec.slug,count:vals.length,sampleSize:vals.length,
-   p25:Math.round(kcPercentile(vals,0.25)),p50,median:p50,p75:Math.round(kcPercentile(vals,0.75))
-  });
- }
- topRoles.sort((a,b)=>b.count-a.count||b.p50-a.p50);
- const out=topRoles.slice(0,12);
- if(memo)memo.topRoles=out;
- return out;
-}
-
-function kcComputeSalaryPayload(jobs,role='',city='',seniority='',opts={}){
- const rolePred=kcMakeRolePredicate(role);
- const cityPred=kcMakeCityPredicate(city);
- const senPred=kcMakeSeniorityPredicate(seniority);
- const samples=[];
- let matchedCount=0,remoteCount=0;
- for(let i=0;i<jobs.length;i++){
-  const j=jobs[i];
-  if(cityPred&&!cityPred(j))continue;
-  if(senPred&&!senPred(j))continue;
-  if(rolePred&&!rolePred(j))continue;
-  matchedCount++;
-  if(j.workMode==='remote'||j.remote===true)remoteCount++;
-  const pay=j._p!==undefined?j._p:kcMonthlyToman(j.compensation);
-  if(pay)samples.push(Math.round(pay.mid));
- }
- samples.sort((a,b)=>a-b);
- const remotePct=matchedCount?Math.round((remoteCount/matchedCount)*100):0;
- const topRoles=opts.includeTopRoles===false?[]:kcComputeTopRoles(jobs,opts.payJobs,opts.memo);
- const count=samples.length;
- const p50=count?Math.round(kcPercentile(samples,0.5)):null;
- return {
-  ok:true,
-  query:{role:safe(role,80),city:safe(city,60),seniority:safe(seniority,20)},
-  count,sampleSize:count,matchedJobs:matchedCount,
-  p25:count?Math.round(kcPercentile(samples,0.25)):null,
-  p50,median:p50,
-  p75:count?Math.round(kcPercentile(samples,0.75)):null,
-  min:count?samples[0]:null,
-  max:count?samples[count-1]:null,
-  remotePct,
-  topRoles,
-  generatedAt:new Date().toISOString()
- };
-}
-
 function kcLlmsTxt(origin){
  return `# Karchin (کارچین)
 
-> Evidence-first Iranian job search, salary benchmark calculator, direct employer posting, and local resume-to-vacancy matcher, with a public read-only Streamable HTTP MCP server.
+> Evidence-first Iranian job search and local resume-to-vacancy matcher, with a public read-only Streamable HTTP MCP server.
 
 Karchin helps job seekers and AI assistants discover Iranian tech and knowledge-worker listings with disclosed Toman salaries, Jalaali dates, and direct skill evidence. Resume matching in the web app runs locally in the browser; the public MCP server is read-only and stores no candidate profiles.
 
 ## Web App & Tools
 - [Karchin Web App](${origin}/): Bilingual-aware Persian job search, split-view comparison, local CV matcher, resume roast, and application tracker.
-- [Salary Calculator](${origin}/salary): Live Iranian monthly Toman salary percentiles (P25, median, P75) and 1405 net-vs-gross estimator.
-- [Post a Job](${origin}/post-job): Free direct verified employer job submission form.
-- [Pricing & Plans](${origin}/pricing): Transparent free seeker tier, Karchin Plus, and employer options.
+- [Pricing & Plans](${origin}/pricing): Transparent free seeker tier and Karchin Plus early-access plans.
 - [MCP Connection Guide (FA)](${origin}/mcp-guide): Step-by-step Persian setup for Claude, ChatGPT, Cursor, VS Code, and Claude Code (supports \`Accept: text/markdown\`).
 
 ## MCP Endpoint & Tools
@@ -658,96 +571,7 @@ claude mcp add --transport http karchin ${mcpUrl}
 `;
 }
 
-async function kcHandlePostJob(req,env,origin){
- if(req.method!=='POST')return kcApiJson({ok:false,error:'method_not_allowed'},405,{Allow:'POST'});
- const reqOrigin=req.headers.get('origin');
- if(reqOrigin&&reqOrigin!==origin)return kcApiJson({ok:false,error:'forbidden'},403);
- const secFetch=req.headers.get('sec-fetch-site');
- if(secFetch&&!['same-origin','none'].includes(secFetch))return kcApiJson({ok:false,error:'forbidden'},403);
- const limiter=env?.POST_JOB_LIMIT||env?.LOGIN_LIMIT||env?.KC_AI_LIMIT;
- if(limiter&&typeof limiter.limit==='function'){
-  const ip=req.headers.get('CF-Connecting-IP')||'unknown';
-  const rl=await limiter.limit({key:await digest('post-job:'+ip)});
-  if(rl&&rl.success===false)return kcApiJson({ok:false,error:'rate_limited',message:'تعداد درخواست‌ها زیاد است؛ کمی بعد دوباره تلاش کن.'},429,{'Retry-After':'60'});
- }
- const ct=req.headers.get('content-type')||'';
- if(ct&&!/^(?:application\/json|text\/plain)\b/i.test(ct))return kcApiJson({ok:false,error:'unsupported_media_type'},415);
- let body;
- try{
-  const raw=new TextDecoder('utf-8',{fatal:true}).decode(await readBoundedBytes(req,12288,true));
-  body=JSON.parse(raw);
- }catch(err){
-  const status=err?.message==='size'?413:400;
-  return kcApiJson({ok:false,error:status===413?'payload_too_large':'invalid_json'},status);
- }
- if(!body||typeof body!=='object'||Array.isArray(body))return kcApiJson({ok:false,error:'invalid_payload'},400);
- const title=safe(body.title,140);
- const company=safe(body.company,100);
- const rawUrl=typeof(body.applyUrl??body.url)==='string'?(body.applyUrl??body.url).trim():'';
- const rawEmail=typeof(body.email??body.contactEmail)==='string'?(body.email??body.contactEmail).trim():'';
- if(title.length<3||company.length<2){
-  return kcApiJson({ok:false,error:'invalid_fields',message:'عنوان شغلی (حداقل ۳ حرف) و نام شرکت (حداقل ۲ حرف) الزامی است.'},400);
- }
- let parsedUrl;
- try{parsedUrl=new URL(rawUrl)}catch{parsedUrl=null}
- if(!parsedUrl||parsedUrl.protocol!=='https:'||parsedUrl.username||parsedUrl.password||!parsedUrl.hostname.includes('.')||
-    /^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(parsedUrl.hostname)||parsedUrl.href.length>500){
-  return kcApiJson({ok:false,error:'invalid_url',message:'نشانی ثبت درخواست باید یک لینک معتبر https:// باشد.'},400);
- }
- if(!rawEmail||rawEmail.length>120||!/^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,120}\.[A-Za-z]{2,24}$/.test(rawEmail)){
-  return kcApiJson({ok:false,error:'invalid_email',message:'یک ایمیل سازمانی یا کاری معتبر وارد کن.'},400);
- }
- const city=safe(body.city||'',60);
- const workMode=['remote','onsite','hybrid'].includes(body.workMode)?body.workMode:'';
- const employmentType=['full-time','part-time','contract','freelance'].includes(body.employmentType)?body.employmentType:'';
- const parseMil=v=>{
-  if(v===undefined||v===null||v==='')return null;
-  const n=Number(kcNormDigits(String(v)).replace(/[,٬\s]/g,''));
-  if(!Number.isFinite(n)||n<=0)return NaN;
-  if(n<=1000)return Math.round(n*10)/10;
-  if(n>=1000000&&n<=1000000000)return Math.round((n/1000000)*10)/10;
-  return NaN;
- };
- const salaryMin=parseMil(body.salaryMin);
- const salaryMax=parseMil(body.salaryMax);
- if(Number.isNaN(salaryMin)||Number.isNaN(salaryMax)||(salaryMin!==null&&salaryMax!==null&&salaryMin>salaryMax)){
-  return kcApiJson({ok:false,error:'invalid_salary',message:'بازه حقوق باید به میلیون تومان و معتبر باشد.'},400);
- }
- let skills=[];
- if(Array.isArray(body.skills)){
-  skills=Array.from(new Set(body.skills.map(s=>safe(s,40)).filter(Boolean))).slice(0,16);
- }else if(typeof body.skills==='string'){
-  skills=Array.from(new Set(body.skills.split(/[،,;|\n]+/).map(s=>safe(s,40)).filter(Boolean))).slice(0,16);
- }
- const summary=safe(body.summary??body.description??'',1600);
- const id='kc_dj_'+crypto.randomUUID().replace(/-/g,'').slice(0,12);
- const createdAt=Math.floor(Date.now()/1000);
- if(env?.OWNER_DB){
-  try{
-   await env.OWNER_DB.prepare(
-    'CREATE TABLE IF NOT EXISTS kc_direct_jobs ('+
-    'id TEXT PRIMARY KEY,title TEXT NOT NULL,company TEXT NOT NULL,city TEXT NOT NULL DEFAULT \'\','+
-    'work_mode TEXT NOT NULL DEFAULT \'\',employment_type TEXT NOT NULL DEFAULT \'\','+
-    'salary_min_m REAL,salary_max_m REAL,skills_json TEXT NOT NULL DEFAULT \'[]\','+
-    'summary TEXT NOT NULL DEFAULT \'\',apply_url TEXT NOT NULL,employer_email TEXT NOT NULL,'+
-    'status TEXT NOT NULL DEFAULT \'pending\',created_at INTEGER NOT NULL)'
-   ).run();
-   await env.OWNER_DB.prepare(
-    'INSERT INTO kc_direct_jobs (id,title,company,city,work_mode,employment_type,salary_min_m,salary_max_m,skills_json,summary,apply_url,employer_email,status,created_at) '+
-    'VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
-   ).bind(id,title,company,city,workMode,employmentType,salaryMin,salaryMax,JSON.stringify(skills),summary,parsedUrl.href,rawEmail.toLowerCase(),'pending',createdAt).run();
-  }catch{
-   return kcApiJson({ok:false,error:'storage_failed',message:'ثبت موقتاً ناموفق بود؛ لطفاً دوباره تلاش کن.'},500);
-  }
- }
- return kcApiJson({
-  ok:true,id,status:'pending',stored:Boolean(env?.OWNER_DB),
-  message:'آگهی با موفقیت ثبت شد و پس از بررسی در فهرست کارچین منتشر می‌شود.'
- },200);
-}
-
-function kcFormatJobSalary(comp){
- const pay=kcMonthlyToman(comp);
+function kcFormatPay(pay){
  if(!pay)return '';
  const fmt=v=>v>=1000000?(Math.round((v/1000000)*10)/10).toLocaleString('fa-IR'):Math.round(v).toLocaleString('fa-IR');
  if(pay.min!==pay.max)return fmt(pay.min)+' تا '+fmt(pay.max)+' میلیون تومان / ماه';
@@ -760,15 +584,16 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
  const cityPred=cityObj.all?null:kcMakeCityPredicate(cityObj.slug);
  const matched=[];
  const samples=[];
+ const payMap=new Map();
  for(let i=0;i<allJobs.length;i++){
   const j=allJobs[i];
   if(cityPred&&!cityPred(j))continue;
   if(rolePred&&!rolePred(j))continue;
   matched.push(j);
   const pay=j._p!==undefined?j._p:kcMonthlyToman(j.compensation);
-  if(pay)samples.push(Math.round(pay.mid));
+  if(pay){payMap.set(j,pay);samples.push(Math.round(pay.mid));}
  }
- matched.sort((a,b)=>((b._p!==undefined?b._p:kcMonthlyToman(b.compensation))?1:0)-((a._p!==undefined?a._p:kcMonthlyToman(a.compensation))?1:0)||(Date.parse(b.lastSeen||0)||0)-(Date.parse(a.lastSeen||0)||0));
+ matched.sort((a,b)=>(payMap.has(b)?1:0)-(payMap.has(a)?1:0)||(Date.parse(b.lastSeen||0)||0)-(Date.parse(a.lastSeen||0)||0));
  const topJobs=matched.slice(0,30);
  samples.sort((a,b)=>a-b);
  const salStats={
@@ -778,12 +603,12 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
   p75:samples.length?Math.round(kcPercentile(samples,0.75)):null
  };
  const pageTitle='استخدام '+roleObj.fa+' '+cityObj.inTitle+' | کارچین';
- const pageDesc='فرصت‌های شغلی و استخدام '+roleObj.fa+' '+cityObj.inTitle+' با لینک مستقیم کارفرما، حقوق شفاف تومانی و تطبیق فوری رزومه در مرورگر. '+roleObj.descFa+'.';
+ const pageDesc='آگهی‌های استخدام '+roleObj.fa+' '+cityObj.inTitle+' با لینک مستقیم کارفرما، حقوق تومانی و تطبیق محلی رزومه در کارچین.';
  const appQueryUrl='/?role='+encodeURIComponent(roleObj.shortFa)+(cityObj.remote?'&remote=1':cityObj.all?'':'&city='+encodeURIComponent(cityObj.fa));
  const modeFa=j=>j.workMode==='remote'||j.remote===true?'دورکاری':j.workMode==='hybrid'?'هیبرید':j.workMode==='onsite'||j.remote===false?'حضوری':'';
 
  const ldItems=topJobs.map((j,idx)=>{
-  const pay=kcMonthlyToman(j.compensation);
+  const pay=payMap.get(j)||null;
   const isRemote=j.workMode==='remote'||j.remote===true;
   const posting={
    '@type':'JobPosting',
@@ -813,7 +638,7 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
  }).replace(/</g,'\\u003c');
 
  const cardsHtml=topJobs.length?topJobs.map(j=>{
-  const sal=kcFormatJobSalary(j.compensation);
+  const sal=kcFormatPay(payMap.get(j));
   const mode=modeFa(j);
   const skillsHtml=(j.skills||[]).slice(0,5).map(s=>'<span class="tag"><bdi>'+kcEscHtml(s)+'</bdi></span>').join('');
   const safeUrl=/^https:\/\//i.test(j.url)?kcEscHtml(j.url):'#';
@@ -825,17 +650,17 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
    '<p class="meta"><bdi>'+kcEscHtml(j.company)+'</bdi> · <bdi>'+kcEscHtml(j.city||cityObj.fa)+'</bdi>'+(mode?' · '+kcEscHtml(mode):'')+'</p>'+
    (j.description?'<p class="desc">'+kcEscHtml(j.description.slice(0,220))+(j.description.length>220?'…':'')+'</p>':'')+
    (skillsHtml?'<div class="tags">'+skillsHtml+'</div>':'')+
-   '<div class="actions"><a class="btn-primary" href="'+safeUrl+'" target="_blank" rel="noopener noreferrer nofollow">مشاهده آگهی و ارسال</a>'+
-   '<a class="btn-minor" href="'+kcEscHtml(matchHref)+'">تطبیق با رزومه من</a></div></article>';
- }).join(''):'<div class="empty"><p>در لحظه فعلی برای ترکیب <bdi>'+kcEscHtml(roleObj.shortFa)+'</bdi> و <bdi>'+kcEscHtml(cityObj.fa)+'</bdi> آگهی بازی ثبت نشده است.</p><a class="btn-primary" href="'+kcEscHtml(appQueryUrl)+'">جستجو در همه آگهی‌های کارچین</a></div>';
+   '<div class="actions"><a class="btn-primary" href="'+safeUrl+'" target="_blank" rel="noopener noreferrer nofollow">مشاهده آگهی</a>'+
+   '<a class="btn-minor" href="'+kcEscHtml(matchHref)+'">تطبیق با رزومه</a></div></article>';
+ }).join(''):'<div class="empty"><p>فعلاً برای <bdi>'+kcEscHtml(roleObj.shortFa)+'</bdi> در <bdi>'+kcEscHtml(cityObj.fa)+'</bdi> آگهی فعالی ثبت نشده است.</p><a class="btn-primary" href="'+kcEscHtml(appQueryUrl)+'">مشاهده همه آگهی‌ها</a></div>';
 
  const cityLinks=KC_SEO_CITIES.map(c=>'<a class="chip'+(c.slug===cityObj.slug?' active':'')+'" href="/jobs/'+roleObj.slug+'/'+c.slug+'">'+kcEscHtml(roleObj.shortFa)+' · '+kcEscHtml(c.fa)+'</a>').join('');
  const roleLinks=KC_SEO_ROLES.filter(r=>r.slug!==roleObj.slug).slice(0,10).map(r=>'<a class="chip" href="/jobs/'+r.slug+'/'+cityObj.slug+'">'+kcEscHtml(r.shortFa)+' · '+kcEscHtml(cityObj.fa)+'</a>').join('');
 
  const fmtMil=v=>v?(Math.round((v/1000000)*10)/10).toLocaleString('fa-IR')+' میلیون تومان':'نامشخص';
  const summaryLine=salStats.count>=1
-  ? 'میانه حقوق اعلام‌شده: <strong class="num">'+kcEscHtml(fmtMil(salStats.p50))+'</strong> (بازه <span class="num">'+kcEscHtml(fmtMil(salStats.p25))+'</span> تا <span class="num">'+kcEscHtml(fmtMil(salStats.p75))+'</span>) از <span class="num">'+salStats.count.toLocaleString('fa-IR')+'</span> آگهی شفاف.'
-  : 'فرصت‌های تأییدشده مستقیم از صفحه کارفرما و مراجع معتبر کاریابی ایران.';
+  ? 'میانه حقوق: <strong class="num">'+kcEscHtml(fmtMil(salStats.p50))+'</strong> (<span class="num">'+kcEscHtml(fmtMil(salStats.p25))+'</span> تا <span class="num">'+kcEscHtml(fmtMil(salStats.p75))+'</span>) · <span class="num">'+salStats.count.toLocaleString('fa-IR')+'</span> آگهی'
+  : 'فرصت‌های مستقیم از صفحهٔ کارفرما و مراجع معتبر ایران.';
 
  return `<!doctype html>
 <html lang="fa" dir="rtl">
@@ -843,7 +668,7 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#103b39">
+<meta name="theme-color" content="#4F46E5">
 <title>${kcEscHtml(pageTitle)}</title>
 <meta name="description" content="${kcEscHtml(pageDesc)}">
 <link rel="canonical" href="${kcEscHtml(canonical)}">
@@ -858,22 +683,22 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
 <script>try{var t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script type="application/ld+json">${ldJson}</script>
 <style>
-:root{color-scheme:light;--bg:#f6f7f3;--paper:#ffffff;--surface-alt:#eef2ee;--ink:#0f2c2a;--dim:#46615a;--green:#00604c;--wash:#e3f2ea;--line:#d2ded7;--input-line:#738b82;--lime:#ffd16b;--action-bg:#103b39;--action-fg:#ffffff;--action-hover:#145b4d;--ok-bg:#ddf4e8;--ok-fg:#085942;--shadow-sm:0 1px 3px rgba(15,44,42,.06),0 1px 2px rgba(15,44,42,.04);--font-ui:'Vazirmatn',Tahoma,Arial,sans-serif}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c1f1c;--paper:#142d29;--surface-alt:#102622;--ink:#eefaf4;--dim:#b8d3ca;--green:#7ce4c0;--wash:#1e4239;--line:#345c51;--input-line:#679789;--action-bg:#1e8065;--action-fg:#ffffff;--action-hover:#166852;--ok-bg:#173f33;--ok-fg:#8df0cb;--shadow-sm:0 1px 3px rgba(0,0,0,.28)}}
-[data-theme="dark"]{color-scheme:dark;--bg:#0c1f1c;--paper:#142d29;--surface-alt:#102622;--ink:#eefaf4;--dim:#b8d3ca;--green:#7ce4c0;--wash:#1e4239;--line:#345c51;--input-line:#679789;--action-bg:#1e8065;--action-fg:#ffffff;--action-hover:#166852;--ok-bg:#173f33;--ok-fg:#8df0cb;--shadow-sm:0 1px 3px rgba(0,0,0,.28)}
+:root{color-scheme:light;--bg:#FAFAF9;--paper:#FFFFFF;--surface-alt:#F4F4F5;--ink:#09090B;--dim:#52525B;--accent:#4F46E5;--wash:#EEF2FF;--line:#E4E4E7;--input-line:#A1A1AA;--action-bg:#4F46E5;--action-fg:#FFFFFF;--action-hover:#4338CA;--ok-bg:#ECFDF5;--ok-fg:#047857;--shadow-sm:0 1px 3px rgba(9,9,11,.06),0 1px 2px rgba(9,9,11,.04);--font-ui:'Vazirmatn',Tahoma,Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#09090B;--paper:#111114;--surface-alt:#18181B;--ink:#FAFAF9;--dim:#A1A1AA;--accent:#818CF8;--wash:rgba(99,102,241,.14);--line:#27272A;--input-line:#3F3F46;--action-bg:#4F46E5;--action-fg:#FFFFFF;--action-hover:#6366F1;--ok-bg:rgba(16,185,129,.14);--ok-fg:#34D399;--shadow-sm:0 1px 3px rgba(0,0,0,.35)}}
+[data-theme="dark"]{color-scheme:dark;--bg:#09090B;--paper:#111114;--surface-alt:#18181B;--ink:#FAFAF9;--dim:#A1A1AA;--accent:#818CF8;--wash:rgba(99,102,241,.14);--line:#27272A;--input-line:#3F3F46;--action-bg:#4F46E5;--action-fg:#FFFFFF;--action-hover:#6366F1;--ok-bg:rgba(16,185,129,.14);--ok-fg:#34D399;--shadow-sm:0 1px 3px rgba(0,0,0,.35)}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 var(--font-ui);overflow-wrap:anywhere}
 .wrap{max-width:1080px;margin:auto;padding:14px clamp(16px,4vw,34px) 48px}
-:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .num{font-variant-numeric:tabular-nums}
 .mast{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .brand{display:inline-flex;align-items:center;gap:8px;font-size:1.45rem;font-weight:900;letter-spacing:-.04em;text-decoration:none;color:var(--ink);min-height:44px}
 .nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .nav a,.theme-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border-radius:11px;font-size:.9rem;font-weight:600;text-decoration:none;color:var(--dim)}
-.nav a:hover{background:var(--wash);color:var(--green)}
+.nav a:hover{background:var(--wash);color:var(--accent)}
 .theme-btn{border:1px solid var(--input-line);background:var(--paper);color:var(--ink);cursor:pointer;font-family:inherit}
 .hero{margin:24px 0 18px}
-h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:900;line-height:1.35}
+h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:900;line-height:1.35;letter-spacing:-.02em}
 .lead{margin:0 0 14px;color:var(--dim)}
 .hero-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 18px;box-shadow:var(--shadow-sm)}
 .list{display:grid;gap:14px;margin:20px 0 28px}
@@ -881,27 +706,27 @@ h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:900;line-heig
 .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .card h3{margin:0;font-size:1.1rem;font-weight:800}
 .card h3 a{color:var(--ink);text-decoration:none}
-.card h3 a:hover{color:var(--green);text-decoration:underline}
+.card h3 a:hover{color:var(--accent);text-decoration:underline}
 .sal{background:var(--ok-bg);color:var(--ok-fg);padding:4px 10px;border-radius:999px;font-size:.84rem;font-weight:700;white-space:nowrap}
 .sal.muted{background:var(--surface-alt);color:var(--dim)}
 .meta{margin:6px 0 8px;color:var(--dim);font-size:.9rem;font-weight:600}
 .desc{margin:0 0 12px;color:var(--ink);font-size:.94rem}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tag{background:var(--wash);color:var(--green);padding:3px 10px;border-radius:999px;font-size:.82rem;font-weight:600}
+.tag{background:var(--wash);color:var(--accent);padding:3px 10px;border-radius:999px;font-size:.82rem;font-weight:600}
 .actions{display:flex;flex-wrap:wrap;gap:10px}
 .btn-primary,.btn-minor{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:12px;font-size:.9rem;font-weight:700;text-decoration:none}
 .btn-primary{background:var(--action-bg);color:var(--action-fg)}
 .btn-primary:hover{background:var(--action-hover)}
 .btn-minor{background:var(--paper);color:var(--ink);border:1px solid var(--input-line)}
-.btn-minor:hover{background:var(--wash);border-color:var(--green);color:var(--green)}
+.btn-minor:hover{background:var(--wash);border-color:var(--accent);color:var(--accent)}
 .links-box{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:20px}
 .links-box h2{margin:0 0 10px;font-size:1.1rem;font-weight:800}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .chip{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink);text-decoration:none;font-size:.86rem;font-weight:600}
-.chip.active,.chip:hover{background:var(--wash);border-color:var(--green);color:var(--green)}
+.chip.active,.chip:hover{background:var(--wash);border-color:var(--accent);color:var(--accent)}
 .empty{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:24px;text-align:center}
 .foot{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:.84rem;color:var(--dim)}
-.foot a{color:var(--green);text-decoration:none;font-weight:600}
+.foot a{color:var(--accent);text-decoration:none;font-weight:600}
 </style>
 </head>
 <body>
@@ -909,9 +734,7 @@ h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:900;line-heig
  <header class="mast">
   <a class="brand" href="/">کارچین</a>
   <nav class="nav" aria-label="ناوبری اصلی">
-   <a href="/">جستجو و تطبیق رزومه</a>
-   <a href="/salary">حقوق بازار</a>
-   <a href="/post-job">ثبت آگهی رایگان</a>
+   <a href="/">جستجو و تطبیق</a>
    <a href="/mcp-guide">اتصال MCP</a>
    <a href="/pricing">تعرفه‌ها</a>
    <button type="button" id="kc-theme" class="theme-btn">تغییر پوسته</button>
@@ -920,12 +743,11 @@ h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:900;line-heig
  <main>
   <section class="hero">
    <h1>استخدام ${kcEscHtml(roleObj.fa)} ${kcEscHtml(cityObj.inTitle)}</h1>
-   <p class="lead">${kcEscHtml(roleObj.descFa)} — <span class="num">${matched.length.toLocaleString('fa-IR')}</span> فرصت فعال یافت شد.</p>
+   <p class="lead"><span class="num">${matched.length.toLocaleString('fa-IR')}</span> فرصت فعال · ${kcEscHtml(roleObj.descFa)}</p>
    <div class="hero-bar">
     <div>${summaryLine}</div>
     <div class="actions">
-     <a class="btn-primary" href="${kcEscHtml(appQueryUrl)}">تطبیق هوشمند با رزومه در کارچین</a>
-     <a class="btn-minor" href="/salary">ماشین‌حساب حقوق</a>
+     <a class="btn-primary" href="${kcEscHtml(appQueryUrl)}">تطبیق با رزومه</a>
     </div>
    </div>
   </section>
@@ -938,8 +760,8 @@ h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:900;line-heig
   </section>
  </main>
  <footer class="foot">
-  <span>کارچین: جست‌وجوی شفاف فرصت‌های شغلی ایران</span>
-  <div><a href="/">صفحه اصلی</a> · <a href="/salary">ماشین‌حساب حقوق</a> · <a href="/post-job">ثبت آگهی</a> · <a href="/pricing">تعرفه‌ها</a></div>
+  <span>کارچین — جست‌وجوی شفاف شغل در ایران</span>
+  <div><a href="/">صفحه اصلی</a> · <a href="/mcp-guide">اتصال MCP</a> · <a href="/pricing">تعرفه‌ها</a></div>
  </footer>
 </div>
 <script>(function(){var k='kc-theme-v1',b=document.getElementById('kc-theme'),m=['system','light','dark'];function apply(t){if(t==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;if(b)b.textContent=t==='dark'?'پوسته: تیره':t==='light'?'پوسته: روشن':'پوسته: سیستم';}var cur='system';try{var s=localStorage.getItem(k);if(s==='dark'||s==='light')cur=s;}catch(e){}apply(cur);if(b)b.onclick=function(){cur=m[(m.indexOf(cur)+1)%m.length];apply(cur);try{if(cur==='system')localStorage.removeItem(k);else localStorage.setItem(k,cur);}catch(e){}};})();</script>
@@ -948,22 +770,20 @@ h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.2rem);font-weight:900;line-heig
 }
 
 async function handle(req,env,ctx){
- const {pathname,origin,searchParams}=new URL(req.url);
+ const {pathname,origin}=new URL(req.url);
  const get=req.method==='GET'||req.method==='HEAD';
  const head=req.method==='HEAD';
  if(pathname==='/assets/pdfjs-license.txt')return get?respond(head?null:pdfLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
  if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method,env.OWNER_DB):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/favicon.ico')return get?respond(head?null:karchinLogoSvg,200,{'Content-Type':'image/svg+xml','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/llms.txt')return get?respond(head?null:kcLlmsTxt(origin),200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=3600','X-Robots-Tag':'index, follow'}):respond(null,405,{Allow:'GET, HEAD'});
- if(pathname==='/robots.txt')return get?respond(head?null:'User-agent: *\nAllow: /\nAllow: /mcp-guide\nAllow: /salary\nAllow: /post-job\nAllow: /pricing\nAllow: /jobs/\nAllow: /llms.txt\nDisallow: /admin\nDisallow: /api/\nDisallow: /telegram/\nDisallow: /mcp\nSitemap: '+origin+'/sitemap.xml\n',200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400','X-Robots-Tag':'index, follow'}):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/robots.txt')return get?respond(head?null:'User-agent: *\nAllow: /\nAllow: /mcp-guide\nAllow: /pricing\nAllow: /jobs/\nAllow: /llms.txt\nDisallow: /admin\nDisallow: /api/\nDisallow: /telegram/\nDisallow: /mcp\nSitemap: '+origin+'/sitemap.xml\n',200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400','X-Robots-Tag':'index, follow'}):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/sitemap.xml'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
   const safeOrigin=kcEscXml(origin);
   const urls=[
    '<url><loc>'+safeOrigin+'/</loc><changefreq>hourly</changefreq></url>',
    '<url><loc>'+safeOrigin+'/mcp-guide</loc><changefreq>weekly</changefreq></url>',
-   '<url><loc>'+safeOrigin+'/salary</loc><changefreq>daily</changefreq></url>',
-   '<url><loc>'+safeOrigin+'/post-job</loc><changefreq>weekly</changefreq></url>',
    '<url><loc>'+safeOrigin+'/pricing</loc><changefreq>weekly</changefreq></url>',
    '<url><loc>'+safeOrigin+'/llms.txt</loc><changefreq>weekly</changefreq></url>'
   ];
@@ -977,7 +797,7 @@ async function handle(req,env,ctx){
  }
  if(pathname==='/manifest.json'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
-  const manifest=JSON.stringify({name:'کارچین',short_name:'کارچین',description:'فرصت‌های شغلی ایران',dir:'rtl',lang:'fa',theme_color:'#103b39',background_color:'#f8f8f4',display:'standalone',start_url:'/',icons:[{src:'/favicon.ico',sizes:'any',type:'image/svg+xml'}]});
+  const manifest=JSON.stringify({name:'کارچین',short_name:'کارچین',description:'فرصت‌های شغلی ایران',dir:'rtl',lang:'fa',theme_color:'#4F46E5',background_color:'#fafaf9',display:'standalone',start_url:'/',icons:[{src:'/favicon.ico',sizes:'any',type:'image/svg+xml'}]});
   return respond(head?null:manifest,200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'public, max-age=86400'});
  }
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
@@ -990,21 +810,8 @@ async function handle(req,env,ctx){
   if(kcWantsMarkdown(req))return respond(head?null:kcMcpGuideMarkdown(origin),200,{'Content-Type':'text/markdown; charset=utf-8','Cache-Control':'public, max-age=300','Vary':'Accept','X-Robots-Tag':'index, follow'});
   return respond(head?null:mcpGuide,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=300','Vary':'Accept'});
  }
- if(pathname==='/salary')return get?respond(head?null:salaryPage,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=300'}):respond(null,405,{Allow:'GET, HEAD'});
- if(pathname==='/api/salary'){
-  if(!get)return respond(null,405,{Allow:'GET, HEAD'});
-  const qRole=searchParams.get('role')||'',qCity=searchParams.get('city')||'',qSen=searchParams.get('seniority')||'';
-  const cache=typeof caches==='undefined'?null:caches.default;
-  const cKey=cache?new Request(origin+'/api/salary?v=2&role='+encodeURIComponent(qRole)+'&city='+encodeURIComponent(qCity)+'&seniority='+encodeURIComponent(qSen)):null;
-  if(cache&&!head){try{const hit=await cache.match(cKey);if(hit)return hit}catch{}}
-  const feed=await kcGetPublicFeed(origin,env,ctx);
-  const payload=kcComputeSalaryPayload(feed.jobs||[],qRole,qCity,qSen,{payJobs:feed._payJobs,memo:feed._memo});
-  const res=kcApiJson(head?null:payload,200,{'Cache-Control':'public, max-age=120, s-maxage=300'});
-  if(cache&&ctx&&!head&&feed.jobs?.length)ctx.waitUntil(cache.put(cKey,res.clone()).catch(()=>{}));
-  return res;
- }
- if(pathname==='/post-job')return get?respond(head?null:postJobPage,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=300'}):respond(null,405,{Allow:'GET, HEAD'});
- if(pathname==='/api/post-job')return kcHandlePostJob(req,env,origin);
+ if(pathname==='/salary'||pathname==='/salary/'||pathname==='/post-job'||pathname==='/post-job/')return get?respond(null,302,{Location:'/','Cache-Control':'public, max-age=300'}):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/api/salary'||pathname==='/api/post-job')return kcApiJson(head?null:{ok:false,error:'not_found'},404);
  if(pathname==='/pricing')return get?respond(head?null:pricingPage,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=300'}):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/api/billing/status'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
@@ -1021,7 +828,7 @@ async function handle(req,env,ctx){
   const cityObj=hasCity?KC_CITY_BY_SLUG.get(m[2].toLowerCase()):KC_CITY_BY_SLUG.get('iran');
   if(!roleObj||!cityObj)return respond('صفحه شغلی یافت نشد.',404,{'Content-Type':'text/plain; charset=utf-8'});
   const cache=typeof caches==='undefined'?null:caches.default;
-  const cKey=cache?new Request(origin+'/jobs/'+roleObj.slug+(hasCity?'/'+cityObj.slug:'')+'?v=2'):null;
+  const cKey=cache?new Request(origin+'/jobs/'+roleObj.slug+(hasCity?'/'+cityObj.slug:'')+'?v=3'):null;
   if(cache&&!head){try{const hit=await cache.match(cKey);if(hit)return hit}catch{}}
   const feed=await kcGetPublicFeed(origin,env,ctx);
   const html=head?null:kcRenderSeoPage(origin,roleObj,cityObj,hasCity,feed.jobs||[]);
@@ -1042,7 +849,8 @@ async function handle(req,env,ctx){
   const cacheKey=new Request(origin+'/api/jobs?v=12');
   const cacheControl='public, max-age=60, s-maxage=120';
   const inm=req.headers.get('if-none-match');
-  const matchesEtag=tag=>!!tag&&!!inm&&inm.split(',').some(t=>t.trim()===tag);
+  const stripWeak=t=>t.replace(/^W\//i,'');
+  const matchesEtag=tag=>!!tag&&!!inm&&inm.split(',').some(t=>{const s=t.trim();return s==='*'||stripWeak(s)===stripWeak(tag)});
   const notModified=tag=>new Response(null,{status:304,headers:{...common,'Cache-Control':cacheControl,'Cross-Origin-Resource-Policy':'same-origin',ETag:tag}});
   const headOr=r=>head?new Response(null,{status:r.status,headers:r.headers}):r;
   try{
@@ -1057,7 +865,7 @@ async function handle(req,env,ctx){
    const data=publicData(await readFeed(env,'jobs'));
    const bodyStr=JSON.stringify(data);
    const etag='W/"'+(await digest(bodyStr)).slice(0,16)+'"';
-   if(Array.isArray(data?.jobs))kcFeedMemo={feedRef:env.FEED,etag,at:Date.now(),jobs:data.jobs,payJobs:null,topRoles:null};
+   if(Array.isArray(data?.jobs))kcFeedMemo={feedRef:env.FEED,etag,at:Date.now(),jobs:data.jobs};
    const out=respond(bodyStr,200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'Cross-Origin-Resource-Policy':'same-origin',ETag:etag});
    if(cache&&ctx)ctx.waitUntil(cache.put(cacheKey,out.clone()).catch(()=>{}));
    if(matchesEtag(etag))return notModified(etag);

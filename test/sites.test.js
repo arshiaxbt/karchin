@@ -18,7 +18,7 @@ test('Sites serves the real Persian page with local-only input and no privileged
   assert.match(response.headers.get('content-security-policy'), /connect-src 'self'/)
   assert.match(html, /data-kc-sites="true"/)
   assert.match(html, /id="kc-file"/)
-  assert.match(html, /id="kc-ask"/)
+  assert.match(html, /id="kc-go"/)
   assert.doesNotMatch(html, /<iframe|fonts\.googleapis\.com|\/admin\/|data-kc-(?:linkedin|semantic|discover)="enabled"/)
   const code = await readFile('dist/server/index.js', 'utf8')
   assert.doesNotMatch(code, /OWNER_DB|KC_SESSION_KEY|__Host-karchin-admin|handleLinkedIn\(|handleSemantic\(|handleDiscover\(|@cf\/baai\/bge-m3/)

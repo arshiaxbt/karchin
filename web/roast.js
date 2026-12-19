@@ -95,12 +95,12 @@ const rstEngine = (() => {
     header: 'عنوان شغلی|سمت|job title|position|headline|عنوان حرفه ای',
     summary: 'درباره من|خلاصه|خلاصه حرفه ای|خلاصه رزومه|چکیده|معرفی|معرفی من|summary|professional summary|professional profile|profile|about me|career summary|overview',
     experience: 'تجربه|سوابق|سوابق کاری|سابقه شغلی|سابقه کاری|سوابق شغلی|تجربه کاری|تجربه شغلی|تجربیات کاری|تجربه های کاری|تجارب کاری|سوابق حرفه ای|تجربه حرفه ای|سوابق اجرایی|کارآموزی|work experience|work history|professional experience|employment|employment history|career history|professional background|relevant experience|experience|internships',
-    skills: 'مهارت|مهارت ها|مهارت های فنی|توانایی ها|تخصص ها|دانش فنی|ابزارها|تکنولوژی ها|مهارت های تخصصی|مهارت های نرم|skills|skill set|technical skills|technologies|tech stack|key skills|hard skills|soft skills|core skills|core competencies|skills & tools|tools',
+    skills: 'مهارت|مهارت ها|مهارت های فنی|توانایی ها|تخصص ها|دانش فنی|ابزارها|تکنولوژی ها|مهارت های تخصصی|مهارت های نرم|skills|top skills|skill set|technical skills|technologies|tech stack|key skills|hard skills|soft skills|core skills|core competencies|skills & tools|tools',
     education: 'تحصیلات|سوابق تحصیلی|تحصیلات دانشگاهی|سوابق آموزشی|تحصیلات و آموزش|education|educational background|academic background|academic history|academic qualifications|education & training',
     projects: 'پروژه ها|پروژه های شخصی|پروژه های منتخب|نمونه کارها|projects|personal projects|selected projects|academic projects|portfolio',
     certifications: 'گواهینامه ها|گواهی ها|گواهی نامه ها|دوره ها|دوره های آموزشی|مدارک|certifications|licenses & certifications|professional certifications|certificates|courses|training',
     languages: 'زبان|زبان ها|زبانهای خارجی|languages|spoken languages|language skills',
-    other: 'سایر|علایق|اطلاعات تکمیلی|افتخارات|مقالات|معرف ها|other|references|interests|awards|publications|volunteering|additional information',
+    other: 'سایر|علایق|اطلاعات تکمیلی|افتخارات|مقالات|معرف ها|other|references|interests|awards|honors-awards|honors awards|publications|volunteering|additional information',
     objective: 'هدف شغلی|هدف حرفه ای|اهداف شغلی|عنوان شغلی هدف|شغل هدف|موقعیت مورد نظر|objective|career objective|career goals|target role|desired position|job objective',
     learning: 'در حال یادگیری|در حال آموزش|currently learning|learning|learning goals|skills in progress'
   };
@@ -195,7 +195,7 @@ const rstEngine = (() => {
     'PyTorch|پای تورچ',
     'TensorFlow|تنسورفلو',
     'LLM|llms|large language models|مدل زبانی بزرگ',
-    'RAG|رگ',
+    'RAG|retrieval augmented',
     'Figma|فیگما',
     'UX|تجربه کاربری|تجربه کاربر|user experience',
     'UI|رابط کاربری|user interface',
@@ -541,12 +541,24 @@ const rstEngine = (() => {
     const isShort = SHORT_AMBIGUOUS.has(aliasKey);
     const needle = ' ' + aliasKey.replace(/\//g, ' ') + ' ';
     if (!isShort) return padded.includes(needle);
-    // Special guard for bare "go": require tech cue or explicit golang alias.
+    // Special guard for bare "go": handle mixed Persian-English context safely.
     if (aliasKey === 'go') {
       if (isExact && /\bgo\b/i.test(fullRaw)) {
-        return /(?:\bgolang\b|\bgo\s+(?:developer|engineer|backend|api|services?|microservices?|programming|language)\b|\b(?:in|with|using|stack:?|skills?:?)\s+go\b|(?:^|[,،|/:;()\n])\s*go\s*(?:[,،|/:;()\n]|$))/i.test(fullRaw);
+        return /(?:\bgolang\b|\bgo\s+(?:developer|engineer|backend|api|services?|microservices?|programming|language)\b|\b(?:in|with|using|stack:?|skills?:?)\s+go\b|(?:توسعه[\u200c\s]*دهنده|برنامه[\u200c\s]*نویس|مهندس|با|از)\s+go\b|\bgo\s*(?:در|و|،|,|\.|\/|\)|:|;)|(?:^|[,،|/:;()\n])\s*go\s*(?:[,،|/:;()\n]|$))/i.test(fullRaw);
       }
       return false;
+    }
+    if (aliasKey === 'js') {
+      return padded.replace(/ (?:node|next|vue|react|angular|express|nuxt|nest|electron|svelte|backbone|ember|d3) js(?= )/g, ' ').includes(needle);
+    }
+    if (aliasKey === 'sql') {
+      return padded.replace(/ (?:(?:microsoft )?sql server|postgre sql|اس کیو ال سرور)(?= )/g, ' ').includes(needle);
+    }
+    if (aliasKey === 'r') {
+      return padded.replace(/ r (?:d|and d)(?= )/g, ' ').includes(needle);
+    }
+    if (aliasKey === 'c') {
+      return padded.replace(/ objective c(?= )/g, ' ').includes(needle);
     }
     return padded.includes(needle);
   };
@@ -564,12 +576,11 @@ const rstEngine = (() => {
 
     // Also include free-form tokens from skills section for exact comparison when job asks unknown terms.
     for (const item of parsed.allLines) {
-      const padded = paddedMatchText(item.text);
       const isLearningSec = item.section === 'learning' || item.section === 'objective';
       const isExpSec = item.section === 'experience' || item.section === 'projects' || item.section === 'summary' || item.section === 'header';
 
-      // Split into clauses so negation only scopes to the local clause.
-      const clauses = item.text.split(/[؛;!?؟]+|\.(?=\s|$)|\s+(?:ولی|اما|but|however)\s+/i);
+      // Split into clauses so negation/learning only scopes to the local clause.
+      const clauses = item.text.split(/[؛;!?؟]+|\.(?=\s|$)|\s+(?:ولی|اما|but|however)\s+|[,،]\s*(?=(?:no|not|without|never|lack|learning|currently learning|فاقد|بدون|در\s*حال)\b)/i);
       for (const clause of clauses) {
         const cPad = paddedMatchText(clause);
         const isNeg = NEG_CUE_RE.test(cPad);
@@ -1401,9 +1412,11 @@ const rstEngine = (() => {
         ['mobile', 'موبایل'],
         ['qa', 'test engineer', 'quality assurance', 'تست نرم افزار', 'تضمین کیفیت'],
         ['product manager', 'product owner', 'مدیر محصول', 'مالک محصول'],
-        ['product designer', 'ui ux', 'ux designer', 'طراح محصول', 'تجربه کاربری', 'رابط کاربری'],
+        ['product designer', 'ui ux', 'ux ui', 'ui designer', 'ux designer', 'طراح محصول', 'تجربه کاربری', 'رابط کاربری'],
         ['security', 'امنیت اطلاعات', 'امنیت سایبری', 'امنیت شبکه'],
         ['accountant', 'accounting', 'حسابدار', 'حسابداری'],
+        ['financial analyst', 'تحلیلگر مالی', 'تحلیل مالی'],
+        ['sales manager', 'sales specialist', 'کارشناس فروش', 'مدیر فروش'],
         ['recruiter', 'talent acquisition', 'جذب و استخدام', 'منابع انسانی'],
         ['seo', 'سئو', 'digital marketing', 'دیجیتال مارکتینگ']
       ];
@@ -1886,18 +1899,25 @@ const rstEngine = (() => {
     low: 'پیشنهادی'
   };
 
-  const toneColor = tone => {
-    if (tone === 'strong') return 'var(--green)';
-    if (tone === 'good') return 'var(--green)';
+  const toneAttr = tone => {
+    if (tone === 'strong' || tone === 'good') return 'ok';
+    if (tone === 'warn') return 'warn';
+    return 'err';
+  };
+
+  const toneVar = tone => {
+    if (tone === 'strong' || tone === 'good') return 'var(--ok-fg)';
     if (tone === 'warn') return 'var(--warn-fg)';
     return 'var(--err)';
   };
 
-  const formatBdiText = s => {
-    const raw = String(s ?? '');
-    // Wrap Latin tech tokens in <bdi> while preserving Persian separators outside.
-    return escHtml(raw).replace(/\b([A-Za-z][A-Za-z0-9+#.\-/]{1,}(?:\s+[A-Za-z0-9+#.\-/]+)*)\b/g, m => `<bdi>${m}</bdi>`);
-  };
+  const formatBdiText = s => escHtml(s).replace(/&(?:amp|lt|gt|quot|#39);|(?<![A-Za-z0-9&])((?:\.NET|[A-Za-z][A-Za-z0-9+#.\-/]*)(?:\s+[A-Za-z0-9+#.\-/]+)*)/gi, (m, lat) => {
+    if (!lat) return m;
+    const trimmed = lat.replace(/[.\-/]+$/, '');
+    if (trimmed.length < 2) return m;
+    const tail = lat.slice(trimmed.length);
+    return `<bdi>${trimmed}</bdi>${tail}`;
+  });
 
   function renderRoastHtml(report, options = {}) {
     if (!report || typeof report !== 'object') {
@@ -1906,7 +1926,7 @@ const rstEngine = (() => {
 
     const score = Math.max(0, Math.min(100, Math.round(Number(report.score) || 0)));
     const offset = (RING_CIRCUMFERENCE * (1 - score / 100)).toFixed(2);
-    const ringStroke = toneColor(report.tone);
+    const ringTone = toneAttr(report.tone);
     const grade = escHtml(report.grade || 'D');
     const gradeLabel = escHtml(report.gradeLabel || '');
     const title = escHtml(report.title || 'برآورد آمادگی رزومه');
@@ -1923,25 +1943,25 @@ const rstEngine = (() => {
         </div>`;
       }
       const val = Math.max(0, Math.min(100, Math.round(Number(d.score) || 0)));
-      const barColor = toneColor(d.status);
+      const dTone = toneAttr(d.status);
       return `<div class="kc-roast-dim">
         <div class="kc-roast-dim-head">
           <span>${escHtml(d.label)}</span>
           <strong class="kc-roast-num">${toFaDigits(val)}٪</strong>
         </div>
         <div class="kc-roast-bar" role="progressbar" aria-valuenow="${val}" aria-valuemin="0" aria-valuemax="100" aria-label="${escHtml(d.label)}: ${toFaDigits(val)} درصد">
-          <span class="kc-roast-bar-fill" style="width:${val}%;background:${barColor}"></span>
+          <span class="kc-roast-bar-fill kc-roast-bar-${dTone}" data-tone="${dTone}" style="width:${val}%;background:${toneVar(d.status)}"></span>
         </div>
         ${d.reason ? `<p class="kc-roast-dim-note">${formatBdiText(d.reason)}</p>` : ''}
       </div>`;
     }).join('');
 
-    const deduction = Number(report.integrityDeduction) || 0;
+    const deduction = Math.abs(Number(report.integrityDeduction) || 0);
     const integrityHtml = Array.isArray(report.integrityFlags) && report.integrityFlags.length
       ? `<div class="kc-roast-block kc-roast-alert" role="alert">
-          <h3>هشدارهای یکپارچگی متن (${toFaDigits(-deduction)} امتیاز)</h3>
+          <h3>هشدارهای یکپارچگی متن (<bdi dir="ltr">-${toFaDigits(deduction)}</bdi> امتیاز)</h3>
           <ul class="kc-roast-list">
-            ${report.integrityFlags.map(f => `<li><strong>${escHtml(f.label)}</strong> (${toFaDigits(-f.deduction)}) · ${formatBdiText(f.detail)}${f.quote ? ` <q dir="auto">${escHtml(f.quote)}</q>` : ''}</li>`).join('')}
+            ${report.integrityFlags.map(f => `<li><strong>${escHtml(f.label)}</strong> (<bdi dir="ltr">-${toFaDigits(Math.abs(Number(f.deduction) || 0))}</bdi>) · ${formatBdiText(f.detail)}${f.quote ? ` <q dir="auto">${escHtml(f.quote)}</q>` : ''}</li>`).join('')}
           </ul>
         </div>`
       : '';
@@ -1962,7 +1982,7 @@ const rstEngine = (() => {
             ${report.quickWins.map(w => `<li class="kc-roast-win kc-roast-win-${escHtml(w.priority || 'medium')}">
               <div class="kc-roast-win-top">
                 <strong>${formatBdiText(w.title)}</strong>
-                <span class="kc-roast-lift" aria-label="افزایش تخمینی ${escHtml(w.estimatedLift || '')}">${escHtml(w.estimatedLift || '')}</span>
+                <span class="kc-roast-lift" aria-label="افزایش تخمینی ${escHtml(w.estimatedLift || '')}"><bdi dir="ltr">${escHtml(w.estimatedLift || '')}</bdi></span>
               </div>
               <p>${formatBdiText(w.detail)} <span class="kc-roast-muted">(${escHtml(PRIORITY_LABELS[w.priority] || '')})</span></p>
             </li>`).join('')}
@@ -1983,9 +2003,9 @@ const rstEngine = (() => {
       ? `<div class="kc-roast-block kc-roast-job">
           <h3>تطبیق با آگهی هدف${report.jobMatch.title ? `: <bdi>${escHtml(report.jobMatch.title)}</bdi>` : ''}</h3>
           <div class="kc-roast-tags">
-            ${report.jobMatch.directMatches.map(m => `<span class="kc-roast-chip kc-roast-chip-hit"><bdi>${escHtml(m.skill)}</bdi> · ${m.matchType === 'exact' ? 'دقیق' : 'دوزبانه'}</span>`).join('')}
-            ${report.jobMatch.adjacentMatches.map(m => `<span class="kc-roast-chip kc-roast-chip-adj"><bdi>${escHtml(m.skill)}</bdi> · نزدیک به <bdi>${escHtml(m.via)}</bdi></span>`).join('')}
-            ${report.jobMatch.missingKeywords.map(m => `<span class="kc-roast-chip kc-roast-chip-miss"><bdi>${escHtml(m.skill)}</bdi> · ${escHtml(m.label || MISSING_LABEL_FA)}</span>`).join('')}
+            ${(report.jobMatch.directMatches || []).map(m => `<span class="kc-roast-chip kc-roast-chip-hit"><bdi>${escHtml(m.skill)}</bdi> · ${m.matchType === 'exact' ? 'دقیق' : 'دوزبانه'}</span>`).join('')}
+            ${(report.jobMatch.adjacentMatches || []).map(m => `<span class="kc-roast-chip kc-roast-chip-adj"><bdi>${escHtml(m.skill)}</bdi> · نزدیک به <bdi>${escHtml(m.via)}</bdi></span>`).join('')}
+            ${(report.jobMatch.missingKeywords || []).map(m => `<span class="kc-roast-chip kc-roast-chip-miss"><bdi>${escHtml(m.skill)}</bdi> · ${escHtml(m.label || MISSING_LABEL_FA)}</span>`).join('')}
           </div>
         </div>`
       : '';
@@ -2025,10 +2045,10 @@ const rstEngine = (() => {
 
     return `<section class="kc-roast" dir="rtl" aria-label="${title}">
   <header class="kc-roast-hero">
-    <div class="kc-ring-wrap" role="img" aria-label="${ariaSummary}">
+    <div class="kc-ring-wrap kc-ring" data-tone="${ringTone}" role="img" aria-label="${ariaSummary}">
       <svg class="kc-ring-svg" width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
-        <circle class="kc-ring-track" cx="44" cy="44" r="36" fill="none" stroke="var(--line)" stroke-width="7"></circle>
-        <circle class="kc-ring-fill" cx="44" cy="44" r="36" fill="none" stroke="${ringStroke}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="${offset}" style="--pct:${score}"></circle>
+        <circle class="kc-ring-track" cx="44" cy="44" r="36" fill="none" stroke-width="7"></circle>
+        <circle class="kc-ring-fill" cx="44" cy="44" r="36" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="${offset}" style="--pct:${score}"></circle>
       </svg>
       <span class="kc-ring-score">${toFaDigits(score)}٪</span>
     </div>

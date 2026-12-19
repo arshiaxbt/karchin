@@ -18,25 +18,7 @@ export async function checkUX(browser, origin) {
       company: 'شرکت آزمون ' + i, skills: [], requiredSkills: [], preferredSkills: []
     }))
 
-    await ctx.addInitScript(() => {
-      const alerts=window.fixtureAlert={permissions:0,hits:0,deliveries:[]}
-      Object.defineProperty(window,'Notification',{configurable:true,value:class {
-        static permission='default'
-        static async requestPermission(){
-          alerts.permissions++
-          this.permission=alerts.permissions===1?'denied':'granted'
-          return this.permission
-        }
-        constructor(title, options){alerts.deliveries.push([title,options.body])}
-      }})
-      document.addEventListener('DOMContentLoaded',()=>{
-        const target=document.querySelector('#kc-notice')
-        if(target)new MutationObserver(()=>{
-          if(target.textContent.includes('یادآور آزمون'))alerts.hits++
-        }).observe(target,{childList:true,subtree:true,characterData:true})
-      })
-    })
-    let outage=false, added=0
+    let outage = false
     await ctx.route('**/*', async route => {
       const req = route.request()
       const url = new URL(req.url())
@@ -58,7 +40,7 @@ export async function checkUX(browser, origin) {
       assert.ok(target)
       Object.assign(target, { requiredSkills: ['CRM', 'SQL'], preferredSkills: ['Excel', 'Python'],
         skills: ['CRM', 'SQL', 'Excel', 'Python'] })
-      await route.fulfill({ json: { ...payload, jobs: [...extra, ...payload.jobs, ...Array.from({length:added},(_,i)=>({...target,company:"جدید "+i,url:"https://jobs.example.org/new/"+i}))] } })
+      await route.fulfill({ json: { ...payload, jobs: [...extra, ...payload.jobs] } })
     })
     const page = await ctx.newPage()
     page.setDefaultTimeout(5000)
@@ -98,13 +80,31 @@ export async function checkUX(browser, origin) {
     }
     await page.emulateMedia({colorScheme:'light'})
     await textContrast(page,'home')
-    await enter('all')
+
+    // V3 explicit theme switcher cycle (system -> dark -> light -> system)
+    const themeStates = []
+    for (let i = 0; i < 3; i++) {
+      await enter('theme')
+      themeStates.push(await page.evaluate(() => document.documentElement.dataset.theme || 'system'))
+    }
+    assert.deepEqual(themeStates, ['dark', 'light', 'system'])
+
+    // V3 removed-feature & single-CTA guards
+    assert.equal(await q('#kc-all').count(), 0)
+    assert.equal(await q('#kc-desk').count(), 0)
+    assert.equal(await q('#kc-discoverOpt').count(), 0)
+
+    // Enter multi-role text via #kc-tab-text to populate 10 Tehran jobs (replaces #kc-all)
+    await enter('tab-text')
+    await q('#kc-text').fill('کارشناس فروش تلفنی و امور اداری و برنامه‌نویس رابط کاربری (Frontend React TypeScript) و QA')
+    await enter('go')
     await cards.first().waitFor()
     assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-heading')
     assert.equal(await q('#kc-total').getAttribute('role'), 'status')
     await page.keyboard.press('Tab')
     assert.ok(await page.evaluate(() => document.activeElement.matches('button,a,input,summary,select') &&
       document.activeElement.matches(':focus-visible')), 'Keyboard reaches visible results control')
+    await textContrast(page,'results')
     await enter('openfilter')
     assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-role')
     await q('#kc-city').selectOption({label:'تهران'})
@@ -124,6 +124,8 @@ export async function checkUX(browser, origin) {
     await page.evaluate(() => { document.documentElement.style.fontSize='200%' })
     await fits('360 enlarged root type')
     await page.evaluate(v => { document.documentElement.style.fontSize=v },base)
+
+    // Scroll restoration across #kc-saved -> #kc-back
     const detail = cards.nth(7).locator('details').first()
     await detail.locator('summary').first().press('Enter')
     await page.waitForFunction(() => document.querySelectorAll('#kc-list article')[7]?.querySelector('details')?.open)
@@ -132,8 +134,6 @@ export async function checkUX(browser, origin) {
     await settle()
     const y = await page.evaluate(() => scrollY)
     assert.ok(y > 300)
-    // The header is not sticky. Avoid Playwright autoscrolling the viewport before
-    // the click so this probes the application's saved offset, not Playwright's.
     await q('#kc-saved').evaluate(e => e.click())
     await enter('back')
     await settle()
@@ -143,59 +143,57 @@ export async function checkUX(browser, origin) {
     assert.deepEqual(await cards.locator('h3').allTextContents(), titles)
     assert.ok(await detail.evaluate(e => e.open))
     assert.equal(await q('#kc-city').inputValue(),'تهران')
+
+    // Compare two roles side-by-side via #kc-compare -> #kc-decision
+    await cards.nth(0).locator('.kc-compare').click()
+    await cards.nth(1).locator('.kc-compare').click()
+    await enter('compare')
+    const grid = q('#kc-decision')
+    await grid.waitFor()
+    assert.ok(await grid.locator('th[scope="col"]').count() >= 3)
+    await enter('back')
+    await cards.first().waitFor()
+
+    // Sample evidence, strict filter recovery, no-match copy, and missing-skill honesty
     await enter('edit')
     await enter('sample')
     const hit = cards.filter({hasText:sales.title}).first()
     await hit.locator('summary').first().press('Enter')
     const proof = await hit.innerText()
-    for (const re of [/الزامی با شاهد در رزومه.*CRM/i,/الزامی، در متن شواهد کافی نیست.*SQL/i,
-      /مزیت مشترک.*Excel/i,/مزیت بدون شاهد.*Python/i,/حقوق اعلام نشده/]) assert.match(proof,re)
+    for (const re of [/الزامی با شاهد.*CRM/i,/الزامی بی‌شاهد.*SQL/i,
+      /مزیت مشترک.*Excel/i,/مزیت بی‌شاهد.*Python/i,/حقوق اعلام نشده/]) assert.match(proof,re)
     await enter('openfilter')
     await q('#kc-strict').check()
     await enter('apply')
     assert.equal(await cards.count(),0)
-    assert.match(await q('#kc-list').innerText(),/با این شرط/)
+    assert.match(await q('#kc-list').innerText(),/با این فیلترها|با این شرط/)
     await enter('openfilter')
     await enter('reset')
     await hit.waitFor()
     await enter('edit')
-    await enter('textbtn')
+    await enter('tab-text')
     await q('#kc-text').fill('تدریس ویولن کلاسیک و نوازندگی موسیقی برای هنرجویان کودک')
     await enter('go')
     assert.equal(await cards.count(),0)
     assert.match(await q('#kc-list').innerText(),/شواهد کافی/)
+
+    // Unlisted required skills must not fabricate required-skill claims
     await enter('edit')
-    await enter('all')
-    // Fresh server fixtures can be newer than the synthetic extensions.
-    if (!await cards.filter({ hasText: longTitle }).count()) await enter('more')
+    await enter('tab-text')
+    await q('#kc-text').fill('Frontend Developer (React + TypeScript) — برنامه‌نویس رابط کاربری')
+    await enter('go')
+    await cards.first().waitFor()
     const unknown = cards.filter({hasText:longTitle}).first()
     await unknown.locator('summary').first().press('Enter')
-    assert.match(await unknown.innerText(),/مهارت الزامی ثبت نشده/)
-    await enter('edit')
-    await enter('sample')
-    await hit.locator('summary').first().press('Enter')
-    await hit.getByRole('button',{name:/پیگیری و آمادگی/}).click()
-    const work = q('#kc-workspace')
-    const click = text => work.getByRole('button',{name:text,exact:true}).first().click()
-    const line = 'پاسخ به مشتریان در فروشگاه و ثبت سفارش'
-    await work.locator('textarea').first().fill(line)
-    await click('مرتب‌سازی و بررسی خوانایی')
-    await click('تأیید')
-    await click('نامهٔ معرفی')
-    const letter = await work.locator('textarea').first().inputValue()
-    assert.ok(letter.includes(line))
-    // The draft may cite a requirement as an employer question. It cannot turn that
-    // reference into the candidate's skill or invent the sample's prior experience.
-    const claims = letter.split('\n').filter(x => !x.includes('در آگهی به')).join('\n')
-    assert.doesNotMatch(claims,/CRM|SQL|Excel|Python|سه سال|[0-9۰-۹]+\s*سال/i)
-    assert.ok(!await page.evaluate(t => JSON.stringify(localStorage).includes(t),line))
+    const unknownText = await unknown.innerText()
+    assert.match(unknownText,/حقوق اعلام نشده/)
+    assert.doesNotMatch(unknownText,/الزامی با شاهد|الزامی بی‌شاهد/)
 
-    // Verify both consent and failure paths with deterministic local test doubles.
-    // Neither a real model download nor a real OS notification is allowed here.
+    // LinkedIn URL handoff, preference removal, contrast on filtered details, and offline retry
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#kc-city').options.length>1)
-    await enter('linkbtn')
-    await q('#kc-link').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
+    await enter('tab-text')
+    await q('#kc-text').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
     await page.waitForFunction(()=>document.querySelector('#kc-openprofile')?.href==='https://www.linkedin.com/in/kc-synthetic-fixture/')
     assert.equal(await q('#kc-openprofile').getAttribute('target'),'_blank')
     await enter('go')
@@ -215,82 +213,54 @@ export async function checkUX(browser, origin) {
     await hit.waitFor()
     assert.match(await q('#kc-chips').innerText(),/تبریز/)
     await hit.locator('summary').first().press('Enter')
-    assert.match(await hit.innerText(),/تفاوت با ترجیحات.*شهر|شهر.*(متفاوت|برآورده|ناهماهنگ)/)
+    assert.match(await hit.innerText(),/تفاوت\s*·\s*شهر|تفاوت با ترجیحات.*شهر|شهر.*(متفاوت|برآورده|ناهماهنگ)/)
     await textContrast(page,'filtered details')
     const heading = await hit.locator('h3').innerText()
     outage=true
     await enter('sync')
     await q('#kc-offline').waitFor({state:'visible'})
     await q('#kc-retry').waitFor()
-    assert.equal(await q('#kc-text').inputValue(),cv)
+    assert.equal(await q('#kc-text').evaluate(e=>e.value),cv)
     assert.match(await q('#kc-chips').innerText(),/تبریز/)
     outage=false
     await enter('retry')
     await q('#kc-offline').waitFor({state:'hidden'})
     await hit.waitFor()
     assert.equal(await hit.locator('h3').innerText(),heading)
-    assert.equal(await q('#kc-text').inputValue(),cv)
+    assert.equal(await q('#kc-text').evaluate(e=>e.value),cv)
     assert.equal(await q('#kc-city').inputValue(),'تبریز')
     assert.equal(await q('#kc-citymode').inputValue(),'prefer')
     console.log('UX isolated LinkedIn handoff, preference removal and retry passed')
-    await enter('desk')
-    await click('جست‌وجوهای من')
-    await click('افزودن جست‌وجو')
-    await work.locator('input[type=text]').nth(0).fill('یادآور آزمون')
-    await work.locator('input[type=text]').nth(1).fill('فروش')
-    const frequency=work.locator('select').filter({has:page.locator('option[value=poll]')}).first()
-    assert.equal(await frequency.inputValue(),'off')
-    await frequency.selectOption('poll')
-    await click('ذخیره در مرورگر')
-    await work.getByRole('button',{name:'توقف یادآوری'}).first().waitFor()
-    const poll = async () => {
-      const res=page.waitForResponse(r=>r.url().startsWith(origin+'/api/jobs')&&r.status()===200)
-      await enter('sync')
-      await res
-      await page.waitForFunction(()=>!document.querySelector('#kc-sync').disabled)
-      await settle()
-    }
-    assert.equal(await page.evaluate(()=>window.fixtureAlert.permissions),0)
-    await enter('notify')
-    await page.waitForFunction(()=>document.querySelector('#kc-notice').textContent.includes('اجازهٔ اعلان داده نشد'))
-    assert.equal(await q('#kc-notify').getAttribute('aria-pressed'),'false')
-    await enter('notify')
-    await page.waitForFunction(()=>document.querySelector('#kc-notify').getAttribute('aria-pressed')==='true')
-    await page.bringToFront()
-    added=1
-    await poll()
-    assert.match(await q('#kc-notice').innerText(),/یادآور آزمون.*۱/)
-    await poll()
-    assert.equal(await page.evaluate(()=>window.fixtureAlert.hits),1)
-    await click('توقف یادآوری')
-    added=2
-    await poll()
-    const alertStats=await page.evaluate(()=>window.fixtureAlert)
-    assert.deepEqual([alertStats.hits,alertStats.permissions,alertStats.deliveries.length],[1,2,1])
-    assert.doesNotMatch(JSON.stringify(alertStats.deliveries),/یادآور آزمون|فروش|KCPrivateMarker/)
-    await enter('notify')
-    assert.equal(await q('#kc-notify').getAttribute('aria-pressed'),'false')
-    await click('ویرایش')
-    await frequency.selectOption('poll')
-    await click('ذخیره در مرورگر')
-    await work.getByRole('button',{name:'توقف یادآوری'}).first().waitFor()
-    added=3
-    await poll()
-    // The saved search is active again. In-page results continue, OS alerts stay off.
-    const resumed=await page.evaluate(()=>window.fixtureAlert)
-    assert.deepEqual([resumed.hits,resumed.permissions,resumed.deliveries.length],[2,2,1])
-    console.log('UX mock browser alerts: denied then consented; unique generic delivery, repeat suppressed, pause and opt-out')
+
+    // V3 MCP, Roast & Share Card modal checks + focus return
+    await enter('mcp-open')
+    await q('#kc-mcp-modal').waitFor({ state: 'visible' })
+    assert.equal(await q('#kc-mcp-modal .kc-mcp-tile svg').count(), 4)
+    assert.ok((await q('#kc-mcp-cursor').getAttribute('href')).startsWith('cursor://'))
+    assert.ok((await q('#kc-mcp-vscode').getAttribute('href')).startsWith('vscode:mcp/install'))
+    await page.keyboard.press('Escape')
+    await q('#kc-mcp-modal').waitFor({ state: 'hidden' })
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-mcp-open')
+
+    await enter('roast-open')
+    await q('#kc-roast-modal').waitFor({ state: 'visible' })
+    assert.ok((await q('#kc-roast-body').innerText()).trim().length > 20)
+    await enter('roast-to-share')
+    await q('#kc-share-modal').waitFor({ state: 'visible' })
+    assert.deepEqual(await q('#kc-share-canvas').evaluate(c => [c.width, c.height]), [1200, 630])
+    await enter('share-close')
+    await q('#kc-share-modal').waitFor({ state: 'hidden' })
+
     assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/KCPrivateMarker|kc-synthetic-fixture/)
-    console.log('UX explicit local alert, no duplicates, pause, no unsolicited permission request')
     assert.deepEqual(errors,[])
-    console.log('UX checks passed: keyboard, evidence, strict recovery, no matches, workspace fidelity')
+    console.log('UX checks passed: keyboard, contrast, zoom reflow, evidence, strict recovery, comparison, modals, no matches')
   } finally {
     await ctx.close()
   }
 }
 
-// Contrast for normal-size text over solid backgrounds. Do not guess the color
-// behind gradients, translucent layers or photos. Report measured scope only.
+// Contrast for normal-size non-decorative text over solid backgrounds.
+// Skip aria-hidden elements (e.g. decorative separators) and gradients/translucent layers.
 async function textContrast(page, state) {
   for (const colorScheme of ['light','dark']) {
     await page.emulateMedia({colorScheme})
@@ -300,6 +270,7 @@ async function textContrast(page, state) {
         .reduce((sum,x,i) => sum + x*[.2126,.7152,.0722][i],0)
       const ratios = [], failures = []
       for (const e of document.querySelectorAll('#karchin :is(p,button,summary,a,label,h3,span)')) {
+        if (e.getAttribute('aria-hidden') === 'true' || e.closest('[aria-hidden="true"]')) continue
         const style = getComputedStyle(e)
         if (!e.offsetWidth || !e.offsetHeight || e.matches(':disabled') ||
           !e.innerText.trim() || parseFloat(style.fontSize)>=24 ||

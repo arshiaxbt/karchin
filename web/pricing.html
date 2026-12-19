@@ -4,740 +4,1022 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#103b39">
-<title>تعرفه‌ها و اشتراک کارچین | دسترسی زودهنگام</title>
-<meta name="description" content="تعرفه‌های شفاف کارچین: جست‌وجو و تطبیق محلی رزومه همیشه رایگان، طرح کارچین پلاس برای شکار فوری فرصت‌ها و ثبت آگهی رایگان برای کارفرمایان.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='12' fill='%23103b39'/%3E%3Cpath d='M8 17l13-8 13 8-13 8z' fill='%23ffd16b'/%3E%3Cpath d='M8 24l13 8 13-8' stroke='%23ffffff' stroke-width='3.3' stroke-linejoin='round' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#FAFAF9">
+<title>تعرفه‌های کارچین | رایگان همیشگی و کارچین پلاس</title>
+<meta name="description" content="تعرفه‌های شفاف کارچین: تطبیق نامحدود رزومه و لینکدین همیشه رایگان و اشتراک کارچین پلاس برای شکار فوری فرصت‌ها.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='11' fill='%234F46E5'/%3E%3Cpath d='M10 16.5l10-5.5 10 5.5-10 5.5z' fill='%23FFFFFF'/%3E%3Cpath d='M10 23l10 5.5 10-5.5' stroke='%23FFFFFF' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.88'/%3E%3Ccircle cx='30' cy='11' r='3.5' fill='%23FB923C'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<script>try{var t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>(()=>{try{const t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch{}})();</script>
 <style>
-:root{
- color-scheme:light;
- --bg:#f6f7f3;
- --paper:#ffffff;
- --surface-alt:#eef2ee;
- --ink:#0f2c2a;
- --dim:#46615a;
- --green:#00604c;
- --wash:#e3f2ea;
- --line:#d2ded7;
- --input-line:#738b82;
- --lime:#ffd16b;
- --lime-ink:#103b39;
- --action-bg:#103b39;
- --action-fg:#ffffff;
- --action-hover:#145b4d;
- --ok-bg:#ddf4e8;
- --ok-fg:#085942;
- --warn-bg:#fef4dc;
- --warn-fg:#754600;
- --err-bg:#fdf0eb;
- --err:#a73a17;
- --shadow-sm:0 1px 3px rgba(15,44,42,.06),0 1px 2px rgba(15,44,42,.04);
- --shadow-md:0 10px 28px -16px rgba(15,44,42,.18),0 2px 6px rgba(15,44,42,.05);
- --r-sm:10px;
- --r-md:14px;
- --r-lg:20px;
- --ease:cubic-bezier(0.2,0,0,1);
- --dur:160ms;
- --font-ui:'Vazirmatn',Tahoma,Arial,sans-serif;
- --text-heading:1.25rem;
- --text-body:1rem;
- --text-sm:.84rem;
+body{margin:0;background:#FAFAF9;color:#09090B}
+@media(prefers-color-scheme:dark){html:not([data-theme="light"]) body{background:#09090B;color:#FAFAFA}}
+html[data-theme="dark"] body{background:#09090B;color:#FAFAFA}
+html[data-theme="light"] body{background:#FAFAF9;color:#09090B}
+#karchin{min-height:100vh}
+</style>
+<style>
+#karchin, :root {
+  color-scheme: light;
+  --bg: #FAFAF9;
+  --paper: #FFFFFF;
+  --surface-2: #F4F4F5;
+  --surface-glass: rgba(255, 255, 255, 0.78);
+  --ink: #09090B;
+  --muted: #52525B;
+  --line: #E4E4E7;
+  --line-input: #71717A;
+  --brand: #4F46E5;
+  --brand-hover: #4338CA;
+  --brand-fill: #4F46E5;
+  --brand-fill-hover: #4338CA;
+  --brand-fg: #FFFFFF;
+  --brand-soft: #EEF2FF;
+  --brand-soft-hover: #E0E7FF;
+  --brand-soft-ink: #4338CA;
+  --accent-warm: #EA580C;
+  --accent-warm-text: #C2410C;
+  --accent-warm-soft: #FFF7ED;
+  --ok: #047857;
+  --ok-bg: #ECFDF5;
+  --err: #B91C1C;
+  --err-bg: #FEF2F2;
+  --orb-1: rgba(79, 70, 229, 0.12);
+  --orb-2: rgba(234, 88, 12, 0.08);
+  --spotlight: rgba(79, 70, 229, 0.10);
+  --spotlight-border: rgba(79, 70, 229, 0.38);
+  --shadow-xs: 0 1px 2px rgba(9, 9, 11, 0.04);
+  --shadow-sm: 0 2px 6px -1px rgba(9, 9, 11, 0.05), 0 1px 2px -1px rgba(9, 9, 11, 0.04);
+  --shadow-md: 0 12px 32px -12px rgba(9, 9, 11, 0.12), 0 2px 6px -1px rgba(9, 9, 11, 0.04);
+  --shadow-brand: 0 10px 28px -10px rgba(79, 70, 229, 0.38);
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 20px;
+  --r-pill: 999px;
+  --font-ui: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+  --text-heading: 1.125rem;
+  --text-body: 0.9375rem;
+  --text-sm: 0.8125rem;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-quick: 180ms;
 }
-@media(prefers-color-scheme:dark){
- :root:not([data-theme="light"]){
-  color-scheme:dark;
-  --bg:#0c1f1c;
-  --paper:#142d29;
-  --surface-alt:#102622;
-  --ink:#eefaf4;
-  --dim:#b8d3ca;
-  --green:#7ce4c0;
-  --wash:#1e4239;
-  --line:#345c51;
-  --input-line:#679789;
-  --lime:#ffd16b;
-  --lime-ink:#0f2c2a;
-  --action-bg:#1e8065;
-  --action-fg:#ffffff;
-  --action-hover:#166852;
-  --ok-bg:#173f33;
-  --ok-fg:#8df0cb;
-  --warn-bg:#3a2e14;
-  --warn-fg:#ffd982;
-  --err-bg:#3b1f18;
-  --err:#ffa88a;
-  --shadow-sm:0 1px 3px rgba(0,0,0,.28);
-  --shadow-md:0 12px 30px -16px rgba(0,0,0,.48);
- }
+
+@media (prefers-color-scheme: dark) {
+  #karchin:not([data-theme="light"]),
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #09090B;
+    --paper: #111114;
+    --surface-2: #18181B;
+    --surface-glass: rgba(17, 17, 20, 0.78);
+    --ink: #FAFAFA;
+    --muted: #A1A1AA;
+    --line: #27272A;
+    --line-input: #71717A;
+    --brand: #818CF8;
+    --brand-hover: #A5B4FC;
+    --brand-fill: #4F46E5;
+    --brand-fill-hover: #5B52F0;
+    --brand-fg: #FFFFFF;
+    --brand-soft: #1E1B4B;
+    --brand-soft-hover: #262457;
+    --brand-soft-ink: #A5B4FC;
+    --accent-warm: #FB923C;
+    --accent-warm-text: #FB923C;
+    --accent-warm-soft: #2C1509;
+    --ok: #34D399;
+    --ok-bg: #06281E;
+    --err: #FCA5A5;
+    --err-bg: #2D1114;
+    --orb-1: rgba(99, 102, 241, 0.18);
+    --orb-2: rgba(251, 146, 60, 0.10);
+    --spotlight: rgba(129, 140, 248, 0.12);
+    --spotlight-border: rgba(129, 140, 248, 0.45);
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 14px 36px -12px rgba(0, 0, 0, 0.60);
+    --shadow-brand: 0 10px 30px -10px rgba(79, 70, 229, 0.55);
+  }
 }
-[data-theme="dark"]{
- color-scheme:dark;
- --bg:#0c1f1c;
- --paper:#142d29;
- --surface-alt:#102622;
- --ink:#eefaf4;
- --dim:#b8d3ca;
- --green:#7ce4c0;
- --wash:#1e4239;
- --line:#345c51;
- --input-line:#679789;
- --lime:#ffd16b;
- --lime-ink:#0f2c2a;
- --action-bg:#1e8065;
- --action-fg:#ffffff;
- --action-hover:#166852;
- --ok-bg:#173f33;
- --ok-fg:#8df0cb;
- --warn-bg:#3a2e14;
- --warn-fg:#ffd982;
- --err-bg:#3b1f18;
- --err:#ffa88a;
- --shadow-sm:0 1px 3px rgba(0,0,0,.28);
- --shadow-md:0 12px 30px -16px rgba(0,0,0,.48);
+
+#karchin[data-theme="dark"],
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09090B;
+  --paper: #111114;
+  --surface-2: #18181B;
+  --surface-glass: rgba(17, 17, 20, 0.78);
+  --ink: #FAFAFA;
+  --muted: #A1A1AA;
+  --line: #27272A;
+  --line-input: #71717A;
+  --brand: #818CF8;
+  --brand-hover: #A5B4FC;
+  --brand-fill: #4F46E5;
+  --brand-fill-hover: #5B52F0;
+  --brand-fg: #FFFFFF;
+  --brand-soft: #1E1B4B;
+  --brand-soft-hover: #262457;
+  --brand-soft-ink: #A5B4FC;
+  --accent-warm: #FB923C;
+  --accent-warm-text: #FB923C;
+  --accent-warm-soft: #2C1509;
+  --ok: #34D399;
+  --ok-bg: #06281E;
+  --err: #FCA5A5;
+  --err-bg: #2D1114;
+  --orb-1: rgba(99, 102, 241, 0.18);
+  --orb-2: rgba(251, 146, 60, 0.10);
+  --spotlight: rgba(129, 140, 248, 0.12);
+  --spotlight-border: rgba(129, 140, 248, 0.45);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 2px 8px -2px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 14px 36px -12px rgba(0, 0, 0, 0.60);
+  --shadow-brand: 0 10px 30px -10px rgba(79, 70, 229, 0.55);
 }
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{
- margin:0;
- background:var(--bg);
- color:var(--ink);
- font:400 var(--text-body)/1.7 var(--font-ui);
- overflow-wrap:anywhere;
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 var(--text-body)/1.65 var(--font-ui);
+  overflow-wrap: anywhere;
 }
-.wrap{
- max-width:1120px;
- margin:auto;
- padding:14px clamp(16px,4vw,36px) 48px;
+
+#karchin {
+  min-height: 100vh;
+  background:
+    radial-gradient(640px circle at 85% -6%, var(--orb-1), transparent 65%),
+    radial-gradient(520px circle at 12% 12%, var(--orb-2), transparent 65%),
+    var(--bg);
 }
-:focus-visible{
- outline:3px solid var(--green);
- outline-offset:3px;
- scroll-margin-top:88px;
+
+:focus-visible {
+  outline: 2.5px solid var(--brand);
+  outline-offset: 2px;
+  scroll-margin-top: 84px;
 }
-button,a,input,select,textarea,summary{font:inherit;color:inherit}
-button,a,select,summary{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.num{font-variant-numeric:tabular-nums}
-/* Masthead */
-.mast{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:12px;
- padding-bottom:12px;
- border-bottom:1px solid var(--line);
- flex-wrap:wrap;
+
+button, a, input, select, summary {
+  font: inherit;
+  color: inherit;
 }
-.brand{
- display:inline-flex;
- align-items:center;
- gap:8px;
- font-size:1.45rem;
- font-weight:900;
- letter-spacing:-.04em;
- text-decoration:none;
- color:var(--ink);
- min-height:44px;
- padding:4px 2px;
- white-space:nowrap;
+
+button, a, select, summary {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.mast-nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.nav-link{
- display:inline-flex;
- align-items:center;
- justify-content:center;
- min-height:44px;
- padding:8px 12px;
- border-radius:11px;
- font-size:.9rem;
- font-weight:600;
- text-decoration:none;
- color:var(--dim);
- white-space:nowrap;
- transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease);
+
+.num { font-variant-numeric: tabular-nums; }
+
+/* Streamlined 60px Navbar */
+#karchin .mast {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: 60px;
+  padding-inline: clamp(14px, 3vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-glass);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--line);
 }
-.nav-link:hover{background:var(--wash);color:var(--green)}
-.nav-link[aria-current="page"]{background:var(--wash);color:var(--green);font-weight:700}
-#kc-theme{
- display:inline-flex;
- align-items:center;
- justify-content:center;
- gap:6px;
- min-height:44px;
- min-width:44px;
- padding:6px 12px;
- border-radius:12px;
- border:1px solid var(--input-line);
- background:var(--paper);
- color:var(--ink);
- font-size:var(--text-sm);
- font-weight:600;
+
+#karchin .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  text-decoration: none;
+  color: var(--ink);
+  min-height: 40px;
+  white-space: nowrap;
 }
-#kc-theme:hover{background:var(--wash);border-color:var(--green);color:var(--green)}
-/* Hero & Early Access Banner */
-.hero{margin:28px 0 18px;max-width:780px}
-h1{
- margin:0 0 8px;
- font-size:clamp(1.6rem,3.6vw,2.35rem);
- font-weight:900;
- line-height:1.3;
- letter-spacing:-.02em;
+
+#karchin .mast nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
 }
-h1 span{color:var(--green)}
-.lead{margin:0;color:var(--dim);font-size:var(--text-body)}
-h2{margin:0 0 12px;font-size:var(--text-heading);font-weight:800;line-height:1.4}
-.early-banner{
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:10px;
- padding:12px 16px;
- border-radius:var(--r-md);
- background:var(--warn-bg);
- color:var(--warn-fg);
- font-size:var(--text-sm);
- font-weight:700;
- margin-bottom:20px;
+
+#karchin .nav-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 11px;
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: background-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
-/* Pricing Grid */
-.tier-grid{
- display:grid;
- grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));
- gap:16px;
- align-items:stretch;
- margin-bottom:24px;
+
+#karchin .nav-link:hover {
+  background: var(--surface-2);
+  color: var(--ink);
 }
-.tier-card{
- background:var(--paper);
- border:1px solid var(--line);
- border-radius:var(--r-lg);
- padding:22px;
- box-shadow:var(--shadow-sm);
- display:flex;
- flex-direction:column;
- gap:14px;
+
+#karchin .nav-link[aria-current="page"] {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+  font-weight: 700;
 }
-.tier-card.is-popular{
- border:2px solid var(--green);
- box-shadow:var(--shadow-md);
+
+#karchin #kc-theme {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  flex-shrink: 0;
+  transition: background-color var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard);
 }
-.tier-head{
- display:flex;
- align-items:center;
- justify-content:space-between;
- gap:8px;
+
+#karchin #kc-theme:hover {
+  background: var(--brand-soft);
+  border-color: var(--brand);
+  color: var(--brand-soft-ink);
 }
-.tier-name{
- margin:0;
- font-size:var(--text-heading);
- font-weight:800;
+
+/* Main Container */
+#karchin .container {
+  max-width: 880px;
+  margin-inline: auto;
+  padding: clamp(22px, 4vw, 38px) clamp(14px, 3vw, 24px) 44px;
 }
-.pop-tag{
- padding:3px 10px;
- border-radius:999px;
- background:var(--lime);
- color:var(--lime-ink);
- font-size:.8rem;
- font-weight:800;
- white-space:nowrap;
+
+/* Hero */
+#karchin .hero {
+  margin-bottom: 22px;
 }
-.tier-summary{
- margin:0;
- font-size:var(--text-sm);
- color:var(--dim);
+
+#karchin h1 {
+  margin: 0 0 6px;
+  font-size: clamp(1.65rem, 3.6vw, 2.35rem);
+  font-weight: 900;
+  line-height: 1.28;
+  letter-spacing: -0.03em;
+  color: var(--ink);
 }
-.tier-price{
- font-size:clamp(1.45rem,2.8vw,1.95rem);
- font-weight:900;
- color:var(--ink);
- line-height:1.25;
+
+#karchin h1 .accent {
+  color: var(--brand);
 }
-.tier-period{
- font-size:var(--text-sm);
- font-weight:600;
- color:var(--dim);
- margin-top:2px;
+
+#karchin .lead {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-body);
 }
-/* Segmented Billing Selector */
-.seg-wrap{
- display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));
- gap:4px;
- padding:4px;
- border-radius:12px;
- background:var(--surface-alt);
- border:1px solid var(--line);
+
+#karchin h2 {
+  margin: 0 0 12px;
+  font-size: var(--text-heading);
+  font-weight: 800;
+  line-height: 1.4;
 }
-.seg-btn{
- min-height:44px;
- padding:6px 4px;
- border-radius:9px;
- border:0;
- background:transparent;
- color:var(--dim);
- font-size:.8125rem;
- font-weight:700;
- line-height:1.3;
- transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease);
+
+/* 2-Column Seeker Pricing Grid */
+#karchin .tier-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 18px;
 }
-.seg-btn[aria-pressed="true"]{
- background:var(--action-bg);
- color:var(--action-fg);
+
+#karchin .tier-card {
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  transition: border-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard);
 }
-.feat-list{
- list-style:none;
- margin:0;
- padding:12px 0 0;
- border-top:1px solid var(--line);
- display:flex;
- flex-direction:column;
- gap:8px;
- font-size:.93rem;
+
+#karchin .tier-card.is-popular {
+  border: 1.5px solid var(--brand);
+  box-shadow: var(--shadow-md);
 }
-.feat-list li{
- display:flex;
- align-items:flex-start;
- gap:8px;
+
+@media (hover: hover) and (pointer: fine) {
+  #karchin .tier-card {
+    background-image: radial-gradient(280px circle at var(--mx, -320px) var(--my, -320px), var(--spotlight), transparent 70%);
+  }
+  #karchin .tier-card:hover {
+    border-color: var(--spotlight-border);
+  }
 }
-.feat-check{
- color:var(--green);
- flex-shrink:0;
- margin-top:4px;
+
+#karchin .tier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
-.tier-actions{
- margin-top:auto;
- display:flex;
- flex-direction:column;
- gap:8px;
- padding-top:8px;
+
+#karchin .tier-name {
+  margin: 0;
+  font-size: var(--text-heading);
+  font-weight: 800;
+  color: var(--ink);
 }
-.btn-primary,.btn-secondary,.btn-ghost{
- display:inline-flex;
- align-items:center;
- justify-content:center;
- gap:8px;
- min-height:44px;
- padding:10px 16px;
- border-radius:12px;
- font-weight:700;
- font-size:.95rem;
- text-decoration:none;
- border:1px solid transparent;
- transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),transform 120ms var(--ease);
+
+#karchin .pop-tag {
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--accent-warm-soft);
+  color: var(--accent-warm-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
 }
-.btn-primary{background:var(--action-bg);color:var(--action-fg)}
-.btn-primary:hover{background:var(--action-hover)}
-.btn-secondary{background:var(--wash);color:var(--green);border-color:var(--input-line)}
-.btn-secondary:hover{border-color:var(--green);background:var(--paper)}
-.btn-ghost{background:var(--paper);color:var(--ink);border-color:var(--input-line)}
-.btn-ghost:hover{background:var(--wash);color:var(--green);border-color:var(--green)}
-.btn-primary:active,.btn-secondary:active,.btn-ghost:active{transform:scale(.98)}
-.btn-primary:disabled{opacity:.65;cursor:wait}
-/* Waitlist Form */
-.surface{
- background:var(--paper);
- border:1px solid var(--line);
- border-radius:var(--r-lg);
- padding:22px;
- box-shadow:var(--shadow-sm);
- margin-bottom:20px;
+
+#karchin .tier-price {
+  font-size: clamp(1.45rem, 2.8vw, 1.9rem);
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.25;
 }
-.wl-grid{
- display:grid;
- grid-template-columns:repeat(2,minmax(0,1fr));
- gap:14px;
+
+#karchin .tier-period {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--muted);
+  margin-top: 2px;
 }
-.field{display:flex;flex-direction:column;gap:6px;min-width:0}
-.field.full{grid-column:1 / -1}
-.field label{font-size:var(--text-sm);font-weight:700;color:var(--ink)}
-.field input,.field select,.field textarea{
- width:100%;
- min-height:44px;
- padding:10px 12px;
- border-radius:12px;
- border:1px solid var(--input-line);
- background:var(--paper);
- color:var(--ink);
+
+/* Sliding Segmented Billing Switch */
+#karchin .seg-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
 }
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--green)}
-.field input[aria-invalid="true"]{border-color:var(--err);background:var(--err-bg)}
-.status-msg{
- margin-top:12px;
- padding:10px 14px;
- border-radius:12px;
- font-size:var(--text-sm);
- font-weight:700;
+
+#karchin .kc-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 9px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-xs);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 240ms var(--ease-enter), width 240ms var(--ease-enter);
 }
-.status-msg.ok{background:var(--ok-bg);color:var(--ok-fg)}
-.status-msg.err{background:var(--err-bg);color:var(--err)}
-/* FAQ */
-details.faq{
- background:var(--paper);
- border:1px solid var(--line);
- border-radius:var(--r-md);
- padding:4px 16px;
- margin-bottom:10px;
+
+#karchin .seg-btn {
+  position: relative;
+  z-index: 1;
+  min-height: 38px;
+  padding: 4px 4px;
+  border-radius: 9px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  transition: color var(--dur-quick) var(--ease-standard);
 }
-details.faq summary{
- min-height:44px;
- display:flex;
- align-items:center;
- justify-content:space-between;
- font-weight:700;
- list-style:none;
- padding:8px 0;
+
+#karchin .seg-btn[aria-pressed="true"] {
+  color: var(--ink);
 }
-details.faq summary::-webkit-details-marker{display:none}
-details.faq summary::after{content:"+";font-size:1.2rem;color:var(--green);font-weight:800}
-details.faq[open] summary::after{content:"−"}
-details.faq p{
- margin:0;
- padding:4px 0 14px;
- border-top:1px solid var(--line);
- font-size:.94rem;
- color:var(--dim);
+
+#karchin .feat-list {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: var(--text-body);
 }
+
+#karchin .feat-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+#karchin .feat-check {
+  color: var(--ok);
+  flex-shrink: 0;
+  margin-top: 4px;
+}
+
+#karchin .tier-actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+/* Buttons */
+#karchin .btn-primary,
+#karchin .btn-secondary {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: var(--text-body);
+  font-weight: 700;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color var(--dur-quick) var(--ease-standard), border-color var(--dur-quick) var(--ease-standard), color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard), transform 120ms var(--ease-standard);
+}
+
+#karchin .btn-primary {
+  background: var(--brand-fill);
+  color: var(--brand-fg);
+  box-shadow: var(--shadow-brand);
+}
+
+#karchin .btn-primary:hover {
+  background: var(--brand-fill-hover);
+}
+
+#karchin .btn-secondary {
+  background: var(--brand-soft);
+  color: var(--brand-soft-ink);
+}
+
+#karchin .btn-secondary:hover {
+  background: var(--brand-soft-hover);
+  border-color: var(--brand);
+}
+
+#karchin .btn-primary:active,
+#karchin .btn-secondary:active {
+  transform: scale(0.985);
+}
+
+#karchin .btn-primary:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* Compact Inline Waitlist Card */
+#karchin .waitlist-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 18px;
+}
+
+#karchin .wl-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-bottom: 14px;
+}
+
+#karchin .wl-head h2 { margin: 0; }
+
+#karchin .wl-sub {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
+#karchin .wl-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1.45fr 0.95fr auto;
+  gap: 10px;
+  align-items: end;
+}
+
+#karchin .field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+#karchin .field label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink);
+}
+
+#karchin .field input,
+#karchin .field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line-input);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-sm);
+}
+
+#karchin .field input:focus,
+#karchin .field select:focus {
+  border-color: var(--brand);
+}
+
+#karchin .field input[aria-invalid="true"] {
+  border-color: var(--err);
+  background: var(--err-bg);
+}
+
+#karchin .wl-submit-wrap .btn-primary {
+  min-height: 44px;
+  white-space: nowrap;
+  padding-inline: 18px;
+}
+
+#karchin .status-msg {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 11px;
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+#karchin .status-msg.ok {
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+#karchin .status-msg.err {
+  background: var(--err-bg);
+  color: var(--err);
+}
+
+/* Compact 2-Item FAQ */
+#karchin .faq-list {
+  display: grid;
+  gap: 8px;
+}
+
+#karchin details.faq {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 2px 16px;
+}
+
+#karchin details.faq summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--ink);
+  list-style: none;
+  padding: 6px 0;
+}
+
+#karchin details.faq summary::-webkit-details-marker { display: none; }
+
+#karchin details.faq summary::after {
+  content: "+";
+  font-size: 1.15rem;
+  color: var(--brand);
+  font-weight: 800;
+}
+
+#karchin details.faq[open] summary::after { content: "−"; }
+
+#karchin details.faq p {
+  margin: 0;
+  padding: 8px 0 12px;
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+
 /* Footer */
-.kc-foot{
- margin-top:36px;
- padding-top:18px;
- border-top:1px solid var(--line);
- display:flex;
- align-items:center;
- justify-content:space-between;
- flex-wrap:wrap;
- gap:12px;
- font-size:var(--text-sm);
- color:var(--dim);
+#karchin .kc-foot {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: var(--text-sm);
+  color: var(--muted);
 }
-.kc-foot-links{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.kc-foot-links a{color:var(--green);text-decoration:none;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
-.kc-foot-links a:hover{text-decoration:underline}
-@media(max-width:640px){
- .wl-grid{grid-template-columns:1fr}
- .tier-card,.surface{padding:16px}
+
+#karchin .kc-foot-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
 }
-@media(prefers-reduced-motion:reduce){
- *,*::before,*::after{
-  animation-duration:.01ms!important;
-  animation-iteration-count:1!important;
-  scroll-behavior:auto!important;
-  transition-duration:100ms!important;
- }
+
+#karchin .kc-foot-links a {
+  color: var(--brand);
+  text-decoration: none;
+  font-weight: 600;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+#karchin .kc-foot-links a:hover {
+  text-decoration: underline;
+  color: var(--brand-hover);
+}
+
+@media (max-width: 780px) {
+  #karchin .wl-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  #karchin .wl-submit-wrap {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 660px) {
+  #karchin .tier-grid {
+    grid-template-columns: 1fr;
+  }
+  #karchin .tier-card,
+  #karchin .waitlist-card {
+    padding: 16px;
+  }
+  #karchin .wl-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 400px) {
+  #karchin .mast { padding-inline: 10px; }
+  #karchin .nav-link { padding: 0 7px; font-size: 0.78rem; }
+  #karchin .brand { font-size: 1.12rem; gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #karchin *, #karchin *::before, #karchin *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 </style>
 </head>
 <body>
-<div class="wrap">
- <header class="mast">
-  <a class="brand" href="/" aria-label="کارچین، صفحه اصلی">
-   <svg width="34" height="34" viewBox="0 0 42 42" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="13" fill="#103b39" stroke="#3f7d6f" stroke-width="1"/><path d="M8 17l13-8 13 8-13 8z" fill="#ffd16b"/><path d="M8 24l13 8 13-8" stroke="#ffffff" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>
-   <span>کارچین</span>
-  </a>
-  <nav class="mast-nav" aria-label="ناوبری اصلی">
-   <a class="nav-link" href="/">جستجو</a>
-   <a class="nav-link" href="/salary">حقوق بازار</a>
-   <a class="nav-link" href="/post-job">ثبت آگهی رایگان</a>
-   <a class="nav-link" href="/mcp-guide">اتصال به هوش مصنوعی</a>
-   <a class="nav-link" href="/pricing" aria-current="page">تعرفه‌ها</a>
-   <button type="button" id="kc-theme" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم">
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-    <span id="kc-theme-label">سیستم</span>
-   </button>
-  </nav>
- </header>
+<div id="karchin">
+  <header class="mast">
+    <a class="brand" href="/" aria-label="کارچین، صفحه اصلی">
+      <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#4F46E5"/>
+        <path d="M10 16.5l10-5.5 10 5.5-10 5.5z" fill="#FFFFFF"/>
+        <path d="M10 23l10 5.5 10-5.5" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.88"/>
+        <circle cx="30" cy="11" r="3.5" fill="#FB923C"/>
+      </svg>
+      <span>کارچین</span>
+    </a>
+    <nav aria-label="ناوبری اصلی">
+      <a class="nav-link" href="/">جستجو</a>
+      <a class="nav-link" href="/mcp-guide">اتصال AI</a>
+      <a class="nav-link" href="/pricing" aria-current="page">تعرفه‌ها</a>
+      <button type="button" id="kc-theme" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </button>
+    </nav>
+  </header>
 
- <main id="main">
-  <section class="hero">
-   <h1>تعرفه‌های شفاف <span>کارچین</span></h1>
-   <p class="lead">جست‌وجوی شغل و تطبیق محلی رزومه همیشه رایگان است. اشتراک پلاس فقط برای سرعت بیشتر در شکار فرصت‌هاست.</p>
-  </section>
+  <main id="main" class="container">
+    <section class="hero">
+      <h1>تعرفه‌های شفاف <span class="accent">کارچین</span></h1>
+      <p class="lead">جستجو و تطبیق رزومه همیشه رایگان است؛ پلاس فقط برای سرعت بیشتر.</p>
+    </section>
 
-  <div class="early-banner" role="note">
-   <span>حالت دسترسی زودهنگام: ثبت‌نام در لیست انتظار برای دریافت تخفیف لانچ</span>
-   <a href="#waitlist" style="color:inherit;text-decoration:underline">ثبت‌نام سریع در لیست انتظار</a>
-  </div>
+    <section aria-label="طرح‌های کارجو">
+      <div class="tier-grid">
+        <article class="tier-card">
+          <div class="tier-head">
+            <h2 class="tier-name">رایگان همیشگی</h2>
+          </div>
+          <div>
+            <div class="tier-price num">۰ تومان</div>
+            <div class="tier-period">بدون نیاز به کارت یا ثبت‌نام</div>
+          </div>
+          <ul class="feat-list">
+            <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>تطبیق نامحدود رزومه و لینکدین با <span class="num">۹٬۶۰۰+</span> آگهی ایران</span></li>
+            <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>نقد اولیه رزومه (<bdi>ATS</bdi>)</span></li>
+            <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>کارت اشتراک‌گذاری و اتصال <bdi>MCP</bdi></span></li>
+          </ul>
+          <div class="tier-actions">
+            <a href="/" class="btn-secondary">شروع رایگان</a>
+          </div>
+        </article>
 
-  <section aria-labelledby="plans-heading">
-   <h2 id="plans-heading" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)">طرح‌های کارچین</h2>
-   <div class="tier-grid">
-    <!-- Tier 1: Free Forever -->
-    <article class="tier-card">
-     <div class="tier-head">
-      <h3 class="tier-name">رایگان همیشگی</h3>
-     </div>
-     <p class="tier-summary">تمام ابزارهای اصلی جست‌وجو و تطبیق رزومه با حریم خصوصی کامل</p>
-     <div>
-      <div class="tier-price num">۰ تومان</div>
-      <div class="tier-period">بدون نیاز به کارت یا ثبت‌نام</div>
-     </div>
-     <ul class="feat-list">
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>جست‌وجو در <span class="num">۹,۴۰۰+</span> آگهی ایران</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>تطبیق محلی رزومه در مرورگر</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>نقد اولیه رزومه (<bdi>ATS Roast</bdi>) و کارت اشتراک</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>بورد پیگیری و اتصال پایه <bdi>MCP</bdi></span></li>
-     </ul>
-     <div class="tier-actions">
-      <a href="/" class="btn-secondary">شروع رایگان</a>
-     </div>
-    </article>
+        <article class="tier-card is-popular">
+          <div class="tier-head">
+            <h2 class="tier-name">کارچین پلاس</h2>
+            <span class="pop-tag">محبوب‌ترین</span>
+          </div>
 
-    <!-- Tier 2: Karchin Plus -->
-    <article class="tier-card is-popular">
-     <div class="tier-head">
-      <h3 class="tier-name">کارچین پلاس</h3>
-      <span class="pop-tag">محبوب‌ترین</span>
-     </div>
-     <p class="tier-summary">برای شکار سریع‌تر فرصت‌های جدید و بهینه‌سازی دقیق رزومه</p>
+          <div class="seg-wrap" id="plus-seg" role="group" aria-label="انتخاب دوره کارچین پلاس">
+            <span class="kc-seg-thumb" aria-hidden="true"></span>
+            <button type="button" class="seg-btn" data-plan="plus_sprint" data-price="۱۴۹ هزار تومان" data-period="۱۴ روز · بدون تمدید خودکار" aria-pressed="false">۲ هفته‌ای</button>
+            <button type="button" class="seg-btn" data-plan="plus_monthly" data-price="۲۴۹ هزار تومان" data-period="۳۰ روز · بدون تمدید خودکار" aria-pressed="true">ماهانه</button>
+            <button type="button" class="seg-btn" data-plan="plus_quarterly" data-price="۵۹۰ هزار تومان" data-period="۳ ماهه · ۲۱٪ تخفیف" aria-pressed="false">۳ ماهه</button>
+          </div>
 
-     <div class="seg-wrap" role="group" aria-label="انتخاب دوره کارچین پلاس">
-      <button type="button" class="seg-btn" data-plan="plus_sprint" data-price="۱۴۹,۰۰۰ تومان" data-period="اسپرینت ۲ هفته‌ای (۱۴ روز · بدون تمدید خودکار)" aria-pressed="false">۲ هفته‌ای</button>
-      <button type="button" class="seg-btn" data-plan="plus_monthly" data-price="۲۴۹,۰۰۰ تومان" data-period="ماهانه (۳۰ روز · بدون تمدید خودکار)" aria-pressed="true">ماهانه</button>
-      <button type="button" class="seg-btn" data-plan="plus_quarterly" data-price="۵۹۰,۰۰۰ تومان" data-period="فصلی ۳ ماهه (۲۱٪ تخفیف)" aria-pressed="false">۳ ماهه</button>
-     </div>
+          <div>
+            <div id="plus-price" class="tier-price num">۲۴۹ هزار تومان</div>
+            <div id="plus-period" class="tier-period num">۳۰ روز · بدون تمدید خودکار</div>
+          </div>
 
-     <div>
-      <div id="plus-price" class="tier-price num">۲۴۹,۰۰۰ تومان</div>
-      <div id="plus-period" class="tier-period num">ماهانه (۳۰ روز · بدون تمدید خودکار)</div>
-     </div>
+          <ul class="feat-list">
+            <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>شکارچی فوری تلگرام (آگهی زیر <span class="num">۵</span> دقیقه)</span></li>
+            <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>بازنویسی نامحدود بولت‌های رزومه برای هر شغل</span></li>
+            <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>تحلیل عمیق شکاف مهارت</span></li>
+          </ul>
 
-     <ul class="feat-list">
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>شکارچی فوری تلگرام (آگهی زیر <span class="num">۵</span> دقیقه)</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>بازنویسی نامحدود بولت‌های رزومه برای هر شغل</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>آنالیز عمیق حقوق و مهارت‌های پرتقاضا</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>اولویت در ابزارهای هوشمند</span></li>
-     </ul>
-     <div class="tier-actions">
-      <button type="button" id="btn-join-plus" class="btn-primary">عضویت در لیست انتظار پلاس</button>
-     </div>
-    </article>
+          <div class="tier-actions">
+            <button type="button" id="btn-join-plus" class="btn-primary">عضویت در لیست انتظار</button>
+          </div>
+        </article>
+      </div>
+    </section>
 
-    <!-- Tier 3: Employers -->
-    <article class="tier-card">
-     <div class="tier-head">
-      <h3 class="tier-name">کارفرمایان و تیم‌های استخدام</h3>
-     </div>
-     <p class="tier-summary">انتشار مستقیم فرصت شغلی و جذب سریع‌تر متخصصان</p>
-     <div>
-      <div class="tier-price num">ثبت آگهی پایه رایگان</div>
-      <div class="tier-period num">پین ویژه در صدر نتایج: ۴۹۰,۰۰۰ تومان</div>
-     </div>
-     <ul class="feat-list">
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>ثبت آگهی مستقیم رایگان و اسکیما گوگل</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>پین ویژه در صدر نتایج جست‌وجو (<span class="num">۴۹۰</span> هزار تومان)</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>دسترسی به آمار حقوق و تقاضای بازار</span></li>
-      <li><svg class="feat-check" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>لینک مستقیم اپلای بدون واسطه</span></li>
-     </ul>
-     <div class="tier-actions">
-      <a href="/post-job" class="btn-secondary">ثبت آگهی رایگان</a>
-      <button type="button" id="btn-join-employer" class="btn-ghost">رزرو طرح ویژه در لیست انتظار</button>
-     </div>
-    </article>
-   </div>
-  </section>
+    <section id="waitlist" class="waitlist-card" aria-labelledby="wl-heading">
+      <div class="wl-head">
+        <h2 id="wl-heading">لیست انتظار دسترسی زودهنگام</h2>
+        <p class="wl-sub">با تخفیف لانچ هنگام باز شدن درگاه اطلاع می‌دهیم</p>
+      </div>
 
-  <section id="waitlist" class="surface" aria-labelledby="wl-heading">
-   <h2 id="wl-heading">ثبت‌نام در لیست انتظار دسترسی زودهنگام</h2>
-   <p class="tier-summary" style="margin-bottom:16px">ایمیل یا آیدی تلگرام خودت را بنویس تا هنگام فعال‌سازی درگاه، با تخفیف لانچ اطلاع بدهیم.</p>
+      <form id="wl-form" novalidate>
+        <div class="wl-grid">
+          <div class="field">
+            <label for="wl-plan">طرح انتخابی</label>
+            <select id="wl-plan" name="plan">
+              <option value="plus_sprint">۲ هفته‌ای · ۱۴۹ هزار تومان</option>
+              <option value="plus_monthly" selected>ماهانه · ۲۴۹ هزار تومان</option>
+              <option value="plus_quarterly">۳ ماهه · ۵۹۰ هزار تومان</option>
+            </select>
+          </div>
 
-   <form id="wl-form" novalidate>
-    <div class="wl-grid">
-     <div class="field">
-      <label for="wl-plan">طرح مورد نظر</label>
-      <select id="wl-plan" name="plan">
-       <option value="plus_sprint">کارچین پلاس · اسپرینت ۲ هفته‌ای (۱۴۹ هزار تومان)</option>
-       <option value="plus_monthly" selected>کارچین پلاس · ماهانه (۲۴۹ هزار تومان)</option>
-       <option value="plus_quarterly">کارچین پلاس · فصلی ۳ ماهه (۵۹۰ هزار تومان)</option>
-       <option value="employer_featured">کارفرمایان · پین ویژه آگهی</option>
-       <option value="employer_talent">کارفرمایان · استخر استعدادهای ناشناس</option>
-      </select>
-     </div>
+          <div class="field">
+            <label for="wl-contact">ایمیل یا آیدی تلگرام</label>
+            <input id="wl-contact" name="contact" type="text" dir="ltr" required maxlength="120" placeholder="you@example.com or @username" aria-describedby="wl-status">
+          </div>
 
-     <div class="field">
-      <label for="wl-contact">ایمیل یا آیدی تلگرام (<bdi>@username</bdi>)</label>
-      <input id="wl-contact" name="contact" type="text" dir="ltr" required maxlength="120" placeholder="you@example.com or @username" aria-describedby="wl-status">
-     </div>
+          <div class="field">
+            <label for="wl-role">عنوان شغلی (اختیاری)</label>
+            <input id="wl-role" name="role" type="text" dir="auto" maxlength="80" placeholder="مثلاً تحلیلگر داده">
+          </div>
 
-     <div class="field">
-      <label for="wl-role">نقش شغلی یا نام شرکت (اختیاری)</label>
-      <input id="wl-role" name="role" type="text" dir="auto" maxlength="80" placeholder="مثلاً تحلیلگر داده یا مدیر منابع انسانی">
-     </div>
+          <div class="wl-submit-wrap">
+            <button type="submit" id="wl-submit" class="btn-primary">ثبت در لیست انتظار</button>
+          </div>
+        </div>
+        <div id="wl-status" class="status-msg" hidden></div>
+      </form>
+    </section>
 
-     <div class="field">
-      <label for="wl-note">یادداشت کوتاه (اختیاری)</label>
-      <input id="wl-note" name="note" type="text" dir="auto" maxlength="280" placeholder="نیاز یا پیشنهاد خاصی داری؟">
-     </div>
+    <section class="faq-list" aria-label="پرسش‌های متداول">
+      <details class="faq">
+        <summary>چرا پرداخت آنلاین فعلاً غیرفعال است؟</summary>
+        <p>کارچین در مرحله دسترسی زودهنگام است؛ با ثبت‌نام در لیست انتظار، هنگام فعال‌سازی درگاه با تخفیف لانچ خبر می‌گیری.</p>
+      </details>
+      <details class="faq">
+        <summary>آیا تطبیق رزومه همیشه رایگان و خصوصی می‌ماند؟</summary>
+        <p>بله. تطبیق رزومه در مرورگر خودت انجام می‌شود، فایل رزومه ذخیره نمی‌شود و نسخه پایه همیشه رایگان است.</p>
+      </details>
+    </section>
+  </main>
 
-     <div class="field full">
-      <button type="submit" id="wl-submit" class="btn-primary">ثبت در لیست انتظار</button>
-     </div>
+  <footer class="kc-foot">
+    <span>کارچین · دسترسی آزاد به فرصت‌های شغلی ایران</span>
+    <div class="kc-foot-links">
+      <a href="/">جستجو</a>
+      <a href="/mcp-guide">اتصال AI</a>
+      <a href="/pricing">تعرفه‌ها</a>
     </div>
-    <div id="wl-status" class="status-msg" hidden></div>
-   </form>
-  </section>
-
-  <section aria-labelledby="faq-heading">
-   <h2 id="faq-heading">پرسش‌های متداول</h2>
-   <details class="faq">
-    <summary>چرا پرداخت آنلاین فعلاً غیرفعال است؟</summary>
-    <p>کارچین در مرحله دسترسی زودهنگام قرار دارد و فعلاً فقط ثبت‌نام لیست انتظار با تخفیف لانچ فعال است تا اتصال درگاه پرداخت با شفافیت کامل عرضه شود.</p>
-   </details>
-   <details class="faq">
-    <summary>آیا جستجوی شغل همیشه رایگان می‌ماند؟</summary>
-    <p>بله. جست‌وجوی تمام آگهی‌های ایران، تطبیق محلی رزومه، محاسبه‌گر حقوق و اتصال پایه MCP همیشه رایگان باقی می‌ماند.</p>
-   </details>
-   <details class="faq">
-    <summary>رزومه من روی سرور ذخیره می‌شود؟</summary>
-    <p>خیر. تمام پردازش و تطبیق رزومه به‌صورت محلی داخل مرورگر خودت انجام می‌شود و فایل رزومه به سرور ارسال یا ذخیره نمی‌شود.</p>
-   </details>
-  </section>
- </main>
-
- <footer class="kc-foot">
-  <span>کارچین · دسترسی آزاد به فرصت‌های شغلی ایران</span>
-  <div class="kc-foot-links">
-   <a href="/">جستجوی شغل</a>
-   <a href="/salary">حقوق بازار</a>
-   <a href="/post-job">ثبت آگهی</a>
-   <a href="/mcp-guide">اتصال MCP</a>
-  </div>
- </footer>
+  </footer>
 </div>
 
 <script>
 'use strict';
 (function(){
- const root = document.documentElement;
- const themeKey = 'kc-theme-v1';
- const themeCycle = ['system', 'dark', 'light'];
- const themeLabels = { system: 'سیستم', dark: 'تیره', light: 'روشن' };
- const themeIcons = {
-  system: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
-  dark: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
-  light: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
- };
- const themeBtn = document.getElementById('kc-theme');
- let currentTheme = 'system';
- function applyTheme(mode, save) {
-  currentTheme = themeCycle.includes(mode) ? mode : 'system';
-  if (currentTheme === 'system') delete root.dataset.theme;
-  else root.dataset.theme = currentTheme;
-  if (themeBtn) {
-   const label = themeLabels[currentTheme];
-   themeBtn.innerHTML = themeIcons[currentTheme] + '<span id="kc-theme-label">' + label + '</span>';
-   themeBtn.setAttribute('aria-label', 'تغییر پوسته: ' + label);
-   themeBtn.title = 'تغییر پوسته: ' + label;
-  }
-  const darkActive = currentTheme === 'dark' || (currentTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = darkActive ? '#0c1f1c' : '#103b39';
-  if (save) {
-   try {
-    if (currentTheme === 'system') localStorage.removeItem(themeKey);
-    else localStorage.setItem(themeKey, currentTheme);
-   } catch {}
-  }
- }
- try { applyTheme(localStorage.getItem(themeKey) || 'system', false); } catch { applyTheme('system', false); }
- if (themeBtn) themeBtn.addEventListener('click', () => applyTheme(themeCycle[(themeCycle.indexOf(currentTheme) + 1) % themeCycle.length], true));
+  const root = document.documentElement;
+  const themeKey = 'kc-theme-v1';
+  const themeCycle = ['system', 'dark', 'light'];
+  const themeLabels = { system: 'سیستم', dark: 'تیره', light: 'روشن' };
+  const themeIcons = {
+    system: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    dark: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    light: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+  };
+  const themeBtn = document.getElementById('kc-theme');
+  let currentTheme = 'system';
 
- // Segmented billing selector on Plus card
- const segBtns = Array.from(document.querySelectorAll('.seg-btn[data-plan]'));
- const plusPriceEl = document.getElementById('plus-price');
- const plusPeriodEl = document.getElementById('plus-period');
- const wlPlanSelect = document.getElementById('wl-plan');
- const wlContact = document.getElementById('wl-contact');
- const wlForm = document.getElementById('wl-form');
- const wlSubmit = document.getElementById('wl-submit');
- const wlStatus = document.getElementById('wl-status');
- let selectedPlusPlan = 'plus_monthly';
-
- for (const btn of segBtns) {
-  btn.addEventListener('click', () => {
-   selectedPlusPlan = btn.dataset.plan;
-   for (const b of segBtns) b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
-   if (plusPriceEl) plusPriceEl.textContent = btn.dataset.price;
-   if (plusPeriodEl) plusPeriodEl.textContent = btn.dataset.period;
-   if (wlPlanSelect) wlPlanSelect.value = selectedPlusPlan;
-  });
- }
-
- function jumpToWaitlist(planSlug) {
-  if (wlPlanSelect) wlPlanSelect.value = planSlug;
-  const section = document.getElementById('waitlist');
-  if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  if (wlContact) setTimeout(() => wlContact.focus({ preventScroll: true }), 180);
- }
-
- const joinPlusBtn = document.getElementById('btn-join-plus');
- const joinEmpBtn = document.getElementById('btn-join-employer');
- if (joinPlusBtn) joinPlusBtn.addEventListener('click', () => jumpToWaitlist(selectedPlusPlan));
- if (joinEmpBtn) joinEmpBtn.addEventListener('click', () => jumpToWaitlist('employer_featured'));
-
- function validContact(raw) {
-  const val = String(raw || '').trim();
-  const emailRx = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,120}\.[A-Za-z]{2,24}$/;
-  const tgRx = /^@[A-Za-z0-9_]{5,32}$/;
-  return emailRx.test(val) || tgRx.test(val);
- }
-
- if (wlForm) {
-  wlForm.addEventListener('submit', async e => {
-   e.preventDefault();
-   const contact = wlContact.value.trim();
-   wlContact.removeAttribute('aria-invalid');
-   wlStatus.hidden = true;
-
-   if (!validContact(contact)) {
-    wlContact.setAttribute('aria-invalid', 'true');
-    wlStatus.className = 'status-msg err';
-    wlStatus.setAttribute('role', 'alert');
-    wlStatus.textContent = 'لطفاً یک ایمیل معتبر یا آیدی تلگرام (@username) وارد کن.';
-    wlStatus.hidden = false;
-    wlContact.focus();
-    return;
-   }
-
-   const payload = {
-    plan: wlPlanSelect.value,
-    contact,
-    role: document.getElementById('wl-role').value.trim(),
-    note: document.getElementById('wl-note').value.trim()
-   };
-
-   wlSubmit.disabled = true;
-   wlSubmit.textContent = 'در حال ثبت…';
-   try {
-    const res = await fetch('/api/waitlist', {
-     method: 'POST',
-     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-     body: JSON.stringify(payload)
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || data.ok === false) {
-     throw new Error(data.message || ('خطای سرور (' + res.status + ')'));
+  function applyTheme(mode, save) {
+    currentTheme = themeCycle.includes(mode) ? mode : 'system';
+    if (currentTheme === 'system') delete root.dataset.theme;
+    else root.dataset.theme = currentTheme;
+    if (themeBtn) {
+      const label = themeLabels[currentTheme];
+      themeBtn.innerHTML = themeIcons[currentTheme];
+      themeBtn.setAttribute('aria-label', 'تغییر پوسته: ' + label);
+      themeBtn.title = 'تغییر پوسته: ' + label;
     }
-    wlStatus.className = 'status-msg ok';
-    wlStatus.setAttribute('role', 'status');
-    wlStatus.textContent = data.message || 'درخواست دسترسی زودهنگام ثبت شد؛ به‌محض فعال‌سازی با تو تماس می‌گیریم.';
-    wlStatus.hidden = false;
-    wlForm.reset();
-    if (wlPlanSelect) wlPlanSelect.value = payload.plan;
-   } catch (err) {
-    wlStatus.className = 'status-msg err';
-    wlStatus.setAttribute('role', 'alert');
-    wlStatus.textContent = (err && err.message) ? err.message : 'ثبت درخواست ممکن نشد؛ کمی بعد دوباره تلاش کن.';
-    wlStatus.hidden = false;
-   } finally {
-    wlSubmit.disabled = false;
-    wlSubmit.textContent = 'ثبت در لیست انتظار';
-   }
-  });
- }
+    const darkActive = currentTheme === 'dark' || (currentTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = darkActive ? '#09090B' : '#FAFAF9';
+    document.body.style.background = darkActive ? '#09090B' : '#FAFAF9';
+    if (save) {
+      try {
+        if (currentTheme === 'system') localStorage.removeItem(themeKey);
+        else localStorage.setItem(themeKey, currentTheme);
+      } catch {}
+    }
+  }
+
+  try { applyTheme(localStorage.getItem(themeKey) || 'system', false); } catch { applyTheme('system', false); }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      applyTheme(themeCycle[(themeCycle.indexOf(currentTheme) + 1) % themeCycle.length], true);
+    });
+  }
+  try {
+    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (currentTheme === 'system') applyTheme('system', false);
+    });
+  } catch {}
+
+  // Spotlight hover glow on desktop fine pointers
+  let spotRaf = 0;
+  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const host = document.getElementById('karchin');
+    if (host) {
+      host.addEventListener('pointermove', e => {
+        const card = e.target.closest('.tier-card');
+        if (!card || spotRaf) return;
+        const { clientX, clientY } = e;
+        spotRaf = requestAnimationFrame(() => {
+          const r = card.getBoundingClientRect();
+          card.style.setProperty('--mx', (clientX - r.left) + 'px');
+          card.style.setProperty('--my', (clientY - r.top) + 'px');
+          spotRaf = 0;
+        });
+      }, { passive: true });
+    }
+  }
+
+  // RTL-safe sliding segmented thumb
+  const segHost = document.getElementById('plus-seg');
+  const segBtns = Array.from(document.querySelectorAll('.seg-btn[data-plan]'));
+  const plusPriceEl = document.getElementById('plus-price');
+  const plusPeriodEl = document.getElementById('plus-period');
+  const wlPlanSelect = document.getElementById('wl-plan');
+  const wlContact = document.getElementById('wl-contact');
+  const wlForm = document.getElementById('wl-form');
+  const wlSubmit = document.getElementById('wl-submit');
+  const wlStatus = document.getElementById('wl-status');
+  let selectedPlusPlan = 'plus_monthly';
+
+  function syncSegThumb(container) {
+    if (!container) return;
+    const thumb = container.querySelector('.kc-seg-thumb');
+    const active = container.querySelector('button[aria-pressed="true"]');
+    if (!thumb || !active) return;
+    const hostRect = container.getBoundingClientRect();
+    const btnRect = active.getBoundingClientRect();
+    if (!btnRect.width) { delete thumb.dataset.ready; return; }
+    const snap = !thumb.dataset.ready;
+    if (snap) thumb.style.transition = 'none';
+    const x = btnRect.left - hostRect.left - container.clientLeft;
+    thumb.style.width = btnRect.width + 'px';
+    thumb.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+    if (snap) { void thumb.offsetWidth; thumb.style.transition = ''; thumb.dataset.ready = '1'; }
+  }
+
+  syncSegThumb(segHost);
+  if (typeof ResizeObserver !== 'undefined' && segHost) {
+    new ResizeObserver(() => syncSegThumb(segHost)).observe(segHost);
+  }
+  window.addEventListener('resize', () => syncSegThumb(segHost), { passive: true });
+
+  for (const btn of segBtns) {
+    btn.addEventListener('click', () => {
+      selectedPlusPlan = btn.dataset.plan;
+      for (const b of segBtns) b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+      if (plusPriceEl) plusPriceEl.textContent = btn.dataset.price;
+      if (plusPeriodEl) plusPeriodEl.textContent = btn.dataset.period;
+      if (wlPlanSelect) wlPlanSelect.value = selectedPlusPlan;
+      syncSegThumb(segHost);
+    });
+  }
+
+  function jumpToWaitlist(planSlug) {
+    if (wlPlanSelect) wlPlanSelect.value = planSlug;
+    const section = document.getElementById('waitlist');
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (wlContact) setTimeout(() => wlContact.focus({ preventScroll: true }), 180);
+  }
+
+  const joinPlusBtn = document.getElementById('btn-join-plus');
+  if (joinPlusBtn) joinPlusBtn.addEventListener('click', () => jumpToWaitlist(selectedPlusPlan));
+
+  function validContact(raw) {
+    const val = String(raw || '').trim();
+    const emailRx = /^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,120}\.[A-Za-z]{2,24}$/;
+    const tgRx = /^@[A-Za-z0-9_]{5,32}$/;
+    return emailRx.test(val) || tgRx.test(val);
+  }
+
+  if (wlForm) {
+    wlForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const contact = wlContact.value.trim();
+      wlContact.removeAttribute('aria-invalid');
+      wlStatus.hidden = true;
+
+      if (!validContact(contact)) {
+        wlContact.setAttribute('aria-invalid', 'true');
+        wlStatus.className = 'status-msg err';
+        wlStatus.setAttribute('role', 'alert');
+        wlStatus.textContent = 'لطفاً یک ایمیل معتبر یا آیدی تلگرام (@username) وارد کن.';
+        wlStatus.hidden = false;
+        wlContact.focus();
+        return;
+      }
+
+      const payload = {
+        plan: wlPlanSelect.value,
+        contact,
+        role: document.getElementById('wl-role').value.trim()
+      };
+
+      wlSubmit.disabled = true;
+      wlSubmit.textContent = 'در حال ثبت…';
+      try {
+        const res = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.ok === false) {
+          throw new Error(data.message || ('خطای سرور (' + res.status + ')'));
+        }
+        wlStatus.className = 'status-msg ok';
+        wlStatus.setAttribute('role', 'status');
+        wlStatus.textContent = data.message || 'درخواست دسترسی زودهنگام ثبت شد؛ به‌محض فعال‌سازی خبر می‌دهیم.';
+        wlStatus.hidden = false;
+        wlForm.reset();
+        if (wlPlanSelect) wlPlanSelect.value = payload.plan;
+      } catch (err) {
+        wlStatus.className = 'status-msg err';
+        wlStatus.setAttribute('role', 'alert');
+        wlStatus.textContent = (err && err.message) ? err.message : 'ثبت درخواست ممکن نشد؛ کمی بعد دوباره تلاش کن.';
+        wlStatus.hidden = false;
+      } finally {
+        wlSubmit.disabled = false;
+        wlSubmit.textContent = 'ثبت در لیست انتظار';
+      }
+    });
+  }
 })();
 </script>
 </body>

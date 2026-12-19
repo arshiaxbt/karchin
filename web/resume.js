@@ -4,24 +4,24 @@ const resumeReader = (() => {
   const maxBytes = 10 * 1024 * 1024;
   const maxChars = 200000;
   const messages = {
-    empty: 'فایل خالی است. نسخه‌ای با متن انتخاب کن یا متن رزومه را بچسبان.',
-    unsupported: 'فایل PDF، DOCX، TXT یا خروجی شخصی لینکدین با فرمت ZIP یا CSV را انتخاب کن.',
-    damaged: 'ساختار فایل خوانده نشد. یک نسخهٔ تازه ذخیره کن یا متن را بچسبان.',
-    encrypted: 'PDF رمز دارد. رمز را فقط روی همین دستگاه وارد کن یا نسخهٔ بدون رمز را انتخاب کن.',
-    password_wrong: 'رمز PDF درست نبود. دوباره تلاش کن یا از نسخهٔ بدون رمز استفاده کن.',
-    archive_locked: 'سند یا آرشیو رمز دارد. نسخهٔ بدون رمز را انتخاب کن.',
-    archive: 'فایل ZIP معتبر نیست یا خروجی شغلی لینکدین ندارد. Positions.csv یا Skills.csv را جدا انتخاب کن.',
-    csv: 'ستون‌های سابقه یا مهارت پیدا نشد. فایل اصلی Positions.csv یا Skills.csv لینکدین را انتخاب کن.',
-    html: 'این فایل یک صفحهٔ وب است. فایل اصلی رزومه را دانلود کن یا متن آن را بچسبان.',
-    offline: 'ابزار خواندن PDF بارگیری نشد. اتصال را بررسی کن و دوباره تلاش کن یا متن را بچسبان.',
-    too_large: 'حجم فایل باید حداکثر ۱۰ مگابایت باشد. فایل کوچک‌تری انتخاب کن.',
-    too_long: 'متن یا ساختار فایل بیش از حد بزرگ است. بخش‌های اصلی را در فایل کوتاه‌تری ذخیره کن.',
-    pages: 'حداکثر ۴۰ صفحه از رزومه را در فایل جداگانه ذخیره کن.',
-    encoding: 'متن ساده خوانده نشد. فایل متنی را با UTF-8 ذخیره کن یا متن را بچسبان.',
-    scanned: 'متن قابل انتخابی پیدا نشد. اگر فایل تصویری است، متن را از نسخهٔ اصلی بچسبان.',
-    ocr_unavailable: 'تشخیص متن روی این دستگاه در دسترس نیست. متن را از نسخهٔ اصلی بچسبان.',
-    ocr_failed: 'تشخیص متن تصویر کافی نبود. متن رزومه را وارد کن یا نسخهٔ متنی بده.',
-    browser: 'مرورگر این نوع فشرده‌سازی را پشتیبانی نمی‌کند. فایل را به TXT تبدیل کن یا متن را بچسبان.',
+    empty: 'فایل خالی است؛ متن رزومه را وارد کن.',
+    unsupported: 'فقط PDF، DOCX، TXT، MD، CSV یا ZIP.',
+    damaged: 'ساختار فایل خراب است؛ نسخهٔ تازه بده.',
+    encrypted: 'PDF رمز دارد؛ رمز را وارد کن.',
+    password_wrong: 'رمز PDF نادرست است؛ دوباره امتحان کن.',
+    archive_locked: 'فایل رمز دارد؛ نسخهٔ بدون رمز بده.',
+    archive: 'آرشیو ZIP معتبر نیست یا سابقه ندارد.',
+    csv: 'ستون‌های سابقه یا مهارت در CSV نیست.',
+    html: 'این فایل صفحهٔ وب است، نه رزومه.',
+    offline: 'ابزار PDF بارگیری نشد؛ دوباره تلاش کن.',
+    too_large: 'حجم فایل بیش از ۱۰ مگابایت است.',
+    too_long: 'متن یا ساختار فایل بیش‌ازحد بزرگ است.',
+    pages: 'حداکثر ۴۰ صفحه پشتیبانی می‌شود.',
+    encoding: 'فایل متنی با UTF-8 خوانده نشد.',
+    scanned: 'متن انتخاب‌پذیر ندارد؛ احتمالاً تصویری است.',
+    ocr_unavailable: 'تشخیص متن روی این دستگاه نیست.',
+    ocr_failed: 'تشخیص متن کافی نبود؛ متن را بچسبان.',
+    browser: 'مرورگر این فشرده‌سازی را پشتیبانی نمی‌کند.',
     cancelled: 'خواندن فایل متوقف شد.'
   };
   const fail = (code, canOCR = false) => {
@@ -29,7 +29,7 @@ const resumeReader = (() => {
   };
   const check = signal => { if (signal?.aborted) fail('cancelled'); };
   const arabic = /[\u0621-\u064a\u066e-\u06d3\ufb50-\ufdff\ufe70-\ufefc]/u;
-  const normalize = text => text.normalize('NFKC').replace(/[يك]/g, x => x === 'ي' ? 'ی' : 'ک')
+  const normalize = text => text.normalize('NFKC').replace(/[يكى]/g, x => x === 'ك' ? 'ک' : 'ی')
     .replace(/[\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
     .replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/ *\n */g, '\n')
     .replace(/\n{3,}/g, '\n\n').trim();
@@ -137,9 +137,9 @@ const resumeReader = (() => {
     const lines = positions.map(job => [job.title, job.company,
       [job.start, job.end].filter(Boolean).join(' - ')].filter(Boolean).join(' | '));
     if (skills.length) lines.push('مهارت‌ها\n' + skills.join('، '));
-    if (!positions.length) warnings.push('فقط مهارت‌ها پیدا شد. سمت‌ها و تاریخ سوابق را اضافه کن.');
+    if (!positions.length) warnings.push('فقط مهارت‌ها پیدا شد؛ سمت‌ها را اضافه کن.');
     else if (positions.some(j => !j.start || !j.end))
-      warnings.push('بعضی تاریخ‌ها کامل نیستند. بازهٔ هر سمت را بازبینی کن.');
+      warnings.push('بعضی تاریخ‌ها ناقص‌اند؛ بازبینی کن.');
     return { text: lines.join('\n'), linkedin: { positions, skills }, ...(ownerLinks.size ? { ownerLinks: [...ownerLinks] } : {}) };
   }
 
@@ -264,6 +264,7 @@ const resumeReader = (() => {
   // PDF.js already applies bidi ordering *within* each item. Order the items,
   // not their characters, preserving English phrases and dates in LTR runs.
   function renderRow(items) {
+    if (!items.length) return '';
     const runs = [];
     for (const item of items) {
       const rtl = arabic.test(item.text) || (item.dir === 'rtl' && !/^\p{Nd}+$/u.test(item.text));
@@ -285,9 +286,9 @@ const resumeReader = (() => {
           const gap = rtl ? previous.left - item.right : item.left - previous.right;
           const spaced = rtl ? previous.leading || item.trailing : previous.trailing || item.leading;
           if (spaced || gap > Math.min(previous.em, item.em) * .17) text += ' ';
-          // Some PDF producers discard ZWNJ. A disconnected final HEH next
-          // to an initial joining form is a common Persian compound boundary.
-          else if (/\ufeea$/.test(previous.text) && /^[\ufb50-\ufdff\ufe70-\ufefc]/.test(item.text)) text += '\u200c';
+          // Some PDF producers discard ZWNJ. A disconnected final HEH or final
+          // می next to an initial joining form is a common Persian boundary.
+          else if ((/\ufeea$/.test(previous.text) || /(?:^|[\s])[\ufee3\u0645]\ufef2$/.test(previous.text)) && /^[\ufb50-\ufdff\ufe70-\ufefc]/.test(item.text)) text += '\u200c';
         }
         text += item.text;
         previous = item;
@@ -318,36 +319,54 @@ const resumeReader = (() => {
       }
       row.parts.push(glyph);
     }
-    // Detect recurring whitespace gutters. Whole-width headings break
-    // column regions, so a header is read before either column.
+    // Detect recurring whitespace gutters using vertical clearance rather than
+    // midpoint medians so asymmetric sidebars (like LinkedIn PDFs) stay intact.
     const mid = viewport.width / 2;
-    const gaps = [];
+    const intervals = [];
     for (const row of rows) {
       row.parts.sort((a, b) => a.left - b.left);
-      let best = 0;
       for (let i = 1; i < row.parts.length; i++) {
         const x = row.parts[i - 1].right, end = row.parts[i].left;
-        if (end - x > Math.max(best, row.em * 2, viewport.width * .05) && x < mid * 1.6 && end > mid * .4) {
-          best = end - x;
-          row.gap = (x + end) / 2;
+        if (end - x > Math.max(row.em * 1.8, viewport.width * .045) && x < mid * 1.6 && end > mid * .35) {
+          intervals.push({ x, end, mid: (x + end) / 2 });
         }
       }
-      if (row.gap) gaps.push(row.gap);
     }
-    const cut = gaps.length >= 2 ? gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null;
+    let cut = null;
+    if (intervals.length >= 2) {
+      let bestScore = -Infinity, bestCenter = -Infinity;
+      for (const iv of intervals) {
+        for (const c of [iv.end - 1, iv.mid]) {
+          let hits = 0, cross = 0;
+          for (const span of intervals) if (span.x < c && span.end > c) hits++;
+          for (const row of rows) if (row.parts.some(t => t.left < c && t.right > c)) cross++;
+          const score = hits - cross * 2;
+          const distCenter = -Math.abs(c - mid);
+          if (hits >= 2 && (score > bestScore || (score === bestScore && distCenter > bestCenter))) {
+            bestScore = score;
+            bestCenter = distCenter;
+            cut = c;
+          }
+        }
+      }
+      if (bestScore < 1) cut = null;
+    }
     const output = [], left = [], right = [];
     let columns = false;
     function flush() {
       if (left.length && right.length) columns = true;
       const rtl = right.some(t => arabic.test(t));
-      for (const list of (rtl ? [right, left] : [left, right])) {
+      const linkedinSidebar = !rtl &&
+        left.some(t => /^(?:contact|top skills)$/i.test(t.trim())) &&
+        right.some(t => /^(?:summary|experience|education|headline)$/i.test(t.trim()));
+      for (const list of ((rtl || linkedinSidebar) ? [right, left] : [left, right])) {
         for (const text of list) output.push(text);
         list.length = 0;
       }
     }
     for (const { parts } of rows) {
-      const split = cut ? parts.findIndex(t => t.left >= cut) : -1;
-      if (!cut || (split > 0 && parts[split].left - parts[split - 1].right < parts[split].em * 1.8) ||
+      const split = cut !== null ? parts.findIndex(t => t.left >= cut) : -1;
+      if (cut === null || (split > 0 && parts[split].left - parts[split - 1].right < Math.min(parts[split - 1].em, parts[split].em) * 1.1) ||
           parts.some(t => t.left < cut && t.right > cut)) {
         flush();
         output.push(renderRow(parts));
@@ -383,7 +402,7 @@ const resumeReader = (() => {
     const { signal } = options;
     const canOCR = typeof globalThis.TextDetector === 'function';
     let pdf;
-    progress('در حال آماده‌سازی ابزار خواندن PDF…');
+    progress('در حال آماده‌سازی خواندن PDF…');
     try {
       pdf = await import('/assets/pdf.min.mjs');
       pdf.GlobalWorkerOptions.workerSrc = '/assets/pdf.worker.min.mjs';
@@ -420,7 +439,7 @@ const resumeReader = (() => {
                   try { detector = new globalThis.TextDetector(); }
                   catch { fail('ocr_unavailable'); }
                 }
-                progress('تشخیص متن تصویر در همین دستگاه، صفحهٔ ' + n.toLocaleString('fa-IR'));
+                progress('تشخیص متن تصویر، صفحهٔ ' + n.toLocaleString('fa-IR'));
                 text = await recognize(page, detector, signal);
               }
             }
@@ -440,11 +459,10 @@ const resumeReader = (() => {
         if (missing) fail('damaged');
         fail('empty');
       }
-      if (missing) warnings.push('خواندن بعضی صفحه‌ها ممکن نشد. بخش‌های جاافتاده را اضافه کن.');
-      if (scans) warnings.push(detector ? 'متن تصویر را با اصل رزومه مقایسه کن.' :
-        'بخشی از فایل متن قابل انتخاب ندارد. متن صفحه‌های تصویری را وارد کن.');
-      if (blank) warnings.push('یک یا چند صفحه خالی بود. کامل بودن متن را بررسی کن.');
-      if (columns) warnings.push('چند ستون تشخیص داده شد. ترتیب بخش‌ها و تاریخ‌ها را بررسی کن.');
+      if (missing) warnings.push('برخی صفحه‌ها خوانده نشدند.');
+      if (scans) warnings.push(detector ? 'متن تصویر را بازبینی کن.' : 'بخشی از PDF تصویری است.');
+      if (blank) warnings.push('چند صفحه خالی بود.');
+      if (columns) warnings.push('چیدمان چندستونی است؛ ترتیب را بازبینی کن.');
       return { text, pages: doc.numPages, canOCR: !!scans && !detector && canOCR };
     } catch (e) {
       check(signal);
@@ -463,9 +481,19 @@ const resumeReader = (() => {
   function recoverPDF(raw, warnings) {
     const controls = /[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f]/g;
     const cleaned = raw.replace(controls, ch => ch === '\0' ? '' : ' ');
-    if (cleaned !== raw) warnings.push('بعضی نویسه‌های PDF خوانا نبودند. کلمات و فاصله‌ها را بررسی کن.');
-    const text = normalize(cleaned);
+    if (cleaned !== raw) warnings.push('برخی نویسه‌های PDF ناخوانا بودند؛ بازبینی کن.');
+    let text = normalize(cleaned);
     if (!/\p{L}/u.test(text)) fail('damaged');
+    // LinkedIn "Save to PDF" puts Top Skills in a sidebar after Education;
+    // normalize standalone headings so skill extraction never skips them.
+    if (/^Top Skills$/im.test(text) && /^(?:Contact|Experience|Summary)$/im.test(text)) {
+      text = text
+        .replace(/^Page\s+\d+\s+of\s+\d+$/gim, '')
+        .replace(/^Top Skills$/gim, 'Skills')
+        .replace(/^Honors-Awards$/gim, 'Awards')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+    }
     return text;
   }
 
@@ -477,7 +505,7 @@ const resumeReader = (() => {
     const progress = text => { check(options.signal); options.onProgress?.(text); };
     const warnings = [];
     try {
-      progress('در حال خواندن رزومه روی این دستگاه…');
+      progress('در حال خواندن فایل…');
       const bytes = new Uint8Array(await file.arrayBuffer());
       check(options.signal);
       const prefix = new TextDecoder('latin1').decode(bytes.subarray(0, 1024));
@@ -497,7 +525,8 @@ const resumeReader = (() => {
           fail(hint === 'pdf' ? 'damaged' : 'too_long');
         const binaryHint = hint === 'pdf' || file.type === 'application/pdf';
         const csv = hint === 'csv' || file.type === 'text/csv';
-        const plain = hint === 'txt' || file.type === 'text/plain';
+        const isMd = hint === 'md' || hint === 'markdown' || file.type === 'text/markdown';
+        const plain = isMd || hint === 'txt' || file.type === 'text/plain';
         if (!csv && !binaryHint && !plain && hint) fail('unsupported');
         const raw = decode(bytes, binaryHint ? 'damaged' : csv ? 'csv' : plain ? 'encoding' : 'unsupported');
         if (webPage.test(raw)) fail('html');
@@ -507,8 +536,8 @@ const resumeReader = (() => {
           result = { ...importHistory([[file.name || '', raw]], warnings), format: 'csv' };
         } else {
           if (binaryHint && (!/\p{L}{2,}\s+\p{L}{2,}/u.test(raw) || raw.trim().length < 12)) fail('damaged');
-          if (binaryHint) warnings.push('محتوا متن ساده بود، نه PDF. پیش از ادامه درستی آن را بررسی کن.');
-          result = { text: raw, format: 'txt' };
+          if (binaryHint) warnings.push('فایل متن ساده بود، نه PDF.');
+          result = { text: raw, format: isMd ? 'md' : 'txt' };
         }
       }
       check(options.signal);
@@ -521,9 +550,9 @@ const resumeReader = (() => {
       const pieces = text.split(/\s+/);
       const fragments = pieces.filter(word => word.length === 1 && arabic.test(word)).length;
       if (letters < 24 || pieces.length < 5)
-        warnings.push('متن کوتاه است. عنوان شغل، مهارت‌ها و سابقه را بازبینی کن.');
+        warnings.push('متن کوتاه است؛ سمت و مهارت را بازبینی کن.');
       if ((fragments >= 4 && fragments > pieces.length / 4) || /[\ufffd\ue000-\uf8ff]/.test(text))
-        warnings.push('بعضی حروف جدا یا ناخوانا هستند. متن را اصلاح کن یا از نسخهٔ اصلی بچسبان.');
+        warnings.push('برخی حروف جدا یا ناخوانا هستند.');
       return { ...result, text, format, warnings, confidence: warnings.length ? 'low' : 'high' };
     } catch (e) {
       check(options.signal);

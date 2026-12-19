@@ -450,7 +450,7 @@ function tgMonthlyToman(comp) {
   if (!comp || typeof comp !== 'object') return null;
   const cur = comp.currency;
   if (cur !== 'IRT' && cur !== 'IRR') return null;
-  if (comp.period && comp.period !== 'month' && comp.period !== 'year') return null;
+  if (comp.period !== 'month' && comp.period !== 'year') return null;
   const scale = (cur === 'IRR' ? 0.1 : 1) * (comp.period === 'year' ? 1 / 12 : 1);
   const min = Number.isFinite(comp.min) && comp.min > 0 ? comp.min * scale : null;
   const max = Number.isFinite(comp.max) && comp.max > 0 ? comp.max * scale : null;
@@ -784,11 +784,11 @@ async function tgCallApi(token, method, payload) {
 }
 
 async function handleTelegramWebhook(request, env, getPublicFeed) {
-  if (!env?.TELEGRAM_BOT_TOKEN) {
-    return tgJson({ ok: false, configured: false }, 503);
-  }
   if (request.method !== 'POST') {
     return tgJson({ ok: false, error: 'method_not_allowed' }, 405, { Allow: 'POST' });
+  }
+  if (!env?.TELEGRAM_BOT_TOKEN) {
+    return tgJson({ ok: false, configured: false }, 503);
   }
 
   if (env.TELEGRAM_WEBHOOK_SECRET) {
