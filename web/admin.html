@@ -26,11 +26,11 @@
 <body><main><header><h1>مدیریت کارچین</h1><div class="row"><a href="/">سایت عمومی</a><a href="/admin/password">تغییر رمز</a><form action="/admin/logout" method="post"><button>خروج امن</button></form></div></header>
 <div class="row"><p class="hint" id="note" role="status">در حال دریافت وضعیت آگهی‌ها…</p><button id="refresh" class="action">دریافت آخرین وضعیت</button></div>
 <div class="stats" id="stats"></div>
-<section><h2>سلامت دریافت و پشتیبان</h2><div id="ops"></div></section><section><h2>وضعیت منابع</h2><p id="coverage" class="hint"></p><p class="hint">ساعت‌ها به وقت تهران‌اند. تعداد هر منبع بر اساس آگهی‌های موجود در فهرست است.</p><div class="filters"><label for="sourceState">وضعیت دریافت</label><select id="sourceState"></select><label for="findSource">جست‌وجوی منبع</label><input id="findSource" type="search" autocomplete="off"></div><p id="sourceCount" role="status" class="hint"></p><div id="sources" tabindex="0" role="region" aria-label="فهرست وضعیت منابع"></div></section>
-<section><div class="row"><h2>آگهی‌های قابل نمایش</h2><button id="export" disabled>خروجی JSON فیلترشده</button></div>
+<section><h2>سلامت دریافت و پشتیبان</h2><div id="ops"></div></section><section><h2>وضعیت منابع</h2><p id="coverage" class="hint"></p><p class="hint">ساعت‌ها به وقت تهران است.</p><div class="filters"><label for="sourceState">وضعیت دریافت</label><select id="sourceState"></select><label for="findSource">جست‌وجوی منبع</label><input id="findSource" type="search" autocomplete="off"></div><p id="sourceCount" role="status" class="hint"></p><div id="sources" tabindex="0" role="region" aria-label="فهرست وضعیت منابع"></div></section>
+<section><div class="row"><h2>آگهی‌های قابل نمایش</h2><button id="export" disabled>خروجی JSON</button></div>
 <div class="filters"><input id="q" type="search" placeholder="عنوان، شرکت یا شهر" aria-label="جست‌وجوی آگهی‌ها" autocomplete="off"><select id="source" aria-label="منبع"><option value="">همهٔ منابع</option></select><select id="status" aria-label="تازگی"><option value="">همهٔ آگهی‌ها</option><option value="recent">درخواست مستقیم</option><option value="old">درخواست در صفحهٔ شرکت</option></select></div>
 <p id="count" class="hint" role="status"></p><div id="list"></div><div class="row" id="paging"><button id="prev">قبلی</button><span id="page"></span><button id="next">بعدی</button></div></section>
-<p class="hint">این پنل فقط آگهی‌های شغلی و وضعیت دریافت آن‌ها را نشان می‌دهد. رزومه و سابقهٔ جست‌وجوی کارجو به سرور ارسال نمی‌شود.</p></main>
+<p class="hint">نمای وضعیت منابع و آگهی‌ها (بدون اطلاعات کارجو).</p></main>
 <script>
 'use strict';
 const $=s=>document.getElementById(s),mk=(tag,str='',cls='')=>{let m=document.createElement(tag);m.textContent=str;m.className=cls;return m};
@@ -63,7 +63,7 @@ $('findSource').oninput=$('sourceState').onchange=renderSources;
 function makeStats(data){
  const op=data.operations,box=$('ops');
  box.replaceChildren();
- if(!op)box.append(mk('p','وضعیت پایش هنوز در دسترس نیست.','hint'));
+ if(!op)box.append(mk('p','وضعیت پایش در دسترس نیست.','hint'));
  else{
   const labels={missed_heartbeat:'توقف پردازش',backup_overdue:'تأخیر پشتیبان',backup_incomplete:'پشتیبان ناقص',source_overdue:'تأخیر منبع',source_failed:'خطای دریافت',schema_changed:'تغییر ساختار',listing_drop:'افت تعداد آگهی',selftest_overdue:'تأخیر آزمون',selftest_failed:'شکست آزمون',empty_feed:'بدون آگهی',unknown_growth:'افزایش مقادیر نامشخص'};
   box.append(mk('p','آخرین اجرا · '+date(op.heartbeatAt)+' | آخرین پشتیبان · '+date(op.backupAt)+' | آزمون · '+date(op.lastSelfTestAt),'hint'));
@@ -71,23 +71,23 @@ function makeStats(data){
   if(c){
    const value=x=>Number.isFinite(x)?num(x):'نامعلوم';
    const overview=mk('details','');
-   overview.append(mk('summary','پوشش و کیفیت آگهی‌ها در ۲۴ ساعت اخیر'));
-   overview.append(mk('p','مبنای دادهٔ همگام‌سازی پیش از ادغام نتایج · '+date(c.asOf)+' | '+value(c.total)+' رکورد · '+value(c.firstSeen)+' اولین مشاهده · '+value(c.published)+' انتشار در این بازه · '+value(c.publicationUnknown)+' تاریخ انتشار نامشخص'));
-   overview.append(mk('p','اولین مشاهده، زمان ورود آگهی به کارچین است. اعداد انتشار بر اساس تاریخ اعلام‌شده در منبع هستند. دسته‌بندی حوزه تقریبی است.','hint'));
+   overview.append(mk('summary','پوشش و کیفیت آگهی‌ها (۲۴ ساعت اخیر)'));
+   overview.append(mk('p','همگام‌سازی '+date(c.asOf)+' · '+value(c.total)+' رکورد · '+value(c.firstSeen)+' ورود · '+value(c.published)+' انتشار · '+value(c.publicationUnknown)+' نامشخص'));
+   overview.append(mk('p','ورود بر پایه همگام‌سازی و انتشار بر پایه تاریخ منبع است.','hint'));
    overview.append(mk('p',value(c.knownDeadline)+' مهلت مشخص · '+value(c.explicitApplication)+' نشانهٔ درخواست · '+value(c.direct)+' پیوند اختصاصی · '+value(c.board)+' صفحهٔ مشترک · '+value(c.detailCorroborated)+' تطبیق جزئیات'));
    for(const [title,groups] of [['شهر',c.byCity],['حوزه',c.byField],['منبع',c.bySource]]){
     const d=mk('details','');d.append(mk('summary','به تفکیک '+title));
-    for(const g of groups)d.append(mk('p',g.name+' · کل '+value(g.total)+' | ورود '+value(g.firstSeen)+' | انتشار '+value(g.published)+' | تاریخ نامشخص '+value(g.publicationUnknown)));
+    for(const g of groups)d.append(mk('p',g.name+' · کل '+value(g.total)+' | ورود '+value(g.firstSeen)+' | انتشار '+value(g.published)+' | نامشخص '+value(g.publicationUnknown)));
     overview.append(d)
    }
    const p=c.sourcePolicies;
-   overview.append(mk('p','مجوز گروهی تأییدشده '+value(p.bulkGrantsVerified)+' · در انتظار بررسی '+value(p.review)+' · محدودیت دسترسی '+value(p.restricted)+' · فعال بودن منبع تأیید مجوز بازنشر نیست.','hint'));
+   overview.append(mk('p','مجوز تأییدشده '+value(p.bulkGrantsVerified)+' · در انتظار '+value(p.review)+' · محدودیت '+value(p.restricted),'hint'));
    box.append(overview)
   }
   for(const a of op.alerts)box.append(mk('p',[a.severity==='critical'?'فوری':'نیازمند بررسی',a.source?nameOf(a.source):'',Object.hasOwn(labels,a.code)?labels[a.code]:a.code,Number.isFinite(a.value)?num(a.value):'',Number.isFinite(a.threshold)?'آستانه '+num(a.threshold):''].filter(Boolean).join(' · '),'warn'));
-  if(!op.alerts.length)box.append(mk('p',op.status==='ok'?'هشداری ثبت نشده است.':'سلامت کلی نامشخص است.',op.status==='ok'?'ok':'hint'))
+  if(!op.alerts.length)box.append(mk('p',op.status==='ok'?'بدون هشدار':'سلامت کلی نامشخص',op.status==='ok'?'ok':'hint'))
  }
- if(!data.feedUnavailable)box.append(mk('p','از '+num(items.length)+' آگهی، '+num(items.filter(x=>x.requiredSkills?.length||x.alternativeSkillGroups?.length).length)+' مورد مهارت الزامی، '+num(items.filter(x=>x.city).length)+' مورد شهر، '+num(items.filter(x=>x.workMode||x.remote!==null).length)+' مورد نوع حضور و '+num(items.filter(x=>x.compensation).length)+' مورد حقوق ثبت‌شده دارند.','hint'));
+ if(!data.feedUnavailable)box.append(mk('p','از '+num(items.length)+' آگهی: '+num(items.filter(x=>x.requiredSkills?.length||x.alternativeSkillGroups?.length).length)+' مهارت‌دار · '+num(items.filter(x=>x.city).length)+' شهر‌دار · '+num(items.filter(x=>x.workMode||x.remote!==null).length)+' نوع حضور · '+num(items.filter(x=>x.compensation).length)+' حقوق‌دار','hint'));
  const old=items.filter(j=>j.applyOnBoard).length;
  const glossary={registered:'منبع ثبت‌شده',enabled:'فعال‌سازی‌شده',active:'دارای آگهی قابل نمایش',retained:'از این تعداد با خطای اخیر',unsupported:'فاقد اتصال سازگار',blocked:'محدودیت دریافت',pending:'در انتظار بررسی',partial:'پوشش جزئی',supported:'دارای اتصال',available:'قابل دریافت',covered:'زیر پوشش',total:'کل منابع',live:'در حال دریافت'};
  $('coverage').textContent=Object.entries(data.coverage||{}).filter(([k])=>Object.hasOwn(glossary,k)).map(([k,v])=>num(v)+' '+glossary[k]).join(' · ');
@@ -111,7 +111,7 @@ function filter(){
  at=0;render()
 }
 function render(){
- $('count').textContent=filtered.length?num(filtered.length)+' آگهی':'آگهی‌ای با این فیلترها پیدا نشد.';
+ $('count').textContent=filtered.length?num(filtered.length)+' آگهی':'آگهی‌ای پیدا نشد.';
  $('export').disabled=filtered.length===0;
  $('list').replaceChildren(...filtered.slice(at,at+limit).map(j=>{
   const row=mk('article','','job row'),info=mk('div'),link=mk('a','مشاهدهٔ آگهی');
@@ -141,8 +141,8 @@ async function refresh(){
   if(data.sources.some(s=>s.count&&s.source===current))$('source').value=current;
   makeStats(data);filter();
   if(data.feedUnavailable)$('count').textContent='فهرست آگهی‌ها در دسترس نیست.';
-  $('note').textContent=data.feedUnavailable?'فقط وضعیت منابع دریافت شد. تعداد آگهی‌ها فعلاً نامشخص است.':'آخرین بررسی پنل · '+date(new Date().toISOString());
- }catch{$('note').textContent='دریافت اطلاعات ممکن نبود. کمی بعد دوباره امتحان کن.'}
+  $('note').textContent=data.feedUnavailable?'فقط وضعیت منابع دریافت شد؛ تعداد آگهی‌ها نامشخص است.':'آخرین بررسی · '+date(new Date().toISOString());
+ }catch{$('note').textContent='خطا در دریافت اطلاعات؛ دوباره تلاش کنید.'}
  finally{$('refresh').disabled=false}
 }
 $('refresh').onclick=refresh;window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});refresh();

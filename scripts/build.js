@@ -8,8 +8,8 @@ async function inline(path) {
   if (!/\nexport \{[^}]+\}\s*$/.test(source)) throw new Error('Expected final named exports in ' + path)
   return source.replace(/\nexport \{[^}]+\}\s*$/, '')
 }
-for (const module of ['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach']) {
-  const label = 'KARCHIN_' + module.toUpperCase()
+for (const module of ['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach', 'roast', 'share-card']) {
+  const label = 'KARCHIN_' + module.toUpperCase().replace(/[^A-Z0-9]+/g, '_')
   const marker = '/* ' + label + ' */'
   const source = await inline('web/' + module + '.js')
   if (app.split(marker).length !== 2 || /<\/script/i.test(source)) {
@@ -43,8 +43,15 @@ const service = '/* KARCHIN_MCP */'
 const mcp = await read('workers/mcp.js')
 const template = await read('workers/public.js')
 const gatewayMarker = '/* KARCHIN_LINKEDIN_GATEWAY */'
+const telegramMarker = '/* KARCHIN_TELEGRAM_BOT */'
+const billingMarker = '/* KARCHIN_BILLING */'
 if (template.split(gatewayMarker).length !== 2) throw Error('Missing or repeated gateway marker')
+if (template.split(telegramMarker).length !== 2 || template.split(billingMarker).length !== 2) {
+  throw Error('Missing or repeated v2 worker module marker')
+}
 const gateway = await inline('workers/linkedin-gateway.js')
+const telegramBot = await inline('workers/telegram-bot.js')
+const billing = await inline('workers/billing.js')
 // The cloud gateway accepts vocabulary from the same dictionary as the local UI.
 // Keep these constants inside the gateway scope, outside of the public app string.
 const terms = '/* KARCHIN_SEMANTIC_TERMS */'
@@ -63,6 +70,8 @@ if (template.split(discoverySlot).length !== 2 || discovery.split(evidenceSlot).
   throw Error('Check the discovery and shared evidence markers')
 }
 const worker = template.replace(gatewayMarker, () => gateway)
+  .replace(telegramMarker, () => telegramBot)
+  .replace(billingMarker, () => billing)
   .replace(discoverySlot, () => discovery.replace(evidenceSlot, () => evidence))
   .replace(semanticSlot, () => semantic.replace(terms, () => ranking.slice(0, bound)))
 if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !== 2) {
@@ -71,10 +80,19 @@ if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !=
 const bilingual = await inline('web/bilingual.js')
 const tools = mcp.replace(shared, () => bilingual + '\n' + ranking.slice(0, end) + '\n' + ingestion)
 const guide = await read('web/mcp-guide.html')
+const salaryPage = await read('web/salary.html')
+const postJobPage = await read('web/post-job.html')
+const pricingPage = await read('web/pricing.html')
 const pdfLicense = await read('docs/licenses/pdfjs.txt')
+for (const pageMarker of ['/* KARCHIN_PDF_LICENSE */', '/* KARCHIN_GUIDE */', '/* KARCHIN_SALARY_PAGE */', '/* KARCHIN_POST_JOB_PAGE */', '/* KARCHIN_PRICING_PAGE */']) {
+  if (worker.split(pageMarker).length !== 2) throw new Error('Missing or repeated page marker ' + pageMarker)
+}
 const routes = worker.replace(service, () => tools)
   .replace('/* KARCHIN_PDF_LICENSE */', () => 'const pdfLicense=' + JSON.stringify(pdfLicense) + ';')
   .replace('/* KARCHIN_GUIDE */', () => 'const mcpGuide=' + JSON.stringify(guide) + ';')
+  .replace('/* KARCHIN_SALARY_PAGE */', () => 'const salaryPage=' + JSON.stringify(salaryPage) + ';')
+  .replace('/* KARCHIN_POST_JOB_PAGE */', () => 'const postJobPage=' + JSON.stringify(postJobPage) + ';')
+  .replace('/* KARCHIN_PRICING_PAGE */', () => 'const pricingPage=' + JSON.stringify(pricingPage) + ';')
 
 await mkdir('dist', { recursive: true })
 await writeFile('dist/worker.js', [...declarations, routes].join('\n'))

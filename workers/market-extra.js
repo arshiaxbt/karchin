@@ -17,11 +17,149 @@ function marketNames(items, select) {
 function isChallengePage(html) {
   return /<title[^>]{0,200}>[^<]{0,200}(?:captcha|access denied|just a moment)|cf-chl-|\bchallenge-platform\b/i.test(html)
 }
-function stripNoise(html) {
-  return String(html || '').replace(/<(script|style|template|noscript)\b[^>]{0,300}>[\s\S]*?<\/\1\s*>/gi,'')
+function decodeEntitiesBounded(value) {
+  return String(value || '').replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|[a-z][a-z0-9]{1,7});/gi, (full, body) => {
+    const low = body.toLowerCase()
+    if (low === 'amp') return '&'
+    if (low === 'lt') return '<'
+    if (low === 'gt') return '>'
+    if (low === 'quot') return '"'
+    if (low === 'apos') return "'"
+    if (low === 'nbsp' || low === 'zwnj') return ' '
+    if (low === 'ndash') return '–'
+    if (low === 'mdash') return '—'
+    if (low === 'laquo') return '«'
+    if (low === 'raquo') return '»'
+    if (low === 'rlm' || low === 'lrm') return ''
+    if (low[0] === '#') {
+      const code = low[1] === 'x' ? parseInt(low.slice(2), 16) : parseInt(low.slice(1), 10)
+      if (code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)) return String.fromCodePoint(code)
+      return ''
+    }
+    return full
+  })
 }
 function decodeEntities(value) {
-  return String(value || '').replace(/&amp;/gi,'&').replace(/&quot;/gi,'"').replace(/&apos;|&#39;/gi,"'").replace(/&(?:nbsp|zwnj);/gi,' ')
+  return decodeEntitiesBounded(value)
+}
+const rawSkipTags = new Set(['script', 'style', 'title', 'textarea', 'noscript', 'xmp', 'svg', 'template'])
+const chromeSkipTags = new Set(['nav', 'aside', 'form', 'select', 'button', 'dialog'])
+const blockBreakTags = new Set(['p', 'div', 'li', 'ul', 'ol', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'td', 'th', 'br', 'hr', 'section', 'article', 'header', 'footer', 'blockquote', 'pre'])
+// Linear-time HTML stripper (indexOf forward scan, avoids catastrophic regex backtracking on unclosed '<').
+function stripHtmlLinear(html, { preserveLines = false, skipChrome = false } = {}) {
+  const src = String(html || '')
+  const len = src.length
+  let lowerSrc = null
+  const out = []
+  let i = 0
+  while (i < len) {
+    const lt = src.indexOf('<', i)
+    if (lt < 0) { out.push(src.slice(i)); break }
+    if (lt > i) out.push(src.slice(i, lt))
+    if (src.startsWith('<!--', lt)) {
+      const end = src.indexOf('-->', lt + 4)
+      if (end < 0) break
+      i = end + 3
+      continue
+    }
+    const gt = src.indexOf('>', lt + 1)
+    if (gt < 0) break
+    let pos = lt + 1
+    const closing = src[pos] === '/'
+    if (closing) pos++
+    while (pos < gt && src.charCodeAt(pos) <= 32) pos++
+    let nameEnd = pos
+    while (nameEnd < gt) {
+      const ch = src.charCodeAt(nameEnd)
+      if ((ch >= 65 && ch <= 90) || (ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57)) nameEnd++
+      else break
+    }
+    const tag = src.slice(pos, nameEnd).toLowerCase()
+    if (!closing && (rawSkipTags.has(tag) || (skipChrome && chromeSkipTags.has(tag)))) {
+      if (lowerSrc === null) lowerSrc = src.toLowerCase()
+      const closeToken = '</' + tag
+      let search = gt + 1
+      let closePos = -1
+      while (search < len) {
+        const hit = lowerSrc.indexOf(closeToken, search)
+        if (hit < 0) break
+        const nextCh = lowerSrc.charCodeAt(hit + closeToken.length)
+        if (nextCh === 62 || nextCh <= 32 || nextCh === 47) { closePos = hit; break }
+        search = hit + closeToken.length
+      }
+      if (closePos < 0) break
+      const closeEnd = src.indexOf('>', closePos)
+      i = closeEnd < 0 ? len : closeEnd + 1
+      if (preserveLines) out.push('\n')
+      continue
+    }
+    if (blockBreakTags.has(tag)) out.push(preserveLines ? '\n' : ' ')
+    i = gt + 1
+  }
+  const text = decodeEntitiesBounded(out.join(''))
+  if (preserveLines) {
+    return text.replace(/\r/g, '').replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  }
+  return text.replace(/\s+/g, ' ').trim()
+}
+function stripNoise(html) {
+  const src = String(html || '')
+  const lower = src.toLowerCase()
+  const len = src.length
+  const out = []
+  let i = 0
+  while (i < len) {
+    const lt = src.indexOf('<', i)
+    if (lt < 0) { out.push(src.slice(i)); break }
+    if (lt > i) out.push(src.slice(i, lt))
+    if (src.startsWith('<!--', lt)) {
+      const end = src.indexOf('-->', lt + 4)
+      if (end < 0) break
+      i = end + 3
+      continue
+    }
+    const gt = src.indexOf('>', lt + 1)
+    if (gt < 0) break
+    let pos = lt + 1
+    const isClose = src[pos] === '/'
+    if (isClose) pos++
+    let nameEnd = pos
+    while (nameEnd < gt) {
+      const ch = lower.charCodeAt(nameEnd)
+      if ((ch >= 97 && ch <= 122) || (ch >= 48 && ch <= 57)) nameEnd++
+      else break
+    }
+    const tag = lower.slice(pos, nameEnd)
+    if (!isClose && (tag === 'script' || tag === 'style' || tag === 'template' || tag === 'noscript')) {
+      const needle = '</' + tag
+      let s = gt + 1, endPos = -1
+      while (s < len) {
+        const hit = lower.indexOf(needle, s)
+        if (hit < 0) break
+        const nc = lower.charCodeAt(hit + needle.length)
+        if (nc === 62 || nc <= 32 || nc === 47) { endPos = hit; break }
+        s = hit + needle.length
+      }
+      if (endPos < 0) break
+      const closeGt = src.indexOf('>', endPos)
+      i = closeGt < 0 ? len : closeGt + 1
+      continue
+    }
+    out.push(src.slice(lt, gt + 1))
+    i = gt + 1
+  }
+  return out.join('')
+}
+function sanitizeBaseSalary(sal) {
+  if (!sal || typeof sal !== 'object') return null
+  const currency = typeof sal.currency === 'string' ? sal.currency.toUpperCase() : ''
+  if (!/^(?:IRR|IRT|USD|EUR)$/.test(currency)) return null
+  const v = sal.value && typeof sal.value === 'object' ? sal.value : sal
+  const min = Number(v.minValue ?? v.min ?? v.value)
+  const max = Number(v.maxValue ?? v.max ?? v.value ?? (v.minValue ?? v.min ?? v.value))
+  if (!Number.isFinite(min) || !Number.isFinite(max) || (min === 0 && max === 0) || min <= 0 || max < min) return null
+  const unitText = typeof v.unitText === 'string' && /^(?:HOUR|DAY|WEEK|MONTH|YEAR)$/i.test(v.unitText) ? v.unitText.toUpperCase() : undefined
+  return { currency, value: { minValue: min, maxValue: max, ...(unitText ? { unitText } : {}) } }
 }
 function nonJobPath(pathname) {
   return /^\/(?:login|register|signup|signin|contact|about|privacy|terms|faq|help|blog|news|articles?|search|jobs?|categories?|tags?|page|sitemap|rss|feed|employers?|companies|resume|cv|pricing|ads?|panel|dashboard|api)\/?$/i.test(pathname)
@@ -33,29 +171,33 @@ const closedPostingRx = /منقضی|تکمیل ظرفیت|اتمام مهلت|پ
 function safeCardUrl(raw, origin, pathRegex) {
   if (typeof raw !== 'string' || !raw || raw.length > 1800 || /[\s\\#@]|\.\.|%(?:2e|2f|5c|00|25|3f|23|40|0a|0d)/i.test(raw)) return ''
   try {
-    const dest = new URL(decodeEntities(raw), origin)
+    const dest = new URL(decodeEntitiesBounded(raw), origin)
     if (dest.protocol !== 'https:' || dest.origin !== origin || dest.username || dest.password ||
         dest.search || dest.hash || dest.href.length > 1800 || !pathRegex.test(dest.pathname)) return ''
     return dest.href
   } catch { return '' }
 }
 
+function parseJsonLdSafe(raw) {
+  try { return JSON.parse(raw) } catch {}
+  try { return JSON.parse(raw.replace(/,\s*([}\]])/g, '$1')) } catch { return null }
+}
 function extractJsonLdJobs(html, origin, pathRegex, max = 100, ts = null) {
   const rows = new Map()
   const now = ts && Number.isFinite(Date.parse(ts)) ? Date.parse(ts) : Date.now()
   let blocks = 0
   for (const match of String(html || '').matchAll(/<script\b[^>]{0,300}\btype=["']application\/ld\+json["'][^>]{0,300}>([\s\S]{1,250000}?)<\/script\s*>/gi)) {
     if (++blocks > 30 || rows.size >= max) break
-    let parsed
-    try { parsed = JSON.parse(match[1]) } catch { continue }
+    const parsed = parseJsonLdSafe(match[1])
+    if (!parsed) continue
     const stack = [parsed]
     let visited = 0
-    while (stack.length && visited < 200 && rows.size < max) {
+    while (stack.length && visited < 250 && rows.size < max) {
       visited++
       const node = stack.pop()
       if (!node || typeof node !== 'object') continue
       if (Array.isArray(node)) {
-        for (const item of node.slice(0, 60)) if (item && typeof item === 'object') stack.push(item)
+        for (const item of node.slice(0, 80)) if (item && typeof item === 'object') stack.push(item)
         continue
       }
       const kind = node['@type']
@@ -66,31 +208,98 @@ function extractJsonLdJobs(html, origin, pathRegex, max = 100, ts = null) {
         const expires = marketDate(node.validThrough)
         if (node.validThrough != null && !expires) continue
         if (expires && Date.parse(expires) <= now) continue
-        const title = marketLabel(node.title, 170)
+        const title = marketLabel(stripHtmlLinear(node.title), 170)
         if (!title || closedPostingRx.test(title)) continue
         const org = typeof node.hiringOrganization === 'string' ? node.hiringOrganization : node.hiringOrganization?.name
-        const company = marketLabel(org, 110)
+        const company = marketLabel(stripHtmlLinear(org), 110)
         const loc = Array.isArray(node.jobLocation) ? node.jobLocation[0] : node.jobLocation
-        const city = marketLabel(loc?.address?.addressLocality || loc?.address?.addressRegion || '', 80)
+        const city = marketLabel(stripHtmlLinear(loc?.address?.addressLocality || loc?.address?.addressRegion || ''), 80)
         const posted = marketDate(node.datePosted)
         const mode = node.jobLocationType === 'TELECOMMUTE' ? 'remote' : undefined
         const empRaw = Array.isArray(node.employmentType) ? node.employmentType[0] : node.employmentType
-        const employment = marketLabel(empRaw, 60)
+        const employment = marketLabel(stripHtmlLinear(empRaw), 60)
         const rawSkills = Array.isArray(node.skills) ? node.skills : typeof node.skills === 'string' ? node.skills.split(',') : []
-        const skills = marketNames(rawSkills, x => x)
+        const skills = marketNames(rawSkills, x => stripHtmlLinear(x))
+        const pay = sanitizeBaseSalary(node.baseSalary)
         rows.set(url, {
           title, company, city, url, posted, ...(expires ? { expires } : {}),
           ...(mode ? { mode } : {}), ...(employment ? { employment } : {}),
-          ...(skills.length ? { skills } : {})
+          ...(skills.length ? { skills } : {}),
+          ...(pay ? { pay } : {})
         })
       } else {
-        for (const child of [node['@graph'], node.itemListElement, node.item, node.mainEntity]) {
+        for (const child of [node['@graph'], node.itemListElement, node.item, node.mainEntity, node.hasPart]) {
           if (child && typeof child === 'object') stack.push(child)
         }
       }
     }
   }
   return [...rows.values()]
+}
+function parseSitemapLocs(xml, origin, pathRegex, max = 1000) {
+  const src = String(xml || '')
+  const out = new Set()
+  let pos = 0
+  while (pos < src.length && out.size < max) {
+    const start = src.indexOf('<loc>', pos)
+    const startAttr = src.indexOf('<loc ', pos)
+    let hit = -1
+    if (start >= 0 && startAttr >= 0) hit = Math.min(start, startAttr)
+    else hit = start >= 0 ? start : startAttr
+    if (hit < 0) break
+    const gt = src.indexOf('>', hit)
+    if (gt < 0) break
+    const end = src.indexOf('</loc>', gt + 1)
+    if (end < 0) break
+    let inner = src.slice(gt + 1, end).trim()
+    if (inner.startsWith('<![CDATA[') && inner.endsWith(']]>')) inner = inner.slice(9, -3).trim()
+    const cleanUrl = safeCardUrl(inner, origin, pathRegex)
+    if (cleanUrl) out.add(cleanUrl)
+    pos = end + 6
+  }
+  return [...out]
+}
+function parseJobivaDetail(html, url) {
+  const src = String(html || '')
+  if (isChallengePage(src)) return null
+  const titleMatch = /<title\b[^>]{0,200}>([\s\S]{1,500}?)<\/title\s*>/i.exec(src)
+  const rawTitleTag = titleMatch ? stripHtmlLinear(titleMatch[1]) : ''
+  const strippedTag = rawTitleTag.replace(/\s*[|｜]\s*جابیوا.*$/i, '').replace(/\s*[|｜]\s*jobiva.*$/i, '').trim()
+  let title = '', company = ''
+  const splitMatch = /^(.{2,170}?)\s*(?:—|–|-)\s*(?:استخدام در|فرصت شغلی در|در)\s+(.{2,110})$/.exec(strippedTag)
+  if (splitMatch) {
+    title = marketLabel(splitMatch[1], 170)
+    company = marketLabel(splitMatch[2], 110)
+  }
+  if (!title || !company) {
+    for (const m of src.matchAll(/<script\b[^>]{0,300}\btype=["']application\/ld\+json["'][^>]{0,300}>([\s\S]{1,120000}?)<\/script\s*>/gi)) {
+      const parsed = parseJsonLdSafe(m[1])
+      if (!parsed) continue
+      const nodes = Array.isArray(parsed) ? parsed : Array.isArray(parsed['@graph']) ? parsed['@graph'] : [parsed]
+      for (const n of nodes) {
+        if (n?.['@type'] !== 'BreadcrumbList' || !Array.isArray(n.itemListElement)) continue
+        const names = n.itemListElement.map(el => marketLabel(stripHtmlLinear(el?.name || el?.item?.name || ''), 170)).filter(Boolean)
+        const last = names.at(-1)
+        const parsedBc = last && /^(.{2,170}?)\s*(?:—|–|-)\s*(?:استخدام در|در)\s+(.{2,110})$/.exec(last)
+        if (parsedBc) {
+          title = title || marketLabel(parsedBc[1], 170)
+          company = company || marketLabel(parsedBc[2], 110)
+        } else if (!title && last && last !== 'خانه' && last !== 'فرصت‌های شغلی') {
+          title = last
+        }
+      }
+    }
+  }
+  if (!title || !company || closedPostingRx.test(title) || examOrNewsRx.test(title)) return null
+  const descMatch = /<meta\b[^>]{0,250}\bname=["']description["'][^>]{0,250}\bcontent=["']([^"']{1,600})["'][^>]*>/i.exec(src)
+    || /<meta\b[^>]{0,250}\bcontent=["']([^"']{1,600})["'][^>]{0,250}\bname=["']description["'][^>]*>/i.exec(src)
+  const desc = descMatch ? stripHtmlLinear(descMatch[1]) : ''
+  const cityHit = /(?:در\s+(?:شهر\s+)?|موقعیت\s*[:：]?\s*|شهر\s*[:：]?\s*)(تهران|مشهد|اصفهان|شیراز|تبریز|کرج|اهواز|قم|رشت|یزد|کرمان|ارومیه|قزوین|بندرعباس|همدان|ساری|گرگان|اراک|دورکاری)/.exec(desc)?.[1] || ''
+  const mode = /دورکاری|\bremote\b/i.test(desc) ? 'remote' : /هیبرید|\bhybrid\b/i.test(desc) ? 'hybrid' : undefined
+  return {
+    title, company, city: marketLabel(cityHit, 80), url, posted: null,
+    ...(mode ? { mode } : {})
+  }
 }
 
 function parseBoardCards(html, origin, pathRegex, { excludeExam = false, ts = null, classPattern } = {}) {
@@ -105,7 +314,7 @@ function parseBoardCards(html, origin, pathRegex, { excludeExam = false, ts = nu
   const visible = ' ' + stripNoise(html)
   const cls = classPattern || 'job-position-card|js-filter-item|js-job-card|search-post-item|estekhdam-item|job-card|job-item|position-card|opportunity-card|listing-card|card-job|ads-item|post-item'
   const splitter = new RegExp('(?=<(?:article|div|li)\\b[^>]{0,350}\\sclass=["\'][^"\']*(?:' + cls + ')(?=["\'\\s]))', 'i')
-  const field = (body, rx, limit = 150) => marketLabel(decodeEntities((rx.exec(body)?.[1] || '').replace(/<[^>]{0,400}>/g, ' ')), limit)
+  const field = (body, rx, limit = 150) => marketLabel(stripHtmlLinear(rx.exec(body)?.[1] || ''), limit)
   for (const section of visible.split(splitter).slice(1, 61)) {
     const block = section.split(/<\/(?:article|section|li)\s*>/i, 1)[0].slice(0, 18000)
     if (closedPostingRx.test(block) || excludeExam && examOrNewsRx.test(block)) continue
@@ -126,11 +335,11 @@ function parseBoardCards(html, origin, pathRegex, { excludeExam = false, ts = nu
     const hMatch = /<(h[2-4])\b[^>]{0,250}>([\s\S]{1,450}?)<\/\1>/i.exec(block)
     const finalTitle = field(block, /<h[2-4]\b[^>]{0,250}>\s*<a\b[^>]{0,350}\stitle=["']([^"']{1,300})["']/i, 170)
       || field(block, /<strong\b[^>]{0,200}\bclass=["'][^"']*\btitle\b[^"']*["'][^>]{0,200}>([\s\S]{1,400}?)<\/strong>/i, 170)
-      || (hMatch ? marketLabel(decodeEntities(hMatch[2].replace(/<[^>]{0,400}>/g, ' ')), 170) : '')
+      || (hMatch ? marketLabel(stripHtmlLinear(hMatch[2]), 170) : '')
       || field(block, /<a\b[^>]{0,600}\shref=["'][^"']+["'][^>]{0,300}>([\s\S]{1,300}?)<\/a>/i, 170)
     if (!finalTitle || closedPostingRx.test(finalTitle) || excludeExam && examOrNewsRx.test(finalTitle)) continue
     const details = [...block.matchAll(/<span\b[^>]{0,200}\bclass=["']detail["'][^>]{0,200}>([\s\S]{1,400}?)<\/span>/gi)]
-      .map(m => marketLabel(decodeEntities(m[1].replace(/<[^>]{0,300}>/g, ' ')), 110))
+      .map(m => marketLabel(stripHtmlLinear(m[1]), 110))
     const company = details[0]
       || field(block, /<(?:span|div|a|p)\b[^>]{0,250}\bclass=["'][^"']*\b(?:company-name|js-company-name|company|employer|org-name)\b[^"']*["'][^>]{0,200}>([\s\S]{1,340}?)<\/(?:span|div|a|p)>/i, 110)
     let city = details[1]
@@ -153,7 +362,7 @@ function parseRssProjects(xml, origin, pathRegex) {
       return hit?.[1].trim().replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/i, '$1').trim() || ''
     }
     const url = safeCardUrl(get('link'), origin, pathRegex)
-    const title = marketLabel(decodeEntities(get('title')), 170)
+    const title = marketLabel(decodeEntitiesBounded(get('title')), 170)
     if (!url || !title || closedPostingRx.test(title) || rows.has(url)) continue
     const rawDate = get('pubDate') || get('dc:date') || get('published')
     const parsed = rawDate ? Date.parse(rawDate) : NaN
@@ -170,7 +379,7 @@ function parseFreelanceCards(html, origin, pathRegex, { ts = null, classPattern 
     rows.set(job.url, { title: job.title, company: '', city: '', url: job.url, posted: job.posted || null })
   }
   const visible = ' ' + stripNoise(html)
-  const cls = classPattern || 'rgbf-project-card|project-card|pl-card|item-card'
+  const cls = classPattern || 'rgbf-project-card|project-card|pl-card|item-card|card-project'
   const splitter = new RegExp('(?=<(?:article|div|li|a)\\b[^>]{0,350}\\sclass=["\'][^"\']*(?:' + cls + ')(?=["\'\\s]))', 'i')
   for (const section of visible.split(splitter).slice(1, 61)) {
     const block = section.split(/<\/(?:article|section|li)\s*>/i, 1)[0].slice(0, 18000)
@@ -184,7 +393,7 @@ function parseFreelanceCards(html, origin, pathRegex, { ts = null, classPattern 
     if (!url || rows.has(url)) continue
     const hMatch = /<(h[2-4])\b[^>]{0,250}>([\s\S]{1,600}?)<\/\1>/i.exec(block)
     const rawTitle = hMatch ? hMatch[2] : /<a\b[^>]{0,600}\shref=["'][^"']+["'][^>]{0,300}>([\s\S]{1,400}?)<\/a>/i.exec(block)?.[1] || ''
-    const title = marketLabel(decodeEntities(rawTitle.replace(/<[^>]{0,300}>/g, ' ')), 170)
+    const title = marketLabel(stripHtmlLinear(rawTitle), 170)
     if (!title || closedPostingRx.test(title)) continue
     rows.set(url, { title, company: '', city: '', url, posted: null })
   }
@@ -197,7 +406,7 @@ function marketProjectCards(doc) {
   const rows = new Map()
   const headings = new Map()
   const key = s => s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'')
-  const titleOf = s => marketLabel(decodeEntities(s.replace(/<[^>]{0,400}>/g,' ')))
+  const titleOf = s => marketLabel(stripHtmlLinear(s))
   function add(rawTitle, rawSlug) {
     if (typeof rawSlug !== 'string' || rawSlug.length > 1500) return
     let slug
@@ -276,8 +485,8 @@ async function marketExtra(source, { request, page = 1, ts, progress = {} }) {
   if (source === 'e-estekhdam') {
     const html = await request('https://www.e-estekhdam.com/' + qs, {text:true})
     if (isChallengePage(html)) throw Error('publisher_challenge')
-    const cards = parseBoardCards(html, 'https://www.e-estekhdam.com', /^\/[^/?#]+\/?$/,
-      { excludeExam: true, ts, classPattern: 'search-post-item|job-card|job-item' })
+    const cards = parseBoardCards(html, 'https://www.e-estekhdam.com', /^\/[a-z0-9]{6}-[^/?#]+\/?$/i,
+      { excludeExam: true, ts, classPattern: 'search-post-item|job-card|job-item|estekhdam-item' })
     progress.size = cards.length
     return cards
   }
@@ -292,7 +501,7 @@ async function marketExtra(source, { request, page = 1, ts, progress = {} }) {
   if (source === 'karbord') {
     const html = await request('https://karbord.io/jobs' + qs, {text:true})
     if (isChallengePage(html)) throw Error('publisher_challenge')
-    const pathRx = /^\/jobs\/[0-9]+\/?$/
+    const pathRx = /^\/jobs\/[0-9]+(?:\/[^/?#]+)?\/?$/
     for (const job of extractJsonLdJobs(html, 'https://karbord.io', pathRx, 60, ts)) {
       if (job.company) rows.set(job.url, job)
     }
@@ -324,6 +533,11 @@ async function marketExtra(source, { request, page = 1, ts, progress = {} }) {
         }
       }
     }
+    if (!rows.size) {
+      for (const card of parseBoardCards(html, 'https://karbord.io', pathRx, { excludeExam: true, ts })) {
+        rows.set(card.url, card)
+      }
+    }
     const list = [...rows.values()]
     progress.size = list.length
     return list
@@ -350,7 +564,7 @@ async function marketExtra(source, { request, page = 1, ts, progress = {} }) {
   if (source === 'anjammidam') {
     const html = await request('https://anjammidam.com/projects' + qs, {text:true})
     if (isChallengePage(html)) throw Error('publisher_challenge')
-    const cards = parseFreelanceCards(html, 'https://anjammidam.com', /^\/projects?\/[^/?#]+\/?$/, { ts, classPattern: 'pl-card|project-card|item-card' })
+    const cards = parseFreelanceCards(html, 'https://anjammidam.com', /^\/projects?\/[^/?#]+(?:\/[^/?#]+)?\/?$/, { ts, classPattern: 'pl-card|project-card|item-card|card-project' })
     progress.size = cards.length
     return cards
   }
@@ -361,9 +575,54 @@ async function marketExtra(source, { request, page = 1, ts, progress = {} }) {
     progress.size = cards.length
     return cards
   }
+  if (source === 'jobiva') {
+    const pathRx = /^\/jobs\/[0-9a-f]+\/[^/?#]+\/?$/i
+    let sitemapXml = ''
+    try {
+      sitemapXml = await request('https://jobiva.ir/sitemap.xml', { text: true, xml: true })
+    } catch (e) {
+      if (!/^http_(?:404|410)$/.test(String(e?.message || ''))) throw e
+    }
+    if (sitemapXml && /<(?:sitemapindex|urlset)\b/i.test(sitemapXml)) {
+      const childMaps = parseSitemapLocs(sitemapXml, 'https://jobiva.ir', /^\/jobs-\d+\.xml$/i, 10)
+      const perBatch = 4
+      const chunkCap = childMaps.length > 1 ? 250 : 500
+      let jobUrls = []
+      if (childMaps.length) {
+        const mapIdx = Math.floor((page - 1) / chunkCap) % childMaps.length
+        const childXml = await request(childMaps[mapIdx], { text: true, xml: true })
+        jobUrls = parseSitemapLocs(childXml, 'https://jobiva.ir', pathRx, 10000)
+      } else {
+        jobUrls = parseSitemapLocs(sitemapXml, 'https://jobiva.ir', pathRx, 10000)
+      }
+      progress.total = jobUrls.length
+      if (jobUrls.length > 0) progress.last = Math.min(chunkCap, Math.ceil(jobUrls.length / perBatch))
+      const start = ((page - 1) % chunkCap) * perBatch
+      const slice = jobUrls.slice(start, start + perBatch)
+      const out = []
+      for (const jobUrl of slice) {
+        if (rows.has(jobUrl)) continue
+        try {
+          const detailHtml = await request(jobUrl, { text: true })
+          if (isChallengePage(detailHtml)) throw Error('publisher_challenge')
+          const card = parseJobivaDetail(detailHtml, jobUrl)
+          if (card) { rows.set(jobUrl, card); out.push(card) }
+        } catch (e) {
+          if (e?.message === 'publisher_challenge' || /^robots_/.test(String(e?.message || ''))) throw e
+        }
+      }
+      progress.size = out.length
+      return out
+    }
+    const html = await request('https://jobiva.ir/jobs' + qs, { text: true })
+    if (isChallengePage(html)) throw Error('publisher_challenge')
+    const cards = parseBoardCards(html, 'https://jobiva.ir', pathRx, { excludeExam: true, ts })
+    progress.size = cards.length
+    return cards
+  }
   const boards = {
-    jobiva: ['https://jobiva.ir', 'https://jobiva.ir/jobs', /^\/jobs\/[^/?#]+\/?$/],
     kardix: ['https://kardix.com', 'https://kardix.com/jobs', /^\/jobs\/[^/?#]+\/?$/],
+    // Dead DNS (EAI_AGAIN verified 2026-12-19) — retained only for explicit inactive diagnostics.
     estekhdamsho: ['https://estekhdamsho.com', 'https://estekhdamsho.com/jobs', /^\/(?:jobs|job)\/[^/?#]+\/?$/],
     hamikar: ['https://hamikar.ir', 'https://hamikar.ir/jobs', /^\/jobs\/[^/?#]+\/?$/]
   }
@@ -447,4 +706,4 @@ async function marketGuest(source, { request, page = 1, progress = {} }) {
   return [...rows.values()]
 }
 
-export { marketExtra, marketGuest, extractJsonLdJobs }
+export { marketExtra, marketGuest, extractJsonLdJobs, stripHtmlLinear, decodeEntitiesBounded, sanitizeBaseSalary, parseSitemapLocs, parseJobivaDetail }

@@ -730,4 +730,373 @@ async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
   }
 }
 
-export { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle, publisherRenderedCards }
+const epSnappBrands = new Map([
+  ['snapp', 'اسنپ'],
+  ['food', 'اسنپ‌فود'], ['snappfood', 'اسنپ‌فود'],
+  ['box', 'اسنپ‌باکس'], ['snappbox', 'اسنپ‌باکس'],
+  ['trip', 'اسنپ‌تریپ'], ['snapptrip', 'اسنپ‌تریپ'],
+  ['store', 'اسنپ‌استور'], ['snappstore', 'اسنپ‌استور'],
+  ['supply', 'اسنپ‌ساپلای'], ['snappsupply', 'اسنپ‌ساپلای'],
+  ['doctor', 'اسنپ‌دکتر'], ['snappdoctor', 'اسنپ‌دکتر'],
+  ['kitchen', 'اسنپ‌کیچن'], ['snappkitchen', 'اسنپ‌کیچن'],
+  ['pay', 'اسنپ‌پی'], ['snapppay', 'اسنپ‌پی'],
+  ['market', 'اسنپ‌مارکت'], ['snappmarket', 'اسنپ‌مارکت'],
+  ['shop', 'اسنپ‌شاپ'], ['snappshop', 'اسنپ‌شاپ'],
+  ['express', 'اسنپ‌اکسپرس'], ['snappexpress', 'اسنپ‌اکسپرس'],
+  ['pro', 'اسنپ‌پرو'], ['snapppro', 'اسنپ‌پرو'],
+  ['barcode', 'بارکد']
+])
+const epClosedRx = /منقضی|تکمیل ظرفیت|اتمام مهلت|پایان مهلت|پایان یافته|بسته شده|غیر\s*فعال|لغو (?:استخدام|شده)|no longer accepting|position closed|job expired/i
+const epCityRx = /(?:تهران|مشهد|اصفهان|شیراز|تبریز|کرج|اهواز|قم|رشت|یزد|کرمان|ارومیه|قزوین|بندرعباس|همدان|ساری|گرگان|اراک|دورکاری|Tehran|Mashhad|Isfahan|Shiraz|Tabriz|Karaj|Remote)/i
+const epSkipRawTags = new Set(['script', 'style', 'title', 'textarea', 'noscript', 'svg', 'template'])
+const epBreakTags = new Set(['p', 'div', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'tr', 'br', 'section', 'article'])
+
+function epPlainText(html, { preserveLines = false } = {}) {
+  const src = String(html || '')
+  const len = src.length
+  let lower = null
+  const parts = []
+  let i = 0
+  while (i < len) {
+    const lt = src.indexOf('<', i)
+    if (lt < 0) { parts.push(src.slice(i)); break }
+    if (lt > i) parts.push(src.slice(i, lt))
+    if (src.startsWith('<!--', lt)) {
+      const end = src.indexOf('-->', lt + 4)
+      if (end < 0) break
+      i = end + 3
+      continue
+    }
+    const gt = src.indexOf('>', lt + 1)
+    if (gt < 0) break
+    let p = lt + 1
+    const closing = src[p] === '/'
+    if (closing) p++
+    while (p < gt && src.charCodeAt(p) <= 32) p++
+    let ne = p
+    while (ne < gt && /[a-z0-9]/i.test(src[ne])) ne++
+    const tag = src.slice(p, ne).toLowerCase()
+    if (!closing && epSkipRawTags.has(tag)) {
+      if (lower === null) lower = src.toLowerCase()
+      const endTag = '</' + tag
+      let s = gt + 1, hit = -1
+      while (s < len) {
+        const at = lower.indexOf(endTag, s)
+        if (at < 0) break
+        const c = lower.charCodeAt(at + endTag.length)
+        if (c === 62 || c <= 32 || c === 47) { hit = at; break }
+        s = at + endTag.length
+      }
+      if (hit < 0) break
+      const closeGt = src.indexOf('>', hit)
+      i = closeGt < 0 ? len : closeGt + 1
+      if (preserveLines) parts.push('\n')
+      continue
+    }
+    if (epBreakTags.has(tag)) parts.push(preserveLines ? '\n' : ' ')
+    i = gt + 1
+  }
+  const decoded = parts.join('')
+    .replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&apos;|&#39;/gi, "'")
+    .replace(/&(?:nbsp|zwnj);/gi, ' ').replace(/&(?:rlm|lrm);/gi, '')
+    .replace(/&#(x[0-9a-f]{1,6}|\d{1,7});/gi, (_, n) => {
+      const code = n[0].toLowerCase() === 'x' ? parseInt(n.slice(1), 16) : Number(n)
+      return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : ''
+    })
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, '')
+  if (preserveLines) return decoded.replace(/\r/g, '').replace(/[ \t\f\v]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim()
+  return decoded.replace(/\s+/g, ' ').trim()
+}
+function epSanitizeField(raw, limit = 170) {
+  const text = epPlainText(raw).replace(/\s+/g, ' ').trim()
+  if (!text || text.length > limit || /[<>@]|https?:|www\.|(?:t|wa)\.me\/|(?:[\d۰-۹٠-٩][\- .()]*){7}/i.test(text)) return ''
+  return text
+}
+function epSafeUrl(raw, origin, pathRegex) {
+  if (typeof raw !== 'string' || !raw || raw.length > 1500 || /[\s\\#@]|\.\.|%(?:2e|2f|5c|00|25|3f|23|40|0a|0d)/i.test(raw)) return ''
+  try {
+    const u = new URL(raw, origin)
+    if (u.protocol !== 'https:' || u.origin !== origin || u.username || u.password || u.search || u.hash || !pathRegex.test(u.pathname)) return ''
+    return u.href
+  } catch { return '' }
+}
+function epHash(v) {
+  let a = 2166136261, b = 5381
+  for (const c of String(v)) { a = Math.imul(a ^ c.charCodeAt(0), 16777619); b = Math.imul(b, 33) ^ c.charCodeAt(0) }
+  return (a >>> 0).toString(36) + (b >>> 0).toString(36)
+}
+function epJsonLdNodes(html) {
+  const nodes = []
+  for (const m of String(html || '').matchAll(/<script\b[^>]{0,300}\btype=["']application\/ld\+json["'][^>]{0,300}>([\s\S]{1,250000}?)<\/script\s*>/gi)) {
+    let parsed = null
+    try { parsed = JSON.parse(m[1]) } catch { try { parsed = JSON.parse(m[1].replace(/,\s*([}\]])/g, '$1')) } catch {} }
+    if (!parsed) continue
+    const stack = [parsed]
+    let seen = 0
+    while (stack.length && seen < 200) {
+      seen++
+      const n = stack.pop()
+      if (!n || typeof n !== 'object') continue
+      if (Array.isArray(n)) { for (const x of n.slice(0, 80)) if (x && typeof x === 'object') stack.push(x); continue }
+      const t = n['@type']
+      if (t === 'JobPosting' || (Array.isArray(t) && t.includes('JobPosting'))) nodes.push(n)
+      else for (const child of [n['@graph'], n.itemListElement, n.item, n.mainEntity, n.hasPart]) if (child && typeof child === 'object') stack.push(child)
+    }
+  }
+  return nodes
+}
+function epSitemapIds(xml, origin, itemRegex, max = 200) {
+  const out = new Set()
+  const src = String(xml || '')
+  let pos = 0
+  while (pos < src.length && out.size < max) {
+    const hit = src.indexOf('<loc>', pos)
+    if (hit < 0) break
+    const end = src.indexOf('</loc>', hit + 5)
+    if (end < 0) break
+    const raw = src.slice(hit + 5, end).trim().replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, '$1').trim()
+    try {
+      const u = new URL(raw)
+      if (u.protocol === 'https:' && u.origin === origin && !u.username && !u.password && !u.search && !u.hash) {
+        const match = itemRegex.exec(u.pathname)
+        if (match?.[1]) out.add(match[1])
+      }
+    } catch {}
+    pos = end + 6
+  }
+  return [...out]
+}
+
+// Multi-brand Snapp Group portal: /fa/jobs/<brand>/<id> (or /en/jobs/<brand>/<id>)
+function parseSnappGroup(html, origin = 'https://careers.snappgroup.net', allowed = () => true, source = 'snappgroup') {
+  const pathRx = /^\/(?:fa|en)\/jobs\/([a-z0-9-]+)\/([0-9]+)\/?$/i
+  const out = new Map()
+  const brandCompany = slug => epSnappBrands.get(slug.toLowerCase()) || ('اسنپ‌گروپ · ' + slug)
+  for (const n of epJsonLdNodes(html)) {
+    const href = epSafeUrl(n.url, origin, pathRx)
+    if (!href || out.has(href) || !allowed(new URL(href).pathname)) continue
+    const [, brand, key] = pathRx.exec(new URL(href).pathname)
+    const title = epSanitizeField(n.title, 170)
+    const company = epSanitizeField(typeof n.hiringOrganization === 'string' ? n.hiringOrganization : n.hiringOrganization?.name, 110) || brandCompany(brand)
+    const loc = Array.isArray(n.jobLocation) ? n.jobLocation[0] : n.jobLocation
+    const city = epSanitizeField(loc?.address?.addressLocality || loc?.address?.addressRegion || '', 70)
+    if (!title || epClosedRx.test(title) || (n.validThrough && Date.parse(n.validThrough) <= Date.now())) continue
+    out.set(href, { id: source + ':' + brand.toLowerCase() + ':' + key, source, company, title, city, url: href })
+  }
+  for (const m of String(html || '').matchAll(/<a\b[^>]{0,600}\shref=["']([^"']{1,500})["'][^>]{0,400}>([\s\S]{0,6000}?)<\/a\s*>/gi)) {
+    const href = epSafeUrl(m[1], origin, pathRx)
+    if (!href || out.has(href) || !allowed(new URL(href).pathname)) continue
+    if (epClosedRx.test(m[2])) continue
+    const [, brand, key] = pathRx.exec(new URL(href).pathname)
+    const heading = /<h[1-6]\b[^>]{0,250}>([\s\S]{1,400}?)<\/h[1-6]>/i.exec(m[2])?.[1]
+    const rawParts = epPlainText(m[2], { preserveLines: true }).split('\n').map(s => s.trim()).filter(Boolean)
+    const title = epSanitizeField(heading || rawParts.find(p => p.length >= 3 && !/^(مشاهده|ارسال رزومه|جزئیات|apply|view)/i.test(p)) || '', 170)
+    if (!title || epClosedRx.test(title) || title.length < 3) continue
+    const city = epSanitizeField(epPlainText(m[2]).match(epCityRx)?.[0] || '', 70)
+    out.set(href, { id: source + ':' + brand.toLowerCase() + ':' + key, source, company: brandCompany(brand), title, city, url: href })
+    if (out.size >= 150) break
+  }
+  return [...out.values()]
+}
+
+// SnappFood WordPress careers portal: /job-details/<id>
+function parseSnappFood(html, origin = 'https://careers.snappfood.ir', allowed = () => true, source = 'snappfood', company = 'اسنپ‌فود') {
+  const pathRx = /^\/job-details\/([0-9]+)\/?$/
+  const out = new Map()
+  for (const n of epJsonLdNodes(html)) {
+    const href = epSafeUrl(n.url, origin, pathRx)
+    if (!href || out.has(href) || !allowed(new URL(href).pathname)) continue
+    const key = pathRx.exec(new URL(href).pathname)[1]
+    const title = epSanitizeField(n.title, 170)
+    if (!title || epClosedRx.test(title) || (n.validThrough && Date.parse(n.validThrough) <= Date.now())) continue
+    const loc = Array.isArray(n.jobLocation) ? n.jobLocation[0] : n.jobLocation
+    const city = epSanitizeField(loc?.address?.addressLocality || '', 70)
+    out.set(href, { id: source + ':' + key, source, company, title, city, url: href })
+  }
+  for (const m of String(html || '').matchAll(/<a\b[^>]{0,600}\shref=["']([^"']{1,500})["'][^>]{0,400}>([\s\S]{0,6000}?)<\/a\s*>/gi)) {
+    const href = epSafeUrl(m[1], origin, pathRx)
+    if (!href || out.has(href) || !allowed(new URL(href).pathname)) continue
+    if (epClosedRx.test(m[2])) continue
+    const key = pathRx.exec(new URL(href).pathname)[1]
+    const heading = /<h[1-6]\b[^>]{0,250}>([\s\S]{1,400}?)<\/h[1-6]>/i.exec(m[2])?.[1]
+    const rawParts = epPlainText(m[2], { preserveLines: true }).split('\n').map(s => s.trim()).filter(Boolean)
+    const title = epSanitizeField(heading || rawParts.find(p => p.length >= 3 && !/^(مشاهده|ارسال رزومه|جزئیات|درخواست|apply|view)/i.test(p)) || '', 170)
+    if (!title || epClosedRx.test(title) || title.length < 3) continue
+    const city = epSanitizeField(epPlainText(m[2]).match(epCityRx)?.[0] || '', 70)
+    out.set(href, { id: source + ':' + key, source, company, title, city, url: href })
+    if (out.size >= 150) break
+  }
+  return [...out.values()]
+}
+
+// Digikala careers: /sitemap.xml + /job-positions/<id>/
+function parseDigikalaSitemap(xml, origin = 'https://careers.digikala.com', allowed = () => true) {
+  return epSitemapIds(xml, origin, /^\/job-positions\/(\d+)\/?$/, 200).filter(id => allowed('/job-positions/' + id + '/'))
+}
+function parseDigikalaDetail(html, url) {
+  const src = String(html || '')
+  const key = /^\/job-positions\/(\d+)\/?$/.exec(new URL(url).pathname)?.[1]
+  if (!key) return null
+  const h1 = /<h1\b[^>]{0,250}>([\s\S]{1,500}?)<\/h1>/i.exec(src)?.[1]
+  const jsonLd = epJsonLdNodes(src)[0]
+  const title = epSanitizeField(h1 || jsonLd?.title || '', 160)
+  if (!title || title.length < 3 || /not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(title) || epClosedRx.test(title)) return null
+  const cityRaw = /aria-label=["']City["'][^>]*>([\s\S]{0,160}?)<\//i.exec(src)?.[1] || jsonLd?.jobLocation?.address?.addressLocality || ''
+  const city = epSanitizeField(cityRaw, 65)
+  return { id: 'digikala:' + key, title, city, company: 'دیجی‌کالا', source: 'digikala', url }
+}
+
+// Tapsi careers: /jobs/<id> + /sitemap.xml
+function parseTapsiListing(doc, origin = 'https://careers.tapsi.ir', allowed = () => true) {
+  const seen = new Set()
+  for (const m of String(doc || '').matchAll(/["'](?:https:\/\/careers\.tapsi\.ir)?\/jobs\/(\d+)\/?["']/g)) {
+    if (allowed('/jobs/' + m[1])) seen.add(m[1])
+  }
+  if (!seen.size) {
+    for (const id of epSitemapIds(doc, origin, /^\/jobs\/(\d+)\/?$/, 200)) {
+      if (allowed('/jobs/' + id)) seen.add(id)
+    }
+  }
+  return [...seen]
+}
+function parseTapsiDetail(html, url) {
+  const src = String(html || '')
+  const key = /^\/jobs\/(\d+)\/?$/.exec(new URL(url).pathname)?.[1]
+  if (!key) return null
+  const h1 = /<h1\b[^>]{0,250}>([\s\S]{1,500}?)<\/h1>/i.exec(src)?.[1]
+  const jsonLd = epJsonLdNodes(src)[0]
+  const title = epSanitizeField(h1 || jsonLd?.title || '', 170)
+  if (!title || title.length < 3 || /not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(title)) return null
+  if (!/ارسال رزومه|apply|درخواست همکاری|job description|شرح شغل/i.test(src) || epClosedRx.test(src)) return null
+  const cityRaw = jsonLd?.jobLocation?.address?.addressLocality || epPlainText(src).match(epCityRx)?.[0] || ''
+  return { id: 'tapsi:' + key, title, city: epSanitizeField(cityRaw, 65), company: 'تپسی', source: 'tapsi', url }
+}
+
+// SnappTrip HRCando-backed detail / card parser
+function parseSnappTripDetail(html, url, allowed = () => true) {
+  const src = String(html || '')
+  const u = new URL(url)
+  const keyMatch = /\/job-detail\/([0-9a-f-]{36})\/?$/i.exec(u.pathname)
+  if (!keyMatch || !allowed(u.pathname)) return null
+  const h1 = /<h1\b[^>]{0,250}>([\s\S]{1,500}?)<\/h1>/i.exec(src)?.[1]
+  const roleInfo = /<(?:p|span|h[1-6])\b[^>]{0,250}\bclass=["'][^"']*\btext-info\b[^"']*["'][^>]{0,250}>([\s\S]{1,400}?)<\/(?:p|span|h[1-6])>/i.exec(src)?.[1]
+  const jsonLd = epJsonLdNodes(src)[0]
+  const title = epSanitizeField(h1 || roleInfo || jsonLd?.title || '', 170)
+  if (!title || title.length < 3 || /not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(title)) return null
+  if (!/ارسال رزومه|apply now|apply for this job|درخواست همکاری/i.test(src) || epClosedRx.test(src)) return null
+  const loc = /(?:location|map-pin)[\w.-]{0,55}\.svg[^>]*>[\s\S]{0,250}?<span\b[^>]*>([\s\S]{1,130}?)<\/span>/i.exec(src)?.[1] || jsonLd?.jobLocation?.address?.addressLocality || ''
+  return { id: 'snapptrip:' + keyMatch[1].toLowerCase(), title, city: epSanitizeField(loc, 65), company: 'اسنپ‌تریپ', source: 'snapptrip', url: u.href }
+}
+
+// Generic Karboom employer portal parser (*.karboom.io/jobs, jobs.shilafood.co/jobs, jobs.isunco.com/jobs, etc.)
+function parseKarboomPortal(cfg, html, allowed = () => true) {
+  const [source, company, base, , pattern] = cfg
+  const origin = new URL(base).origin
+  const pathRx = new RegExp(pattern || '^/jobs/[a-z0-9]{4,16}(?:/[^/?#]+)?/?$', 'i')
+  const out = new Map()
+  const src = String(html || '')
+  const splitter = src.includes('js-filter-item') ? /\bjs-filter-item\b/i : src.includes('js-job-card') ? /\bjs-job-card\b/i : /\bjob-position-card\b/i
+  for (const card of src.split(splitter).slice(1, 101)) {
+    if (epClosedRx.test(card)) continue
+    const titleRaw = /<h[2-4]\b[^>]{0,250}>([\s\S]{1,400}?)<\/h[2-4]>/i.exec(card)?.[1]
+    const cityRaw = /<span\b[^>]{0,250}\b(?:md-text-size|pull-right|city|location)\b[^>]{0,200}>([\s\S]{1,200}?)<\/span>/i.exec(card)?.[1] || ''
+    const dataHref = /\sdata-href=["']([^"']{1,600})["']/i.exec(card)?.[1]
+    const hrefRaw = dataHref || /\shref=["']((?:https:\/\/[^/"']+)?\/jobs\/[a-z0-9]{4,16}(?:\/[^"'?#]+)?\/?)["']/i.exec(card)?.[1]
+    const url = epSafeUrl(hrefRaw, origin, pathRx)
+    if (!url || !allowed(new URL(url).pathname)) continue
+    const title = epSanitizeField(titleRaw, 170)
+    if (!title || title.length < 3 || epClosedRx.test(title)) continue
+    const city = epSanitizeField(cityRaw, 65)
+    const key = new URL(url).pathname.replace(/\/$/, '').split('/').pop()
+    out.set(url, { id: source + ':' + key, source, company, title, city, url })
+  }
+  for (const n of epJsonLdNodes(src)) {
+    const url = epSafeUrl(n.url, origin, pathRx)
+    if (!url || out.has(url) || !allowed(new URL(url).pathname)) continue
+    if (n.validThrough && Date.parse(n.validThrough) <= Date.now()) continue
+    const title = epSanitizeField(n.title, 170)
+    if (!title || epClosedRx.test(title)) continue
+    const loc = Array.isArray(n.jobLocation) ? n.jobLocation[0] : n.jobLocation
+    const city = epSanitizeField(loc?.address?.addressLocality || '', 65)
+    const key = new URL(url).pathname.replace(/\/$/, '').split('/').pop()
+    out.set(url, { id: source + ':' + key, source, company, title, city, url })
+  }
+  return [...out.values()]
+}
+
+// Optional public Telegram channel web-preview parser (https://t.me/s/<channel>).
+// STRICTLY disabled by default unless caller passes { enabled: true, allowedChannels: [...] }.
+// Public read-only HTML preview only; strips all emails, phones, @handles, and invite links.
+const epTgHireRx = /(?:استخدام|دعوت به همکاری|موقعیت شغلی|فرصت شغلی|جذب نیرو|نیازمند|we['’]?re hiring|\bhiring\b|#استخدام|#job\b|#hiring\b)/i
+const epTgRejectRx = /(?:جویای کار|آماده همکاری|رزومه خودم|فروش اکانت|فروش ویلا|اجاره|وام|وبینار|دوره آموزشی|کارگاه|مسابقه|تکمیل ظرفیت|منقضی|بسته شده|closed|expired)/i
+
+function parseTelegramJobPost(blockHtml, channel, { source } = {}) {
+  const ch = String(channel || '').replace(/^@/, '').trim().toLowerCase()
+  if (!/^[a-z0-9_]{4,64}$/.test(ch)) return null
+  const src = String(blockHtml || '')
+  const postAttr = /data-post=["']([a-z0-9_]{4,64})\/([1-9]\d{0,12})["']/i.exec(src)
+  if (!postAttr || postAttr[1].toLowerCase() !== ch) return null
+  const msgId = postAttr[2]
+  const timeMatch = /<time\b[^>]{0,180}\bdatetime=["']([^"']{10,40})["']/i.exec(src)
+  const rawDate = timeMatch?.[1]
+  const posted = rawDate && Number.isFinite(Date.parse(rawDate)) ? new Date(Date.parse(rawDate)).toISOString() : null
+  const textMatch = /<div\b[^>]{0,250}\bclass=["'][^"']*\btgme_widget_message_text\b[^"']*["'][^>]*>([\s\S]{1,12000}?)<\/div\s*>/i.exec(src)
+  if (!textMatch) return null
+  const lines = epPlainText(textMatch[1], { preserveLines: true }).split('\n').map(l => l.trim()).filter(Boolean)
+  const joined = lines.join(' ')
+  if (!joined || !epTgHireRx.test(joined) || epTgRejectRx.test(joined)) return null
+  const cleanLine = l => l.replace(/#\S+/g, '').replace(/@[a-z0-9_]{4,}/gi, '').replace(/https?:\/\/\S+/gi, '').replace(/t\.me\/\S+/gi, '').replace(/^[\s\-–•*▪▸🔹🔸✅📌💼]+/, '').replace(/\s+/g, ' ').trim()
+  let title = '', company = '', city = ''
+  for (const line of lines.slice(0, 14)) {
+    const tHit = /^(?:عنوان(?:\s*شغلی)?|موقعیت(?:\s*شغلی)?|شغل|position|role|title)\s*[:：-]\s*(.+)$/i.exec(line)
+    if (tHit && !title) { title = epSanitizeField(cleanLine(tHit[1]), 160); continue }
+    const cHit = /^(?:شرکت|سازمان|کارفرما|company|employer)\s*[:：-]\s*(.+)$/i.exec(line)
+    if (cHit && !company) { company = epSanitizeField(cleanLine(cHit[1]), 100); continue }
+    const lHit = /^(?:شهر|موقعیت مکانی|محل کار|location|city)\s*[:：-]\s*(.+)$/i.exec(line)
+    if (lHit && !city) { city = epSanitizeField(cleanLine(lHit[1]), 65); continue }
+  }
+  if (!title) {
+    const candidateLine = lines.map(cleanLine).find(l => l.length >= 6 && l.length <= 130 && !/^(?:شرح|مهارت|شرایط|مزایا|ارسال|نحوه|تماس)/.test(l))
+    if (candidateLine) title = epSanitizeField(candidateLine.replace(/^(?:استخدام|جذب)\s+/, ''), 160)
+  }
+  if (!title || title.length < 4) return null
+  if (!city) city = epSanitizeField(joined.match(epCityRx)?.[0] || '', 65)
+  const url = 'https://t.me/' + ch + '/' + msgId
+  const srcKey = source || ('tg_' + ch)
+  return {
+    id: srcKey + ':' + epHash(url),
+    source: srcKey,
+    title,
+    company: company || ('کانال عمومی · ' + ch),
+    city,
+    url,
+    posted,
+    expires: null,
+    basis: 'telegram-public',
+    skills: [],
+    employerDisclosed: Boolean(company)
+  }
+}
+
+function parseTelegramChannelPreview(html, channel, opts = {}) {
+  if (opts?.enabled !== true) return []
+  const ch = String(channel || '').replace(/^@/, '').trim().toLowerCase()
+  const allow = Array.isArray(opts.allowedChannels) ? opts.allowedChannels.map(x => String(x || '').replace(/^@/, '').toLowerCase()) : []
+  if (!/^[a-z0-9_]{4,64}$/.test(ch) || (allow.length && !allow.includes(ch))) return []
+  const src = String(html || '')
+  const out = new Map()
+  const blocks = src.split(/(?=<div\b[^>]{0,250}\bclass=["'][^"']*\btgme_widget_message_wrap\b)/i).slice(1, 51)
+  for (const block of blocks) {
+    const item = parseTelegramJobPost(block, ch, opts)
+    if (item && !out.has(item.url)) out.set(item.url, item)
+    if (out.size >= 30) break
+  }
+  return [...out.values()]
+}
+
+export {
+  publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle, publisherRenderedCards,
+  parseSnappGroup, parseSnappFood, parseDigikalaSitemap, parseDigikalaDetail,
+  parseTapsiListing, parseTapsiDetail, parseSnappTripDetail, parseKarboomPortal,
+  parseTelegramJobPost, parseTelegramChannelPreview
+}

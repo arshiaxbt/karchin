@@ -176,14 +176,14 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
   function persist(){
     if(!remember)return
     try{localStorage.setItem(key,JSON.stringify({on:true,items:Array.from(seen)}))}
-    catch{remember=false;notice?.('ذخیره در این مرورگر ممکن نشد. سابقه فقط در همین صفحه می‌ماند.')}
+    catch{remember=false;notice?.('ذخیره نشد؛ سابقه فقط در این صفحه می‌ماند.')}
   }
   function reset(){
     remember=false
     seen.clear()
     container.replaceChildren()
     try{localStorage.removeItem(key);return true}
-    catch{notice?.('دسترسی به حافظهٔ مرورگر برای پاک کردن سابقه ممکن نشد.');return false}
+    catch{notice?.('پاک‌سازی سابقه در مرورگر ممکن نشد.');return false}
   }
   function calendar(){
     const pageOrigin=typeof location!=='undefined'&&/^https?:$/i.test(location.protocol)?location.origin+'/':undefined
@@ -192,7 +192,7 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
     const link=el('a');link.href=url;link.download='karchin-daily.ics'
     link.click()
     setTimeout(()=>URL.revokeObjectURL(url),2000)
-    notice?.('فایل را به تقویم اضافه کن. برای لغو، مجموعهٔ رویدادها را از همان تقویم حذف کن.')
+    notice?.('فایل تقویم آماده شد.')
   }
   function showDate(t){
     return new Date(t).toLocaleDateString('fa-IR',{timeZone:'Asia/Tehran',day:'numeric',month:'long',year:'numeric'})
@@ -228,12 +228,12 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
       }
       activeEmployers.push(...[...byCompany.values()].sort((a,b)=>b.count-a.count).slice(0,3))
     }
-    const head=el('h3','گزیدهٔ '+showDate(now)+' به وقت ایران')
+    const head=el('h3','گزیدهٔ '+showDate(now))
     head.tabIndex=-1
     const cards=el('div');cards.setAttribute('data-daily','picks')
-    cards.append(head,el('p','تا سه آگهی از همین نتایج با توجه به تناسب، تاریخ انتشار و سابقهٔ مرور در این بخش. گزینه‌های هم‌رتبه ممکن است هر روز تغییر کنند.','muted'))
+    cards.append(head,el('p','تا سه پیشنهاد بر پایه تناسب و تازگی.','muted'))
     for(const {j,id,row} of picks){
-      const name=employer(j)||'کارفرما مشخص نیست'
+      const name=employer(j)||'کارفرما نامشخص'
       const context=j.title+'، '+name
       const block=el('div','', 'box')
       const title=el('bdi',j.title)
@@ -242,7 +242,7 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
       function mark(open){
         const latest=(getMatches()||[]).find(r=>r.j.saveKey===j.saveKey)
         if(!latest||!kcDailyLive(latest.j,Date.now())){
-          refresh();notice?.('این مورد دیگر در نتایج فعال نیست.');return
+          refresh();notice?.('این آگهی دیگر فعال نیست.');return
         }
         seen.set(id,Date.now())
         if(seen.size>300)seen.delete(seen.keys().next().value)
@@ -252,17 +252,17 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
       }
       actions.append(button('دیدن در نتایج','open',()=>mark(true),context),button('دیدم','seen',()=>mark(false),context))
       block.append(title,el('p',name+' · '+(j.city||'شهر نامشخص')),
-        el('p',j.postedAt?'انتشار '+showDate(j.postedAt):'انتشار نامشخص · بررسی '+showDate(j.checkedAt),'muted'))
+        el('p',j.postedAt?'انتشار '+showDate(j.postedAt):'بررسی '+showDate(j.checkedAt),'muted'))
       if(skill)block.append(el('span','مهارت مشترک · '+skill,'badge'))
       block.append(actions);cards.append(block)
     }
-    if(!picks.length)cards.append(el('p',matches.length?'از نتایج کنونی، آگهی معتبر و ندیده‌ای در گزیده باقی نمانده است.':'با شرط‌های کنونی آگهی متناسبی برای گزیده نداریم.'))
+    if(!picks.length)cards.append(el('p',matches.length?'همهٔ گزینه‌های گزیده دیده شده‌اند.':'آگهی متناسبی برای گزیده نیست.'))
     const controls=el('div','','row')
-    if(!remember)controls.append(button('ذخیرهٔ سابقه روی این دستگاه','remember',()=>{remember=true;persist();refresh()}))
-    if(remember||seen.size)controls.append(button('پاک کردن سابقه و توقف ذخیره','forget',()=>{reset();refresh()}))
-    const history=el('p',remember?'ذخیرهٔ شناسهٔ آگهی‌های دیده‌شده در این مرورگر فعال است.':'سابقه فعلاً فقط تا بستن صفحه می‌ماند. با انتخاب ذخیره، حداکثر ۳۰۰ شناسه و زمان مشاهده تا ۳۰ روز در همین مرورگر می‌ماند.','muted')
+    if(!remember)controls.append(button('ذخیرهٔ سابقه در این مرورگر','remember',()=>{remember=true;persist();refresh()}))
+    if(remember||seen.size)controls.append(button('پاک کردن سابقه','forget',()=>{reset();refresh()}))
+    const history=el('p',remember?'سابقه دیده‌شده‌ها در مرورگر ذخیره می‌شود.':'سابقه موقت است؛ با ذخیره، تا ۳۰ روز می‌ماند.','muted')
     const leads=el('div');leads.setAttribute('data-daily','signals')
-    leads.append(el('h3','نشانه‌های توسعهٔ شرکت‌ها'),el('p','خبرهای مرتبط با حوزهٔ کاری تو در ۹۰ روز اخیر، جدا از نتایج استخدام. برای این شرکت‌ها در فهرست بررسی‌شده آگهی متناسب پیدا نکردیم. خبر توسعه تضمین استخدام نیست.','muted'))
+    leads.append(el('h3','نشانه‌های توسعهٔ شرکت‌ها'),el('p','خبرهای تازهٔ ۹۰ روز اخیر شرکت‌ها؛ تضمین استخدام نیست.','muted'))
     for(const s of signals){
       const b=el('div','','box')
       const a=el('a','خبر رسمی '+s.company+' ↗','minor')
@@ -272,7 +272,7 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
       leads.append(b)
     }
     if(!signals.length&&activeEmployers.length){
-      leads.append(el('p','شرکت‌های فعال در حوزهٔ مرتبط در فهرست امروز','muted'))
+      leads.append(el('p','شرکت‌های فعال مرتبط در فهرست امروز','muted'))
       for(const item of activeEmployers){
         const b=el('div','','box')
         b.append(el('strong',item.company),
@@ -285,9 +285,9 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
         }
         leads.append(b)
       }
-    }else if(!signals.length)leads.append(el('p','در گزیدهٔ خبرها نشانهٔ تازه و مرتبطی نداریم.'))
+    }else if(!signals.length)leads.append(el('p','خبر تازه و مرتبطی ثبت نشده است.'))
     const timer=el('details','','extra')
-    timer.append(el('summary','یادآور اختیاری تقویم'),el('p','از فردا هر روز ساعت ۹ صبح تهران، به مدت ۳۰ روز. فایل فقط زمان و لینک عمومی کارچین را دارد. برای لغو، رویدادهای تکراری را از تقویم حذف کن.','muted'),
+    timer.append(el('summary','یادآور روزانه تقویم'),el('p','هر روز ساعت ۹ صبح به مدت ۳۰ روز (قابل حذف از تقویم).','muted'),
       button('دریافت فایل تقویم','calendar',calendar))
     container.replaceChildren(cards,history,controls,timer,leads)
   }

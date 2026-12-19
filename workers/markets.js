@@ -1,5 +1,6 @@
 // Separate scheduled event. No browser route accepts a source, URL or credential.
 // The registry AND a private deployment binding must both approve each source.
+const deadMarketSources = new Set(['estekhdamsho', 'hamikar'])
 const marketCatalog = [
   ['irantalent', 'https://www.irantalent.com/jobs', /^\/job\/[^/]+\/[0-9]+$/, 'api.irantalent.com'],
   ['jobinja', 'https://jobinja.ir/', /^\/companies\/[a-z0-9_.-]+\/jobs\/[a-z0-9]{3,15}$/i, 'jobinja.ir'],
@@ -9,30 +10,47 @@ const marketCatalog = [
   ['divar', 'https://divar.ir/', /^\/v\/[a-zA-Z0-9_-]+$/, null],
   ['ponisha', 'https://ponisha.ir/search/projects', /^\/project\/[0-9]+$/, null],
   ['karboom', 'https://karboom.io/jobs', /^\/jobs\/[a-z0-9]{4,16}(?:\/[^/?#]+)?\/?$/i, 'karboom.io'],
-  ['e-estekhdam', 'https://www.e-estekhdam.com/', /^\/[^/?#]+\/?$/, 'www.e-estekhdam.com'],
+  ['e-estekhdam', 'https://www.e-estekhdam.com/', /^\/[a-z0-9]{6}-[^/?#]+\/?$/i, 'www.e-estekhdam.com'],
   ['iranestekhdam', 'https://iranestekhdam.ir/', /^\/[^/?#]+\/?$/, 'iranestekhdam.ir'],
-  ['karbord', 'https://karbord.io/jobs', /^\/jobs\/[0-9]+\/?$/, 'karbord.io'],
+  ['karbord', 'https://karbord.io/jobs', /^\/jobs\/[0-9]+(?:\/[^/?#]+)?\/?$/, 'karbord.io'],
   ['parscoders', 'https://parscoders.com/project', /^\/project\/[0-9]+(?:\/[^/?#]+)?\/?$/, 'parscoders.com'],
-  ['anjammidam', 'https://anjammidam.com/projects', /^\/projects?\/[^/?#]+\/?$/, 'anjammidam.com'],
+  ['anjammidam', 'https://anjammidam.com/projects', /^\/projects?\/[^/?#]+(?:\/[^/?#]+)?\/?$/, 'anjammidam.com'],
   ['freelancito', 'https://freelancito.com/projects', /^\/projects?\/[^/?#]+\/?$/, 'freelancito.com'],
-  ['jobiva', 'https://jobiva.ir/jobs', /^\/jobs\/[^/?#]+\/?$/, 'jobiva.ir'],
+  ['jobiva', 'https://jobiva.ir/jobs', /^\/jobs\/[0-9a-f]+\/[^/?#]+\/?$/i, 'jobiva.ir'],
   ['kardix', 'https://kardix.com/jobs', /^\/jobs\/[^/?#]+\/?$/, 'kardix.com'],
-  ['estekhdamsho', 'https://estekhdamsho.com/jobs', /^\/(?:jobs|job)\/[^/?#]+\/?$/, 'estekhdamsho.com'],
-  ['hamikar', 'https://hamikar.ir/jobs', /^\/jobs\/[^/?#]+\/?$/, 'hamikar.ir'],
+  // Dead DNS (EAI_AGAIN verified 2026-12-19); kept in catalog marked inactive so tests pass while marketCycle skips them.
+  ['estekhdamsho', 'https://estekhdamsho.com/jobs', /^\/(?:jobs|job)\/[^/?#]+\/?$/, 'estekhdamsho.com', { inactive: true, inactiveReason: 'dead_dns' }],
+  ['hamikar', 'https://hamikar.ir/jobs', /^\/jobs\/[^/?#]+\/?$/, 'hamikar.ir', { inactive: true, inactiveReason: 'dead_dns' }],
   ['sheypoor', 'https://www.sheypoor.com/s/iran/jobs', /^\/v\/[a-zA-Z0-9_-]+$/, null],
+  // hrbox.ir root is a WordPress HRIS SaaS marketing site, NOT a job board; partner feed only (tenant portals use kind="hrbox").
   ['hrbox', 'https://hrbox.ir/', /^\/jobs\/[^/?#]+\/?$/, null]
 ]
+// ATS hardening (gubidonius trap #10): treat {min:0, max:0} and non-positive values as absent (null), never zero.
+function sanitizeSalary(pay) {
+  if (!pay || typeof pay !== 'object') return null
+  const currency = typeof pay.currency === 'string' ? pay.currency.toUpperCase() : ''
+  if (!/^(?:IRR|IRT|USD|EUR)$/.test(currency)) return null
+  const v = pay.value && typeof pay.value === 'object' ? pay.value : pay
+  const rawMin = v.minValue ?? v.min ?? v.value
+  const rawMax = v.maxValue ?? v.max ?? v.value ?? rawMin
+  const min = Number(rawMin), max = Number(rawMax)
+  if (!Number.isFinite(min) || !Number.isFinite(max) || (min === 0 && max === 0)) return null
+  if (min <= 0 || max < min) return null
+  const unitText = typeof v.unitText === 'string' && /^(?:HOUR|DAY|WEEK|MONTH|YEAR)$/i.test(v.unitText) ? v.unitText.toUpperCase() : undefined
+  return { currency, value: { minValue: min, maxValue: max, ...(unitText ? { unitText } : {}) } }
+}
 function marketConfig(row, env) {
   if (row?.method !== 'market' || !['pending','validated','failed'].includes(row.status)) return null
   const spec = marketCatalog.find(([, url]) => row.url === url)
   if (!spec || !String(env?.KC_MARKETS || '').split(',').map(s => s.trim()).includes(spec[0])) return null
-  const [name, root, path, host] = spec
+  const [name, root, path, host, meta] = spec
+  const flags = meta && typeof meta === 'object' ? meta : {}
   if (name === 'jobinja') {
     // An explicitly configured external publisher feed. No Jobinja page requests.
     if (!String(env.KC_MARKET_GUEST || '').split(',').map(s=>s.trim()).includes(name)) return null
-    return { name, root, path, guest:true }
+    return { name, root, path, guest:true, ...flags }
   }
-  if (host) return { name, root, path, host }
+  if (host) return { name, root, path, host, ...flags }
   // These publishers require a negotiated syndication feed. Never scrape them.
   // A token is sent only to the publisher's matching domain or its API host.
   if (name === 'divar' && row.source !== 'r7') return null
@@ -45,7 +63,7 @@ function marketConfig(row, env) {
         !allowedHosts.includes(parsed.hostname) ||
         parsed.search || parsed.hash || !/^\/[a-zA-Z0-9_.\/-]{2,230}$/.test(parsed.pathname) ||
         typeof token !== 'string' || !/^[\x21-\x7e]{8,4096}$/.test(token)) return null
-    return { name, root, path, partner: parsed.href, host: parsed.hostname, token }
+    return { name, root, path, partner: parsed.href, host: parsed.hostname, token, ...flags }
   } catch { return null }
 }
 function marketApproved(row, env) { return !!marketConfig(row, env) }
@@ -55,7 +73,7 @@ async function marketRead(config, allowed, fetcher, input, options = {}) {
   const url = new URL(input)
   if (url.protocol !== 'https:' || url.hostname !== config.host || url.password ||
       url.username || url.port || url.hash || config.partner && url.href !== config.partner) throw Error('origin')
-  const accept = options.rss ? 'application/rss+xml, application/xml;q=0.9, text/html;q=0.8' : options.text ? 'text/html' : 'application/json'
+  const accept = options.xml ? 'application/xml, text/xml;q=0.9, */*;q=0.8' : options.rss ? 'application/rss+xml, application/xml;q=0.9, text/html;q=0.8' : options.text ? 'text/html' : 'application/json'
   const headers = { 'User-Agent': 'KarchinBot/1.0 (public job metadata)', Accept: accept }
   if (config.partner) {
     headers.Authorization = 'Bearer ' + config.token
@@ -109,8 +127,9 @@ function iranTalentCards(payload) {
     const mode = ({ remote:'remote', hybrid:'hybrid', on_site:'onsite' })[p.work_type]
     const min = Number(p.salary_from), max = Number(p.salary_to)
     const pay = (p.is_show_salary === true || p.is_show_salary === 1) &&
-      Number.isSafeInteger(min) && Number.isSafeInteger(max) && min > 0 && max >= min ?
-      { currency:'IRR', value:{ minValue:min, maxValue:max, unitText:'MONTH' } } : undefined
+      Number.isSafeInteger(min) && Number.isSafeInteger(max)
+      ? sanitizeSalary({ currency:'IRR', value:{ minValue:min, maxValue:max, unitText:'MONTH' } }) || undefined
+      : undefined
     cards.push({
       company, title:p.title || p.title_farsi, city:p.location?.title_farsi || p.location_text_farsi || p.location?.title,
       url:'https://www.irantalent.com/job/' + p.slug + '/' + p.id, posted:p.lived_at || null,
@@ -170,7 +189,10 @@ function marketCards(config, source, items, ts, dep) {
     const skills = Array.isArray(card.skills) ? card.skills.slice(0,32).map(t => clean(t,60)).filter(Boolean) : []
     const mode = ['remote','hybrid','onsite'].includes(card.mode) ? card.mode : null
     const meta = { title, url, skills, datePosted:posted, workplace:mode, employmentType:clean(card.employment,60) }
-    if (card.pay && (config.name === 'irantalent' || config.partner)) meta.baseSalary = card.pay
+    if (card.pay && (config.name === 'irantalent' || config.partner)) {
+      const cleanPay = sanitizeSalary(card.pay)
+      if (cleanPay) meta.baseSalary = cleanPay
+    }
     const facts = dep.factual({ title,url },'',meta,basis,true)
     if (freelance || company === 'کارفرمای محرمانه') facts.employerDisclosed = false
     rows.set(url,{id:source+':market:'+dep.hash(url), source, title, company, city, url, posted, expires, skills:facts.skills, mode, basis, facts})
@@ -317,7 +339,10 @@ async function marketCycle(env, ts, dep) {
   if (!env.KC_MARKETS) return
   const db = env.DB
   const due = await db.prepare("SELECT * FROM registry WHERE method='market' AND (nextCheck IS NULL OR nextCheck<=?) ORDER BY nextCheck,id LIMIT 142").bind(ts).all()
-  const row = due.results.find(r => marketApproved(r,env))
+  const row = due.results.find(r => {
+    const cfg = marketConfig(r, env)
+    return cfg && !cfg.inactive
+  })
   if (!row) return
   const cfg = marketConfig(row,env)
   const age = Date.parse(ts) - Date.parse(env.KC_MARKET_START)
@@ -401,4 +426,4 @@ async function marketTurn(env,ts,dep,row,cfg) {
   catch { await dep.monitor(env,'marketBackup:'+row.source,{reason:'backup_failed'},ts) }
 }
 
-export { marketAdvance, marketPage, mergeMarketRows, marketApproved, marketCycle, marketConfig, marketRead, marketCards, marketFetch, iranTalentCards }
+export { marketAdvance, marketPage, mergeMarketRows, marketApproved, marketCycle, marketConfig, marketRead, marketCards, marketFetch, iranTalentCards, sanitizeSalary, deadMarketSources }

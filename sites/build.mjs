@@ -22,7 +22,10 @@ const page = (await response.text())
   .replace(/<html\b/i, '<html data-kc-sites="true"')
   .replace(/@import\s+url\(['"]https:\/\/fonts\.googleapis\.com[^)]+\);?/gi, '')
   .replace(/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '')
-  .replace('href="/mcp-guide"', 'href="https://karchin.arshiaxbt.workers.dev/mcp-guide" rel="noopener noreferrer"')
+  .replaceAll('href="/mcp-guide"', 'href="https://karchin.arshiaxbt.workers.dev/mcp-guide" rel="noopener noreferrer"')
+  .replaceAll('href="/salary"', 'href="https://karchin.arshiaxbt.workers.dev/salary" rel="noopener noreferrer"')
+  .replaceAll('href="/post-job"', 'href="https://karchin.arshiaxbt.workers.dev/post-job" rel="noopener noreferrer"')
+  .replaceAll('href="/pricing"', 'href="https://karchin.arshiaxbt.workers.dev/pricing" rel="noopener noreferrer"')
 if (!page.includes('data-kc-sites="true"') || !page.includes('id="kc-start"') ||
     /data-kc-(?:linkedin|semantic|discover)="enabled"|__Host-karchin-admin|KC_SESSION_KEY|OWNER_DB/.test(page)) {
   throw Error('Expected a standalone public page with the profile and cloud matching gateways disabled')

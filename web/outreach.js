@@ -67,12 +67,12 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
   feedback.tabIndex=-1;feedback.id='kc-outreach-info'
   const info=s=>{feedback.textContent=s;feedback.focus()}
   const tag=(node,key)=>{node.id='kc-'+key;return node}
-  const first=tag(el('summary','بازبینی و باز کردن ایمیل'),'email-open')
-  const to=input('ایمیل رسمی گیرنده را خودت وارد کن','','text',254)
+  const first=tag(el('summary','بازبینی و ارسال ایمیل'),'email-open')
+  const to=input('ایمیل گیرنده','','text',254)
   tag(to.e,'email-to');to.e.setAttribute('aria-describedby','kc-outreach-info');to.e.dir='ltr';to.e.inputMode='email';to.e.spellcheck=false
-  const review=input('گیرنده و متن بالا را بررسی کردم.',false,'checkbox')
+  const review=input('گیرنده و متن را بررسی کردم.',false,'checkbox')
   tag(review.e,'email-review')
-  const sent=input('خودم درخواست را در برنامهٔ ایمیل فرستادم.',false,'checkbox')
+  const sent=input('پیام را در ایمیل ارسال کردم.',false,'checkbox')
   tag(sent.e,'email-sent')
   let checkedBody='',checkedTo=''
   function invalidate(){
@@ -83,11 +83,11 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
   function valid(){
     if(!outreachAddress(to.e.value)){
       to.e.setAttribute('aria-invalid','true')
-      feedback.textContent='فقط یک نشانی لاتین مانند jobs@example.org وارد کن. فاصله و نام نمایشی مجاز نیست.'
+      feedback.textContent='ایمیل معتبر وارد کنید (مثال: jobs@example.org).'
       to.e.focus();return false
     }
     to.e.removeAttribute('aria-invalid')
-    if(!letter.get()){feedback.textContent='ابتدا متن معرفی را بنویس.';letter.e.focus();return false}
+    if(!letter.get()){feedback.textContent='ابتدا متن معرفی را بنویسید.';letter.e.focus();return false}
     return true
   }
   review.e.onchange=()=>{
@@ -100,7 +100,7 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
   function approved(){
     if(!valid())return false
     if(!review.e.checked||checkedBody!==letter.e.value||checkedTo!==to.e.value){
-      invalidate();feedback.textContent='پس از بررسی نشانی و متن، تیک بازبینی را بزن.';review.e.focus();return false
+      invalidate();feedback.textContent='تیک بازبینی را بزنید.';review.e.focus();return false
     }
     return true
   }
@@ -109,8 +109,8 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
     sent.e.checked=false
     try{
       window.open(outreachURL(app,to.e.value),'_blank','noopener,noreferrer')
-      info('اگر پنجره باز نشد، برنامهٔ ایمیل را دستی باز کن. ارسال فقط در آن برنامه انجام می‌شود.')
-    }catch{info('برنامهٔ ایمیل را دستی باز کن. چیزی ارسال نشد.')}
+      info('ارسال فقط در برنامهٔ ایمیل انجام می‌شود.')
+    }catch{info('برنامهٔ ایمیل را دستی باز کنید.')}
   }
   async function copyAndOpenGmail(){
     if(!approved())return
@@ -120,33 +120,33 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
       : Promise.resolve(false)
     try{
       window.open(outreachURL('gmail',to.e.value),'_blank','noopener,noreferrer')
-    }catch{info('برنامهٔ ایمیل را دستی باز کن. چیزی ارسال نشد.');return}
+    }catch{info('برنامهٔ ایمیل را دستی باز کنید.');return}
     const copied=await clip
     info(copied
-      ?'متن کپی شد و Gmail باز شد. در بخش متن Paste (Ctrl+V) کن.'
-      :'Gmail باز شد. متن را از کادر بالا کپی و در بخش متن Paste (Ctrl+V) کن.')
+      ?'متن کپی شد؛ در Gmail بچسبانید (Ctrl+V).'
+      :'Gmail باز شد؛ متن را کپی و Paste کنید.')
   }
-  const confirmSent=tag(btn('ثبت ارسال و دو موعد در مرورگر',()=>{
+  const confirmSent=tag(btn('ثبت ارسال و دو یادآور',()=>{
     if(!approved())return
-    if(!sent.e.checked){feedback.textContent='فقط اگر خودت پیام را فرستادی ارسال را تأیید کن.';sent.e.focus();return}
-    if(apply('sent')){clearEmail();email.open=false;info('ارسال را ثبت کردی. دو موعد روی این مرورگر تنظیم شد.')}
+    if(!sent.e.checked){feedback.textContent='پس از ارسال واقعی تیک بزنید.';sent.e.focus();return}
+    if(apply('sent')){clearEmail();email.open=false;info('ارسال و دو موعد پیگیری ثبت شد.')}
   }),'confirm-sent')
-  email.append(first,p('کارچین به صندوق دسترسی ندارد. فقط از آدرس اعلام‌شده برای استخدام استفاده کن. متن و نشانی در کارچین ذخیره نمی‌شوند.'),
-    to.wrap,review.wrap,p('Gmail خالی باز می‌شود. نشانی و متن را خودت کپی کن. در برنامهٔ پیش‌فرض فقط نشانی گیرنده در پیوند قرار می‌گیرد و ممکن است در تاریخچه بماند.'),
+  email.append(first,p('متن و ایمیل ذخیره نمی‌شوند؛ آدرس را از آگهی بررسی کنید.'),
+    to.wrap,review.wrap,p('Gmail خالی باز می‌شود؛ متن را خودتان Paste کنید.'),
     row(copy(to,'کپی نشانی'),copy(letter,'کپی متن ایمیل'),tag(btn('کپی متن و باز کردن Gmail',copyAndOpenGmail),'copy-gmail'),tag(btn('باز کردن Gmail',()=>open('gmail')),'gmail'),tag(btn('برنامهٔ پیش‌فرض ایمیل',()=>open('mailto')),'mailto')),
-    p('ثبت دستی، مشخصات آگهی و تاریخ‌ها را محلی نگه می‌دارد. موعدها ۴ و ۸ روز بعد از امروز در پیگیری درخواست‌ها دیده می‌شوند. پیامی در پس‌زمینه ارسال نمی‌شود.'),
-    sent.wrap,row(confirmSent,btn('لغو و پاک کردن نشانی',()=>{clearEmail();email.open=false;first.focus();feedback.textContent=''})))
+    p('ثبت دستی موعدهای ۴ و ۸ روزه را محلی ذخیره می‌کند.'),
+    sent.wrap,row(confirmSent,btn('لغو و پاک کردن',()=>{clearEmail();email.open=false;first.focus();feedback.textContent=''})))
   const kinds=[
-    ['interview','دعوت به مصاحبه','زمان و شیوهٔ جلسه را تأیید کن. تاریخ مصاحبه را پس از انجام آن وارد کن.'],
-    ['positive','مثبت','درخواست بعدی کارفرما را بررسی کن و در همان مکالمه پاسخ بده.'],
-    ['negative','منفی','پیگیری را متوقف کن. در صورت اطمینان پرونده را ببند.'],
-    ['automatic','خودکار یا رسید','رسید به معنی پذیرش نیست. در صورت نیاز یک موعد دستی تعیین کن.'],
-    ['unknown','نامشخص','پاسخ را دوباره بخوان و در صورت نیاز دربارهٔ گام بعدی سؤال کن.']
+    ['interview','دعوت به مصاحبه','زمان و شیوهٔ جلسه را تأیید کنید.'],
+    ['positive','مثبت','درخواست کارفرما را در همان مکالمه پاسخ دهید.'],
+    ['negative','منفی','پیگیری را متوقف و پرونده را ببندید.'],
+    ['automatic','خودکار یا رسید','رسید به معنی پذیرش نیست.'],
+    ['unknown','نامشخص','پاسخ را دوباره بررسی کنید.']
   ]
-  const second=tag(el('summary','بررسی پاسخ کارفرما در همین مرورگر'),'reply-open')
-  const text=input('فقط پاسخ تازه، بدون امضا و اطلاعات تماس','','area',10000)
+  const second=tag(el('summary','بررسی پاسخ کارفرما'),'reply-open')
+  const text=input('متن پاسخ تازه (بدون امضا)','','area',10000)
   tag(text.e,'reply-text');text.e.spellcheck=false
-  const kind=select('برداشت پیشنهادی را اصلاح یا تأیید کن',kinds,'unknown')
+  const kind=select('نوع پاسخ',kinds,'unknown')
   tag(kind.e,'reply-kind')
   const suggestion=p(''),results=box(kind.wrap,suggestion)
   results.hidden=true
@@ -154,17 +154,17 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
   kind.e.onchange=()=>{suggestion.textContent=kinds.find(k=>k[0]===kind.e.value)[2]}
   text.e.oninput=()=>{results.hidden=true}
   const analyze=tag(btn('تحلیل محلی پاسخ',()=>{
-    if(!text.get()){feedback.textContent='متن پاسخ را وارد کن.';text.e.focus();return}
+    if(!text.get()){feedback.textContent='متن پاسخ را وارد کنید.';text.e.focus();return}
     kind.e.value=outreachReply(text.get());kind.e.onchange();results.hidden=false;kind.e.focus()
   }),'analyze-reply')
-  results.append(p('با تأیید، فقط مرحلهٔ پاسخ و تاریخ امروز در مرورگر ثبت و هر دو موعد متوقف می‌شود. متن و دسته‌بندی ذخیره نمی‌شوند. برای لغو رویدادهای واردشده به تقویم، تقویم را جداگانه ویرایش کن.'),
+  results.append(p('با تأیید، مرحلهٔ پاسخ ثبت و یادآورها متوقف می‌شوند.'),
     tag(btn('تأیید دریافت پاسخ و توقف پیگیری',()=>{
       if(results.hidden||!text.get())return
       const advice=suggestion.textContent
-      if(apply('reply')){resetReply();clearEmail();reply.open=email.open=false;info('پاسخ ثبت شد. موعدهای کارچین متوقف شدند. '+advice)}
+      if(apply('reply')){resetReply();clearEmail();reply.open=email.open=false;info('پاسخ ثبت شد و یادآورها متوقف شدند. '+advice)}
     }),'confirm-reply'))
-  reply.append(second,p('تشخیص با قواعد فارسی و انگلیسی است و ممکن است خطا کند. بدون تأیید تو وضعیتی تغییر نمی‌کند.'),
-    text.wrap,analyze,results,btn('لغو و پاک کردن پاسخ',()=>{resetReply();reply.open=false;second.focus();feedback.textContent=''}))
+  reply.append(second,p('تشخیص خودکار و محلی است؛ پیش از ثبت بررسی کنید.'),
+    text.wrap,analyze,results,btn('لغو و پاک کردن',()=>{resetReply();reply.open=false;second.focus();feedback.textContent=''}))
   const undo=tag(btn('برگرداندن آخرین ثبت',()=>{
     if(apply('undo')){undo.hidden=true;info('آخرین ثبت برگردانده شد.')}
   }),'undo-outreach')

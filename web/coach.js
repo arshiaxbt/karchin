@@ -48,17 +48,17 @@ function readIntent(message,previous={},lex={}){
     else if(cities.length){
       if(negative(part)&&cities[0].label===result.city)set('city','')
       else if(!negative(part)){set('city',cities[0].label);set('citymode',forced)}
-      if(new Set(cities.map(c=>c.label)).size>1)alerts.push('چند شهر دیدم. شهر اصلی را از کادر شهر مشخص کن.')
+      if(new Set(cities.map(c=>c.label)).size>1)alerts.push('چند شهر دیدم؛ شهر اصلی را انتخاب کنید.')
     }
     for(const [k,words] of [['mode',modifiers],['level',levels],['contract',contracts]]){
       const found=terms(termsFor(words),part)
       if(!found.length)continue
       if(clear(part)||negative(part)){
         set(k,'');set(k+'mode','prefer')
-        if(negative(part))alerts.push('برای حذف یک حالت، نوع مطلوبت را در فهرست انتخاب کن.')
+        if(negative(part))alerts.push('نوع حضور دلخواه را از فهرست انتخاب کنید.')
       }else{
         set(k,found[0].label);set(k+'mode',forced)
-        if(new Set(found.map(t=>t.label)).size>1){set(k+'mode','prefer');alerts.push('از چند گزینه فقط اولین مورد را ترجیح گذاشتم. آن را بررسی کن.')}
+        if(new Set(found.map(t=>t.label)).size>1){set(k+'mode','prefer');alerts.push('فقط اولین گزینه ثبت شد؛ بررسی کنید.')}
       }
     }
     const desired=/(?:به دنبال|دنبال|در جست ?و?جوی?|به جای|بجای|می ?خوا(?:هم|م)|هدف|عنوان|شغل بعدی|نقش|برم سمت|looking for|seeking|target|instead)/i.test(original)
@@ -76,8 +76,8 @@ function readIntent(message,previous={},lex={}){
     const seekingSkill=/(?:در اگهی|اگهی.*(?:داشته باشد|داشته باشه|حتما|لازم)|حتما شامل|مهارت لازم|شرط مهارت|must include|requires? |نیاز به)/.test(part)
     const learning=/(?:در حال یادگیری|درحال یادگیری|یاد می ?گیرم|بلد نیستم|ندارم|ندانم|نمی ?دانم|بدون تجربه|مسلط نیستم|learning|not proficient|no experience|فاقد)/.test(part)
     const claims=/(?:بلدم|مسلط|مهارت های من|مهارت من|مهارتم|بلد هستم|سابقه|تسلط|تجربه|کار کردم|اشنایی دارم|کار می ?کنم|i know|proficient|experienced|skills?:|skilled in)/.test(part)
-    if(signals.length&&seekingSkill&&!negative(part)&&!learning){set('must',signals[0].label);if(signals.length>1)alerts.push('فقط اولین مهارت را شرط آگهی گذاشتم. آن را بررسی کن.')}
-    else if(signals.length&&learning){for(const s of signals)declared.delete(n(s.label));alerts.push('موارد در حال یادگیری یا نفی‌شده را مهارت فعلی حساب نکردم.')}
+    if(signals.length&&seekingSkill&&!negative(part)&&!learning){set('must',signals[0].label);if(signals.length>1)alerts.push('فقط اولین مهارت شرط آگهی شد.')}
+    else if(signals.length&&learning){for(const s of signals)declared.delete(n(s.label));alerts.push('موارد در حال یادگیری ثبت نشدند.')}
     else if(signals.length&&claims&&!negative(part))for(const s of signals)declared.set(n(s.label),s.label)
     const money=part.match(/(?:حداقل|کف حقوق|حقوق|درامد)?\s*(\d{1,3}(?:[٫.]\d+)?)\s*(?:میلیون|ملیون|تومن میلیون)(?:\s*(تومان|تومن|ریال))?/)
     if(money&&!/سالانه|دلار|ساعتی/.test(part)){set('wage',String(Math.round(Number(money[1].replace('٫','.'))*(money[2]==='ریال'?100000:1000000))));set('wagemode',/حداقل|کف حقوق|کمتر از/.test(part)?'must':forced)}
@@ -92,15 +92,15 @@ function readIntent(message,previous={},lex={}){
   if(!choice&&!previous.role&&raw===String(message||'').slice(0,1500)&&text.length<70&&!/[@:]/.test(text)&&!Object.keys(patch).length&&!negative(text)&&!declared.size&&/^[\p{L}\s.+#-]+$/u.test(text)&&!/(سلام|کمک|پیدا کن|بلد|نمی|ممنون|بدون|می ?خوا|دنبال)/.test(text))set('role',text)
   if([...excluded].join('، ')!==String(previous.exclude||''))set('exclude',[...excluded].slice(0,6).join('، '))
   if([...declared.values()].join()!==(previous.skills||[]).join())set('skills',[...declared.values()].slice(0,40))
-  if(!result.role)alerts.push('برای چه عنوانی جست‌وجو کنم؟ مثلاً «مهندس داده» را بنویس.')
-  if(!Object.keys(patch).length&&result.role)alerts.push('تغییر مطمئنی پیدا نکردم. کادرهای زیر را مستقیم اصلاح کن.')
+  if(!result.role)alerts.push('عنوان شغلی بنویسید (مثلاً مهندس داده).')
+  if(!Object.keys(patch).length&&result.role)alerts.push('تغییری پیدا نشد؛ فیلدها را دستی ویرایش کنید.')
   return {value:result,alerts:[...new Set(alerts)],changed:Object.keys(patch)}
 }
 function createCoach(opts){
   const root=opts.container
   const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
   const btn=(id,text,act,cls='minor')=>{const b=node('button',text,cls);b.type='button';b.id='kc-'+id;b.onclick=act;return b}
-  const ids=new Map(),labels={role:'عنوان شغل بعدی',city:'شهر',mode:'نوع حضور',level:'سطح مطلوب',contract:'نوع قرارداد',wage:'حداقل ماهانه به تومان',must:'مهارت لازم در آگهی',exclude:'کنار گذاشتن عنوان‌های شامل',skills:'مهارت‌هایی که بلدی، با ویرگول'}
+  const ids=new Map(),labels={role:'عنوان شغل',city:'شهر',mode:'نوع حضور',level:'سطح',contract:'نوع قرارداد',wage:'حداقل حقوق (تومان)',must:'مهارت شرط آگهی',exclude:'حذف این عنوان‌ها',skills:'مهارت‌های شما (با ویرگول)'}
   const lists={
     mode:[['','مهم نیست'],['remote','دورکاری'],['onsite','حضوری'],['hybrid','ترکیبی']],
     level:[['','مهم نیست'],['intern','کارآموز'],['junior','تازه‌کار'],['mid','میانی'],['senior','ارشد'],['lead','سرپرست'],['manager','مدیر']],
@@ -109,8 +109,8 @@ function createCoach(opts){
   let state={},history=[]
   const question=node('textarea');question.id='kc-asktext';question.dir='auto';question.rows=3
   question.maxLength=1500;question.autocomplete='off';question.spellcheck=false
-  question.placeholder='مثلاً تحلیلگر داده در تهران، فقط دورکاری، Python بلدم و فروش نمی‌خواهم.'
-  const field=node('label','چه شغلی می‌خواهی؟','field')
+  question.placeholder='مثلاً تحلیلگر داده در تهران، دورکاری، مسلط به Python'
+  const field=node('label','چه شغلی می‌خواهید؟','field')
   field.htmlFor=question.id
   const reply=node('div',null,'tray');reply.id='kc-understood';reply.setAttribute('role','status')
   const errors=node('p','','error');errors.setAttribute('role','alert');errors.id='kc-coacherror'
@@ -125,7 +125,7 @@ function createCoach(opts){
     if(key==='wage')input.inputMode='numeric'
     ids.set(key,input);return input
   }
-  panel.append(node('h3','برداشت من را بررسی کن'),node('p','ضروری یعنی مورد نامشخص یا ناسازگار حذف شود. ترجیحی فقط ترتیب آگهی‌ها را تغییر می‌دهد.','sub'))
+  panel.append(node('h3','بررسی فیلترها'),node('p','ضروری حذف می‌کند؛ ترجیحی اولویت می‌دهد.','sub'))
   for(const [key,label] of Object.entries(labels)){
     const pref=['role','city','mode','level','contract','wage'].includes(key)
     const row=node('div',null,pref?'pref':'field')
@@ -133,7 +133,7 @@ function createCoach(opts){
     if(pref)row.append(drawInput(key+'mode',[['prefer','ترجیحی'],['must','ضروری']],'اهمیت '+label))
     panel.append(row)
   }
-  panel.append(node('p','مهارت فعلی با شرط آگهی فرق دارد. فقط مواردی را تأیید کن که واقعاً بلدی. برای کنار گذاشتن چند عنوان، بین واژه‌ها ویرگول بگذار.','sub'))
+  panel.append(node('p','فقط مهارت‌های واقعی خودتان را بنویسید.','sub'))
   function populate(){
     for(const [key,field] of ids)field.value=key==='skills'?(state.skills||[]).join('، '):state[key]||(key.endsWith('mode')&&key!=='mode'?key==='rolemode'?'must':'prefer':'')
   }
@@ -150,32 +150,32 @@ function createCoach(opts){
       const explicit=lists[k]?.find(([key])=>key===v)?.[1]
       return (k==='skills'?v.length.toLocaleString('fa-IR')+' مهارت فعلی':k==='wage'?'حداقل '+Number(v).toLocaleString('fa-IR')+' تومان':k==='exclude'?'حذف «'+v+'»':k==='must'?'شرط آگهی «'+v+'»':explicit||v)+(state[k+'mode']==='must'&&k!=='role'?' (ضروری)':'')
     }).filter(Boolean)
-    const follow=alerts.length?alerts.join(' '):!state.role?'چه عنوان شغلی مدنظرته؟':!state.city&&!state.mode?'ترجیحی برای شهر یا نوع حضور داری؟':!state.skills.length?'با چه ابزار یا مهارتی کار کرده‌ای؟':'اگر چیزی جا افتاده، یک جملهٔ دیگر بنویس یا موارد زیر را اصلاح کن.'
+    const follow=alerts.length?alerts.join(' '):!state.role?'عنوان شغلی بنویسید.':!state.city&&!state.mode?'شهر یا نوع حضور را مشخص کنید.':!state.skills.length?'مهارت‌های خودتان را اضافه کنید.':'موارد زیر را بررسی یا اصلاح کنید.'
     reply.replaceChildren(node('strong',explain.join(' · ')||'هنوز شرطی مشخص نشده.'),node('p',follow))
   }
   function understand(){
-    if(!question.value.trim()){errors.textContent='یک جمله بنویس یا کادرهای زیر را اصلاح و تأیید کن.';return}
+    if(!question.value.trim()){errors.textContent='جمله‌ای بنویسید یا فیلدها را ویرایش کنید.';return}
     const parsed=readIntent(question.value,current(),opts.lexicon())
     history.push(current());if(history.length>6)history.shift()
     state=parsed.value;populate();recap(parsed.alerts);question.value='';errors.textContent=''
     undo.hidden=!history.length;panel.hidden=bottom.hidden=false
-    question.placeholder='اصلاح بعدی، مثلاً «به جای تهران شیراز» یا «دورکاری لازم نیست».'
+    question.placeholder='مثلاً «به‌جای تهران شیراز» یا «دورکاری لازم نیست»'
     reply.scrollIntoView({block:'nearest'})
   }
   const undo=btn('undointent','بازگشت یک مرحله',()=>{if(history.length){state=history.pop();populate();recap();undo.hidden=!history.length}})
   const ask=btn('understand','بررسی جمله',understand,'minor')
   const show=btn('manualintent','تنظیم دستی',()=>{panel.hidden=bottom.hidden=false;ids.get('role').focus()})
   const actions=node('div',null,'row');actions.append(ask,undo,show)
-  const title=node('h2','گفت‌وگو دربارهٔ شغل بعدی');title.id='kc-coachtitle'
-  const info=node('p','این راهنما با قواعد فارسی و انگلیسی در همین مرورگر کار می‌کند. نام و اطلاعات تماس ننویس. فقط شرط‌های تأییدشده روی پیشنهادها اثر می‌گذارند.','sub')
+  const title=node('h2','تنظیم هدف شغلی');title.id='kc-coachtitle'
+  const info=node('p','تبدیل متن به فیلتر در همین مرورگر (بدون ارسال اطلاعات).','sub')
   function apply(){
-    if(question.value.trim()){understand();errors.textContent='جملهٔ آخر را هم بررسی کردم. اگر درست است تأیید کن.';return}
+    if(question.value.trim()){understand();errors.textContent='جمله بررسی شد؛ برای اعمال تأیید کنید.';return}
     const value=current()
     if(!value.role&&!value.skills.length&&!opts.hasSource()){
-      errors.textContent='عنوان یا دست‌کم یک مهارت وارد کن.';ids.get('role').focus();return
+      errors.textContent='عنوان یا دست‌کم یک مهارت وارد کنید.';ids.get('role').focus();return
     }
-    if(value.wage&&!/^[1-9]\d{0,13}$/.test(value.wage)){errors.textContent='حقوق را با رقم و به تومان وارد کن.';ids.get('wage').focus();return}
-    if(Object.values(value).some(v=>/@|https?:\/\/|www\./i.test(String(v)))){errors.textContent='نشانی ایمیل و پیوندها را حذف کن.';return}
+    if(value.wage&&!/^[1-9]\d{0,13}$/.test(value.wage)){errors.textContent='حقوق را به عدد و تومان وارد کنید.';ids.get('wage').focus();return}
+    if(Object.values(value).some(v=>/@|https?:\/\/|www\./i.test(String(v)))){errors.textContent='ایمیل و لینک را حذف کنید.';return}
     errors.textContent='';opts.apply(value)
   }
   bottom.append(btn('confirmgoal','تأیید و دیدن پیشنهادها',apply,'action'))
@@ -189,7 +189,7 @@ function createCoach(opts){
     reset();state={...initial,skills:[...(initial.skills||[])]};populate()
     const has=!!(state.role||state.skills.length||state.city||state.mode)
     panel.hidden=bottom.hidden=!has;reply.hidden=false;recap()
-    question.placeholder=has?'مثلاً «به جای تهران شیراز» یا «فقط دورکاری».':'مثلاً تحلیلگر داده در تهران، فقط دورکاری، Python بلدم و فروش نمی‌خواهم.'
+    question.placeholder=has?'مثلاً «به‌جای تهران شیراز» یا «فقط دورکاری»':'مثلاً تحلیلگر داده در تهران، دورکاری، مسلط به Python'
     question.focus({preventScroll:true});root.scrollIntoView({block:'start'})
   }
   question.onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();understand()}}

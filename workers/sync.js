@@ -1,7 +1,7 @@
 import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
 import { marketApproved, marketCycle, mergeMarketRows } from './markets.js'
-import { marketExtra, marketGuest } from './market-extra.js'
-import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle } from './extra-publishers.js'
+import { marketExtra, marketGuest, extractJsonLdJobs } from './market-extra.js'
+import { publisherMore, publisherLinks, publisherCards, publisherDetail, publisherRenderCycle, parseSnappGroup, parseSnappFood, parseDigikalaSitemap, parseDigikalaDetail, parseTapsiListing, parseTapsiDetail, parseSnappTripDetail, parseKarboomPortal } from './extra-publishers.js'
 import { employerNewsLink, employerNewsJob } from './employer-board.js'
 import { indexedEmployer, currentEmployerDetail } from './strict.js'
 
@@ -401,7 +401,7 @@ async function digikala(e,origin,allowed){
  if(!allowed("/sitemap.xml"))throw Error("robots_denied");
  const map=await read(origin+'/sitemap.xml',1000000);
  if(map.status!==200)throw Error('sitemap_'+map.status);
- const links=Array.from(new Set(Array.from(map.text.matchAll(/<loc>\s*https:\/\/careers\.digikala\.com\/job-positions\/(\d+)\/?\s*<\/loc>/gi),m=>m[1]))).slice(0,200);
+ const links=parseDigikalaSitemap(map.text,origin,allowed);
  if(!links.length)throw Error('empty_sitemap');
  const known=(await e.DB.prepare("SELECT id,title,city FROM jobs WHERE source='digikala'").all()).results;
  const fresh=new Map(known.filter(x=>links.includes(x.id.split(':')[1])).map(x=>[x.id.split(':')[1],x]));
@@ -415,10 +415,8 @@ async function digikala(e,origin,allowed){
  try{
  const doc=await read(origin+path,650000);
  if(doc.status!==200)continue;
- const title=clean(doc.text.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]);
- if(title.length<3||title.length>160||/[<>]|not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(title))continue;
- const city=clean(doc.text.match(/aria-label=["']City["'][^>]*>(.*?)<\//i)?.[1]);
- item={title,city:city.length<60&&!/[<>]/.test(city)?city:''};
+ const parsed=parseDigikalaDetail(doc.text,origin+path);
+ if(parsed)item={title:parsed.title,city:parsed.city};
  }catch{continue}
  }
  if(item)jobs.push({id:'digikala:'+key,title:item.title,city:item.city,company:'دیجی‌کالا',source:'digikala',url:origin+path});
@@ -435,6 +433,11 @@ async function verifyDetails(e,source,url,allowed){
  try{
  const r=await read(origin+u.pathname,550000);
  if(r.status!==200)continue;
+ if(source==='snapptrip'){
+ const parsed=parseSnappTripDetail(r.text,u.href,allowed);
+ if(parsed)jobs.push({...job,title:parsed.title,city:parsed.city||job.city});
+ continue;
+ }
  const heading=clean(r.text.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]);
  if(heading.length<3||heading.length>170||/[<>]|not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(heading))continue;
  if(!/ارسال رزومه|apply now|apply for this job|درخواست همکاری/i.test(r.text)||/غیر فعال|غیرفعال|پایان یافته|منقضی|no longer accepting|position (has been |is )?closed/i.test(r.text))continue;
@@ -445,12 +448,11 @@ async function verifyDetails(e,source,url,allowed){
 }
 async function tapsi(e,origin,allowed,doc){
  const rows=(await e.DB.prepare("SELECT id,title,city,company FROM jobs WHERE source='tapsi' ORDER BY lastSeen").all()).results;
- const previous=new Map(rows.map(r=>[r.id.slice(6),r])),seen=new Set();
- for(const link of doc.matchAll(/["'](?:https:\/\/careers\.tapsi\.ir)?\/jobs\/(\d+)\/?["']/g))seen.add(link[1]);
+ const previous=new Map(rows.map(r=>[r.id.slice(6),r])),seen=new Set(parseTapsiListing(doc,origin,allowed));
  if(!seen.size&&allowed('/sitemap.xml')){
  try{
  const sitemap=await read(origin+'/sitemap.xml',500000);
- if(sitemap.status===200)for(const m of sitemap.text.matchAll(/<loc>\s*https:\/\/careers\.tapsi\.ir\/jobs\/(\d+)\/?\s*<\/loc>/gi))seen.add(m[1]);
+ if(sitemap.status===200)for(const id of parseTapsiListing(sitemap.text,origin,allowed))seen.add(id);
  }catch{}
  }
  const jobs=[];
@@ -466,10 +468,8 @@ async function tapsi(e,origin,allowed,doc){
  try{
  const detail=await read(origin+path,700000);
  if(detail.status!==200)continue;
- const title=clean(detail.text.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1]);
- if(title.length<3||title.length>180||/[<>]|not found|error|خطا|صفحه پیدا|فرصت‌های شغلی|در حال بارگذاری/i.test(title))continue;
- if(!/ارسال رزومه|apply|درخواست همکاری|job description|شرح شغل/i.test(detail.text)||/غیرفعال|پایان یافته|منقضی|no longer accepting|position (has been |is )?closed/i.test(detail.text))continue;
- jobs.push({id:'tapsi:'+key,title,city:previous.get(key)?.city||'',company:previous.get(key)?.company||'تپسی',source:'tapsi',url:origin+path});
+ const parsed=parseTapsiDetail(detail.text,origin+path);
+ if(parsed)jobs.push({id:'tapsi:'+key,title:parsed.title,city:parsed.city||previous.get(key)?.city||'',company:previous.get(key)?.company||'تپسی',source:'tapsi',url:origin+path});
  }catch{}
  }
  return jobs;
@@ -530,12 +530,22 @@ async function discover(cfg,doc,allowed){
  return [...out.values()];
  }
  if(kind==='karboom'){
- for(const card of doc.split(doc.includes('js-filter-item')?/\bjs-filter-item\b/i:/\bjs-job-card\b/i).slice(1,101)){
- const title=card.match(/<h3\b[^>]*>([\s\S]*?)<\/h3>/i)?.[1];
- const city=card.match(/<span[^>]*md-text-size[^>]*>([\s\S]*?)<\/span>/i)?.[1];
- const href=card.match(/href=["']((?:https:\/\/[^/"']+)?\/jobs\/[a-z0-9]{6}\/?)["']/i)?.[1];
- if(title&&href)linked(cfg,out,href,title,city||'');
+ for(const card of parseKarboomPortal(cfg,doc,allowed)){
+ linked(cfg,out,card.url,card.title,card.city||'');
  }
+ return [...out.values()];
+ }
+ if(kind==='snappgroup'){
+ for(const card of parseSnappGroup(doc,url.origin,allowed,source)){
+ out.set(card.url,card);
+ }
+ return [...out.values()];
+ }
+ if(kind==='snappfood'){
+ for(const card of parseSnappFood(doc,url.origin,allowed,source,company)){
+ out.set(card.url,card);
+ }
+ return [...out.values()];
  }
  if(kind==='yadak'){
  for(const card of doc.matchAll(/<article\b[^>]*data-job-card[^>]*>([\s\S]*?)<\/article>/gi)){
@@ -554,14 +564,8 @@ async function discover(cfg,doc,allowed){
  const city=clean(block).match(iranCityRx)?.[0]||'';
  if(title&&href)linked(cfg,out,href,title,city);
  }
- for(const block of doc.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]{1,200000}?)<\/script>/ig)){
- try{
- const data=JSON.parse(block[1]);
- for(const j of Array.isArray(data)?data:data['@graph']||[data]){
- if(j?.['@type']!=='JobPosting'||!j.url||Date.parse(j.validThrough)<Date.now())continue;
- linked(cfg,out,j.url,j.title,j.jobLocation?.address?.addressLocality);
- }
- }catch{}
+ for(const j of extractJsonLdJobs(doc,url.origin,pattern?new RegExp(pattern,'i'):/^\/jobs\/[^/?#]+/i,100)){
+ linked(cfg,out,j.url,j.title,j.city||'');
  }
  for(const a of doc.matchAll(/<a\b[^>]{0,500}\shref=["']([^"']*\/jobs\/[^"'?#]+)["'][^>]{0,500}>([\s\S]{0,6000}?)<\/a\s*>/gi)){
  let target;try{target=new URL(a[1],base)}catch{continue}
@@ -583,14 +587,8 @@ async function discover(cfg,doc,allowed){
  let target;try{target=new URL(a[1],base)}catch{continue}if(!out.has(target.href)&&!(/^(مشاهده|ارسال|اکنون|برای مشاهده|توضیحات|کلیک|بیشتر|ثبت درخواست|apply|view|details)/i.test(title||'')))linked(cfg,out,a[1],title,city);
  if(out.size>=100)break;
  }
- for(const block of doc.matchAll(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]{1,200000}?)<\/script>/ig)){
- try{
- const data=JSON.parse(block[1]);
- for(const j of Array.isArray(data)?data:data['@graph']||[data]){
- if(j['@type']!=='JobPosting'||!j.url||Date.parse(j.validThrough)<Date.now())continue;
- linked(cfg,out,j.url,j.title,j.jobLocation?.address?.addressLocality);
- }
- }catch{}
+ for(const j of extractJsonLdJobs(doc,url.origin,pattern?new RegExp(pattern,'i'):/^\//,100)){
+ linked(cfg,out,j.url,j.title,j.city||'');
  }
  }
  return Array.from(out.values());
@@ -959,8 +957,8 @@ async function scanRow(e,row,ts,cache,trace={}){
  const title=roleText(part.match(/<title>\s*(?:<!\[CDATA\[)?([^<\]]+)/i)?.[1]);
  const href=candidate(row,part.match(/<link>\s*([^<]+)<\/link>/i)?.[1]||'');
  const posted=asDate(part.match(/<pubDate>([^<]+)/i)?.[1]);
- const company=roleText(title.match(/(?:در|برای) ((?:شرکت|مؤسسه|کارخانه|گروه صنعتی|دفتر) [آ-ی‌ ]{3,60}?) (?:در|واقع|جهت)/)?.[1]);
- if(href&&posted&&posted>=iso(ts,-24*15)&&posted<=ts&&validTitle(title)&&company&&!/معتبر|خصوصی|ناشناس/.test(company))entries.push({source:row.source,id:row.source+':'+hash(href),url:href,title,city:'',company,basis:'rss',skills:skillsOf(title),posted,expires:iso(posted,24*15)});
+ const company=roleText(title.match(/(?:در|برای) ((?:شرکت|مؤسسه|موسسه|کارخانه|گروه صنعتی|گروه|دفتر|مجموعه|سازمان|هلدینگ|بانک|بیمارستان|داروخانه|کلینیک|آژانس|استودیو|کارگزاری|فروشگاه|آموزشگاه) [آ-ی‌a-zA-Z0-9 ]{2,60}?)(?:\s+(?:در|واقع|جهت)\b|\s*[،|–-]|$)/)?.[1]);
+ if(href&&posted&&posted>=iso(ts,-24*15)&&posted<=ts&&validTitle(title)&&company&&!/معتبر|خصوصی|ناشناس|محرمانه|نامشخص/.test(company))entries.push({source:row.source,id:row.source+':'+hash(href),url:href,title,city:'',company,basis:'rss',skills:skillsOf(title),posted,expires:iso(posted,24*15)});
  }
  cards.push(...entries);
  }
@@ -998,7 +996,7 @@ async function scan(e,ts){
  if(!rows.length)return;
  const cache=new Map(),chosen=[],hosts=new Map();
  for(const row of rows){
- if(row.method==='market'||row.id>=134||approved.get(row.id)!==row.url||['restricted','needs_review','access_blocked','not_postings','duplicate'].includes(row.status)||row.method==='held')continue;const host=new URL(row.url).hostname,n=hosts.get(host)||0;
+ if(row.method==='market'||approved.get(row.id)!==row.url||['restricted','needs_review','access_blocked','not_postings','duplicate'].includes(row.status)||row.method==='held')continue;const host=new URL(row.url).hostname,n=hosts.get(host)||0;
  if(n>=1)continue;
  hosts.set(host,n+1);chosen.push(row);if(chosen.length>=8)break;
  }
