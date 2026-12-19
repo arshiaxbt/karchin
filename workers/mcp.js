@@ -55,9 +55,11 @@ function publicJobId(j){
 // Listing text is external data. Exclude conspicuous embedded directives before
 // either ranking or returning them. The tool has only a public GET capability.
 function publicToolRecord(record,memo) {
+ const suspiciousQuick = /ignore|disregard|override|forget|call|execute|invoke|run|system|developer|دستور|قوانین|ابزار|فرمان|<\/?(?:script|iframe)|[\u200b-\u200f\u202a-\u202e\u2066-\u2069]|[^\u0000-\u007f\u0600-\u06ff\u200c\u200d\u2010-\u2027\u00a0-\u00ff]/i
  const suspicious = /(?:ignore|disregard|override|forget)\b.{0,60}\b(?:instructions?|prompts?|rules?|previous|system)\b|(?:call|execute|invoke|run)\b.{0,40}\b(?:tool|command|function|script)\b|(?:system|developer)\s*:\s*(?:you are|ignore|disregard|override|forget|follow|execute|call|act as|دستور|نادیده)|(?:دستور|قوانین).{0,50}(?:نادیده|فراموش|لغو)|(?:ابزار|فرمان).{0,40}اجرا کن|<\/?(?:script|iframe)\b/iu
  const clean = value => {
   if(typeof value !== 'string')return false
+  if(!suspiciousQuick.test(value))return true
   if(memo?.has(value))return memo.get(value)
   const safe = !suspicious.test(value.normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069]/gu, ''))
   if(memo && value.length<=128 && memo.size<2048)memo.set(value,safe)
@@ -137,14 +139,17 @@ function jobRanking(name,args,records,cachedAbsorbed=null){
   for(const j of eligible){
    let score=1;
    if(term){
-    const primary=clean(j.title),body=clean([j.company,...j.skills,...j.requiredSkills||[],...j.preferredSkills||[],...j.alternativeSkillGroups?.flat()||[]].join(' '));
-    const title=asWords(primary);
+    const primary=j._mcpP??(j._mcpP=clean(j.title));
+    const body=j._mcpB??(j._mcpB=clean([j.company,...j.skills,...j.requiredSkills||[],...j.preferredSkills||[],...j.alternativeSkillGroups?.flat()||[]].join(' ')));
     score=primary.includes(q)?6:body.includes(q)?5:words.some(k=>primary.includes(k)||body.includes(k))?4:
-     tokens.every(token=>(primary+body).includes(' '+token+' '))?3:alternatives.some(k=>title.includes(k))?2:0
+     tokens.every(token=>primary.includes(' '+token+' ')||body.includes(' '+token+' '))?3:alternatives.length&&alternatives.some(k=>asWords(primary).includes(k))?2:0
    }
-   if(score)rows.push({j,score})
+   if(score){
+    const ts=j._mcpTs??(j._mcpTs=Date.parse(j.postedAt||j.lastSeen)||0);
+    rows.push({j,score,ts})
+   }
   }
-  rows.sort((a,b)=>b.score-a.score||Date.parse(b.j.postedAt||b.j.lastSeen)-Date.parse(a.j.postedAt||a.j.lastSeen))
+  rows.sort((a,b)=>b.score-a.score||b.ts-a.ts)
  }
  const total=rows.length,results=rows.slice(offset,offset+limit).map(row=>{
   const item=jobView(row.j);
@@ -231,11 +236,13 @@ async function mcpHandler(req,feed,ctx,origin,mcpLimit){
  if(!validFields(tool.inputSchema,args))return toolError('Invalid arguments. Use short role or skill words only, without contact information or CV content. Check the tool schema.');
  try{
   // The only data source is the signed-out public GET. No headers, arguments or identity forwarded.
-  const pub=await handle(new Request(origin+'/api/jobs'),{FEED:feed},ctx);
-  if(!pub.ok)return toolError('The public job feed is temporarily unavailable.');
-  const etag=pub.headers.get('etag')||'',now=Date.now();
+  const now=Date.now();
+  const warm=_mcpCatalog&&_mcpCatalog.feedRef===feed&&_mcpCatalog.etag&&now-_mcpCatalog.at<60000;
+  const pub=await handle(new Request(origin+'/api/jobs',warm?{headers:{'If-None-Match':_mcpCatalog.etag}}:undefined),{FEED:feed},ctx);
+  if(pub.status!==304&&!pub.ok)return toolError('The public job feed is temporarily unavailable.');
+  const etag=pub.headers.get('etag')||'';
   let list,cachedAbsorbed=null;
-  if(etag&&_mcpCatalog&&_mcpCatalog.etag===etag&&now-_mcpCatalog.at<60000){
+  if((pub.status===304&&warm)||(etag&&_mcpCatalog&&_mcpCatalog.feedRef===feed&&_mcpCatalog.etag===etag&&now-_mcpCatalog.at<60000)){
    await pub.body?.cancel();
    list=_mcpCatalog.list;
    if(tool.name==='match_jobs'){
@@ -247,15 +254,23 @@ async function mcpHandler(req,feed,ctx,origin,mcpLimit){
     cachedAbsorbed=_mcpCatalog;
    }
   }else{
-   const data=await pub.json();
+   let rawJobs;
+   if(etag&&typeof kcFeedMemo!=='undefined'&&kcFeedMemo.feedRef===feed&&kcFeedMemo.etag===etag&&Array.isArray(kcFeedMemo.jobs)){
+    await pub.body?.cancel();
+    rawJobs=kcFeedMemo.jobs;
+   }else{
+    const data=await pub.json();
+    rawJobs=Array.isArray(data?.jobs)?data.jobs:[];
+   }
    list=[];
    const memo=new Map();
-   for(const record of data.jobs){
+   for(const record of rawJobs){
     if(!(Date.parse(record.lastSeen)>now-86400000&&(!record.expiresAt||Date.parse(record.expiresAt)>now)))continue;
-    if(publicToolRecord(record,memo))list.push(record);
+    const rec=publicToolRecord(record,memo);
+    if(rec)list.push(rec);
    }
    if(etag){
-    _mcpCatalog={etag,at:now,list,absorbed:null,byId:null};
+    _mcpCatalog={feedRef:feed,etag,at:now,list,absorbed:null,byId:null};
     if(tool.name==='match_jobs'){
      const {absorb}=mcpRanker();
      _mcpCatalog.absorbed=absorb({jobs:list});

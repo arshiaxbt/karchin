@@ -353,18 +353,44 @@ const KC_ROLE_BY_SLUG=new Map(KC_SEO_ROLES.map(r=>[r.slug,r]));
 const KC_CITY_BY_SLUG=new Map(KC_SEO_CITIES.map(c=>[c.slug,c]));
 
 const kcNormDigits=v=>String(v||'').replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-const kcNormText=v=>kcNormDigits(v).normalize('NFKC').replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\uFEFF]/g,' ').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim().toLowerCase();
+const kcFastNorm=v=>{
+ if(!v)return '';
+ const s=String(v).toLowerCase();
+ return /[\u0600-\u06ff\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/.test(s)
+  ? kcNormDigits(s).replace(/[\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g,' ').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[أإآ]/g,'ا').replace(/\s+/g,' ').trim()
+  : s.replace(/\s+/g,' ').trim();
+};
+const kcNormText=kcFastNorm;
+for(const r of KC_SEO_ROLES){
+ r._short=kcFastNorm(r.shortFa);
+ r._fa=kcFastNorm(r.fa);
+ r._terms=r.terms.map(kcFastNorm);
+}
+for(const c of KC_SEO_CITIES){
+ c._aliases=c.aliases.map(kcFastNorm);
+}
 const kcEscHtml=v=>String(v||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const kcEscXml=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
 const kcApiJson=(body,status=200,extra={})=>new Response(body===null?null:JSON.stringify(body),{status,headers:{...common,'Content-Type':'application/json; charset=utf-8','Cross-Origin-Resource-Policy':'same-origin',...extra}});
 
+let kcFeedMemo={feedRef:null,at:0,jobs:null,payJobs:null,topRoles:null};
 async function kcGetPublicFeed(origin,env,ctx){
  if(typeof env?.FEED?.fetch!=='function')return {jobs:[]};
+ const now=Date.now();
+ if(kcFeedMemo.feedRef===env.FEED&&kcFeedMemo.jobs&&now-kcFeedMemo.at<60000){
+  return {jobs:kcFeedMemo.jobs,_payJobs:kcFeedMemo.payJobs,_memo:kcFeedMemo};
+ }
  try{
-  const res=await handle(new Request(origin+'/api/jobs'),{FEED:env.FEED},ctx);
-  if(!res.ok)return {jobs:[]};
-  const data=await res.json();
-  return Array.isArray(data?.jobs)?data:{jobs:[]};
+  const data=publicData(await readFeed(env,'jobs'));
+  const jobs=Array.isArray(data?.jobs)?data.jobs:[];
+  const payJobs=[];
+  for(let i=0;i<jobs.length;i++){
+   const j=jobs[i];
+   const pay=kcMonthlyToman(j.compensation);
+   if(pay){j._p=pay;payJobs.push(j);}
+  }
+  kcFeedMemo={feedRef:env.FEED,at:now,jobs,payJobs,topRoles:null};
+  return {jobs,_payJobs:payJobs,_memo:kcFeedMemo};
  }catch{return {jobs:[]}}
 }
 
@@ -388,92 +414,156 @@ function kcPercentile(sorted,p){
  return lo===hi?sorted[lo]:sorted[lo]+(sorted[hi]-sorted[lo])*(idx-lo);
 }
 
-function kcFindRoleSpec(roleQuery){
- const q=kcNormText(roleQuery);
+function kcFindRoleSpec(q){
  if(!q)return null;
  if(KC_ROLE_BY_SLUG.has(q))return KC_ROLE_BY_SLUG.get(q);
- return KC_SEO_ROLES.find(r=>kcNormText(r.shortFa)===q||kcNormText(r.fa)===q||r.terms.some(t=>kcNormText(t)===q))||null;
+ for(let i=0;i<KC_SEO_ROLES.length;i++){
+  const r=KC_SEO_ROLES[i];
+  if(r._short===q||r._fa===q||r._terms.includes(q))return r;
+ }
+ return null;
+}
+
+function kcJobHay(job){
+ if(job._hay!==undefined)return job._hay;
+ const parts=[job.title,job.occupation];
+ if(Array.isArray(job.skills)&&job.skills.length)parts.push(job.skills.join(' '));
+ if(Array.isArray(job.requiredSkills)&&job.requiredSkills.length)parts.push(job.requiredSkills.join(' '));
+ if(Array.isArray(job.preferredSkills)&&job.preferredSkills.length)parts.push(job.preferredSkills.join(' '));
+ return (job._hay=kcFastNorm(parts.filter(Boolean).join(' ')));
+}
+
+function kcJobCity(job){
+ if(job._city!==undefined)return job._city;
+ return (job._city=kcFastNorm(job.city||''));
+}
+
+function kcMakeRolePredicate(roleQuery){
+ const q=kcFastNorm(roleQuery);
+ if(!q)return null;
+ const spec=kcFindRoleSpec(q);
+ if(spec){
+  const terms=spec._terms;
+  return job=>{
+   const hay=kcJobHay(job);
+   for(let i=0;i<terms.length;i++)if(hay.includes(terms[i]))return true;
+   return false;
+  };
+ }
+ const tokens=q.split(/[\s،,/|+]+/).filter(t=>t.length>=2);
+ if(!tokens.length)return null;
+ return job=>{
+  const hay=kcJobHay(job);
+  if(hay.includes(q))return true;
+  for(let i=0;i<tokens.length;i++)if(!hay.includes(tokens[i]))return false;
+  return true;
+ };
+}
+
+function kcMakeCityPredicate(cityQuery){
+ const q=kcFastNorm(cityQuery);
+ if(!q||q==='همه'||q==='all'||q==='iran'||q==='ایران')return null;
+ if(q==='remote'||q==='دورکاری')return job=>job.workMode==='remote'||job.remote===true;
+ const spec=KC_CITY_BY_SLUG.get(q)||KC_SEO_CITIES.find(c=>c._aliases.includes(q));
+ if(spec){
+  const aliases=spec._aliases;
+  return job=>{
+   const jc=kcJobCity(job);
+   if(!jc)return false;
+   for(let i=0;i<aliases.length;i++)if(jc.includes(aliases[i]))return true;
+   return false;
+  };
+ }
+ return job=>kcJobCity(job).includes(q);
 }
 
 function kcMatchRole(job,roleQuery){
- const q=kcNormText(roleQuery);
- if(!q)return true;
- const hay=kcNormText([job.title,job.occupation,...(job.skills||[]),...(job.requiredSkills||[]),...(job.preferredSkills||[])].filter(Boolean).join(' '));
- const spec=kcFindRoleSpec(q);
- if(spec)return spec.terms.some(t=>hay.includes(kcNormText(t)));
- const tokens=q.split(/[\s،,/|+]+/).filter(t=>t.length>=2);
- if(!tokens.length)return true;
- return tokens.every(t=>hay.includes(t))||hay.includes(q);
+ const pred=kcMakeRolePredicate(roleQuery);
+ return pred?pred(job):true;
 }
 
 function kcMatchCity(job,cityQuery){
- const q=kcNormText(cityQuery);
- if(!q||q==='همه'||q==='all'||q==='iran'||q==='ایران')return true;
- if(q==='remote'||q==='دورکاری')return job.workMode==='remote'||job.remote===true;
- const jc=kcNormText(job.city||'');
- if(!jc)return false;
- const spec=KC_CITY_BY_SLUG.get(q)||KC_SEO_CITIES.find(c=>c.aliases.some(a=>kcNormText(a)===q));
- if(spec)return spec.aliases.some(a=>jc.includes(kcNormText(a)));
- return jc.includes(q);
+ const pred=kcMakeCityPredicate(cityQuery);
+ return pred?pred(job):true;
 }
 
-function kcMatchSeniority(job,seniority){
- const s=kcNormText(seniority);
- if(!s)return true;
- const js=kcNormText(job.requirements?.seniority||'');
- if(js){
-  if(s==='lead')return js==='lead'||js==='manager';
-  return js===s;
+function kcMakeSeniorityPredicate(seniority){
+ const s=kcFastNorm(seniority);
+ if(!s)return null;
+ const re=s==='junior'?/\b(?:junior|jr|intern)\b|جونیور|کارآموز|تازه[\s‌]?کار/
+  :s==='mid'?/\bmid\b|میدلول|میانی/
+  :s==='senior'?/\b(?:senior|sr)\b|سینیور|ارشد/
+  :s==='lead'?/\b(?:lead|manager|head|principal)\b|لید|سرپرست|مدیر/:null;
+ return job=>{
+  const js=job.requirements?.seniority?kcFastNorm(job.requirements.seniority):'';
+  if(js)return s==='lead'?(js==='lead'||js==='manager'):js===s;
+  return re?re.test(kcFastNorm(job.title||'')):true;
+ };
+}
+
+function kcComputeTopRoles(jobs,payJobs,memo){
+ if(memo?.topRoles)return memo.topRoles;
+ const source=payJobs||jobs.filter(j=>{const p=j._p??kcMonthlyToman(j.compensation);if(p){j._p=p;return true}return false});
+ const buckets=KC_SEO_ROLES.map(()=>[]);
+ for(let i=0;i<source.length;i++){
+  const j=source[i],hay=kcJobHay(j),mid=Math.round(j._p.mid);
+  for(let r=0;r<KC_SEO_ROLES.length;r++){
+   const terms=KC_SEO_ROLES[r]._terms;
+   for(let t=0;t<terms.length;t++){
+    if(hay.includes(terms[t])){buckets[r].push(mid);break}
+   }
+  }
  }
- const t=kcNormText(job.title||'');
- if(s==='junior')return /\b(?:junior|jr|intern)\b|جونیور|کارآموز|تازه[\s‌]?کار/.test(t);
- if(s==='mid')return /\bmid\b|میدلول|میانی/.test(t);
- if(s==='senior')return /\b(?:senior|sr)\b|سینیور|ارشد/.test(t);
- if(s==='lead')return /\b(?:lead|manager|head|principal)\b|لید|سرپرست|مدیر/.test(t);
- return true;
+ const topRoles=[];
+ for(let r=0;r<KC_SEO_ROLES.length;r++){
+  const vals=buckets[r];
+  if(!vals.length)continue;
+  vals.sort((a,b)=>a-b);
+  const p50=Math.round(kcPercentile(vals,0.5));
+  const spec=KC_SEO_ROLES[r];
+  topRoles.push({
+   role:spec.shortFa,label:spec.shortFa,slug:spec.slug,count:vals.length,sampleSize:vals.length,
+   p25:Math.round(kcPercentile(vals,0.25)),p50,median:p50,p75:Math.round(kcPercentile(vals,0.75))
+  });
+ }
+ topRoles.sort((a,b)=>b.count-a.count||b.p50-a.p50);
+ const out=topRoles.slice(0,12);
+ if(memo)memo.topRoles=out;
+ return out;
 }
 
-function kcComputeSalaryPayload(jobs,role='',city='',seniority=''){
- const matched=jobs.filter(j=>kcMatchRole(j,role)&&kcMatchCity(j,city)&&kcMatchSeniority(j,seniority));
+function kcComputeSalaryPayload(jobs,role='',city='',seniority='',opts={}){
+ const rolePred=kcMakeRolePredicate(role);
+ const cityPred=kcMakeCityPredicate(city);
+ const senPred=kcMakeSeniorityPredicate(seniority);
  const samples=[];
- for(const j of matched){
-  const pay=kcMonthlyToman(j.compensation);
+ let matchedCount=0,remoteCount=0;
+ for(let i=0;i<jobs.length;i++){
+  const j=jobs[i];
+  if(cityPred&&!cityPred(j))continue;
+  if(senPred&&!senPred(j))continue;
+  if(rolePred&&!rolePred(j))continue;
+  matchedCount++;
+  if(j.workMode==='remote'||j.remote===true)remoteCount++;
+  const pay=j._p!==undefined?j._p:kcMonthlyToman(j.compensation);
   if(pay)samples.push(Math.round(pay.mid));
  }
  samples.sort((a,b)=>a-b);
- const remoteCount=matched.filter(j=>j.workMode==='remote'||j.remote===true).length;
- const remotePct=matched.length?Math.round((remoteCount/matched.length)*100):0;
- const topRoles=[];
- for(const r of KC_SEO_ROLES){
-  const vals=[];
-  for(const j of jobs){
-   if(!kcMatchRole(j,r.slug))continue;
-   const pay=kcMonthlyToman(j.compensation);
-   if(pay)vals.push(Math.round(pay.mid));
-  }
-  if(vals.length>=1){
-   vals.sort((a,b)=>a-b);
-   const p50=Math.round(kcPercentile(vals,0.5));
-   topRoles.push({
-    role:r.shortFa,label:r.shortFa,slug:r.slug,count:vals.length,sampleSize:vals.length,
-    p25:Math.round(kcPercentile(vals,0.25)),p50,median:p50,p75:Math.round(kcPercentile(vals,0.75))
-   });
-  }
- }
- topRoles.sort((a,b)=>b.count-a.count||b.p50-a.p50);
+ const remotePct=matchedCount?Math.round((remoteCount/matchedCount)*100):0;
+ const topRoles=opts.includeTopRoles===false?[]:kcComputeTopRoles(jobs,opts.payJobs,opts.memo);
  const count=samples.length;
  const p50=count?Math.round(kcPercentile(samples,0.5)):null;
  return {
   ok:true,
   query:{role:safe(role,80),city:safe(city,60),seniority:safe(seniority,20)},
-  count,sampleSize:count,matchedJobs:matched.length,
+  count,sampleSize:count,matchedJobs:matchedCount,
   p25:count?Math.round(kcPercentile(samples,0.25)):null,
   p50,median:p50,
   p75:count?Math.round(kcPercentile(samples,0.75)):null,
   min:count?samples[0]:null,
   max:count?samples[count-1]:null,
   remotePct,
-  topRoles:topRoles.slice(0,12),
+  topRoles,
   generatedAt:new Date().toISOString()
  };
 }
@@ -666,11 +756,27 @@ function kcFormatJobSalary(comp){
 
 function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
  const canonical=origin+'/jobs/'+roleObj.slug+(hasCitySlug?'/'+cityObj.slug:'');
- const matched=allJobs
-  .filter(j=>kcMatchRole(j,roleObj.slug)&&kcMatchCity(j,cityObj.slug))
-  .sort((a,b)=>(kcMonthlyToman(b.compensation)?1:0)-(kcMonthlyToman(a.compensation)?1:0)||(Date.parse(b.lastSeen||0)||0)-(Date.parse(a.lastSeen||0)||0));
+ const rolePred=kcMakeRolePredicate(roleObj.slug);
+ const cityPred=cityObj.all?null:kcMakeCityPredicate(cityObj.slug);
+ const matched=[];
+ const samples=[];
+ for(let i=0;i<allJobs.length;i++){
+  const j=allJobs[i];
+  if(cityPred&&!cityPred(j))continue;
+  if(rolePred&&!rolePred(j))continue;
+  matched.push(j);
+  const pay=j._p!==undefined?j._p:kcMonthlyToman(j.compensation);
+  if(pay)samples.push(Math.round(pay.mid));
+ }
+ matched.sort((a,b)=>((b._p!==undefined?b._p:kcMonthlyToman(b.compensation))?1:0)-((a._p!==undefined?a._p:kcMonthlyToman(a.compensation))?1:0)||(Date.parse(b.lastSeen||0)||0)-(Date.parse(a.lastSeen||0)||0));
  const topJobs=matched.slice(0,30);
- const salStats=kcComputeSalaryPayload(allJobs,roleObj.slug,cityObj.all?'':cityObj.slug,'');
+ samples.sort((a,b)=>a-b);
+ const salStats={
+  count:samples.length,
+  p25:samples.length?Math.round(kcPercentile(samples,0.25)):null,
+  p50:samples.length?Math.round(kcPercentile(samples,0.5)):null,
+  p75:samples.length?Math.round(kcPercentile(samples,0.75)):null
+ };
  const pageTitle='استخدام '+roleObj.fa+' '+cityObj.inTitle+' | کارچین';
  const pageDesc='فرصت‌های شغلی و استخدام '+roleObj.fa+' '+cityObj.inTitle+' با لینک مستقیم کارفرما، حقوق شفاف تومانی و تطبیق فوری رزومه در مرورگر. '+roleObj.descFa+'.';
  const appQueryUrl='/?role='+encodeURIComponent(roleObj.shortFa)+(cityObj.remote?'&remote=1':cityObj.all?'':'&city='+encodeURIComponent(cityObj.fa));
@@ -887,9 +993,15 @@ async function handle(req,env,ctx){
  if(pathname==='/salary')return get?respond(head?null:salaryPage,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=300'}):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/api/salary'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
+  const qRole=searchParams.get('role')||'',qCity=searchParams.get('city')||'',qSen=searchParams.get('seniority')||'';
+  const cache=typeof caches==='undefined'?null:caches.default;
+  const cKey=cache?new Request(origin+'/api/salary?v=2&role='+encodeURIComponent(qRole)+'&city='+encodeURIComponent(qCity)+'&seniority='+encodeURIComponent(qSen)):null;
+  if(cache&&!head){try{const hit=await cache.match(cKey);if(hit)return hit}catch{}}
   const feed=await kcGetPublicFeed(origin,env,ctx);
-  const payload=kcComputeSalaryPayload(feed.jobs||[],searchParams.get('role')||'',searchParams.get('city')||'',searchParams.get('seniority')||'');
-  return kcApiJson(head?null:payload,200,{'Cache-Control':'public, max-age=300'});
+  const payload=kcComputeSalaryPayload(feed.jobs||[],qRole,qCity,qSen,{payJobs:feed._payJobs,memo:feed._memo});
+  const res=kcApiJson(head?null:payload,200,{'Cache-Control':'public, max-age=120, s-maxage=300'});
+  if(cache&&ctx&&!head&&feed.jobs?.length)ctx.waitUntil(cache.put(cKey,res.clone()).catch(()=>{}));
+  return res;
  }
  if(pathname==='/post-job')return get?respond(head?null:postJobPage,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=300'}):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/api/post-job')return kcHandlePostJob(req,env,origin);
@@ -908,9 +1020,14 @@ async function handle(req,env,ctx){
   const hasCity=Boolean(m[2]);
   const cityObj=hasCity?KC_CITY_BY_SLUG.get(m[2].toLowerCase()):KC_CITY_BY_SLUG.get('iran');
   if(!roleObj||!cityObj)return respond('صفحه شغلی یافت نشد.',404,{'Content-Type':'text/plain; charset=utf-8'});
+  const cache=typeof caches==='undefined'?null:caches.default;
+  const cKey=cache?new Request(origin+'/jobs/'+roleObj.slug+(hasCity?'/'+cityObj.slug:'')+'?v=2'):null;
+  if(cache&&!head){try{const hit=await cache.match(cKey);if(hit)return hit}catch{}}
   const feed=await kcGetPublicFeed(origin,env,ctx);
   const html=head?null:kcRenderSeoPage(origin,roleObj,cityObj,hasCity,feed.jobs||[]);
-  return respond(html,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=300'});
+  const res=respond(html,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=120, s-maxage=300'});
+  if(cache&&ctx&&!head&&feed.jobs?.length)ctx.waitUntil(cache.put(cKey,res.clone()).catch(()=>{}));
+  return res;
  }
  if(pathname==='/'||pathname==='/api/jobs'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
@@ -940,6 +1057,7 @@ async function handle(req,env,ctx){
    const data=publicData(await readFeed(env,'jobs'));
    const bodyStr=JSON.stringify(data);
    const etag='W/"'+(await digest(bodyStr)).slice(0,16)+'"';
+   if(Array.isArray(data?.jobs))kcFeedMemo={feedRef:env.FEED,etag,at:Date.now(),jobs:data.jobs,payJobs:null,topRoles:null};
    const out=respond(bodyStr,200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'Cross-Origin-Resource-Policy':'same-origin',ETag:etag});
    if(cache&&ctx)ctx.waitUntil(cache.put(cacheKey,out.clone()).catch(()=>{}));
    if(matchesEtag(etag))return notModified(etag);
