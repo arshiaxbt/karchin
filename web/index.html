@@ -1,80 +1,175 @@
 <!doctype html>
-<html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>کارچین | فرصت‌های شغلی ایران</title><style>body{margin:0}#karchin{min-height:100vh}</style></head><body>
+<html lang="fa" dir="rtl"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#103b39">
+<title>کارچین | جست‌وجوی هوشمند شغل و تطبیق رزومه در ایران</title>
+<meta name="description" content="شغل بعدی‌ات را در ایران با دلیل و شاهد پیدا کن. تطبیق رزومه در مرورگر بدون ثبت‌نام، حقوق به تومان، تاریخ شمسی، مقایسهٔ آگهی‌ها و نوشتن پیام معرفی.">
+<meta property="og:title" content="کارچین | جست‌وجوی هوشمند شغل و تطبیق رزومه در ایران">
+<meta property="og:description" content="تطبیق محلی رزومه با فرصت‌های شغلی ایران، شفافیت شواهد و الزام‌ها، فیلتر دورکاری و حقوق تومانی بدون ثبت‌نام.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="fa_IR">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="کارچین | فرصت‌های شغلی ایران">
+<meta name="twitter:description" content="شغل بعدی‌ات را با دلیل و شاهد پیدا کن — بدون ثبت‌نام، رزومه در مرورگر خودت می‌ماند.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Crect width='42' height='42' rx='12' fill='%23103b39'/%3E%3Cpath d='M8 17l13-8 13 8-13 8z' fill='%23ffd16b'/%3E%3Cpath d='M8 24l13 8 13-8' stroke='%23ffffff' stroke-width='3.3' stroke-linejoin='round' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#f6f7f3}@media(prefers-color-scheme:dark){body{background:#0c1f1c}}#karchin{min-height:100vh}</style>
+</head><body>
 <div id="karchin" dir="rtl" lang="fa">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap');
-#karchin{color-scheme:light dark;--ink:light-dark(#112e2c,#effbf4);--paper:light-dark(#fff,#18322f);--bg:light-dark(#f8f8f4,#0e2421);--green:light-dark(#00604c,#91e8c9);--wash:light-dark(#e4f2e9,#25473d);--line:light-dark(#d5dfd9,#44695d);--dim:light-dark(#47615b,#bfd6cf);--lime:#ffd16b;--deep:#103b39;--err:light-dark(#a73a17,#ffa586);background:var(--bg);color:var(--ink);font:400 16px/1.75 Vazirmatn,Tahoma,Arial,sans-serif;container-type:inline-size;max-width:100%;overflow-wrap:anywhere;isolation:isolate}
+/* 1. Tokens & Theme System (cross-browser custom properties) */
+#karchin{
+ color-scheme:light;
+ --bg:#f6f7f3;
+ --paper:#ffffff;
+ --ink:#0f2c2a;
+ --dim:#46615a;
+ --green:#00604c;
+ --wash:#e3f2ea;
+ --line:#d2ded7;
+ --input-line:#738b82;
+ --lime:#ffd16b;
+ --lime-ink:#103b39;
+ --lime-hover:#ffdf92;
+ --deep:#103b39;
+ --action-bg:#103b39;
+ --action-fg:#ffffff;
+ --action-hover:#145b4d;
+ --err:#a73a17;
+ --err-bg:#fdf0eb;
+ --ok-bg:#ddf4e8;
+ --ok-fg:#085942;
+ --warn-bg:#fef4dc;
+ --warn-fg:#754600;
+ --drop-bg:#eef7f2;
+ --drop-line:#5b8779;
+ --shadow-sm:0 1px 3px rgba(15,44,42,.06),0 1px 2px rgba(15,44,42,.04);
+ --shadow-md:0 10px 28px -16px rgba(15,44,42,.18),0 2px 6px rgba(15,44,42,.05);
+ --shadow-lg:0 20px 50px -26px rgba(15,44,42,.28),0 3px 8px rgba(15,44,42,.05);
+ background:var(--bg);
+ color:var(--ink);
+ font:400 16px/1.75 Vazirmatn,Tahoma,Arial,sans-serif;
+ container-type:inline-size;
+ max-width:100%;
+ overflow-wrap:anywhere;
+ isolation:isolate
+}
+@media(prefers-color-scheme:dark){
+ #karchin:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0c1f1c;
+  --paper:#142d29;
+  --ink:#eefaf4;
+  --dim:#b8d3ca;
+  --green:#7ce4c0;
+  --wash:#1e4239;
+  --line:#345c51;
+  --input-line:#679789;
+  --lime:#ffd16b;
+  --lime-ink:#0f2c2a;
+  --lime-hover:#ffdf92;
+  --action-bg:#1e8065;
+  --action-fg:#ffffff;
+  --action-hover:#166852;
+  --err:#ffa88a;
+  --err-bg:#3b1f18;
+  --ok-bg:#173f33;
+  --ok-fg:#8df0cb;
+  --warn-bg:#3a2e14;
+  --warn-fg:#ffd982;
+  --drop-bg:#173530;
+  --drop-line:#679789;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.28);
+  --shadow-md:0 12px 30px -16px rgba(0,0,0,.48);
+  --shadow-lg:0 22px 52px -24px rgba(0,0,0,.62)
+ }
+}
+#karchin[data-theme="dark"]{
+ color-scheme:dark;
+ --bg:#0c1f1c;
+ --paper:#142d29;
+ --ink:#eefaf4;
+ --dim:#b8d3ca;
+ --green:#7ce4c0;
+ --wash:#1e4239;
+ --line:#345c51;
+ --input-line:#679789;
+ --lime:#ffd16b;
+ --lime-ink:#0f2c2a;
+ --lime-hover:#ffdf92;
+ --action-bg:#1e8065;
+ --action-fg:#ffffff;
+ --action-hover:#166852;
+ --err:#ffa88a;
+ --err-bg:#3b1f18;
+ --ok-bg:#173f33;
+ --ok-fg:#8df0cb;
+ --warn-bg:#3a2e14;
+ --warn-fg:#ffd982;
+ --drop-bg:#173530;
+ --drop-line:#679789;
+ --shadow-sm:0 1px 3px rgba(0,0,0,.28);
+ --shadow-md:0 12px 30px -16px rgba(0,0,0,.48);
+ --shadow-lg:0 22px 52px -24px rgba(0,0,0,.62)
+}
+
+/* 2. Reset, Base Typography & Interactive Primitives */
 #karchin *{box-sizing:border-box}
-#karchin .refine{margin:14px 0;color:var(--dim);font-size:.9rem}
-#karchin .refine summary{color:var(--green);font-weight:600;padding:6px 0}
-#karchin .refine .row{align-items:flex-end;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
-#karchin .refine .row label{flex:1 1 155px;min-width:0}
-#karchin .refine input[type=text]{display:block;width:100%;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);padding:10px;margin-top:5px}
-#karchin .refine input[type=checkbox]{accent-color:var(--green)}
-#karchin .post .evidence{margin-top:8px;font-size:.91rem;overflow-wrap:anywhere}
-#karchin .post .caution{color:var(--err)}
 #karchin [hidden]{display:none!important}
 #karchin :is(button,input,textarea,select,a){font:inherit;color:inherit;margin:0}
 #karchin :is(button,a,summary,select,input[type=checkbox]){cursor:pointer;-webkit-tap-highlight-color:transparent}
-#karchin :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:0;background:none;padding:8px 12px;min-height:44px;border-radius:13px;font-size:.92rem;font-weight:600;text-decoration:none;transition:background .16s,transform .16s}
+#karchin :is(button,a){display:inline-flex;align-items:center;justify-content:center;gap:.45rem;border:0;background:none;padding:8px 12px;min-height:44px;border-radius:13px;font-size:.92rem;font-weight:600;text-decoration:none;transition:background .16s ease,color .16s ease,border-color .16s ease,transform .14s ease,box-shadow .16s ease}
 #karchin :is(button,a):hover{background:var(--wash);color:var(--green)}
 #karchin :is(button,a):active{transform:scale(.98)}
 #karchin :is(h1,h2,h3,p){margin:0;font-family:inherit;line-height:1.65;color:inherit}
 #karchin svg{flex-shrink:0;display:inline-block;vertical-align:middle}
-#karchin .wrap{padding:16px clamp(12px,4cqw,38px) 24px;max-width:1080px;margin:auto}
+#karchin :focus-visible{outline:3px solid var(--green);outline-offset:3px;scroll-margin-top:92px}
+#karchin :is(input,select,textarea,button,a,.row>*){min-width:0;max-width:100%}
+#karchin :is(p,li,h2,h3,h4,bdi,a,button,summary){overflow-wrap:anywhere}
+#karchin :is(input:not([type=radio],[type=checkbox]),textarea,select){color:var(--ink);background:var(--paper);border:1px solid var(--input-line);border-radius:12px;padding:10px 12px;width:100%;font-size:1rem;min-height:44px;transition:border-color .15s ease,box-shadow .15s ease}
+#karchin :is(input:not([type=radio],[type=checkbox]),textarea,select):focus{border-color:var(--green)}
+#karchin textarea{resize:vertical}
+#karchin textarea::placeholder,#karchin input::placeholder{color:var(--dim)}
+#karchin input[type=checkbox]{width:19px;height:19px;min-height:0;vertical-align:middle;accent-color:var(--green)}
+#karchin input[aria-invalid=true],#karchin select[aria-invalid=true]{border-color:var(--err);background:var(--err-bg)}
+#karchin .kc-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+/* 3. Shell & Header Mast */
+#karchin .wrap{padding:16px clamp(16px,4cqw,42px) 28px;max-width:1180px;margin:auto}
 #karchin .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #karchin .between{justify-content:space-between}
-#karchin .brand{font-size:1.45rem;letter-spacing:-.055em;font-weight:900;padding:0;color:var(--ink)}
-#karchin #kc-saved{background:var(--paper);box-shadow:0 1px 3px #1437310c;border:1px solid var(--line);border-radius:30px}
-#karchin .box{background:var(--paper);padding:clamp(14px,3.2cqw,25px);border:1px solid var(--line);border-radius:24px;box-shadow:0 16px 44px -25px #153e3560,0 2px 4px #153e3505}
-#karchin .drop{width:100%;background:color-mix(in srgb,var(--wash) 35%,var(--paper));border:1.5px dashed color-mix(in srgb,var(--green) 42%,var(--paper));border-radius:17px;padding:16px;display:flex;flex-direction:column;gap:2px;font-size:1.05rem}
-#karchin .drop.over{background:var(--wash);border-color:var(--green)}
-#karchin .sub{color:var(--dim);font-weight:400;font-size:.88rem}
-#karchin .options{justify-content:center;margin:5px 0 9px;gap:0}
+#karchin .mast{max-width:none;padding-bottom:14px;border-bottom:1px solid var(--line);gap:8px}
+#karchin .mast nav{gap:5px;flex-wrap:nowrap}
+#karchin .brand{gap:8px;font-size:1.52rem;letter-spacing:-.055em;font-weight:900;padding:0;color:var(--ink);white-space:nowrap}
+#karchin .mast :is(button,a){border-radius:11px;white-space:nowrap}
+#karchin .mast #kc-saved{background:var(--paper);box-shadow:var(--shadow-sm);border:1px solid var(--line);border-radius:12px}
+#karchin #kc-savedcount:empty{display:none}
+#karchin #kc-theme{border:1px solid var(--line);background:var(--paper);color:var(--dim);padding:6px 10px;min-height:40px;font-size:.84rem;gap:5px;border-radius:12px}
+#karchin #kc-theme:hover{background:var(--wash);color:var(--green);border-color:var(--green)}
+#karchin .kc-themelabel{line-height:1}
+
+/* 4. Common Controls, Cards & Feedback */
+#karchin .box{background:var(--paper);padding:clamp(14px,3.2cqw,25px);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-md)}
+#karchin .sub{color:var(--dim);font-weight:400;font-size:.88rem;line-height:1.7}
+#karchin .muted{color:var(--dim);font-size:.91rem}
+#karchin .small{font-size:.84rem}
+#karchin .compact{line-height:1.45;font-size:.86rem}
 #karchin .minor{color:var(--green);padding-inline:10px}
 #karchin button[aria-pressed=true]{background:var(--wash);color:var(--green)}
-#karchin .action{background:var(--deep);color:white;border-radius:14px;font-weight:700;min-height:50px;padding-inline:20px;font-size:1rem}
-#karchin .action:hover{background:#12614f;color:white}
+#karchin .action{background:var(--action-bg);color:var(--action-fg);border-radius:14px;font-weight:700;min-height:50px;padding-inline:20px;font-size:1rem;box-shadow:var(--shadow-sm)}
+#karchin .action:hover{background:var(--action-hover);color:var(--action-fg)}
+#karchin .action:focus-visible{outline-offset:3px}
 #karchin .action:disabled{opacity:.62;cursor:wait}
-#karchin #kc-go{width:100%}
-#karchin #kc-go svg{color:var(--lime)}
-#karchin textarea,#karchin input[type=url],#karchin select{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;font-size:1rem;resize:vertical}
-#karchin textarea::placeholder,#karchin input::placeholder{color:var(--dim)}
 #karchin .field{display:block;text-align:right;margin-bottom:12px}
 #karchin .error{color:var(--err);font-size:.92rem;margin-bottom:10px}
 #karchin .error:empty{display:none}
-#karchin .privacy{margin:13px auto 0;font-size:.85rem;color:var(--dim)}
-#karchin .privacy svg{margin-left:5px}
-#karchin .info{max-width:780px;margin:24px auto 0;text-align:center;color:var(--dim);font-size:.85rem}
-#karchin .info button{font-size:.84rem;text-decoration:underline;text-underline-offset:4px}
-#karchin .results{max-width:790px;margin:25px auto 0}
-#karchin h2{font-size:1.5rem;font-weight:850}
-#karchin .filter{margin:14px 0;gap:16px}
-#karchin .filter select{width:auto;max-width:100%;padding-left:36px;appearance:none}
-#karchin .picker{position:relative}
-#karchin .picker svg{position:absolute;top:50%;left:12px;transform:translateY(-50%);pointer-events:none}
-#karchin .filter label{min-height:44px;display:flex;align-items:center;gap:7px;cursor:pointer}
-#karchin input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}
-#karchin .post{margin-bottom:14px;box-shadow:0 2px 6px #153e3507;border-radius:19px}
-#karchin .title{align-items:flex-start;flex-wrap:nowrap}
-#karchin h3{font-size:1.13rem;line-height:1.6;font-weight:800}
-#karchin .pin{flex-shrink:0;width:44px;border:1px solid var(--line)}
-#karchin .badge{padding:3px 9px;display:inline-block;color:var(--green);border-radius:8px;background:var(--wash);font-size:.89rem;font-weight:600}
-#karchin .reason{margin-top:14px}
-#karchin .detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-#karchin .foot{margin-top:13px}
-#karchin .foot a{background:var(--deep);color:white}
-#karchin .foot a:hover{background:#12614f}
-#karchin .foot .copy{font-size:.8rem;color:var(--dim);direction:ltr;max-width:100%}
 #karchin .hint{margin:10px auto;text-align:right}
-@container (max-width:400px){#karchin .options button{font-size:.86rem;padding-inline:7px}#karchin .box{padding:12px}#karchin .lead{font-size:.94rem}#karchin .options svg{display:none}#karchin .wrap{padding-inline:9px}#karchin .drop{padding-inline:4px}#karchin .foot .copy{padding-inline:2px}#karchin .foot a{width:100%}}
-#karchin :focus-visible{outline:3px solid var(--green);outline-offset:3px}
-#karchin :is(input,select,textarea,button,.row>*){min-width:0;max-width:100%}
-#karchin :is(p,li,h2,h3,h4,bdi,a,button,summary){overflow-wrap:anywhere}
-#karchin :is(input[type=text],input[type=number],input[type=search]){color:var(--ink);background:var(--paper);padding:10px;border:1px solid var(--line);border-radius:11px;width:100%}
-#karchin :is(input,textarea,select){color:var(--ink);min-height:44px}
-#karchin input[type=checkbox]{min-height:0;vertical-align:middle}
-#karchin .sub{line-height:1.7}
+#karchin .tray{padding:10px 12px;border-radius:14px;background:var(--wash);border:1px solid var(--line);margin:8px 0}
+#karchin .badge{padding:3px 9px;display:inline-block;color:var(--green);border-radius:8px;background:var(--wash);font-size:.84rem;font-weight:600}
 #karchin .sheet{border:1px solid var(--line);border-radius:17px;padding:0 14px;margin:10px auto;text-align:right;background:var(--paper)}
 #karchin .sheet[open]{padding-bottom:16px}
 #karchin :is(.sheet,.extra)>summary{font-weight:700;color:var(--green);font-size:.92rem;line-height:1.6;padding:12px 0;min-height:44px}
@@ -82,195 +177,213 @@
 #karchin .grid label{font-size:.91rem;font-weight:600;display:block;text-align:right}
 #karchin .grid :is(input,select){margin:4px 0;display:block;font-size:1rem;font-weight:400}
 #karchin .full{grid-column:1/-1}
-#karchin .results{margin-top:14px;max-width:810px}
-#karchin #kc-heading{font-size:clamp(1.2rem,4cqw,1.55rem);scroll-margin-top:15px}
-#karchin .bar{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:5px 8px;position:sticky;top:6px;z-index:3;box-shadow:0 6px 22px #04201a09;margin:8px 0 12px;gap:5px}
-#karchin .bar button{font-size:.86rem;padding:7px 10px;min-height:40px}
-#karchin .bar #kc-openfilter{background:var(--deep);color:white}
-#karchin .post{padding:clamp(14px,3cqw,22px);scroll-margin-top:120px}
-#karchin .post .source{margin-top:9px;font-size:.8rem;color:var(--dim)}
-#karchin .post .why{margin-top:11px;background:var(--wash);color:var(--green);padding:8px 12px;border-radius:12px;font-size:.92rem;font-weight:600}
-#karchin .foot{margin-top:10px;align-items:stretch}
-#karchin .foot a{flex:1 1 13em}
-#karchin .extra{border-top:1px solid var(--line);margin-top:12px}
-#karchin .extra p{margin-block:7px}
-#karchin .muted{color:var(--dim);font-size:.91rem}
-#karchin .tray{padding:10px;border-radius:14px;background:var(--wash);margin:8px 0}
-#karchin .feedback{padding:10px 0;border-top:1px solid var(--line)}
-#karchin .headingline{gap:4px}
-#karchin .small{font-size:.84rem}
-#karchin .compact{line-height:1.45;font-size:.86rem}
-#karchin #kc-notice:not(:empty){position:sticky;top:4px;z-index:5;margin:10px auto;max-width:780px;background:var(--deep);color:white;border-radius:12px;padding:10px 15px}
-#karchin #kc-notice button{background:var(--lime);color:var(--deep);margin-inline:10px}
-#karchin #kc-progress{font-size:.88rem;color:var(--green)}
-#karchin .pref{display:grid;grid-template-columns:1fr minmax(6rem,7.5rem);gap:7px;align-items:end;margin:8px 0}
-#karchin .pref label{font-size:.85rem;font-weight:600;min-width:0}
-#karchin .pref :is(input,select){display:block;font-size:.95rem;min-width:0}
-#karchin #kc-preview{white-space:pre-wrap}
-#karchin .inputstate{padding:8px 4px;text-align:right}
-#karchin .action:focus-visible{outline-offset:3px}
-@container (max-width:490px){#karchin .wrap{padding:9px 10px 22px}#karchin .bar{padding:4px;gap:3px}#karchin .bar button{padding:5px 8px}#karchin .intro{margin-top:20px}#karchin .brand{font-size:1.23rem}#karchin .brand svg{width:31px}#karchin header button:not(.brand){font-size:.82rem;padding:7px 8px}#karchin .drop svg{height:57px}#karchin .lead{margin-bottom:13px}#karchin .foot{gap:5px}#karchin .foot a{flex:1 1 150px;width:auto;padding-inline:9px}#karchin .post h3{font-size:1.03rem}#karchin .post .why{font-size:.88rem}#karchin .info{margin-top:12px}#karchin .results{margin-top:8px}#karchin .sheet{padding-inline:10px}#karchin .sheet[open]{padding-bottom:12px}#karchin .title{gap:5px}}
-@container (max-width:315px){#karchin .pref{grid-template-columns:1fr}#karchin .bar{position:static}#karchin .brand svg{display:none}}
-#karchin :is(input,select,button,textarea,a,.row>*){min-width:0;max-width:100%}
-#karchin :is(input:not([type=radio],[type=checkbox]),textarea,select){border-color:light-dark(#738b82,#719e91)}
-#karchin :is(#kc-pdfpass,#kc-link){display:block;border:1px solid light-dark(#738b82,#719e91);background:var(--paper);padding:10px 12px;border-radius:12px;width:100%;font-size:1rem}
-#karchin #kc-linkwrap{margin-block:8px 16px;padding:12px;background:var(--bg);border-radius:14px}
+#karchin .refine{margin:14px 0;color:var(--dim);font-size:.9rem}
+#karchin .refine summary{color:var(--green);font-weight:600;padding:6px 0}
+#karchin .refine .row{align-items:flex-end;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+#karchin .refine .row label{flex:1 1 155px;min-width:0}
+#karchin .refine input[type=text]{display:block;width:100%;border-radius:12px;margin-top:5px}
+
+/* 5. Hero & Resume Intake */
+#karchin .intro{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:start;gap:clamp(32px,5.5cqw,74px);margin:clamp(24px,4.8vh,60px) auto 0;max-width:1060px;text-align:right}
+#karchin .kc-entry{min-width:0}
+#karchin .intro h1{font-size:clamp(2rem,4cqw,3rem);font-weight:900;letter-spacing:-.043em;line-height:1.4;text-wrap:balance}
+#karchin h1 span{white-space:normal;color:var(--green)}
+#karchin .intro .lead{font-size:1rem;line-height:1.85;color:var(--dim);margin:10px 0 20px;max-width:31rem;text-wrap:pretty}
+#karchin .kc-intake{border-radius:20px}
+#karchin .kc-joblabel{display:block;color:var(--ink);font-weight:700;font-size:.94rem;margin-bottom:6px}
+#karchin .kc-find{position:relative}
+#karchin .kc-find svg{position:absolute;inset-inline-start:15px;top:50%;transform:translateY(-50%);color:var(--green);pointer-events:none}
+#karchin input#kc-quickrole{padding:10px 48px 10px 16px;min-height:52px;font-size:1rem;line-height:1.65;border-radius:14px;text-align:right;box-shadow:var(--shadow-sm)}
+#karchin .kc-divider{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:.84rem;margin-block:12px}
+#karchin .kc-divider:before,#karchin .kc-divider:after{content:"";flex:1;height:1px;background:var(--line)}
+#karchin .drop{width:100%;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:14px;padding:12px 14px;border:1.5px dashed var(--drop-line);background:var(--drop-bg);border-radius:15px;text-align:start;font-size:1.02rem;color:var(--ink)}
+#karchin .drop.over,#karchin .drop:hover{background:var(--wash);border-color:var(--green);color:var(--ink)}
+#karchin .drop .kc-droptext{display:grid;gap:0;min-width:0}
+#karchin .kc-droptext .sub{font-size:.79rem}
+#karchin .options{justify-content:center;margin:4px 0 9px;gap:4px}
+#karchin .options button{font-size:.89rem}
+#karchin .options button[aria-expanded=true]{background:var(--wash)}
+#karchin #kc-go{width:100%;display:flex;flex-direction:row-reverse;gap:10px;min-height:52px;font-size:1.03rem}
+#karchin #kc-go svg{color:var(--lime)}
+#karchin .privacy{text-align:center;margin:10px 0 0;font-size:.85rem;color:var(--dim);line-height:1.7}
+#karchin .privacy svg{margin-left:5px}
+#karchin .kc-helpers{justify-content:center;gap:3px;margin-top:4px}
+#karchin .kc-helpers button{font-size:.85rem;text-decoration:underline;text-underline-offset:5px;min-height:40px}
+#karchin #kc-clear{color:var(--err)}
+
+/* Saved local profile offer & popular Iranian roles */
+#karchin .kc-offer{display:flex;align-items:center;gap:6px;margin-top:8px;padding:6px 8px;border:1px solid var(--line);background:var(--wash);border-radius:13px}
+#karchin .kc-offer-btn{flex:1 1 auto;justify-content:flex-start;min-height:38px;padding:4px 10px;font-size:.86rem;color:var(--green);background:var(--paper);border:1px solid var(--line);border-radius:10px}
+#karchin .kc-offer-btn:hover{background:var(--ok-bg);color:var(--ok-fg)}
+#karchin .kc-offer-del{min-height:38px;padding:4px 10px;font-size:.82rem;color:var(--err);border-radius:10px}
+#karchin .kc-offer-del:hover{background:var(--err-bg);color:var(--err)}
+#karchin .kc-popular{display:flex;align-items:center;gap:7px;margin-top:10px;flex-wrap:wrap}
+#karchin .kc-poplabel{font-size:.82rem;font-weight:600;white-space:nowrap;flex-shrink:0}
+#karchin .kc-chiprow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;flex:1 1 auto}
+#karchin .kc-quickchip{min-height:36px;padding:4px 11px;font-size:.82rem;font-weight:600;border-radius:999px;background:var(--paper);color:var(--green);border:1px solid var(--line);white-space:nowrap;flex-shrink:0;box-shadow:var(--shadow-sm)}
+#karchin .kc-quickchip:hover{background:var(--wash);border-color:var(--green);color:var(--green)}
+#karchin .kc-saveprofile-row{margin:8px 0 2px;gap:6px}
+#karchin #kc-savelocal{background:var(--wash);color:var(--green);border:1px solid var(--line);font-size:.85rem;min-height:40px}
+#karchin #kc-deletelocal{color:var(--err);font-size:.84rem;min-height:40px}
+#karchin #kc-localprofilestatus:empty{display:none}
+
+/* LinkedIn & file panel helpers */
+#karchin :is(#kc-pdfpass,#kc-link){display:block;border:1px solid var(--input-line);background:var(--paper);padding:10px 12px;border-radius:12px;width:100%;font-size:1rem}
+#karchin #kc-linkwrap{margin-block:8px 16px;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:14px}
 #karchin #kc-linkwrap p,#karchin #kc-imported:not(:empty){margin-block:7px}
 #karchin #kc-linkfile{display:block;width:100%;padding:8px 0;font-size:.91rem}
-#karchin #kc-offline{max-width:780px;margin:10px auto;justify-content:space-between}
-#karchin #kc-offlineinfo{flex:1 1 230px}
 #karchin #kc-openprofile{text-decoration:underline;text-underline-offset:3px}
-#karchin :focus-visible{scroll-margin-top:92px}
-@container (max-width:360px){#karchin .bar,#karchin #kc-notice{position:static}#karchin .pref{grid-template-columns:1fr}#karchin .row{flex-wrap:wrap}}
-@media(max-height:460px){#karchin .bar,#karchin #kc-notice:not(:empty){position:static}}
-@media(forced-colors:active){#karchin :is(button,a,input,select,textarea){border:1px solid ButtonText}#karchin :focus-visible{outline-color:Highlight}}
+#karchin #kc-progress{font-size:.88rem;color:var(--green)}
+#karchin #kc-preview{white-space:pre-wrap}
+#karchin .inputstate{padding:8px 4px;text-align:right}
+#karchin #kc-profile summary span{display:block;color:var(--dim);font-size:.84rem;font-weight:400}
+#karchin #kc-profile :is(.field,.sub){margin-block:7px;line-height:1.75}
+#karchin #kc-sectionFields textarea{display:block;margin-top:5px}
+#karchin #kc-originalText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:17rem;overflow:auto;background:var(--bg);border-radius:11px;padding:10px}
+#karchin #kc-discover,#karchin #kc-discoverResult{border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:12px 14px;margin:12px 0;text-align:right}
+#karchin #kc-discoverTerms,#karchin #kc-discoverReason{white-space:pre-line;overflow-wrap:anywhere;unicode-bidi:plaintext;line-height:1.9;margin:6px 0;font-size:.94rem}
+#karchin #kc-discoverOpt{display:block;width:100%;margin-top:8px;line-height:1.7;white-space:normal}
+#karchin #kc-discoverStatus:empty{display:none}
+#karchin #kc-discoverResult .row{gap:6px;flex-wrap:wrap}
+#karchin #kc-semanticTerms{overflow-wrap:anywhere;unicode-bidi:plaintext}
+#karchin #kc-semantic .action{width:100%;margin-top:8px;font-size:.92rem}
+#karchin #kc-semanticStatus:not(:empty){display:block;color:var(--green);margin-top:9px}
+#karchin #kc-semantic .action:disabled{cursor:default}
+
+/* Demo editorial showcase panel */
+#karchin .kc-demo{position:relative;max-width:100%;isolation:isolate;overflow:hidden;padding:clamp(24px,3cqw,40px);border-radius:26px;background:#103b39;color:#fff;border:1px solid #2b5a51;box-shadow:var(--shadow-lg)}
+#karchin .kc-demo:before{content:"";position:absolute;inset:-1px;z-index:-1;background:radial-gradient(ellipse at 30% 30%,#38765b55,transparent 58%)}
+#karchin .kc-demotag{display:inline-flex;font-size:.89rem;font-weight:600;gap:9px;color:#e0f3e4;align-items:center}
+#karchin .kc-demotag i{width:9px;height:9px;background:var(--lime);border-radius:3px;transform:rotate(45deg)}
+#karchin .kc-demo .kc-map{display:block;width:calc(100% + 28px);margin:13px -14px 18px;height:auto}
+#karchin .kc-demo h2{color:#fff;font-size:clamp(1.3rem,2cqw,1.65rem);font-weight:800;line-height:1.6}
+#karchin .kc-demo p{color:#d4ede4;margin-top:5px;font-size:.99rem}
+#karchin #kc-sample{background:var(--lime);color:#103b39;min-height:49px;gap:14px;padding-inline:19px;border-radius:13px;margin-top:22px;font-weight:800}
+#karchin #kc-sample:hover{background:var(--lime-hover);color:#103b39}
+#karchin #kc-sample:focus-visible{outline-color:var(--lime)}
+
+/* 6. Results Layout, Sticky Rail, Toolbar & Market Insights */
+#karchin .results{max-width:1120px;margin:20px auto 0}
+#karchin h2{font-size:1.5rem;font-weight:800}
+#karchin #kc-heading{font-size:clamp(1.25rem,3cqw,1.75rem);letter-spacing:-.025em;line-height:1.5;scroll-margin-top:15px}
+#karchin .kc-rail,#karchin .kc-stream{min-width:0}
+#karchin .headingline{gap:4px}
 #karchin .kc-focusline{justify-content:space-between;gap:3px}
 #karchin .kc-focusline p{flex:1 1 150px}
 #karchin #kc-target{font-size:.84rem;text-underline-offset:4px;text-decoration:underline}
+#karchin .bar{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:5px;position:sticky;top:6px;z-index:3;box-shadow:var(--shadow-sm);margin:6px 0 8px;gap:5px}
+#karchin .bar button{font-size:.86rem;padding:6px 10px;font-weight:700;border-radius:10px;min-height:42px}
+#karchin .bar #kc-openfilter{background:var(--action-bg);color:var(--action-fg)}
+#karchin .bar #kc-openfilter:hover{background:var(--action-hover);color:var(--action-fg)}
+#karchin #kc-compare{color:var(--lime-ink);background:var(--lime)}
+#karchin #kc-compare:hover{background:var(--lime-hover);color:var(--lime-ink)}
+#karchin #kc-total{margin-inline-start:auto;padding:0 6px;font-size:.85rem}
+
+/* Sort, Only-Disclosed-Salary & Share Link toolbar */
+#karchin .kc-toolbar{gap:6px;margin:0 0 8px;align-items:center;flex-wrap:wrap}
+#karchin .kc-sortwrap{flex:1 1 124px;min-width:0}
+#karchin #kc-sort{min-height:40px;padding-block:5px;padding-inline:10px 24px;font-size:.84rem;font-weight:600;border-radius:11px;background:var(--paper);border:1px solid var(--line);color:var(--ink)}
+#karchin .kc-togglepill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 10px;border-radius:11px;background:var(--paper);border:1px solid var(--line);font-size:.82rem;font-weight:600;color:var(--ink);white-space:nowrap}
+#karchin .kc-togglepill input{width:16px;height:16px;margin:0}
+#karchin .kc-sharebtn{min-height:40px;padding:4px 10px;font-size:.82rem;border-radius:11px;background:var(--paper);border:1px solid var(--line);color:var(--green);white-space:nowrap}
+#karchin .kc-sharebtn:hover{background:var(--wash);border-color:var(--green)}
+
+/* Live Market Insights Strip */
+#karchin .kc-insights{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 10px;margin:0 0 10px;border:1px solid var(--line);border-radius:13px;background:var(--paper);box-shadow:var(--shadow-sm);font-size:.8rem}
+#karchin .kc-stat{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:8px;background:var(--bg);color:var(--ink);font-weight:600;white-space:nowrap;border:1px solid var(--line)}
+#karchin .kc-stat--pay{background:var(--ok-bg);color:var(--ok-fg);border-color:transparent}
+#karchin .kc-insight-skill{min-height:30px;padding:2px 9px;font-size:.79rem;font-weight:600;border-radius:999px;background:var(--wash);color:var(--green);border:1px solid transparent;white-space:nowrap;flex-shrink:0}
+#karchin .kc-insight-skill:hover{border-color:var(--green)}
+#karchin .kc-insight-skill[aria-pressed=true]{background:var(--action-bg);color:var(--action-fg)}
+
+/* Filters & chips */
+#karchin .pref{display:grid;grid-template-columns:1fr minmax(6rem,7.5rem);gap:7px;align-items:end;margin:8px 0}
+#karchin .pref label{font-size:.85rem;font-weight:600;min-width:0}
+#karchin .pref :is(input,select){display:block;font-size:.95rem;min-width:0}
 #karchin #kc-goalrow{border-bottom:1px solid var(--line);margin-bottom:10px;padding-bottom:6px}
 #karchin #kc-goalrow p{flex:1 1 170px}
-#karchin .kc-rank{display:inline-grid;place-items:center;width:30px;height:30px;color:var(--deep);background:var(--lime);border-radius:11px;font-weight:800;flex-shrink:0}
-#karchin .post .kc-jobtitle{flex:1}
-#karchin .post .kc-org{line-height:1.5;margin-top:4px}
-#karchin .post .kc-company{font-size:.85rem;min-height:36px;padding:3px 7px;margin-inline-start:-7px;border-radius:9px;color:var(--green);text-decoration:underline;text-underline-offset:4px}
-#karchin .post .kc-company:hover{background:var(--wash)}
-#karchin .post .foot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto}
-#karchin .post .foot a,#karchin .foot .kc-intro{font-size:.91rem;padding:9px 6px;line-height:1.6;min-height:44px;align-items:center}
-#karchin .post .foot a{color:var(--green);background:var(--wash)}
-#karchin .post .foot .kc-intro{background:var(--deep);color:#fff}
-#karchin .post .foot .kc-intro:hover{background:#12614f}
-#karchin .post .why{border-inline-start:3px solid var(--green);border-radius:8px;line-height:1.8}
+#karchin #kc-chips:not(:empty){margin-bottom:10px;gap:5px}
+#karchin #kc-chips button{border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:.83rem;text-align:start;padding:5px 10px;color:var(--green);min-height:36px}
+#karchin #kc-chips button:hover{background:var(--wash);border-color:var(--green)}
 #karchin #kc-companychip{background:var(--wash);color:var(--green);white-space:normal;max-width:100%}
-@container(max-width:480px){#karchin .post .foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#karchin .post .foot a,#karchin .post .foot .kc-intro{font-size:.86rem}#karchin .post .foot .kc-compare{grid-column:span 2;justify-self:start;padding:5px 7px;min-height:36px}#karchin .post .title{gap:7px}#karchin .post .why{margin-top:8px}#karchin .intro .lead{font-size:.94rem;line-height:1.8}}
 #karchin .explore{display:flex;flex-wrap:wrap;gap:6px;margin:1px 0 12px}
 #karchin .explore>details{max-width:100%}
 #karchin .explore details{flex:1 1 8rem;min-width:0;border:1px solid var(--line);border-radius:15px;background:var(--paper)}
 #karchin .explore details[open]{flex-basis:100%;padding:0 12px 10px}
 #karchin .explore>details>summary{font-size:.9rem;font-weight:700;color:var(--green);padding:9px 12px;min-height:44px}
-#karchin #kc-coach{max-width:620px;text-align:right;scroll-margin-top:20px}
-#karchin #kc-coach :is(input,select,textarea){display:block;width:100%;font-size:1rem}
-#karchin #kc-coach .action{width:100%;margin-top:10px}
-#karchin #kc-coacherror:not(:empty){padding:10px;border-inline-start:3px solid currentColor}
-#karchin #kc-coach .field{margin-top:15px}
-#karchin #kc-understand{background:var(--deep);color:white}
-#karchin #kc-understood{border-inline-start:4px solid var(--green);padding-inline:16px}
-#karchin #kc-ask{color:var(--green);font-weight:700}
-/* KarChin's job search, sample and navigation */
-#karchin .wrap{max-width:1180px;padding-inline:clamp(16px,4cqw,42px)}
-#karchin .mast{max-width:none;padding-bottom:15px;border-bottom:1px solid var(--line)}
-#karchin .mast nav{gap:5px}
-#karchin .mast .brand{gap:8px;font-size:1.55rem}
-#karchin .mast :is(button,a){border-radius:11px}
-#karchin .mast #kc-saved{border-radius:12px}
-#karchin #kc-savedcount:empty{display:none}
-#karchin .intro{display:grid;grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);align-items:start;gap:clamp(35px,6cqw,80px);margin:clamp(30px,5.6vh,68px) auto 0;max-width:1040px;text-align:right}
-#karchin .kc-entry{min-width:0}
-#karchin .intro h1{font-size:clamp(2rem,4cqw,3rem);font-weight:900;letter-spacing:-.043em;line-height:1.45;text-wrap:balance}
-#karchin h1 span{white-space:normal;color:var(--green)}
-#karchin .intro .lead{font-size:1rem;line-height:1.85;color:var(--dim);margin:12px 0 25px;max-width:31rem;text-wrap:pretty}
-#karchin .kc-intake{border-radius:18px}
-#karchin .kc-joblabel{display:block;color:var(--ink);font-weight:700;font-size:.94rem;margin-bottom:6px}
-#karchin .kc-find{position:relative}
-#karchin .kc-find svg{position:absolute;inset-inline-start:15px;top:50%;transform:translateY(-50%);color:var(--green);pointer-events:none}
-#karchin input#kc-quickrole{padding:10px 49px 10px 16px;min-height:54px;font-size:1rem;line-height:1.65;border-radius:14px;text-align:right;box-shadow:0 2px 6px #14373107}
-#karchin .kc-divider{display:flex;align-items:center;gap:10px;color:var(--dim);font-size:.84rem;margin-block:14px}
-#karchin .kc-divider:before,#karchin .kc-divider:after{content:"";flex:1;height:1px;background:var(--line)}
-#karchin .intro .drop{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:14px;padding:12px 14px;border:1px dashed light-dark(#6b9386,#81b3a5);background:var(--paper);border-radius:15px;text-align:start}
-#karchin .drop.over,#karchin .drop:hover{background:var(--wash);border-color:var(--green)}
-#karchin .drop .kc-droptext{display:grid;gap:0;min-width:0}
-#karchin .kc-droptext .sub{font-size:.79rem}
-#karchin .kc-intake .options{justify-content:center;margin:3px 0 11px;gap:4px}
-#karchin .options button{font-size:.89rem}
-#karchin .options button[aria-expanded=true]{background:var(--wash)}
-#karchin #kc-go{display:flex;flex-direction:row-reverse;gap:12px;min-height:54px;font-size:1.03rem}
-#karchin .privacy{text-align:center;margin:9px 0 0;line-height:1.75}
-#karchin .kc-helpers{justify-content:center;gap:3px;margin-top:3px}
-#karchin .kc-helpers button{font-size:.86rem;text-decoration:underline;text-underline-offset:5px}
-#karchin #kc-clear{color:var(--err)}
-#karchin .kc-demo{position:relative;max-width:100%;isolation:isolate;overflow:hidden;padding:clamp(24px,3cqw,42px);border-radius:28px;background:#103b39;color:#fff;box-shadow:0 18px 48px -29px #0e2e2f80}
-#karchin .kc-demo:before{content:"";position:absolute;inset:-1px;z-index:-1;background:radial-gradient(ellipse at 30% 30%,#38765b50,transparent 58%)}
-#karchin .kc-demotag{display:inline-flex;font-size:.89rem;font-weight:600;gap:9px;color:#e0f3e4;align-items:center}
-#karchin .kc-demotag i{width:9px;height:9px;background:var(--lime);border-radius:3px;transform:rotate(45deg)}
-#karchin .kc-demo .kc-map{display:block;width:calc(100% + 28px);margin:13px -14px 18px;height:auto}
-#karchin .kc-demo h2{color:#fff;font-size:clamp(1.3rem,2cqw,1.65rem);line-height:1.65}
-#karchin .kc-demo p{color:#d4ede4;margin-top:5px;font-size:.99rem}
-#karchin #kc-sample{background:var(--lime);color:#103b39;min-height:49px;gap:15px;padding-inline:19px;border-radius:13px;margin-top:24px;font-weight:800}
-#karchin #kc-sample:hover{background:#ffdf92}
-#karchin #kc-sample:focus-visible{outline-color:var(--lime)}
-#karchin .info{max-width:none;margin:32px auto 0;padding-top:12px;border-top:1px solid var(--line)}
-#karchin .info details{max-width:660px;margin:6px auto}
-#karchin #kc-info{display:inline-block;margin-inline-end:6px}
-@container(max-width:850px){
- #karchin .intro{max-width:560px;display:flex;flex-direction:column;gap:14px;margin:23px auto 0}
- #karchin .intro>*{width:100%}
- #karchin .kc-demo{padding:14px 20px;display:grid;column-gap:12px;row-gap:2px;align-items:center;grid-template-columns:minmax(0,1fr) auto;border-radius:17px}
- #karchin .kc-demotag{font-size:.8rem}
- #karchin .kc-demo .kc-map{display:none}
- #karchin .kc-demo h2{font-size:1rem}
- #karchin .kc-demo p{font-size:.84rem;margin:0;grid-column:1/-1}
- #karchin #kc-sample{grid-row:1/3;grid-column:2;margin:0;padding:7px 12px;gap:5px;font-size:.86rem}
-}
-@container(max-width:540px){
- #karchin .wrap{padding:10px 14px 24px}
- #karchin .mast{padding-bottom:10px;gap:4px}
- #karchin .mast nav{gap:1px}
- #karchin .mast .brand{font-size:1.14rem;gap:5px}
- #karchin .mast .brand svg{width:31px;height:31px}
- #karchin .mast nav button{gap:4px;font-size:.83rem;padding:4px 7px}
- #karchin .mast nav svg{display:none}
- #karchin .intro h1{font-size:clamp(1.6rem,6.8cqw,2rem)}
- #karchin .intro .lead{margin:6px 0 14px;font-size:.91rem;line-height:1.75}
- #karchin .intro .drop{padding:9px 12px}
- #karchin .intro .drop svg{width:35px;height:35px}
- #karchin .kc-divider{margin:8px 0}
- #karchin .kc-intake .options{gap:0;margin:0 0 6px}
- #karchin .options button{font-size:.84rem}
- #karchin .privacy{font-size:.8rem;margin-top:8px}
- #karchin #kc-quickrole,#karchin #kc-go{min-height:48px}
- #karchin .kc-helpers{margin-top:0}
- #karchin .intro{gap:9px;margin-top:16px}
- #karchin .kc-demo{padding:12px;column-gap:6px}
- #karchin #kc-sample{padding-inline:9px;min-height:44px;font-size:.82rem}
- #karchin #kc-sample svg{display:none}
- #karchin .kc-demo h2{font-size:.93rem}
- #karchin .kc-demo p{font-size:.79rem}
- #karchin .info{margin-top:16px}
-}
-@container(max-width:330px){#karchin .kc-demo{display:block}#karchin #kc-sample{margin-top:6px;width:100%}}
-/* Vacancy list and lightweight decision tools */
-#karchin #kc-results,#karchin #kc-alt,#karchin #kc-stage{max-width:1120px;margin-top:24px}
-#karchin #kc-heading{font-size:clamp(1.3rem,3cqw,1.8rem);letter-spacing:-.025em;line-height:1.55}
-#karchin .kc-rail,#karchin .kc-stream{min-width:0}
-#karchin .kc-rail .bar{background:var(--paper);border:1px solid var(--line);border-radius:13px;padding:5px;margin:6px 0 10px}
-#karchin .kc-rail .bar button{font-weight:700;border-radius:9px;min-height:44px}
-#karchin #kc-compare{color:var(--deep);background:var(--lime)}
-#karchin #kc-total{margin-inline-start:auto;padding:0 6px}
-#karchin #kc-chips:not(:empty){margin-bottom:10px;gap:4px}
-#karchin #kc-chips button{border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:.84rem;text-align:start;padding:5px 10px;color:var(--green)}
-#karchin #kc-chips button:hover{background:var(--wash)}
-#karchin .post{border-radius:18px;padding:clamp(15px,2.1cqw,23px);box-shadow:0 3px 8px #0f373004}
-#karchin .post .kc-rank{color:var(--deep);background:var(--lime);font-weight:900;width:32px;height:32px;border-radius:10px}
-#karchin .post h3{font-size:clamp(1.05rem,2cqw,1.25rem);font-weight:800;letter-spacing:-.01em;text-align:right}
-#karchin .post .why{font-weight:500;line-height:1.95;border-inline-start:3px solid var(--green)}
-#karchin .post .source{font-size:.82rem;line-height:1.7}
-#karchin .post .extra{margin-top:13px;padding-top:1px}
-#karchin .post .extra[open]>summary{margin-bottom:8px}
+
+/* 7. Job Cards (Hiring.cafe / Jobright.ai scannable craft) */
+#karchin .post{margin-bottom:13px;border-radius:19px;padding:clamp(14px,2.2cqw,22px);box-shadow:var(--shadow-sm);scroll-margin-top:120px;transition:border-color .16s ease,box-shadow .18s ease}
+#karchin .post:hover{border-color:var(--input-line);box-shadow:var(--shadow-md)}
+#karchin .title{align-items:flex-start;flex-wrap:nowrap;gap:9px}
+#karchin .kc-rank{display:inline-grid;place-items:center;width:31px;height:31px;color:var(--lime-ink);background:var(--lime);border-radius:10px;font-weight:900;flex-shrink:0;font-size:.92rem}
+#karchin .post .kc-jobtitle{flex:1;min-width:0}
+#karchin .post h3{font-size:clamp(1.04rem,2cqw,1.24rem);line-height:1.52;font-weight:800;letter-spacing:-.01em;text-align:right}
+#karchin .post .kc-org{line-height:1.5;margin-top:3px}
+#karchin .post .kc-company{font-size:.85rem;min-height:36px;padding:3px 7px;margin-inline-start:-7px;border-radius:9px;color:var(--green);text-decoration:underline;text-underline-offset:4px}
+#karchin .post .kc-company:hover{background:var(--wash)}
+#karchin .pin{flex-shrink:0;width:44px;border:1px solid var(--line);background:var(--paper);color:var(--green);border-radius:12px}
+#karchin .pin[aria-pressed=true]{background:var(--wash);border-color:var(--green)}
+
+/* Match Coverage Meter */
+#karchin .kc-meter{display:flex;align-items:center;gap:8px;margin-top:8px;padding:5px 10px;border-radius:10px;font-size:.81rem;font-weight:700;line-height:1.4;width:fit-content;max-width:100%}
+#karchin .kc-meter--strong{background:var(--ok-bg);color:var(--ok-fg)}
+#karchin .kc-meter--good{background:var(--wash);color:var(--green)}
+#karchin .kc-meter--partial{background:var(--warn-bg);color:var(--warn-fg)}
+#karchin .kc-meter-text{white-space:normal}
+#karchin .kc-meter-bar{width:54px;height:6px;border-radius:999px;background:rgba(128,128,128,.22);overflow:hidden;flex-shrink:0}
+#karchin .kc-meter-fill{display:block;height:100%;border-radius:999px;background:currentColor}
+
+/* Meta pills (Salary, Work Mode, Contract, Directness) */
+#karchin .kc-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:8px}
+#karchin .kc-pay-pill{display:inline-flex;align-items:center;padding:3px 9px;border-radius:8px;background:var(--ok-bg);color:var(--ok-fg);font-size:.82rem;font-weight:700;line-height:1.5}
+#karchin .kc-meta-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:8px;background:var(--bg);color:var(--dim);border:1px solid var(--line);font-size:.8rem;font-weight:600;line-height:1.45}
+#karchin .kc-meta-pill--direct{background:var(--wash);color:var(--green);border-color:transparent}
+
+/* Evidence reason callout & scannable skill pills */
+#karchin .post .why{margin-top:8px;background:var(--wash);color:var(--green);padding:7px 11px;border-inline-start:3px solid var(--green);border-radius:8px;font-size:.89rem;font-weight:500;line-height:1.75}
+#karchin .kc-skills{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:8px}
+#karchin .kc-skill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:8px;font-size:.79rem;font-weight:600;line-height:1.55}
+#karchin .kc-skill--hit{background:var(--ok-bg);color:var(--ok-fg)}
+#karchin .kc-skill--gap{background:var(--paper);color:var(--dim);border:1px dashed var(--input-line)}
+#karchin .kc-skill--neutral{background:var(--wash);color:var(--green)}
+#karchin .post .source{margin-top:7px;font-size:.8rem;color:var(--dim);line-height:1.6}
+#karchin .post .evidence{margin-top:8px;font-size:.91rem;overflow-wrap:anywhere}
+#karchin .post .caution{color:var(--err)}
+
+/* Card Action Footer */
+#karchin .post .foot{margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:7px;align-items:stretch}
+#karchin .post .foot a,#karchin .post .foot .kc-intro{font-size:.9rem;padding:8px 8px;line-height:1.5;min-height:44px;align-items:center;border-radius:12px}
+#karchin .post .foot a{color:var(--green);background:var(--wash)}
+#karchin .post .foot a:hover{background:var(--ok-bg);color:var(--ok-fg)}
+#karchin .post .foot .kc-intro{background:var(--action-bg);color:var(--action-fg)}
+#karchin .post .foot .kc-intro:hover{background:var(--action-hover);color:var(--action-fg)}
+#karchin .post .foot .kc-compare{border:1px solid var(--line);color:var(--green);background:var(--paper);font-size:.86rem;padding-inline:10px}
+#karchin .post .foot .kc-compare[aria-pressed=true]{background:var(--lime);color:var(--lime-ink);border-color:transparent}
+
+/* Card Details & Review */
+#karchin .extra{border-top:1px solid var(--line);margin-top:12px;padding-top:1px}
+#karchin .extra[open]>summary{margin-bottom:8px}
+#karchin .extra p{margin-block:7px}
+#karchin .feedback{padding:10px 0;border-top:1px solid var(--line)}
 #karchin .kc-facts{margin-bottom:10px;padding-block:6px}
 #karchin .kc-facts h4{font-size:.95rem;margin:0;color:var(--ink);font-weight:800}
 #karchin .kc-facts p{line-height:1.8;margin:5px 0}
-#karchin .kc-facts + .kc-facts{border-top:1px solid var(--line);padding-top:12px}
+#karchin .kc-facts+.kc-facts{border-top:1px solid var(--line);padding-top:12px}
 #karchin .kc-checkcv{background:var(--wash);color:var(--green);width:100%;margin-bottom:12px}
-#karchin .kc-checkcv[aria-expanded=true]{background:var(--deep);color:white}
+#karchin .kc-checkcv[aria-expanded=true]{background:var(--action-bg);color:var(--action-fg)}
 #karchin .kc-review{overflow-wrap:anywhere;line-height:1.85}
 #karchin .kc-review li{margin-block:10px}
 #karchin .kc-review ul{padding-inline-start:20px}
 #karchin .kc-review-evidence{display:block;color:var(--dim)}
-#karchin .kc-reviewhost:not(:empty),#karchin #kc-reviewexternal:not(:empty){border-radius:14px;padding:16px;background:var(--bg);margin-bottom:10px}
+#karchin .kc-reviewhost:not(:empty),#karchin #kc-reviewexternal:not(:empty){border-radius:14px;padding:16px;background:var(--bg);border:1px solid var(--line);margin-bottom:10px}
 #karchin .kc-review :is(button,input){border:1px solid var(--line);background:var(--paper)}
 #karchin .kc-review button:hover{border-color:var(--green)}
 #karchin .kc-review textarea{min-height:6rem}
-#karchin #kc-more{display:flex;width:100%;background:var(--paper);color:var(--green);border:1px solid var(--line);min-height:50px}
-#karchin #kc-more:hover{background:var(--wash)}
+#karchin #kc-more{display:flex;width:100%;background:var(--paper);color:var(--green);border:1px solid var(--line);min-height:50px;box-shadow:var(--shadow-sm)}
+#karchin #kc-more:hover{background:var(--wash);border-color:var(--green)}
+
+/* 8. Comparison Table & Workspace Dark-Mode Overrides */
 #karchin #kc-altbody{margin-top:16px}
 #karchin .kc-decisionframe{overflow:auto;max-height:76vh;overscroll-behavior-inline:contain;border:1px solid var(--line);border-radius:16px;margin-block:13px;background:var(--paper)}
 #karchin #kc-decision{border-spacing:0;border-collapse:separate;width:100%;table-layout:fixed;font-size:.92rem;text-align:start}
@@ -285,24 +398,61 @@
 #karchin .comparelinks :is(a,button){padding-inline:8px}
 #karchin #kc-altbody .choice-note{font-size:.88rem;color:var(--dim);margin-top:5px}
 #karchin #kc-altbody .kc-diff{color:var(--green);background:var(--wash);border:1px solid var(--line)}
-#karchin #kc-altbody .kc-diff[aria-pressed=true]{color:white;background:var(--deep)}
+#karchin #kc-altbody .kc-diff[aria-pressed=true]{color:var(--action-fg);background:var(--action-bg)}
 #karchin #kc-decision[data-diff=true] tr.same{display:none}
 #karchin #kc-stage #kc-workspace{max-width:1120px;color:var(--ink);padding-top:0}
 #karchin #kc-stage #kc-workspace>.wk-row:first-of-type:has(+h2){display:none}
-#karchin #kc-stage #kc-workspace .bd-quick button[aria-pressed=true]{background:var(--lime);color:var(--deep)}
+#karchin #kc-stage #kc-workspace .bd-quick button[aria-pressed=true]{background:var(--lime);color:var(--lime-ink)}
 #karchin #kc-stage #kc-workspace .wk-box{background:var(--paper);border-color:var(--line)}
-#karchin #kc-stage #kc-workspace :is(p,label){color:var(--dim)}
+#karchin #kc-stage #kc-workspace :is(p,label,.wk-jdate){color:var(--dim)}
 #karchin #kc-stage #kc-workspace :is(h2,h3){color:var(--ink)}
 #karchin #kc-stage #kc-workspace :is(button,a){color:var(--green);background:var(--paper);border-color:var(--line);font-size:.9rem}
-#karchin #kc-stage #kc-workspace button.wk-primary{color:#fff;background:var(--deep);border-color:var(--deep)}
+#karchin #kc-stage #kc-workspace :is(button,a):hover{background:var(--wash)}
+#karchin #kc-stage #kc-workspace button.wk-primary{color:var(--action-fg);background:var(--action-bg);border-color:var(--action-bg)}
+#karchin #kc-stage #kc-workspace button.wk-primary:hover{background:var(--action-hover);border-color:var(--action-hover)}
 #karchin #kc-stage #kc-workspace button.wk-delete{color:var(--err)}
-#karchin #kc-stage #kc-workspace :is(input:not([type=checkbox]),textarea,select){background:var(--bg);color:var(--ink)}
-#karchin #kc-stage #kc-workspace :is(#kc-evidence,[role=status]:not(:empty)){background:var(--wash);color:var(--ink)}
+#karchin #kc-stage #kc-workspace .wk-confirm{background:var(--err-bg);border-color:var(--err)}
+#karchin #kc-stage #kc-workspace .wk-confirm-msg{color:var(--err)}
+#karchin #kc-stage #kc-workspace :is(input:not([type=checkbox]),textarea,select){background:var(--bg);color:var(--ink);border-color:var(--input-line)}
+#karchin #kc-stage #kc-workspace :is(#kc-evidence,[role=status]:not(:empty)){background:var(--wash);color:var(--ink);border-color:var(--line)}
+#karchin #kc-stage #kc-workspace #kc-evidence p{color:var(--ink)}
 #karchin #kc-stage #kc-workspace .wk-row:has([aria-current=page]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px;gap:4px;background:var(--paper);border:1px solid var(--line);border-radius:16px;margin:10px 0 18px}
 #karchin #kc-stage #kc-workspace .wk-row:has([aria-current=page]) button{border:none;min-height:46px;padding:6px 9px}
-#karchin #kc-stage #kc-workspace .wk-row:has([aria-current=page]) button[aria-current]{background:var(--deep);color:#fff}
+#karchin #kc-stage #kc-workspace .wk-row:has([aria-current=page]) button[aria-current]{background:var(--action-bg);color:var(--action-fg)}
+
+/* 9. Coach, Notices, Offline Tray & Footer */
+#karchin #kc-coach{max-width:620px;text-align:right;scroll-margin-top:20px}
+#karchin #kc-coach :is(input,select,textarea){display:block;width:100%;font-size:1rem}
+#karchin #kc-coach .action{width:100%;margin-top:10px}
+#karchin #kc-coacherror:not(:empty){padding:10px;border-inline-start:3px solid currentColor}
+#karchin #kc-coach .field{margin-top:15px}
+#karchin #kc-understand{background:var(--action-bg);color:var(--action-fg)}
+#karchin #kc-understood{border-inline-start:4px solid var(--green);padding-inline:16px}
+#karchin #kc-ask{color:var(--green);font-weight:700}
+#karchin #kc-notice:not(:empty){position:sticky;top:4px;z-index:5;margin:10px auto;max-width:780px;background:var(--action-bg);color:var(--action-fg);border-radius:12px;padding:10px 15px;box-shadow:var(--shadow-md)}
+#karchin #kc-notice button{background:var(--lime);color:var(--lime-ink);margin-inline:8px;min-height:36px;padding:4px 10px}
+#karchin #kc-offline{max-width:780px;margin:10px auto;justify-content:space-between}
+#karchin #kc-offlineinfo{flex:1 1 230px}
+#karchin .info{max-width:none;margin:32px auto 0;padding-top:14px;border-top:1px solid var(--line);text-align:center;color:var(--dim);font-size:.85rem}
+#karchin .info button,#karchin .info a{font-size:.84rem;text-decoration:underline;text-underline-offset:4px}
+#karchin .info details{max-width:680px;margin:6px auto}
+#karchin #kc-info{display:inline-block;margin-inline-end:6px}
+
+/* 10. Subtle Entrance Motion (respects prefers-reduced-motion) */
+@keyframes kc-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ #karchin #kc-list .post{animation:kc-rise .24s cubic-bezier(.22,1,.36,1) both}
+ #karchin #kc-list .post:nth-child(2){animation-delay:35ms}
+ #karchin #kc-list .post:nth-child(3){animation-delay:70ms}
+ #karchin #kc-list .post:nth-child(4){animation-delay:105ms}
+ #karchin #kc-list .post:nth-child(5){animation-delay:140ms}
+ #karchin .kc-meter-fill{transition:width .36s cubic-bezier(.22,1,.36,1)}
+}
+@media(prefers-reduced-motion:reduce){#karchin *{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+/* 11. Responsive Layout Rules */
 @container(min-width:920px){
- #karchin .kc-catalog{display:grid;grid-template-columns:minmax(290px,1fr) minmax(0,2fr);gap:22px;align-items:start}
+ #karchin .kc-catalog{display:grid;grid-template-columns:minmax(295px,1fr) minmax(0,2.05fr);gap:22px;align-items:start}
  #karchin .kc-rail{position:sticky;top:12px}
  #karchin .kc-rail:has(#kc-filters:not([hidden]),details[open]){position:static}
  #karchin .kc-rail .bar{position:static}
@@ -314,18 +464,6 @@
  #karchin .kc-rail .pref select{padding-inline:6px}
  #karchin #kc-altbody:has(>.post){display:grid;align-items:start;grid-template-columns:1fr 1fr;gap:10px}
 }
-@container(max-width:665px){
- #karchin #kc-stage #kc-workspace .wk-row:has([aria-current=page]){grid-template-columns:repeat(2,minmax(0,1fr))}
- #karchin #kc-results,#karchin #kc-alt,#karchin #kc-stage{margin-top:10px}
- #karchin #kc-decision th:first-child{width:6.25rem}
- #karchin #kc-decision th,#karchin #kc-decision td{font-size:.85rem;padding:10px;line-height:1.7}
- #karchin .post .source{font-size:.8rem}
- #karchin .post .kc-rank{width:28px;height:28px}
- #karchin .post .why{font-size:.88rem}
- #karchin #kc-total{font-size:.84rem}
- #karchin .kc-reviewhost:not(:empty),#karchin #kc-reviewexternal:not(:empty){padding:10px}
-}
-
 @container(min-width:940px){
  #karchin #kc-stage .bd-lane:only-child:has([data-board-card]+[data-board-card]){grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
  #karchin #kc-stage .bd-lane:only-child>h3{grid-column:1/-1}
@@ -337,31 +475,112 @@
  #karchin #kc-stage .bd-lane:only-child>[data-board-card]:nth-child(2):last-child>.bd-actions{flex:0 1 24rem;border-top:0}
  #karchin #kc-stage .bd-lane:only-child>[data-board-card]:nth-child(2):last-child>:is(.wk-row:last-child,details){flex-basis:100%;margin-block:2px}
 }
-@media(prefers-reduced-motion:reduce){#karchin *{transition:none!important;scroll-behavior:auto!important}}
-#karchin #kc-profile summary span{display:block;color:var(--dim);font-size:.84rem;font-weight:400}
-#karchin #kc-profile :is(.field,.sub){margin-block:7px;line-height:1.75}
-#karchin #kc-sectionFields textarea{display:block;margin-top:5px}
-#karchin #kc-originalText{white-space:pre-wrap;overflow-wrap:anywhere;max-height:17rem;overflow:auto;background:var(--bg);border-radius:11px;padding:10px}
-#karchin #kc-discover,#karchin #kc-discoverResult{border:1px solid var(--line);background:var(--paper);border-radius:16px;padding:12px 14px;margin:12px 0;text-align:right}
-#karchin #kc-discoverTerms,#karchin #kc-discoverReason{white-space:pre-line;overflow-wrap:anywhere;unicode-bidi:plaintext;line-height:1.9;margin:6px 0;font-size:.94rem}
-#karchin #kc-discoverOpt{display:block;width:100%;margin-top:8px;line-height:1.7;white-space:normal}
-#karchin #kc-discoverStatus:empty{display:none}
-#karchin #kc-discoverResult .row{gap:6px;flex-wrap:wrap}
-#karchin #kc-semanticTerms{overflow-wrap:anywhere;unicode-bidi:plaintext}
-#karchin #kc-semantic .action{width:100%;margin-top:8px;font-size:.92rem}
-#karchin #kc-semanticStatus:not(:empty){display:block;color:var(--green);margin-top:9px}
-#karchin #kc-semantic .action:disabled{cursor:default}
+@container(max-width:850px){
+ #karchin .intro{max-width:560px;display:flex;flex-direction:column;gap:14px;margin:20px auto 0}
+ #karchin .intro>*{width:100%}
+ #karchin .kc-demo{padding:14px 18px;display:grid;column-gap:12px;row-gap:2px;align-items:center;grid-template-columns:minmax(0,1fr) auto;border-radius:17px}
+ #karchin .kc-demotag{font-size:.8rem}
+ #karchin .kc-demo .kc-map{display:none}
+ #karchin .kc-demo h2{font-size:1rem}
+ #karchin .kc-demo p{font-size:.84rem;margin:0;grid-column:1/-1}
+ #karchin #kc-sample{grid-row:1/3;grid-column:2;margin:0;padding:7px 12px;gap:5px;font-size:.86rem}
+}
+@container(max-width:665px){
+ #karchin #kc-stage #kc-workspace .wk-row:has([aria-current=page]){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #karchin .results{margin-top:10px}
+ #karchin #kc-decision th:first-child{width:6.25rem}
+ #karchin #kc-decision th,#karchin #kc-decision td{font-size:.85rem;padding:10px;line-height:1.7}
+ #karchin .post .kc-rank{width:28px;height:28px}
+ #karchin .post .why{font-size:.87rem}
+ #karchin #kc-total{font-size:.82rem}
+ #karchin .kc-reviewhost:not(:empty),#karchin #kc-reviewexternal:not(:empty){padding:10px}
+}
+@container(max-width:540px){
+ #karchin .wrap{padding:9px 11px 22px}
+ #karchin .mast{padding-bottom:9px;gap:4px}
+ #karchin .mast nav{gap:2px}
+ #karchin .mast .brand{font-size:1.1rem;gap:4px}
+ #karchin .mast .brand svg{width:27px;height:27px}
+ #karchin .mast nav button{gap:3px;font-size:.79rem;padding:4px 6px;min-height:40px}
+ #karchin .mast nav button:not(#kc-theme) svg{display:none}
+ #karchin #kc-theme{padding:4px 7px;min-width:38px;min-height:40px}
+ #karchin .kc-themelabel{display:none}
+ #karchin .intro h1{font-size:clamp(1.56rem,6.6cqw,1.95rem)}
+ #karchin .intro .lead{margin:5px 0 12px;font-size:.89rem;line-height:1.68}
+ #karchin .intro .drop{padding:9px 11px;gap:10px}
+ #karchin .intro .drop svg{width:34px;height:34px}
+ #karchin .kc-divider{margin:8px 0}
+ #karchin .options{gap:0;margin:2px 0 6px}
+ #karchin .options button{font-size:.84rem;min-height:40px}
+ #karchin .privacy{font-size:.79rem;margin-top:7px}
+ #karchin #kc-quickrole,#karchin #kc-go{min-height:48px}
+ #karchin .kc-helpers{margin-top:1px}
+ #karchin .kc-popular{flex-wrap:nowrap;margin-top:8px}
+ #karchin .kc-chiprow{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+ #karchin .kc-chiprow::-webkit-scrollbar{display:none}
+ #karchin .kc-insights{flex-wrap:wrap;gap:5px;padding:7px 9px}
+ #karchin .intro{gap:9px;margin-top:12px}
+ #karchin .kc-demo{padding:11px 12px;column-gap:6px}
+ #karchin #kc-sample{padding-inline:9px;min-height:44px;font-size:.81rem}
+ #karchin #kc-sample svg{display:none}
+ #karchin .kc-demo h2{font-size:.92rem}
+ #karchin .kc-demo p{font-size:.79rem}
+ #karchin .info{margin-top:16px}
+ #karchin .bar{padding:4px;gap:3px}
+ #karchin .bar button{padding:5px 8px;font-size:.83rem}
+ #karchin .kc-toolbar{gap:4px}
+ #karchin #kc-sort{font-size:.8rem;padding-block:4px;padding-inline:8px 22px;min-height:38px}
+ #karchin .kc-togglepill,#karchin .kc-sharebtn{font-size:.79rem;padding:4px 8px;min-height:38px}
+ #karchin .sheet{padding-inline:10px}
+ #karchin .sheet[open]{padding-bottom:12px}
+}
+@container(max-width:480px){
+ #karchin .post{padding:12px}
+ #karchin .post .foot{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+ #karchin .post .foot a,#karchin .post .foot .kc-intro{font-size:.85rem;padding:7px 6px}
+ #karchin .post .foot .kc-compare{grid-column:span 2;justify-self:start;padding:5px 10px;min-height:36px}
+ #karchin .post .title{gap:6px}
+ #karchin .post h3{font-size:1.02rem}
+ #karchin .post .why{margin-top:6px;padding:6px 9px}
+ #karchin .kc-meter{margin-top:6px;padding:4px 8px;font-size:.79rem}
+ #karchin .kc-meta{margin-top:6px;gap:4px}
+ #karchin .kc-skills{margin-top:6px;gap:4px}
+}
+@container(max-width:400px){
+ #karchin .options button{font-size:.82rem;padding-inline:6px}
+ #karchin .options svg{display:none}
+ #karchin .wrap{padding-inline:9px}
+ #karchin .box{padding:12px}
+ #karchin .drop{padding-inline:6px}
+ #karchin .mast .brand svg{width:24px;height:24px}
+}
+@container(max-width:360px){
+ #karchin .bar,#karchin #kc-notice{position:static}
+ #karchin .pref{grid-template-columns:1fr}
+ #karchin .row{flex-wrap:wrap}
+ #karchin .mast{flex-wrap:nowrap}
+ #karchin .mast nav{flex-wrap:nowrap}
+}
+@container(max-width:330px){
+ #karchin .brand svg{display:none}
+ #karchin .kc-demo{display:block}
+ #karchin #kc-sample{margin-top:6px;width:100%}
+}
+@media(max-height:460px){#karchin .bar,#karchin #kc-notice:not(:empty){position:static}}
+@media(forced-colors:active){#karchin :is(button,a,input,select,textarea){border:1px solid ButtonText}#karchin :focus-visible{outline-color:Highlight}}
 </style>
 <div class="wrap">
 <header class="row between mast">
-<button class="brand" id="kc-home" aria-label="کارچین، صفحهٔ اول"><svg width="41" height="41" viewBox="0 0 42 42" aria-hidden="true"><rect width="42" height="42" rx="14" fill="#103b39"/><path d="M8 17l13-8 13 8-13 8z" fill="#f3ce68"/><path d="M8 24l13 8 13-8" stroke="#fff" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>کارچین</button>
+<button class="brand" id="kc-home" aria-label="کارچین، صفحهٔ اول"><svg width="38" height="38" viewBox="0 0 42 42" aria-hidden="true"><rect x="1" y="1" width="40" height="40" rx="13" fill="#103b39" stroke="#3f7d6f" stroke-width="1"/><path d="M8 17l13-8 13 8-13 8z" fill="#f3ce68"/><path d="M8 24l13 8 13-8" stroke="#fff" stroke-width="3.3" stroke-linejoin="round" stroke-linecap="round" fill="none"/></svg>کارچین</button>
 <nav class="row" aria-label="دسترسی سریع">
 <button id="kc-all">همهٔ آگهی‌ها</button>
 <button id="kc-desk" class="minor"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="6" width="18" height="15" rx="3"/><path d="M8 6V3h8v3M3 11q9 5 18 0M12 12v4"/></svg>میز کار</button>
 <button id="kc-saved" aria-label="نشان‌شده‌ها"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 5Q5 3 7 3H17Q19 3 19 5V21L12 16L5 21Z"/></svg>نشان‌ها<span id="kc-savedcount"></span></button>
+<button type="button" id="kc-theme" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span class="kc-themelabel">سیستم</span></button>
 </nav></header><div id="kc-notice" role="status"></div>
 <div class="tray row" id="kc-offline" hidden><span role="status" id="kc-offlineinfo"></span><button id="kc-retry" class="minor">تلاش دوباره</button></div>
-<main id="kc-start" class="intro">
+<main id="kc-main">
+<section id="kc-start" class="intro">
 <div class="kc-entry">
 <h1>شغل بعدی‌ات را <span>پیدا کن.</span></h1>
 <p class="lead">با عنوان شغل یا رزومه شروع کن. دلیل هر پیشنهاد را ببین و برای همان فرصت پیام معرفی بنویس.</p>
@@ -444,7 +663,9 @@
 <p id="kc-sectionNote" class="sub" role="status"></p>
 <details class="extra" id="kc-original"><summary>دیدن متن اولیه بدون لینک‌ها</summary><p dir="auto" tabindex="0" id="kc-originalText"></p></details>
 <div class="row"><button id="kc-reparse" class="minor">بازخوانی همهٔ فیلدها</button><button id="kc-restore" class="minor" hidden>بازگشت به متن اولیه</button></div>
-<p class="sub">ویرایش‌ها فقط برای همین جست‌وجو هستند. تغییر متن اولیه یا انتخاب فایل جدید آن‌ها را پاک می‌کند.</p></details>
+<div class="row kc-saveprofile-row"><button type="button" id="kc-savelocal">ذخیرهٔ پروفایل روی همین مرورگر</button><button type="button" id="kc-deletelocal" hidden>حذف پروفایل ذخیره‌شده</button></div>
+<p id="kc-localprofilestatus" class="sub" role="status"></p>
+<p class="sub">ویرایش‌ها فقط برای همین جست‌وجو هستند. با ذخیرهٔ اختیاری بالا، فقط عنوان، مهارت‌ها، سابقه، شهر و سطح (بدون متن خام رزومه) در این مرورگر می‌مانند.</p></details>
 <section id="kc-discover" hidden aria-labelledby="kc-discoverTitle">
 <strong id="kc-discoverTitle">تحلیل رزومه با هوش مصنوعی · اختیاری</strong>
 <p class="sub">از روی این اطلاعات مسیر شغلی مناسب را پیشنهاد می‌دهیم و آگهی‌های آماده را با آن می‌سنجیم.</p>
@@ -458,6 +679,19 @@
 <p class="privacy"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8.5 12l2.5 2.5 5-5"/></svg>بدون ثبت‌نام · رزومه در مرورگر خودت می‌ماند.</p>
 </div>
 <div class="row kc-helpers"><button id="kc-ask" aria-controls="kc-coach">برای انتخاب شغل راهنمایی می‌خواهم</button><button hidden id="kc-clear">پاک کردن ورودی‌ها</button></div>
+<div id="kc-resume-offer" class="kc-offer" hidden><button type="button" id="kc-continue-profile" class="kc-offer-btn">ادامه با پروفایل ذخیره‌شده</button><button type="button" id="kc-drop-profile" class="kc-offer-del" aria-label="حذف پروفایل ذخیره‌شده">حذف</button></div>
+<div class="kc-popular" aria-label="جست‌وجوهای پرتکرار">
+<span class="sub kc-poplabel">پرتکرار:</span>
+<div class="kc-chiprow" id="kc-poproles">
+<button type="button" class="kc-quickchip" data-role="تحلیلگر داده">تحلیلگر داده</button>
+<button type="button" class="kc-quickchip" data-role="توسعه‌دهنده فرانت‌اند">فرانت‌اند</button>
+<button type="button" class="kc-quickchip" data-role="توسعه‌دهنده بک‌اند">بک‌اند</button>
+<button type="button" class="kc-quickchip" data-role="مدیر محصول">مدیر محصول</button>
+<button type="button" class="kc-quickchip" data-role="حسابدار">حسابدار</button>
+<button type="button" class="kc-quickchip" data-role="کارشناس فروش">کارشناس فروش</button>
+<button type="button" class="kc-quickchip" data-role="دواپس">دواپس</button>
+</div>
+</div>
 </div>
 <aside class="kc-demo" aria-labelledby="kc-demotitle">
 <div class="kc-demotag"><i aria-hidden="true"></i> رزومهٔ نمونه</div>
@@ -477,7 +711,7 @@
 <p>۳ سال سابقه در تهران، مسلط به مذاکره، <bdi>CRM</bdi> و <bdi>Excel</bdi></p>
 <button id="kc-sample">دیدن پیشنهادهای نمونه<svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
 </aside>
-</main>
+</section>
 
 <section class="results box" hidden id="kc-coach" aria-labelledby="kc-coachtitle"></section>
 <section id="kc-results" class="results" hidden>
@@ -502,16 +736,21 @@
 <p>ممکن است بخشی از سابقه خوانده نشده باشد. پیدا نشدن مهارت در متن به معنی نداشتن آن نیست.</p>
 <button id="kc-fixsource" class="minor">بازبینی و اصلاح متن</button></aside>
 <div class="bar row"><button id="kc-openfilter" aria-controls="kc-filters" aria-expanded="false">فیلترها</button><button id="kc-compare" hidden>مقایسه</button><button id="kc-history" hidden>کنارگذاشته‌ها</button><span class="sub" id="kc-total" role="status"></span></div>
+<div class="kc-toolbar row" id="kc-toolbar">
+<label class="kc-sortwrap"><span class="kc-sr">مرتب‌سازی نتایج</span><select id="kc-sort" aria-label="مرتب‌سازی نتایج"><option value="score">بهترین تناسب</option><option value="newest">تازه‌ترین</option><option value="salary">بیشترین حقوق</option></select></label>
+<label class="kc-togglepill" for="kc-haspay"><input id="kc-haspay" type="checkbox"> فقط حقوق‌دار</label>
+<button type="button" id="kc-sharelink" class="minor kc-sharebtn" aria-label="کپی لینک جست‌وجو"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg><span>کپی لینک</span></button>
+</div>
 <div class="sheet" id="kc-filters" hidden>
 <p class="sub">شرط ضروری، موارد ناسازگار و نامشخص را حذف می‌کند. ترجیح فقط ترتیب را تغییر می‌دهد.</p>
 <div class="pref"><label>شغل بعدی که می‌خواهی<input id="kc-role" type="text" maxlength="100" dir="auto" autocomplete="off"></label><select id="kc-rolemode" aria-label="اهمیت عنوان هدف"><option value="prefer">ترجیحی</option><option value="must" selected>ضروری</option></select></div>
 <div class="row" id="kc-goalrow"><p class="sub">این هدف ترتیب پیشنهادها را تغییر می‌دهد. سابقه و مهارت‌ها از متن خودت می‌آیند.</p><button id="kc-askagain" class="minor">گفت‌وگو دربارهٔ هدف</button><button id="kc-usegoal" class="minor">اعمال هدف</button></div>
 <div class="pref"><label>شهر<select id="kc-city"></select></label><select id="kc-citymode" aria-label="اهمیت شهر"><option value="prefer">ترجیحی</option><option value="must" selected>ضروری</option></select></div>
-<div class="pref"><label>نوع حضور<select id="kc-mode"><option value="">مهم نیست</option><option value="remote">دورکاری</option><option value="hybrid">ترکیبی</option><option value="onsite">حضوری</option></select></label><select id="kc-modemode" aria-label="اهمیت نوع حضور"><option value="prefer">ترجیحی</option><option value="must" >ضروری</option></select></div>
-<div class="pref"><label>سطح شغلی<select id="kc-level"></select></label><select id="kc-levelmode" aria-label="اهمیت سطح شغلی"><option value="prefer">ترجیحی</option><option value="must" >ضروری</option></select></div>
-<div class="pref"><label>نوع قرارداد<select id="kc-contract"><option value="">مهم نیست</option><option value="full-time">تمام‌وقت</option><option value="part-time">پاره‌وقت</option></select></label><select id="kc-contractmode" aria-label="اهمیت نوع قرارداد"><option value="prefer">ترجیحی</option><option value="must" >ضروری</option></select></div>
-<div class="pref"><label>حداقل ماهانه، تومان<input id="kc-wage" type="text" inputmode="numeric" placeholder="مثلاً ۳۰٬۰۰۰٬۰۰۰" autocomplete="off"></label><select id="kc-wagemode" aria-label="اهمیت حداقل ماهانه، تومان"><option value="prefer">ترجیحی</option><option value="must" >ضروری</option></select></div>
-<p class="sub">برای شرط حقوق، فقط حداقل اعلام‌شدهٔ ماهانه به ریال یا تومان محاسبه می‌شود.</p>
+<div class="pref"><label>نوع حضور<select id="kc-mode"><option value="">مهم نیست</option><option value="remote">دورکاری</option><option value="hybrid">ترکیبی</option><option value="onsite">حضوری</option></select></label><select id="kc-modemode" aria-label="اهمیت نوع حضور"><option value="prefer">ترجیحی</option><option value="must">ضروری</option></select></div>
+<div class="pref"><label>سطح شغلی<select id="kc-level"></select></label><select id="kc-levelmode" aria-label="اهمیت سطح شغلی"><option value="prefer">ترجیحی</option><option value="must">ضروری</option></select></div>
+<div class="pref"><label>نوع قرارداد<select id="kc-contract"><option value="">مهم نیست</option><option value="full-time">تمام‌وقت</option><option value="part-time">پاره‌وقت</option></select></label><select id="kc-contractmode" aria-label="اهمیت نوع قرارداد"><option value="prefer">ترجیحی</option><option value="must">ضروری</option></select></div>
+<div class="pref"><label>حداقل ماهانه، تومان<input id="kc-wage" type="text" inputmode="numeric" placeholder="مثلاً ۳۰٬۰۰۰٬۰۰۰" autocomplete="off"></label><select id="kc-wagemode" aria-label="اهمیت حداقل ماهانه، تومان"><option value="prefer">ترجیحی</option><option value="must">ضروری</option></select></div>
+<p class="sub">برای شرط حقوق، مبلغ اعلام‌شدهٔ ماهانه به ریال یا تومان محاسبه می‌شود.</p>
 <label class="field">مهارت لازم در آگهی<input id="kc-must" maxlength="90" type="text" dir="auto" autocomplete="off"></label>
 <label class="field">حذف عنوان‌هایی که این کلمات را دارند<input type="text" autocomplete="off" maxlength="180" dir="auto" placeholder="مثلاً تلفنی، مدیر" id="kc-exclude"></label>
 <label class="field" id="kc-strictlabel"><input id="kc-strict" type="checkbox"> فقط آگهی‌هایی که برای همهٔ مهارت‌های الزامی آن‌ها شاهد دارم</label>
@@ -521,6 +760,7 @@
 <div id="kc-chips" class="row"></div><div class="explore" id="kc-explore" hidden>
 <details id="kc-dailywrap"><summary>پیشنهاد روزانه</summary><div id="kc-daily"></div></details></div>
 </div><div class="kc-stream">
+<div id="kc-insights" class="kc-insights" hidden aria-label="خلاصهٔ بازار نتایج"></div>
 <div id="kc-list"></div><button class="minor" id="kc-more">نمایش بیشتر</button>
 <details class="sheet" id="kc-evaluate"><summary>بررسی خصوصی یک آگهی دیگر</summary><label class="field">عنوان آگهی<input id="kc-outsiderole" type="text" maxlength="120" autocomplete="off"></label><label class="field">شرح وظایف و شرایط آگهی<textarea id="kc-outside" rows="5" dir="auto" maxlength="12000" autocomplete="off" spellcheck="false"></textarea></label><label class="field">مهارت‌های الزامی آگهی، جدا با ویرگول<input type="text" id="kc-outsidemust" dir="auto" autocomplete="off" maxlength="600"></label>
 <button id="kc-inspect" class="minor">مقایسه با رزومه در مرورگر</button><div id="kc-report" role="status"></div><div id="kc-reviewexternal"></div></details>
@@ -528,6 +768,7 @@
 </section>
 <section id="kc-alt" class="results" hidden><div class="row between"><h2 id="kc-alttitle" tabindex="-1"></h2><button id="kc-back" class="minor">بازگشت به فهرست</button></div><div id="kc-altbody"></div></section>
 <section id="kc-stage" class="results" hidden><button id="kc-return" class="minor">بازگشت</button><div id="kc-workspace" class="kc-workspace"></div></section>
+</main>
 <datalist id="kc-places"></datalist>
 <footer class="info"><p id="kc-feedstate" role="status"></p><p id="kc-info"></p><button id="kc-sync">به‌روزرسانی</button><a href="/mcp-guide">اتصال به دستیار (MCP)</a>
 <details class="sheet"><summary>روش تطبیق و حریم خصوصی</summary><p>عنوان و عبارت‌های فارسی و انگلیسی، شواهد مهارت و سابقه، و ترجیحات تعیین‌کننده‌اند. اطلاعات نامشخص به معنی رد صلاحیت نیست. ترتیب پیشنهادها احتمال استخدام را نشان نمی‌دهد. تازگی آگهی را هر ۱۵ دقیقه بررسی می‌کنیم. قبل از درخواست، صفحهٔ کارفرما را ببین.</p><p>متن رزومه ذخیرهٔ دائمی نمی‌شود. تطبیق عادی در مرورگر انجام می‌شود. با انتخاب تحلیل و جست‌وجوی هوشمند، فقط برچسب‌های استاندارد عنوان، مهارت و فعالیت‌های انتخاب‌شده از متن و عنوان پیشنهادی برای همان جست‌وجو پردازش می‌شوند. برای مرتب‌سازی معنایی به‌تنهایی فقط عنوان و مهارت‌ها با اجازهٔ تو فرستاده می‌شوند. برچسب‌ها و اطلاعات عمومی آگهی در Cloudflare Workers AI پردازش می‌شوند. خلاصهٔ اختیاری لینکدین فقط با اجازهٔ تو برای ۳۰ روز روی همین دستگاه می‌ماند و پس از انقضا با باز شدن صفحه یا بررسی بعدی پاک می‌شود. نشان‌ها، بازخورد و مواردی که در بخش پیگیری ثبت می‌کنی فقط در مرورگر خودت می‌ماند. گزارش مشکل به کارفرما ارسال نمی‌شود. ابزار PDF از کارچین و فونت از گوگل بارگیری می‌شود.</p><button id="kc-wipe" class="minor">پاک کردن همهٔ داده‌های کارچین از این دستگاه</button></details>
@@ -555,7 +796,7 @@ const fa=x=>Number(x).toLocaleString('fa-IR');
 const msg=(id,text)=>{$(id).textContent=text};
 const icon=$('saved').querySelector('svg').outerHTML;
 const node=(name,text,cls='')=>{const x=document.createElement(name);if(text!==null)x.textContent=text;x.className=cls;return x};
-const spaces='karchin-v1-pins',rejects='kc-disposition-v1';
+const spaces='karchin-v1-pins',rejects='kc-disposition-v1',themeKey='kc-theme-v1',localProfileKey='karchin-local-profile-v1';
 const stages={intern:'کارآموز',junior:'تازه‌کار',mid:'میانی',senior:'ارشد',lead:'سرپرست',manager:'مدیر'},types={'full-time':'تمام‌وقت','part-time':'پاره‌وقت'},modes={remote:'دورکاری',onsite:'حضوری',hybrid:'ترکیبی'};
 const names={role:'عنوان',city:'شهر',mode:'حضور',level:'سطح',contract:'قرارداد',wage:'حقوق',must:'مهارت',exclude:'حذف از عنوان',strict:'الزام‌ها',remote:'فقط دورکاری'};
 const keys=Object.keys(names),present=j=>j.workMode||(j.remote===true?'remote':j.remote===false?'onsite':'');
@@ -568,8 +809,46 @@ function persist(k,v){try{localStorage.setItem(k,JSON.stringify([...v]))}catch{n
 const pins=new Set(readStore(spaces).filter(x=>typeof x==='string'&&x.startsWith('https://')));
 const dismissed=new Map(readStore(rejects).filter(p=>Array.isArray(p)&&typeof p[0]==='string'&&typeof p[1]==='string'));
 let modeView='start',showing='start',query='',baseProfile={},prefs={},search=[],rendered=[],max=5,selection=[],openKeys=new Set(),isSample=false,prevScroll=0,prevFocus,net='loading',lastPoll=0;
+let sortMode='score',onlyWithPay=false,hydratedFromURL=false;
 let suggestion=null,discoveryTimer;
 let lastFile=null,reader=null,readTask=null,analysis=null,noticeTimer,previewTimer;
+
+// Theme switcher (system -> dark -> light)
+const themeCycle=['system','dark','light'];
+const themeLabels={system:'سیستم',dark:'تیره',light:'روشن'};
+const themeIcons={
+ system:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+ dark:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+ light:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+};
+let currentTheme='system';
+function applyTheme(mode,save=false){
+ currentTheme=themeCycle.includes(mode)?mode:'system';
+ if(currentTheme==='system')delete root.dataset.theme;else root.dataset.theme=currentTheme;
+ const label=themeLabels[currentTheme],btn=$('theme');
+ btn.innerHTML=themeIcons[currentTheme]+'<span class="kc-themelabel">'+label+'</span>';
+ btn.setAttribute('aria-label','تغییر پوسته: '+label);btn.title='تغییر پوسته: '+label;
+ const darkActive=currentTheme==='dark'||(currentTheme==='system'&&window.matchMedia?.('(prefers-color-scheme: dark)').matches);
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=darkActive?'#0c1f1c':'#103b39';
+ document.body.style.background=darkActive?'#0c1f1c':'#f6f7f3';
+ if(save){try{if(currentTheme==='system')localStorage.removeItem(themeKey);else localStorage.setItem(themeKey,currentTheme)}catch{}}
+}
+try{const savedTheme=localStorage.getItem(themeKey);applyTheme(savedTheme||'system')}catch{applyTheme('system')}
+on('theme',()=>{const next=themeCycle[(themeCycle.indexOf(currentTheme)+1)%themeCycle.length];applyTheme(next,true)});
+try{window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(currentTheme==='system')applyTheme('system')})}catch{}
+
+// Two-click inline confirmation helper (avoids jarring native confirm dialogs)
+const confirmTimers=new Map();
+function clearPendingConfirm(key){
+ if(key){const t=confirmTimers.get(key);if(t)clearTimeout(t);confirmTimers.delete(key);return}
+ for(const t of confirmTimers.values())clearTimeout(t);confirmTimers.clear()
+}
+function needsSecondClick(key,onReset){
+ if(confirmTimers.has(key)){clearPendingConfirm(key);return false}
+ const t=setTimeout(()=>{confirmTimers.delete(key);onReset?.()},6000);
+ confirmTimers.set(key,t);return true
+}
+
 function notice(s,undo){
  clearTimeout(noticeTimer);msg('notice',s);
  if(undo)$('notice').append(button('برگردان',()=>{undo();msg('notice','')}));
@@ -633,31 +912,31 @@ for(const id of ['level','plevel']){
  for(const [k,v] of Object.entries(stages))$(id).append(new Option(v,k))
 }
 const intake=createIntake({$,msg,fa,node,parse:raw=>parseResumeProfile(raw,{analyzeProfile}),
-  withoutLinks:s=>withoutLinks(s),digits,splitSkills,changed:()=>{
-    clearTimeout(previewTimer);invalidateSource();invalidated(summaryMode==='input');msg('error','');scheduleDiscovery()
-  }});
+ withoutLinks:s=>withoutLinks(s),digits,splitSkills,changed:()=>{
+  clearTimeout(previewTimer);invalidateSource();invalidated(summaryMode==='input');msg('error','');scheduleDiscovery()
+ }});
 const semantic=createSemantic({$,msg,fa,clean,roleIndex,canonicalSkillIndex,paint});
 const discovery=createDiscovery({$,msg,
-  getPlan(){
-    if(!analysis||!intake.text())return null;
-    const target=$('quickrole').value.trim()||(modeView==='matches'&&!baseProfile.quickGoal&&!baseProfile.targetOnly&&prefs.role)||'';
-    return discoveryPlan(intake.current(),target,discoverySignals)
-  },
-  ready(){return showing==='start'&&!reader&&!!analysis&&sourceReady()&&validYears(intake.current())},
-  done(outcome){
-   const faTitle=outcome.basis==='inferred'&&discoveryActivities.find(a=>a.role===outcome.role)?.roleFa;
-   if(faTitle)outcome.description=outcome.description.replace(' · '+outcome.role,' · '+outcome.role+' ('+faTitle+')');
-   searchFromForm(outcome)
+ getPlan(){
+  if(!analysis||!intake.text())return null;
+  const target=$('quickrole').value.trim()||(modeView==='matches'&&!baseProfile.quickGoal&&!baseProfile.targetOnly&&prefs.role)||'';
+  return discoveryPlan(intake.current(),target,discoverySignals)
+ },
+ ready(){return showing==='start'&&!reader&&!!analysis&&sourceReady()&&validYears(intake.current())},
+ done(outcome){
+  const faTitle=outcome.basis==='inferred'&&discoveryActivities.find(a=>a.role===outcome.role)?.roleFa;
+  if(faTitle)outcome.description=outcome.description.replace(' · '+outcome.role,' · '+outcome.role+' ('+faTitle+')');
+  searchFromForm(outcome)
  }
 });
 function scheduleDiscovery(){
-  discovery.clear();clearTimeout(discoveryTimer);
-  discoveryTimer=setTimeout(()=>discovery.preview(),310)
+ discovery.clear();clearTimeout(discoveryTimer);
+ discoveryTimer=setTimeout(()=>discovery.preview(),310)
 }
 function syncProfile(){
-  clearTimeout(previewTimer);
-  sourceFacts();const body=userInput();analysis=intake.reset(body);
-  $('profile').hidden=!body;
+ clearTimeout(previewTimer);
+ sourceFacts();const body=userInput();analysis=intake.reset(body);
+ $('profile').hidden=!body;
  clearTimeout(discoveryTimer);discovery.preview()
 }
 
@@ -670,7 +949,7 @@ function invalidateSource(){
  discovery.clear();clearTimeout(discoveryTimer);suggestion=null;semantic.reset();
  if(showing!=='start'||(!query&&!rendered.length&&!search.length&&!baseProfile.targetOnly))return;
  clearReviewDrafts();query='';baseProfile={};isSample=false;search=[];rendered=[];companyFilter='';delete prefs.role;
- $('list').replaceChildren();$('chips').replaceChildren();msg('summary','');msg('extractioninfo','');msg('linkmatch','');filtersFrom(prefs);stats()
+ $('list').replaceChildren();$('chips').replaceChildren();$('insights').hidden=true;$('insights').replaceChildren();msg('summary','');msg('extractioninfo','');msg('linkmatch','');filtersFrom(prefs);stats()
 }
 function changed(editedCombined=false){
  invalidateSource();
@@ -694,8 +973,8 @@ $('profile').addEventListener('focusin',()=>{if(!analysis)syncProfile()});
 $('profile').oninput=intake.edit;
 $('profile').ontoggle=()=>{if($('profile').open&&!analysis)syncProfile()};
 on('reparse',()=>{
-  if(!analysis)syncProfile();
-  invalidateSource();invalidated(summaryMode==='input');intake.reparse();discovery.preview();focus('prole')
+ if(!analysis)syncProfile();
+ invalidateSource();invalidated(summaryMode==='input');intake.reparse();discovery.preview();focus('prole')
 });
 on('restore',()=>{invalidateSource();invalidated(summaryMode==='input');syncProfile();focus('prole')});
 function toggleText(show){$('textwrap').hidden=!show;$('textbtn').setAttribute('aria-expanded',String(show));if(show)$('text').focus()}
@@ -744,7 +1023,7 @@ function checkOwner(){
 }
 function checkedProfile(data){
  const {role,skills,years}=data||{};
- const safeTerm=v=>typeof v==='string'&&v.length<=80&&!/[:@\\\n\r\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]|www\.|[a-z\d]\.[a-z]{2,}(?:\b|$)/i.test(v.replace(/\b(?:node|react|next|vue|nuxt)\.js\b|\basp\.net\b/ig,''))&&digits(v).replace(/\D/g,'').length<7;
+ const safeTerm=v=>typeof v==='string'&&v.length<=80&&!/[:@\\\n\r\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]|www\.|[a-z\d]\.[a-z]{2,}(?:\b|$)/i.test(v.replace(/\b(?:node|react|next|vue|nuxt|three|d3|express|nest)\.js\b|\btailwind\.css\b|\b(?:socket|fly)\.io\b|\b(?:asp|vb)\.net\b/ig,''))&&digits(v).replace(/\D/g,'').length<7;
  if(!safeTerm(role)||!Array.isArray(skills)||skills.length>25||!skills.every(safeTerm)||skills.join('، ').length>700||!role&&!skills.length||years!==null&&(!Number.isFinite(years)||years<0||years>60))throw Error();
  return {role,skills,years}
 }
@@ -768,6 +1047,61 @@ function draftSummary(){
  const p=getProfile();fillSummary(p,'input');
  msg('memorymsg','عنوان، مهارت و سال‌ها را با منبع انتخابی مطابقت بده. فقط همین کادرها ذخیره می‌شوند.')
 }
+
+// Opt-in local profile (stores ONLY structured fields, NEVER raw CV text)
+function readLocalProfile(){
+ try{
+  const raw=localStorage.getItem(localProfileKey);if(!raw||raw.length>4000)return null;
+  const parsed=JSON.parse(raw);
+  const core=checkedProfile({role:parsed.role||'',skills:Array.isArray(parsed.skills)?parsed.skills:[],years:parsed.years??null});
+  const city=typeof parsed.city==='string'&&parsed.city.length<=70&&!/[@:/\\\n\r]/.test(parsed.city)?parsed.city.trim():'';
+  const seniority=typeof parsed.seniority==='string'&&Object.hasOwn(stages,parsed.seniority)?parsed.seniority:'';
+  const savedAt=Number.isSafeInteger(parsed.savedAt)?parsed.savedAt:Date.now();
+  return {...core,city,seniority,savedAt}
+ }catch{return null}
+}
+function syncLocalProfileUI(){
+ const saved=readLocalProfile();
+ $('resume-offer').hidden=!saved;
+ $('deletelocal').hidden=!saved;
+ if(saved){
+  const label=[saved.role||saved.skills.slice(0,2).join('، '),saved.city].filter(Boolean).join(' · ');
+  msg('continue-profile','ادامه با پروفایل ذخیره‌شده'+(label?' · '+label:''))
+ }
+}
+function saveLocalProfile(){
+ if(reader){msg('localprofilestatus','تا پایان خواندن فایل صبر کن.');return}
+ if(!analysis)syncProfile();
+ const p=getProfile();
+ if(!validYears(p))return;
+ try{
+  const core=checkedProfile({role:String(p.role||'').trim().slice(0,80),skills:[...new Set((p.skills||[]).slice(0,25))],years:p.years??null});
+  const city=typeof p.city==='string'&&p.city.length<=70&&!/[@:/\\\n\r]/.test(p.city)?p.city.trim():'';
+  const seniority=typeof p.seniority==='string'&&Object.hasOwn(stages,p.seniority)?p.seniority:'';
+  localStorage.setItem(localProfileKey,JSON.stringify({...core,city,seniority,savedAt:Date.now()}));
+  syncLocalProfileUI();
+  msg('localprofilestatus','پروفایل فقط روی همین مرورگر ذخیره شد (بدون متن خام رزومه).')
+ }catch{
+  msg('localprofilestatus','ذخیره نشد. عنوان یا مهارت‌ها را بدون لینک و شماره تماس بررسی کن.')
+ }
+}
+function deleteLocalProfile(announce=true){
+ try{localStorage.removeItem(localProfileKey)}catch{}
+ syncLocalProfileUI();
+ if(announce)msg('localprofilestatus','پروفایل ذخیره‌شده حذف شد.')
+}
+on('savelocal',saveLocalProfile);
+on('deletelocal',()=>deleteLocalProfile(true));
+on('drop-profile',()=>{deleteLocalProfile(false);notice('پروفایل ذخیره‌شده از این مرورگر حذف شد.')});
+on('continue-profile',()=>{
+ const saved=readLocalProfile();if(!saved){syncLocalProfileUI();return}
+ const text=[saved.role,...saved.skills].filter(Boolean).join('\n');
+ const p={...analyzeProfile(text),role:saved.role,skills:saved.skills,years:saved.years,city:saved.city,seniority:saved.seniority,edited:true};
+ prefs={};
+ begin(text,p,false,saved.city?{city:saved.city,citymode:'prefer',explicitCity:true}:null);
+});
+syncLocalProfileUI();
+
 function localRecord(){
  clearTimeout(expirationTimer);
  let record;
@@ -804,7 +1138,11 @@ async function saveProfile(){
   msg('memorymsg','ابتدا متن استخراج‌شده یا نسخهٔ ترکیبی را در پایین صفحه بازبینی و تأیید کن.');return
  }
  const before=localRecord();
- if(before&&!confirm('فقط یک خلاصه در این مرورگر نگهداری می‌شود. خلاصهٔ قبلی جایگزین شود؟'))return;
+ if(before&&needsSecondClick('remember',()=>{msg('remember','ذخیره برای این لینک')})){
+  msg('remember','برای جایگزینی دوباره بزن');
+  msg('memorymsg','فقط یک خلاصه در این مرورگر نگهداری می‌شود. برای جایگزینی، دوباره دکمه را بزن.');return
+ }
+ msg('remember','ذخیره برای این لینک');
  const ticket=++revision;$('remember').disabled=true;
  try{
   const r={salt:pack(crypto.getRandomValues(new Uint8Array(16))),iv:pack(crypto.getRandomValues(new Uint8Array(12))),expires:Date.now()+duration};
@@ -860,7 +1198,11 @@ $('localcard').ontoggle=()=>{
 on('prefill',draftSummary);on('remember',saveProfile);on('tryrole',()=>runSummary(readSummary(),'typed'));
 on('recall',()=>lookupProfile(false));on('quick',()=>lookupProfile(true));
 on('forget',()=>{if(confirm('خلاصهٔ ذخیره‌شده در این مرورگر حذف شود؟'))forgetProfile()});
-window.addEventListener('storage',e=>{if(e.key===recordKey||!e.key){invalidated(true);localRecord()}});
+window.addEventListener('storage',e=>{
+ if(e.key===recordKey||!e.key){invalidated(true);localRecord()}
+ if(e.key===localProfileKey||!e.key)syncLocalProfileUI();
+ if(e.key===themeKey||!e.key){try{applyTheme(localStorage.getItem(themeKey)||'system')}catch{}}
+});
 localRecord();
 
 function showLinks(open){
@@ -940,13 +1282,18 @@ function fileStart(file,ocr=false,linked=false,password=''){
 function retryFile(ocr){
  if(!pendingFile||reader)return;
  const {file,linked}=pendingFile;
- if(linked&&$('text').value.trim()&&!confirm('متن دستی با متن فایل جایگزین شود؟'))return;
+ if(linked&&$('text').value.trim()&&needsSecondClick('retryFile',()=>{msg('progress','')})){
+  msg('progress','برای جایگزینی متن دستی با متن فایل، دوباره بزن.');return
+ }
  fileStart(file,ocr,linked,$('pdfpass').value)
 }
 $('linkfile').onchange=()=>{
  const file=$('linkfile').files[0];if(!file)return;
- if(withoutLinks($('text').value)&&!confirm('متن قبلی کادر دستی با خروجی لینکدین جایگزین شود؟')){$('linkfile').value='';return}
- fileStart(file,false,true)
+ const prevText=$('text').value,hadText=!!withoutLinks(prevText),prevOwners=[...owners.text];
+ fileStart(file,false,true);
+ if(hadText)notice('متن قبلی کادر دستی با خروجی جدید جایگزین می‌شود.',()=>{
+  reader?.abort();reader=null;$('go').disabled=false;$('text').readOnly=false;$('text').value=prevText;owners.text=prevOwners;changed();syncProfile()
+ })
 };
 on('unlock',()=>retryFile(false));
 $('pdfpass').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();retryFile(false)}};
@@ -956,19 +1303,21 @@ $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(e.
 $('file').onchange=()=>{if($('file').files.length)fileStart($('file').files[0])};
 on('ocr',()=>retryFile(true));on('remove',()=>fileStart(null));
 function getProfile(){
-  if(!analysis)syncProfile();
-  return intake.current()
+ if(!analysis)syncProfile();
+ return intake.current()
 }
 function clearResume(){
+ clearPendingConfirm();clearTimeout(noticeTimer);msg('notice','');
  semantic.reset();
  reviewNotes.clear();
  $('quickrole').value='';resetReview();
  coaching=null;coach.reset();daily.close();linkedTool.reset();$('dailywrap').open=false;
  workspace.clearDrafts();companyFilter='';
+ sortMode='score';onlyWithPay=false;$('sort').value='score';$('haspay').checked=false;
  invalidated(true);$('localcard').open=false;$('linkmatch').hidden=true;msg('linkmatch','');
  fileStart(null);resetLinked();$('link').value='';updateLink();$('text').value='';$('preview').value='';$('merge').checked=false;
  $('clear').hidden=true;toggleText(false);$('linkwrap').hidden=true;$('profile').open=false;$('linkbtn').setAttribute('aria-expanded','false');
- syncProfile();$('extractionnote').hidden=true;msg('extractioninfo','');msg('error','');query='';baseProfile={};isSample=false;search=[];rendered=[];selection=[];openKeys.clear();prefs={};$('list').replaceChildren();$('altbody').replaceChildren();$('report').replaceChildren();
+ syncProfile();$('extractionnote').hidden=true;msg('extractioninfo','');msg('error','');query='';baseProfile={};isSample=false;search=[];rendered=[];selection=[];openKeys.clear();prefs={};$('list').replaceChildren();$('insights').hidden=true;$('insights').replaceChildren();$('altbody').replaceChildren();$('report').replaceChildren();
  for(const k of ['outside','outsiderole','outsidemust'])$(k).value='';
  $('evaluate').open=false;filtersFrom(prefs)
 }
@@ -998,11 +1347,19 @@ function validYears(p){
 }
 $('quickrole').oninput=()=>{
  scheduleDiscovery();
-  msg('error','');
-  $('clear').hidden=!$('quickrole').value&&!lastFile&&!linkedFile&&!$('text').value&&!$('preview').value&&!$('link').value&&!pendingFile
- };
- $('quickrole').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('go').click()}};
- on('go',()=>searchFromForm());
+ msg('error','');
+ $('clear').hidden=!$('quickrole').value&&!lastFile&&!linkedFile&&!$('text').value&&!$('preview').value&&!$('link').value&&!pendingFile
+};
+$('quickrole').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('go').click()}};
+on('go',()=>searchFromForm());
+for(const chip of $('poproles').querySelectorAll('.kc-quickchip')){
+ chip.onclick=()=>{
+  if(reader)return;
+  $('quickrole').value=chip.dataset.role;
+  msg('error','');$('clear').hidden=false;
+  searchFromForm()
+ }
+}
 function searchFromForm(outcome=null){
  discovery.cancel();if(reader)return;
  const raw=$('text').value.trim();if(pastedLink())changed();let text=userInput();
@@ -1038,9 +1395,12 @@ on('discoverEdit',()=>{
  $('role').select()
 });
 on('sample',()=>begin(sample,analyzeProfile(sample),true));
-on('all',()=>{companyFilter='';$('linkmatch').hidden=true;modeView='all';prefs={};max=5;openKeys.clear();filtersFrom({});showPrimary()});
+on('all',()=>{companyFilter='';$('linkmatch').hidden=true;modeView='all';prefs={};sortMode='score';onlyWithPay=false;$('sort').value='score';$('haspay').checked=false;max=5;openKeys.clear();filtersFrom({});showPrimary()});
 
-
+function clearFilterInvalid(){
+ for(const id of ['wage','mode']){$(id).removeAttribute('aria-invalid');$(id).removeAttribute('aria-describedby')}
+}
+for(const id of ['wage','mode'])$(id).addEventListener('input',()=>{$(id).removeAttribute('aria-invalid');$(id).removeAttribute('aria-describedby')});
 function filtersFrom(v){
  for(const k of keys){
   if($(k).type==='checkbox')$(k).checked=!!v[k];else{
@@ -1049,26 +1409,63 @@ function filtersFrom(v){
   }
   if($(k+'mode'))$(k+'mode').value=v[k+'mode']||(['role','city'].includes(k)?'must':'prefer')
  }
+ $('haspay').checked=onlyWithPay;$('sort').value=sortMode;
 }
 function showFilters(visible){
  $('filters').hidden=!visible;$('openfilter').setAttribute('aria-expanded',String(visible));
- if(visible){filtersFrom(prefs);$('role').focus()}
+ if(visible){clearFilterInvalid();filtersFrom(prefs);$('role').focus()}
 }
 on('openfilter',()=>showFilters($('filters').hidden));
 on('target',()=>{showFilters(true);focus('role');$('role').select()});
 on('usegoal',()=>$('apply').click());
 $('role').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('apply').click()}};
 on('apply',()=>{
- const v={};msg('filtererror','');
+ const v={};msg('filtererror','');clearFilterInvalid();
  for(const k of keys){
   v[k]=$(k).type==='checkbox'?$(k).checked:$(k).value.trim();if($(k+'mode'))v[k+'mode']=$(k+'mode').value
  }
- if(v.wage&&!/^\d{1,14}$/.test(digits(v.wage))){msg('filtererror','حقوق را به تومان با رقم وارد کن.');return}
- if(v.remote&&v.mode&&v.mode!=='remote'){msg('filtererror','برای دورکاری، شرط حضور را تغییر بده.');return}
+ if(v.wage&&!/^\d{1,14}$/.test(digits(v.wage))){
+  msg('filtererror','حقوق را به تومان با رقم وارد کن.');
+  $('wage').setAttribute('aria-invalid','true');$('wage').setAttribute('aria-describedby','kc-filtererror');$('wage').focus();return
+ }
+ if(v.remote&&v.mode&&v.mode!=='remote'){
+  msg('filtererror','برای دورکاری، شرط حضور را تغییر بده.');
+  $('mode').setAttribute('aria-invalid','true');$('mode').setAttribute('aria-describedby','kc-filtererror');$('mode').focus();return
+ }
  if((prefs.role||'')!==v.role){clearSuggestion();companyFilter='';clearReviewDrafts(false)}
  prefs={...v,explicitRemote:v.remote,explicitCity:!!v.city};max=5;showFilters(false);paint();focus('heading')
 });
-on('reset',()=>{clearSuggestion();if(prefs.role)clearReviewDrafts(false);companyFilter='';prefs={};filtersFrom(prefs);max=5;showFilters(false);paint();focus('heading')});
+on('reset',()=>{clearSuggestion();clearFilterInvalid();if(prefs.role)clearReviewDrafts(false);companyFilter='';prefs={};onlyWithPay=false;sortMode='score';filtersFrom(prefs);max=5;showFilters(false);paint();focus('heading')});
+$('sort').onchange=()=>{sortMode=$('sort').value||'score';max=5;paint()};
+$('haspay').onchange=()=>{onlyWithPay=$('haspay').checked;max=5;paint()};
+
+function buildSearchURL(){
+ const sp=new URLSearchParams();
+ if(modeView==='all')sp.set('all','1');
+ for(const k of ['role','city','mode','level','contract','must'])if(prefs[k])sp.set(k,prefs[k]);
+ if(prefs.remote)sp.set('remote','1');
+ if(onlyWithPay)sp.set('haspay','1');
+ if(sortMode!=='score')sp.set('sort',sortMode);
+ const qs=sp.toString();
+ return location.origin+location.pathname+(qs?'?'+qs:'')
+}
+on('sharelink',async()=>{
+ const url=buildSearchURL();
+ try{
+  if(!navigator.clipboard?.writeText)throw Error();
+  await navigator.clipboard.writeText(url);
+  notice('لینک جست‌وجو کپی شد.')
+ }catch{
+  const ta=document.createElement('textarea');ta.value=url;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();
+  notice(ok?'لینک جست‌وجو کپی شد.':'کپی خودکار ممکن نشد: '+url)
+ }
+});
+
+function formatMillion(n){
+ const m=n/1e6;
+ return (Number.isInteger(m)?fa(m):m.toLocaleString('fa-IR',{maximumFractionDigits:1}))+' میلیون'
+}
 function salary(j){
  const c=j.compensation;
  if(!c)return 'حقوق اعلام نشده';
@@ -1078,11 +1475,37 @@ function salary(j){
  const amt=c.min&&c.max&&c.min!==c.max?fa(c.min/factor)+' تا '+fa(c.max/factor):(c.min===c.max?'':c.min?'از ':'تا ')+fa((c.min||c.max)/factor);
  return amt+' '+unit+' · '+rate
 }
+function payPillText(j){
+ const c=j.compensation;if(!c)return '';
+ const isToman=['IRT','IRR'].includes(c.currency),factor=c.currency==='IRR'?10:1;
+ const mn=c.min?c.min/factor:null,mx=c.max?c.max/factor:null;
+ if(isToman&&c.period==='month'&&((mn&&mn>=1e6)||(mx&&mx>=1e6))){
+  const range=mn&&mx&&mn!==mx?formatMillion(mn).replace(' میلیون','')+' تا '+formatMillion(mx):mn===mx?formatMillion(mn||mx):mn?'از '+formatMillion(mn):'تا '+formatMillion(mx);
+  return range+' تومان · ماهانه'
+ }
+ return salary(j)
+}
+const monthlyCeiling=j=>{
+ const c=j.compensation;
+ if(!c||!['IRT','IRR'].includes(c.currency)||c.period!=='month')return null;
+ const ceiling=c.max??c.min;
+ return Number.isFinite(ceiling)&&ceiling>0?ceiling/(c.currency==='IRR'?10:1):null
+};
+const monthlyMid=j=>{
+ const c=j.compensation;
+ if(!c||!['IRT','IRR'].includes(c.currency)||c.period!=='month')return null;
+ const factor=c.currency==='IRR'?10:1;
+ const mn=Number.isFinite(c.min)&&c.min>0?c.min/factor:null,mx=Number.isFinite(c.max)&&c.max>0?c.max/factor:null;
+ if(mn&&mx)return (mn+mx)/2;
+ return mx||mn||null
+};
 const fresh=j=>Date.now()-Date.parse(j.checkedAt)<86400000&&(!j.expiresAt||Date.parse(j.expiresAt)>Date.now())&&!j.closed&&!j.expired;
 function preference(row){
  const j=row.j,c=j.compensation;
+ if(onlyWithPay&&!c)return false;
  if(prefs.exclude&&splitSkills(prefs.exclude).some(s=>clean(s).trim()&&clean(j.title).includes(clean(s))))return false;
- const pay=c?.min&&['IRT','IRR'].includes(c.currency)&&c.period==='month'?c.min/(c.currency==='IRR'?10:1):null;
+ const ceiling=c?.max??c?.min;
+ const pay=Number.isFinite(ceiling)&&['IRT','IRR'].includes(c.currency)&&c.period==='month'?ceiling/(c.currency==='IRR'?10:1):null;
  const tests={city:j.city==='شهر نامشخص'?null:clean(j.city)===clean(prefs.city),mode:present(j)&&present(j)===prefs.mode,level:(row.jl||j.requirements?.seniority)?(row.jl||j.requirements.seniority)===prefs.level:null,contract:j.requirements?.employmentType&&j.requirements.employmentType===prefs.contract,wage:pay?pay>=+digits(prefs.wage):null};
  row.unmet=[];row.unknown=[];row.good=[];row.pref=0;
  if(prefs.remote&&present(j)!=='remote'||prefs.strict&&modeView==='matches'&&(!row.reqHit.length||row.reqGap.length))return false;
@@ -1102,7 +1525,6 @@ let companyFilter='',expandedBeforeCompany=5,companyName='';
 const employerCounts=new Map();
 function employer(j){
  if(j.employerDisclosed===false||!j.company||/(?:hr[-.]?bamboos|hrbamboos)/i.test(j.url)||/(?:نامشخص|نامعلوم|محرمانه|اعلام نشده|واسطه|کاریابی|بامبوس|آژانس استخدام|کارفرمای خصوصی|^کارفرما$|^شرکت$|undisclosed|confidential|recruitment agency|anonymous)/i.test(j.company))return '';
- // Keep legally distinct employers separate even when they share a brand.
  return j.company.trim()
 }
 function companyKey(j){return employer(j).normalize('NFC').replace(/ك/g,'ک').replace(/ي/g,'ی').replace(/\s+/g,' ').toLowerCase()}
@@ -1129,24 +1551,29 @@ function introduction(j){
  brief.missing=mentions(row.reqGap).slice(0,3);
  return brief
 }
+function editedProfileOpts(){
+ if(!baseProfile.edited)return {};
+ const opts={},f=baseProfile.fieldEdits;
+ if(!f||f.includes('pskills'))opts.skills=baseProfile.skills;
+ if(!f||f.includes('pyears'))opts.years=baseProfile.years;
+ if(!f||f.includes('plevel'))opts.seniority=baseProfile.seniority;
+ if(f?.includes('prole')||f?.includes('pskills')){opts.evidenceRole=baseProfile.role;opts.skills=baseProfile.skills}
+ if(f?.includes('pcity'))opts.evidenceCity=baseProfile.city;
+ return opts
+}
 function rerank(){
  if(modeView==='matches'&&!query&&!prefs.role)modeView='all';
- const p={remoteOnly:!!prefs.remote,allowRelated:prefs.role?prefs.rolemode!=='must':undefined};
- if(baseProfile.edited){
-   const f=baseProfile.fieldEdits;
-   if(!f||f.includes('pskills'))p.skills=baseProfile.skills;
-   if(!f||f.includes('pyears'))p.years=baseProfile.years;
-   if(!f||f.includes('plevel'))p.seniority=baseProfile.seniority;
-   if(f?.includes('prole')||f?.includes('pskills')){
-     p.evidenceRole=baseProfile.role;p.skills=baseProfile.skills
-   }
-   if(f?.includes('pcity'))p.evidenceCity=baseProfile.city
- }
+ const p={remoteOnly:!!prefs.remote,allowRelated:prefs.role?prefs.rolemode!=='must':undefined,...editedProfileOpts()};
  if(suggestion?.role&&!prefs.role)p.discoveryRole=suggestion.role;
  p.semanticScores=semantic.prepare(jobs,modeView==='matches'?baseProfile:null,prefs.role||p.discoveryRole);
  search=modeView==='matches'?rank(query,prefs.role||'',p):[];
  const source=modeView==='matches'?search:jobs.map(j=>({j,score:0}));
- rendered=source.filter(x=>fresh(x.j)&&!dismissed.has(x.j.saveKey)&&preference(x)).sort((a,b)=>b.score+b.pref-a.score-a.pref)
+ const compare=(a,b)=>{
+  if(sortMode==='newest')return (Date.parse(b.j.postedAt||b.j.checkedAt||0)-Date.parse(a.j.postedAt||a.j.checkedAt||0))||((b.score+b.pref)-(a.score+a.pref));
+  if(sortMode==='salary')return ((monthlyCeiling(b.j)??-1)-(monthlyCeiling(a.j)??-1))||((b.score+b.pref)-(a.score+a.pref));
+  return (b.score+b.pref)-(a.score+a.pref)
+ };
+ rendered=source.filter(x=>fresh(x.j)&&!dismissed.has(x.j.saveKey)&&preference(x)).sort(compare);
  employerCounts.clear();for(const r of rendered){const key=companyKey(r.j);if(key)employerCounts.set(key,(employerCounts.get(key)||0)+1)}
  if(companyFilter)rendered=rendered.filter(r=>companyKey(r.j)===companyFilter);
 }
@@ -1207,6 +1634,48 @@ function feedback(r,why){
  dismissed.set(id,why);persist(rejects,dismissed);selection=selection.filter(x=>x!==id);
  paint();notice('از پیشنهادها کنار رفت. دلیل فقط در این دستگاه ثبت شد.',()=>{dismissed.delete(id);persist(rejects,dismissed);paint()})
 }
+function renderInsights(){
+ const strip=$('insights');strip.replaceChildren();
+ if(rendered.length<2){strip.hidden=true;return}
+ const companies=new Set(),pays=[],skillCounts=new Map();
+ let remoteCount=0;
+ for(const {j} of rendered){
+  const ck=companyKey(j);if(ck)companies.add(ck);
+  if(present(j)==='remote')remoteCount++;
+  const mid=monthlyMid(j);if(mid)pays.push(mid);
+  const seenSkills=new Set();
+  for(const s of [...(j.requiredSkills||[]),...(j.preferredSkills||[]),...(j.skills||[])]){
+   if(typeof s!=='string')continue;
+   const t=s.trim();if(!t||t.length>36)continue;
+   const k=typeof skillKey==='function'?skillKey(t):t.toLowerCase();
+   if(seenSkills.has(k))continue;seenSkills.add(k);
+   const prev=skillCounts.get(k);
+   skillCounts.set(k,{label:prev?.label||t,count:(prev?.count||0)+1})
+  }
+ }
+ if(companies.size)strip.append(node('span',fa(companies.size)+' کارفرما','kc-stat'));
+ const remotePct=Math.round((remoteCount/rendered.length)*100);
+ strip.append(node('span',fa(remotePct)+'٪ دورکاری','kc-stat'));
+ if(pays.length){
+  pays.sort((a,b)=>a-b);
+  const m=pays.length%2?pays[(pays.length-1)/2]:(pays[pays.length/2-1]+pays[pays.length/2])/2;
+  const label=m>=1e6?formatMillion(m)+' تومان':fa(Math.round(m))+' تومان';
+  strip.append(node('span','میانهٔ حقوق: '+label+' ('+fa(pays.length)+')','kc-stat kc-stat--pay'))
+ }
+ const topSkills=[...skillCounts.values()].sort((a,b)=>b.count-a.count).slice(0,3);
+ for(const item of topSkills){
+  const active=!!prefs.must&&clean(prefs.must)===clean(item.label);
+  const b=button('',()=>{
+   if(active)delete prefs.must;else prefs.must=item.label;
+   max=5;filtersFrom(prefs);paint()
+  },'kc-insight-skill');
+  b.setAttribute('aria-pressed',String(active));
+  b.setAttribute('aria-label',(active?'حذف فیلتر مهارت ':'فیلتر بر اساس مهارت ')+item.label);
+  b.append(node('bdi',item.label));b.lastChild.dir='auto';
+  strip.append(b)
+ }
+ strip.hidden=false
+}
 function card(r,aux=false,position=-1){
  const j=r.j,wrap=node('article',null,'post box'),top=node('div',null,'row between title'),title=node('div');
  const h=node('h3',j.title);h.dir='auto';title.className='kc-jobtitle';
@@ -1219,12 +1688,50 @@ function card(r,aux=false,position=-1){
   b.setAttribute('aria-label','تمرکز روی '+fa(count)+' فرصت '+j.company);
   b.append(node('bdi',j.company),node('span',fa(count)+' فرصت'));org.append(b)
  }else org.append(node('bdi',employer(j)||'نام کارفرما اعلام نشده است'));
- org.append(document.createTextNode(' · '+j.city+' · '+presence(j)));title.append(h,org);top.append(title,saveBtn(j));wrap.append(top);
+ org.append(document.createTextNode(' · '));
+ const cityTag=node('bdi',j.city);cityTag.dir='auto';org.append(cityTag,document.createTextNode(' · '+presence(j)));
+ title.append(h,org);top.append(title,saveBtn(j));wrap.append(top);
+ if(r.role&&query&&typeof matchMeter==='function'){
+  const meter=matchMeter(r);
+  const mWrap=node('div',null,'kc-meter kc-meter--'+meter.level);
+  const pctText=fa(meter.percent)+'٪ پوشش شواهد'+(meter.reqTotal>0?' · '+fa(meter.reqMatched)+' از '+fa(meter.reqTotal)+' الزام':'');
+  mWrap.append(node('span',pctText,'kc-meter-text'));
+  const bar=node('span',null,'kc-meter-bar');bar.setAttribute('aria-hidden','true');
+  const fill=node('span',null,'kc-meter-fill');fill.style.width=meter.percent+'%';
+  bar.append(fill);mWrap.append(bar);wrap.append(mWrap)
+ }
+ const meta=node('div',null,'kc-meta');
+ if(j.compensation)meta.append(node('span',payPillText(j),'kc-pay-pill'));
+ const wm=present(j);if(wm&&modes[wm])meta.append(node('span',modes[wm],'kc-meta-pill'));
+ if(j.requirements?.employmentType&&types[j.requirements.employmentType])meta.append(node('span',types[j.requirements.employmentType],'kc-meta-pill'));
+ const directLabel=j.applyOnBoard?'صفحهٔ استخدام شرکت':j.employerDisclosed===false?'پروژهٔ فریلنسری':'درخواست مستقیم کارفرما';
+ meta.append(node('span',directLabel,'kc-meta-pill'+(j.applyOnBoard||j.employerDisclosed!==false?' kc-meta-pill--direct':'')));
+ wrap.append(meta);
  if(r.role)wrap.append(node('p',reason(r),'why'));
- const line=node('p',[j.source,'بررسی '+when(j.checkedAt),j.postedAt?'انتشار '+when(j.postedAt):'انتشار نامشخص'].join(' · '),'source');
+ const skillsRow=node('div',null,'kc-skills');
+ if(r.role&&query){
+  const hitList=[...new Set([...(r.reqHit||[]),...(r.hit||[])])].slice(0,4);
+  for(const s of hitList){
+   const pill=node('span',null,'kc-skill kc-skill--hit');
+   const bdi=node('bdi',s);bdi.dir='auto';pill.append(document.createTextNode('✓ '),bdi);skillsRow.append(pill)
+  }
+  for(const s of (r.reqGap||[]).slice(0,2)){
+   const pill=node('span',null,'kc-skill kc-skill--gap');
+   const bdi=node('bdi',s);bdi.dir='auto';pill.append(document.createTextNode('نیاز به شاهد: '),bdi);skillsRow.append(pill)
+  }
+ }else{
+  const browseSkills=[...new Set([...(j.requiredSkills||[]),...(j.skills||[]),...(j.preferredSkills||[])])].filter(s=>typeof s==='string'&&s.trim()).slice(0,5);
+  for(const s of browseSkills){
+   const pill=node('span',null,'kc-skill kc-skill--neutral');
+   const bdi=node('bdi',s);bdi.dir='auto';pill.append(bdi);skillsRow.append(pill)
+  }
+ }
+ if(skillsRow.children.length)wrap.append(skillsRow);
  if(j.freshness?.refreshDelayed)wrap.append(node('p','تازه‌سازی این منبع عقب افتاده است. وضعیت آگهی را بررسی کن.','error'));
- if(j.requirements?.employmentType)wrap.append(node('span',types[j.requirements.employmentType]||'','badge'));
- if(j.compensation)wrap.append(node('p',salary(j),'hint'));wrap.append(line);
+ const srcLine=node('p',null,'source');
+ const srcBdi=node('bdi',j.source);srcBdi.dir='auto';
+ srcLine.append(srcBdi,document.createTextNode(' · بررسی '+when(j.checkedAt)+(j.postedAt?' · انتشار '+when(j.postedAt):'')));
+ wrap.append(srcLine);
  const row=node('div',null,'row foot'),a=vacancyLink(j);
  const intro=act('پیام معرفی',j,()=>openTool(j,true),'kc-intro');
  row.append(intro,a);
@@ -1269,9 +1776,15 @@ function paint(){
  }
  for(const k of keys.filter(k=>prefs[k])){
   const label=names[k]+(prefs[k+'mode']==='prefer'?' ترجیحی':prefs[k+'mode']==='must'?' ضروری':'')+(typeof prefs[k]==='string'?' · '+(stages[prefs[k]]||modes[prefs[k]]||types[prefs[k]]||prefs[k]):'');
-  $('chips').append(button(label+' ×',()=>{if(k==='role'){clearSuggestion();clearReviewDrafts(false)}delete prefs[k];if(k==='city')prefs.explicitCity=false;if(k==='remote')prefs.explicitRemote=false;filtersFrom(prefs);paint()}))
+  const chip=button(label+' ×',()=>{if(k==='role'){clearSuggestion();clearReviewDrafts(false)}delete prefs[k];if(k==='city')prefs.explicitCity=false;if(k==='remote')prefs.explicitRemote=false;filtersFrom(prefs);paint()});
+  chip.setAttribute('aria-label','حذف شرط '+label);$('chips').append(chip)
+ }
+ if(onlyWithPay){
+  const chip=button('فقط حقوق‌دار ×',()=>{onlyWithPay=false;$('haspay').checked=false;paint()});
+  chip.setAttribute('aria-label','حذف شرط فقط حقوق‌دار');$('chips').append(chip)
  }
  msg('total',fa(rendered.length)+' از '+fa(jobs.length));
+ renderInsights();
  $('more').hidden=rendered.length<=max;
  if(!rendered.length){
   const blank=node('section',null,'box'),active=!!$('chips').children.length;
@@ -1283,8 +1796,10 @@ function paint(){
 }
 on('more',()=>{const old=max;max+=5;paint();const h=$('list').children[old]?.querySelector('h3');if(h){h.tabIndex=-1;h.focus()}});
 
-
-function place(next){
+// View switching & browser history (pushState keeps pathname+search untouched)
+try{history.replaceState({kcView:'start'},'',location.pathname+location.search)}catch{}
+function place(next,opts={}){
+ const push=opts.push!==false&&next!==showing;
  discovery.cancel();
  if(next==='start'){clearSuggestion();discovery.preview()}
  if(showing==='coach'&&next!=='coach'){coach.close();coaching=null}
@@ -1293,7 +1808,18 @@ function place(next){
  if(next==='start'&&!$('linkwrap').hidden)linkedTool.refresh();
  showing=next;
  for(const id of ['start','alt','results','stage','coach'])$(id).hidden=id!==(['saved','history','compare'].includes(next)?'alt':next);
+ if(push){try{history.pushState({kcView:next},'',location.pathname+location.search)}catch{}}
 }
+window.addEventListener('popstate',e=>{
+ const target=e.state?.kcView||'start';
+ if(showing==='stage'&&target!=='stage')workspace.close();
+ if(target==='results'&&(modeView==='start'||(!query&&!prefs.role&&!jobs.length))){place('start',{push:false});return}
+ if(target==='coach'||target==='stage'){place(previous==='results'?'results':'start',{push:false});if(showing==='results')paint();return}
+ place(target,{push:false});stats();
+ if(target==='results'){paint();requestAnimationFrame(()=>window.scrollTo(0,prevScroll))}
+ else if(['saved','history','compare'].includes(target)){renderAlt();focus('alttitle')}
+ else window.scrollTo(0,0)
+});
 function showPrimary(){
  showFilters(false);place('results');paint();window.scrollTo(0,0);$('heading').focus({preventScroll:true})
 }
@@ -1304,7 +1830,7 @@ function remember(){
  if(showing==='results'||showing==='start'){previous=showing;prevScroll=scrollY;prevFocus=document.activeElement}
 }
 function back(){
- workspace.close();place(previous);stats();
+ workspace.close();place(previous,{push:false});try{history.replaceState({kcView:previous},'',location.pathname+location.search)}catch{}stats();
  if(previous==='results')paint();
  requestAnimationFrame(()=>{prevFocus?.focus?.({preventScroll:true});window.scrollTo(0,prevScroll)})
 }
@@ -1328,35 +1854,41 @@ function decision(box,rows){
  titles.append(node('th','فرصت شغلی'));
  for(const j of ordered){
   const cell=node('th');cell.scope='col';
-  cell.append(node('bdi',j.title),node('p',employer(j)||'کارفرما اعلام نشده','sub'));
+  const tBdi=node('bdi',j.title);tBdi.dir='auto';
+  const orgP=node('p',null,'sub'),cBdi=node('bdi',employer(j)||'کارفرما اعلام نشده');cBdi.dir='auto';orgP.append(cBdi);
+  cell.append(tBdi,orgP);
   cell.append(act('حذف از مقایسه',j,()=>{selection=selection.filter(id=>id!==j.saveKey);renderAlt();stats();focus('alttitle')},'kc-uncompare'));
   titles.append(cell)
  }
  heads.append(titles);table.append(heads,body);frame.append(table);
- function add(label,read){
+ function add(label,read,isolate=false){
   const line=node('tr'),head=node('th',label);head.scope='row';line.append(head);
   const values=records.map(r=>read(r.j,r));
   if(new Set(values).size===1)line.className='same';
-  for(const value of values){const td=node('td',value||'نامشخص',!value?'kc-unknown':'');line.append(td)}
+  for(const value of values){
+   const td=node('td',null,!value?'kc-unknown':'');
+   if(value&&isolate){const b=node('bdi',value);b.dir='auto';td.append(b)}else td.textContent=value||'نامشخص';
+   line.append(td)
+  }
   body.append(line)
  }
  const show=a=>a?.length?a.join('، '):'';
- add('شهر',j=>j.city);add('حضور',j=>presence(j));add('نوع قرارداد',j=>types[j.requirements?.employmentType]);
+ add('شهر',j=>j.city,true);add('حضور',j=>presence(j));add('نوع قرارداد',j=>types[j.requirements?.employmentType]);
  add('حقوق',j=>salary(j));add('سطح',(j,r)=>stages[r.jl||j.requirements?.seniority]);
  add('سابقهٔ لازم',j=>Number.isFinite(j.requirements?.minYears)?fa(j.requirements.minYears)+' سال':'');
- add('الزام آگهی',j=>show([...j.requiredSkills,...j.alternativeSkillGroups.map(g=>g.join(' یا '))]));
- add('امتیاز مثبت',j=>show(j.preferredSkills));
+ add('الزام آگهی',j=>show([...j.requiredSkills,...j.alternativeSkillGroups.map(g=>g.join(' یا '))]),true);
+ add('امتیاز مثبت',j=>show(j.preferredSkills),true);
  if(query&&modeView==='matches'){
   add('دلیل پیشنهاد',(j,r)=>r.role?reason(r):'');
-  add('مهارت مشترک',(j,r)=>show(r.hit));
-  add('نیاز به شاهد',(j,r)=>show(r.reqGap)||(r.reqHit?.length?'الزام بی‌شاهد ثبت نشده':''));
+  add('مهارت مشترک',(j,r)=>show(r.hit),true);
+  add('نیاز به شاهد',(j,r)=>show(r.reqGap)||(r.reqHit?.length?'الزام بی‌شاهد ثبت نشده':''),true);
   add('تعارض صریح',(j,r)=>show(r.conflicts)||'تعارضی شناسایی نشد');
   add('ترجیحات برآورده‌شده',(j,r)=>show(r.good));
   add('ترجیحات بدون اطلاعات',(j,r)=>show(r.unknown))
  }
  add('انتشار',j=>j.postedAt?when(j.postedAt):'');
  add('آخرین بررسی',j=>when(j.checkedAt));add('مهلت',j=>j.expiresAt?when(j.expiresAt):'');
- add('منبع',j=>j.source);
+ add('منبع',j=>j.source,true);
  const last=node('tr'),first=node('th','اقدام');first.scope='row';last.append(first);
  for(const j of ordered){
   const td=node('td'),links=node('div',null,'comparelinks');
@@ -1432,7 +1964,10 @@ function renderAlt(){
  if(view==='compare'){decision(box,rows);return}
  for(const j of rows){
   if(view==='history'){
-   const line=node('div',null,'box');line.append(node('h3',j.title),node('p',j.company+' · '+dismissed.get(j.saveKey)),act('بازگرداندن',j,()=>{dismissed.delete(j.saveKey);persist(rejects,dismissed);renderAlt();stats()}));box.append(line)
+   const line=node('div',null,'box');
+   const h=node('h3',j.title);h.dir='auto';
+   const meta=node('p',null);const cBdi=node('bdi',j.company);cBdi.dir='auto';meta.append(cBdi,document.createTextNode(' · '+dismissed.get(j.saveKey)));
+   line.append(h,meta,act('بازگرداندن',j,()=>{dismissed.delete(j.saveKey);persist(rejects,dismissed);renderAlt();stats()}));box.append(line)
   }else box.append(card(search.find(x=>x.j.saveKey===j.saveKey)||{j},true))
  }
 }
@@ -1442,19 +1977,43 @@ function openTool(j,direct=false){remember();place('stage');workspace.open(j,dir
 on('desk',()=>openTool());
 on('wipe',()=>{
  if(!confirm('متن‌ها، نشان‌ها، بازخوردها و همهٔ پیگیری‌ها و جست‌وجوهای ذخیره‌شده روی این دستگاه پاک شوند؟'))return;
- const removed=forgetProfile();daily.reset();workspace.close();workspace.reset();pins.clear();dismissed.clear();
- try{localStorage.removeItem(spaces);localStorage.removeItem(rejects)}catch{}
- clearResume();stats();home();notice(!removed?'خلاصهٔ محلی حذف نشد. دسترسی مرورگر به حافظه را بررسی کن.':'اطلاعات این صفحه پاک شد. فایل‌های دانلودشده جداگانه باقی می‌مانند.')
+ const removed=forgetProfile();deleteLocalProfile(false);daily.reset();workspace.close();workspace.reset();pins.clear();dismissed.clear();
+ try{localStorage.removeItem(spaces);localStorage.removeItem(rejects);localStorage.removeItem(themeKey)}catch{}
+ applyTheme('system');clearResume();stats();home();notice(!removed?'خلاصهٔ محلی حذف نشد. دسترسی مرورگر به حافظه را بررسی کن.':'اطلاعات این صفحه پاک شد. فایل‌های دانلودشده جداگانه باقی می‌مانند.')
 });
 on('inspect',()=>{
  resetReview();
  const title=$('outsiderole').value.trim(),body=$('outside').value.trim(),must=splitSkills($('outsidemust').value);
  if(!title||!query){msg('report','عنوان آگهی و رزومه لازم است.');return}
- const p=profile(query,prefs.role||'',baseProfile.edited?{skills:baseProfile.skills}:{}),terms=analyzeProfile(body+' '+title).skills;
+ const p=profile(query,prefs.role||'',editedProfileOpts()),terms=analyzeProfile(body+' '+title).skills;
  const matches=terms.filter(k=>p.has(k)),missing=must.filter(k=>!p.has(k)),overlap=[...skillsOf(asWords(title)).keys()].some(k=>p.roles.has(k));
  msg('report',[baseProfile.extraction?'خواندن فایل نیاز به بازبینی دارد. نبود شاهد در متن به معنی نداشتن مهارت نیست.':'',(overlap?'عنوان با حوزهٔ رزومه هم‌خوان است.':'برای نزدیکی عنوان شاهد قطعی نداریم.'),'مهارت مشترک · '+[...new Set(matches.concat(must.filter(k=>p.has(k))))].join('، '),must.length?'الزام بی‌شاهد · '+(missing.join('، ')||'موردی نیست'):'مهارت‌های الزامی را جداگانه مشخص کن.'].join(' '));
  externalReview=showReview($('reviewexternal'),{title,description:body,requiredSkills:must,external:true},null);
 });
+function hydrateFromURL(){
+ if(hydratedFromURL)return;
+ hydratedFromURL=true;
+ const sp=new URLSearchParams(location.search);
+ const known=['role','city','remote','mode','level','contract','must','haspay','sort','all'];
+ if(!known.some(k=>sp.get(k)))return;
+ if(showing!=='start'||query||userInput())return;
+ const next={};
+ const role=(sp.get('role')||'').trim().slice(0,100);
+ if(role){next.role=role;next.rolemode='must'}
+ const city=(sp.get('city')||'').trim().slice(0,70);
+ if(city){next.city=city;next.citymode='prefer';next.explicitCity=true}
+ const mode=sp.get('mode')||'';if(Object.hasOwn(modes,mode)){next.mode=mode;next.modemode='prefer'}
+ const level=sp.get('level')||'';if(Object.hasOwn(stages,level)){next.level=level;next.levelmode='prefer'}
+ const contract=sp.get('contract')||'';if(Object.hasOwn(types,contract)){next.contract=contract;next.contractmode='prefer'}
+ const must=(sp.get('must')||'').trim().slice(0,90);if(must)next.must=must;
+ if(sp.get('remote')==='1'){next.remote=true;next.explicitRemote=true}
+ if(sp.get('haspay')==='1')onlyWithPay=true;
+ const s=sp.get('sort')||'';if(['score','newest','salary'].includes(s))sortMode=s;
+ prefs=next;
+ modeView=sp.get('all')==='1'||!role?'all':'matches';
+ baseProfile=role?{edited:true,skills:[],role:'',targetOnly:true}:{};
+ filtersFrom(prefs);showPrimary()
+}
 function accept(list){
  jobs.length=0;for(const j of list)if(fresh(j))jobs.push(j);
  const cities=[...new Set(jobs.map(j=>j.city).filter(c=>c&&c!=='شهر نامشخص'))].sort((a,b)=>a.localeCompare(b,'fa'));
@@ -1462,6 +2021,7 @@ function accept(list){
  $('city').replaceChildren(new Option('همهٔ شهرها',''),...cities.map(c=>new Option(c,c)));$('places').replaceChildren(...cities.map(c=>new Option(c,c)));
  if(old&&!cities.includes(old))$('city').append(new Option(old,old));$('city').value=old;
  stats();msg('info',jobs.length?fa(jobs.length)+' آگهی · تازه‌ترین بررسی '+when(new Date(Math.max(...jobs.map(j=>Date.parse(j.checkedAt)))).toISOString()):'');
+ hydrateFromURL();
  if(showing==='results'||previous==='results'&&showing!=='start')paint();else if(showing==='saved')renderAlt();
  workspace.refresh()
 }
@@ -1495,11 +2055,13 @@ const daily=createDaily({container:$('daily'),getProfile:featureProfile,getTarge
 const linkedTool=createLinkedIn({container:$('linkextra'),getAddress:currentAddress,getText:()=>$('text').value,readResume,
  setText(s,{ownerLinks=[],preserveOwner=false}={}){
   if(reader||!s.trim()||s.length>200000){notice(reader?'تا پایان خواندن فایل صبر کن.':'متن را کوتاه کن.');return false}
-  if(!preserveOwner&&withoutLinks($('text').value)&&!confirm('خلاصهٔ تأییدشده جایگزین متن دستی قبلی شود؟'))return false;
-  const prior=preserveOwner?extractAddresses($('text').value):[];
+  const prevText=$('text').value,prevOwners=[...owners.text],hadText=!preserveOwner&&!!withoutLinks(prevText);
+  const prior=preserveOwner?extractAddresses(prevText):[];
   if(!preserveOwner)resetLinked();
   owners.text=[...new Set([...owners.text,...prior,...ownerLinks,...extractAddresses(s)].filter(v=>typeof v==='string'))];
-  $('text').value=s;toggleText(true);changed();syncProfile();checkOwner();return true
+  $('text').value=s;toggleText(true);changed();syncProfile();checkOwner();
+  if(hadText)notice('خلاصهٔ تأییدشده جایگزین متن دستی قبلی شد.',()=>{$('text').value=prevText;owners.text=prevOwners;changed();syncProfile();checkOwner()});
+  return true
  }
 });
 let coaching=null;
@@ -1510,8 +2072,9 @@ const coach=createCoach({container:$('coach'),hasSource:()=>!!coaching?.text,
   if(!coaching)return;
   const {text,profile,sampleMode}=coaching;
   const {skills,...settings}=value;
-  const p={...profile,edited:true,skills,role:profile.role||'',remoteOnly:false};
-  const confirmed={...settings,explicitCity:!!settings.city,remote:false,explicitRemote:false,strict:!!coaching.previous.strict};
+  const mustRemote=settings.mode==='remote'&&settings.modemode==='must';
+  const p={...profile,edited:true,skills,role:profile.role||'',remoteOnly:mustRemote};
+  const confirmed={...settings,explicitCity:!!settings.city,remote:mustRemote,explicitRemote:mustRemote,strict:!!coaching.previous.strict};
   begin(text||skills.join('، ')||settings.role,p,sampleMode,confirmed)
  }
 });
@@ -1527,8 +2090,8 @@ function openCoach(){
    if(!sourceReady())return;
    if(!analysis)syncProfile();
    profile=getProfile();text=intake.text();
-    if(!text){msg('error','یک بخش رزومه را کامل کن یا متن اولیه را برگردان.');return}
-    if(!validYears(profile))return;
+   if(!text){msg('error','یک بخش رزومه را کامل کن یا متن اولیه را برگردان.');return}
+   if(!validYears(profile))return;
    profile.extraction=sourceReview()
   }
  }

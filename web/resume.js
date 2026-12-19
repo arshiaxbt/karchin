@@ -55,8 +55,20 @@ const resumeReader = (() => {
   // archive, parse arbitrary profile fields or import connections/messages.
   function fields(source) {
     if (source.length > 1500000 || source.includes('\0')) fail('csv');
-    const first = source.split(/\r?\n/, 1)[0];
-    const sep = first.includes('\t') ? '\t' : first.includes(';') ? ';' : ',';
+    let headerQuoted = false, tabs = 0, semis = 0, commas = 0;
+    for (let i = 0; i < source.length; i++) {
+      const ch = source[i];
+      if (ch === '"') {
+        if (headerQuoted && source[i + 1] === '"') i++;
+        else headerQuoted = !headerQuoted;
+      } else if (!headerQuoted) {
+        if (ch === '\n' || ch === '\r') break;
+        if (ch === '\t') tabs++;
+        else if (ch === ';') semis++;
+        else if (ch === ',') commas++;
+      }
+    }
+    const sep = tabs > 0 && tabs >= semis && tabs >= commas ? '\t' : semis > commas ? ';' : ',';
     let row = [], cell = '', quoted = false;
     const records = [];
     for (let i = 0; i <= source.length; i++) {
@@ -162,8 +174,9 @@ const resumeReader = (() => {
       if (next > end) fail('damaged');
       const raw = entryName(p + 46, u16(p + 28));
       if (/[\0\\]|^\/|^[a-z]:|(?:^|\/)\.\.?(?:\/|$)/i.test(raw)) fail('archive');
-      const key = raw === 'word/document.xml' ? raw : raw.split('/').pop().toLowerCase();
-      if (!raw.startsWith('__MACOSX/') && ['word/document.xml', 'skills.csv', 'positions.csv', 'profile.csv'].includes(key)) {
+      const docxXml = /^word\/(?:document|(?:header|footer)[^/]*)\.xml$/i.test(raw);
+      const key = docxXml ? raw.toLowerCase() : raw.split('/').pop().toLowerCase();
+      if (!raw.startsWith('__MACOSX/') && (docxXml || ['skills.csv', 'positions.csv', 'profile.csv'].includes(key))) {
         if (entries.has(key)) fail('archive');
         entries.set(key, { p, raw });
       }
@@ -174,8 +187,10 @@ const resumeReader = (() => {
       const method = u16(p + 10), size = u32(p + 24), compressed = u32(p + 20);
       const local = u32(p + 42);
       if (size > cap) fail('too_long');
+      if (local + 30 > bytes.length || local + 30 > directory) fail('damaged');
       if (u16(p + 8) & 1 || u16(local + 6) & 1) fail('archive_locked');
       if (u32(local) !== 0x04034b50 || u16(local + 8) !== method ||
+          local + 30 + u16(local + 26) > directory ||
           entryName(local + 30, u16(local + 26)) !== raw) fail('damaged');
       const start = local + 30 + u16(local + 26) + u16(local + 28);
       if (start + compressed > directory || ![0, 8].includes(method)) fail('damaged');
@@ -203,25 +218,41 @@ const resumeReader = (() => {
       return data;
     }
     if (entries.has('word/document.xml')) {
-      const xml = decode(await extract(entries.get('word/document.xml'), 6000000), 'damaged');
-      if (/<!DOCTYPE|<!ENTITY/i.test(xml)) fail('damaged');
-      const doc = new DOMParser().parseFromString(xml, 'application/xml');
-      if (doc.querySelector('parsererror') || doc.documentElement.localName !== 'document') fail('damaged');
-      const ns = doc.documentElement.namespaceURI;
-      const parts = [];
-      let length = 0;
-      const walker = doc.createTreeWalker(doc.documentElement, 1);
-      while (walker.nextNode()) {
-        const node = walker.currentNode;
-        if (node.namespaceURI !== ns) continue;
-        if (node.localName === 't' && node.childElementCount) fail('damaged');
-        const value = node.localName === 't' ? node.textContent :
-          node.localName === 'tab' ? ' ' : ['br', 'cr', 'p'].includes(node.localName) ? '\n' : '';
-        if ((length += value.length) > maxChars + 1) fail('too_long');
-        if (value) parts.push(value);
+      let totalLength = 0;
+      const parseWordXml = async (entry, rootTag) => {
+        const xml = decode(await extract(entry, 6000000), 'damaged');
+        if (/<!DOCTYPE|<!ENTITY/i.test(xml)) fail('damaged');
+        const doc = new DOMParser().parseFromString(xml, 'application/xml');
+        if (doc.querySelector('parsererror') || doc.documentElement.localName !== rootTag) fail('damaged');
+        const ns = doc.documentElement.namespaceURI;
+        const parts = [];
+        const walker = doc.createTreeWalker(doc.documentElement, 1);
+        while (walker.nextNode()) {
+          const node = walker.currentNode;
+          if (node.namespaceURI !== ns) continue;
+          if (node.localName === 't' && node.childElementCount) fail('damaged');
+          const value = node.localName === 't' ? node.textContent :
+            node.localName === 'tab' ? ' ' : ['br', 'cr', 'p'].includes(node.localName) ? '\n' : '';
+          if ((totalLength += value.length) > maxChars + 1) fail('too_long');
+          if (value) parts.push(value);
+        }
+        return { doc, text: parts.join('') };
+      };
+      const headers = [...entries.keys()].filter(k => /^word\/header[^/]*\.xml$/i.test(k)).sort().slice(0, 20);
+      const footers = [...entries.keys()].filter(k => /^word\/footer[^/]*\.xml$/i.test(k)).sort().slice(0, 20);
+      const chunks = [];
+      for (const hKey of headers) {
+        const { text: ht } = await parseWordXml(entries.get(hKey), 'hdr');
+        if (ht.trim()) chunks.push(ht.trim());
       }
-      const text = parts.join('');
-      if (!text.trim() && doc.getElementsByTagNameNS('*', 'drawing').length) fail('scanned');
+      const main = await parseWordXml(entries.get('word/document.xml'), 'document');
+      if (main.text.trim()) chunks.push(main.text);
+      for (const fKey of footers) {
+        const { text: ft } = await parseWordXml(entries.get(fKey), 'ftr');
+        if (ft.trim()) chunks.push(ft.trim());
+      }
+      const text = chunks.join('\n');
+      if (!text.trim() && main.doc.getElementsByTagNameNS('*', 'drawing').length) fail('scanned');
       return { text, format: 'docx' };
     }
     if (!entries.has('skills.csv') && !entries.has('positions.csv')) fail('archive');

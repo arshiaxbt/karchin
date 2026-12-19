@@ -127,14 +127,19 @@ function kcCompanySignals({profile={},target='',matches=[],jobs=[],employer,now=
   }).slice(0,3)
 }
 
-function kcDailyCalendar(now=Date.now()) {
+function kcDailyCalendar(now=Date.now(), origin='https://karchin.arshiaxbt.workers.dev/') {
   const stamp=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'')
   const tomorrow=Date.parse(kcIranDay(now))+kcDayMs
+  let safeUrl='https://karchin.arshiaxbt.workers.dev/'
+  try{
+    const u=new URL(String(origin||''))
+    if((u.protocol==='https:'||u.protocol==='http:')&&!u.username&&!u.password)safeUrl=u.origin+'/'
+  }catch{}
   // Iran has UTC+03:30 year-round. No account, address, job or query in file.
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Karchin//Daily//FA',
     'BEGIN:VEVENT','UID:daily-'+stamp(tomorrow)+'@karchin','DTSTAMP:'+stamp(now),
     'DTSTART:'+stamp(tomorrow+330*60000),'DURATION:PT10M','RRULE:FREQ=DAILY;COUNT=30',
-    'SUMMARY:مرور گزیدهٔ روز کارچین','URL:https://karchin.arshiaxbt.workers.dev/',
+    'SUMMARY:مرور گزیدهٔ روز کارچین','URL:'+safeUrl,
     'CLASS:PRIVATE','TRANSP:TRANSPARENT','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY',
     'DESCRIPTION:مرور گزیدهٔ روز کارچین','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n')
 }
@@ -181,7 +186,8 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
     catch{notice?.('دسترسی به حافظهٔ مرورگر برای پاک کردن سابقه ممکن نشد.');return false}
   }
   function calendar(){
-    const file=new Blob([kcDailyCalendar()],{type:'text/calendar;charset=utf-8'})
+    const pageOrigin=typeof location!=='undefined'&&/^https?:$/i.test(location.protocol)?location.origin+'/':undefined
+    const file=new Blob([kcDailyCalendar(Date.now(),pageOrigin)],{type:'text/calendar;charset=utf-8'})
     const url=URL.createObjectURL(file)
     const link=el('a');link.href=url;link.download='karchin-daily.ics'
     link.click()
@@ -197,7 +203,31 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
     for(const [id,t] of seen)if(now-t>=30*kcDayMs)seen.delete(id)
     if(seen.size!==oldSize)persist()
     const picks=kcDailyPicks(matches,seen,now)
-    const signals=kcCompanySignals({matches,jobs,employer,profile:getProfile?.(),target:getTarget?.(),now})
+    const profile=getProfile?.(),targetText=getTarget?.()
+    const signals=kcCompanySignals({matches,jobs,employer,profile,target:targetText,now})
+    const activeEmployers=[]
+    if(!signals.length&&jobs.length){
+      const displayed=new Set(matches.map(r=>r.j.saveKey))
+      const queryWords=kcDailyText(targetText||profile?.role).split(' ').filter(w=>w.length>1)
+      const skillWords=(profile?.skills||[]).map(s=>kcDailyText(s)).filter(Boolean)
+      const terms=[...new Set([...queryWords,...skillWords])]
+      const byCompany=new Map()
+      for(const j of jobs){
+        if(!kcDailyLive(j,now)||displayed.has(j.saveKey)||j.employerDisclosed===false)continue
+        const name=employer(j)
+        if(!name)continue
+        if(terms.length){
+          const hay=' '+kcDailyText([j.title,...(j.skills||[]),...(j.requiredSkills||[]),...(j.preferredSkills||[])].join(' '))+' '
+          if(!terms.some(t=>hay.includes(' '+t+' ')))continue
+        }
+        const normKey=kcDailyText(name).replace(/^شرکت /,'').replace(/ /g,'')
+        if(!normKey)continue
+        const existing=byCompany.get(normKey)||{company:name,count:0,sampleTitle:j.title,sampleUrl:j.url,city:j.city||''}
+        existing.count++
+        byCompany.set(normKey,existing)
+      }
+      activeEmployers.push(...[...byCompany.values()].sort((a,b)=>b.count-a.count).slice(0,3))
+    }
     const head=el('h3','گزیدهٔ '+showDate(now)+' به وقت ایران')
     head.tabIndex=-1
     const cards=el('div');cards.setAttribute('data-daily','picks')
@@ -241,7 +271,21 @@ function createDaily({container,getMatches,getJobs,employer,notice,openJob,getPr
         el('p','انتشار '+showDate(s.date)+' · نمایش تا '+showDate(Date.parse(s.date)+89*kcDayMs),'muted'),a)
       leads.append(b)
     }
-    if(!signals.length)leads.append(el('p','در گزیدهٔ خبرها نشانهٔ تازه و مرتبطی نداریم.'))
+    if(!signals.length&&activeEmployers.length){
+      leads.append(el('p','شرکت‌های فعال در حوزهٔ مرتبط در فهرست امروز','muted'))
+      for(const item of activeEmployers){
+        const b=el('div','','box')
+        b.append(el('strong',item.company),
+          el('p',item.count.toLocaleString('fa-IR')+' آگهی فعال در فهرست امروز'+(item.city?' · '+item.city:'')),
+          el('p','نمونهٔ آگهی · '+item.sampleTitle,'muted'))
+        if(/^https:\/\/[^/\s]+/i.test(item.sampleUrl)){
+          const a=el('a','مشاهدهٔ آگهی در '+item.company+' ↗','minor')
+          a.href=item.sampleUrl;a.target='_blank';a.rel='noopener noreferrer';a.referrerPolicy='no-referrer'
+          b.append(a)
+        }
+        leads.append(b)
+      }
+    }else if(!signals.length)leads.append(el('p','در گزیدهٔ خبرها نشانهٔ تازه و مرتبطی نداریم.'))
     const timer=el('details','','extra')
     timer.append(el('summary','یادآور اختیاری تقویم'),el('p','از فردا هر روز ساعت ۹ صبح تهران، به مدت ۳۰ روز. فایل فقط زمان و لینک عمومی کارچین را دارد. برای لغو، رویدادهای تکراری را از تقویم حذف کن.','muted'),
       button('دریافت فایل تقویم','calendar',calendar))

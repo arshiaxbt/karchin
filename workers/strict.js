@@ -23,7 +23,11 @@ function strictRoleURL(row, raw) {
 }
 
 function strictClosed(text) {
-  return /منقضی|غیر\s*فعال|تکمیل ظرفیت|بسته شده|مهلت .*تمام|no longer accepting|closed|expired|disabled/i.test(text)
+  return /منقضی|غیر\s*فعال|تکمیل ظرفیت|بسته شده|مهلت(?:\s+\S+){0,4}\s+تمام(?!\s*وقت)|no longer accepting|closed|expired|disabled/i.test(text)
+}
+
+function strictBodyClosed(text) {
+  return /منقضی|غیر\s*فعال|تکمیل ظرفیت|بسته شده|مهلت(?:\s+\S+){0,4}\s+تمام(?!\s*وقت)|no longer accepting|(?<![a-z-])(?:closed|expired)(?![a-z-])|(?:\b(?:position|job|role|application|applications|form)\s+(?:is\s+|has\s+been\s+)?disabled\b)/i.test(text)
 }
 
 function currentEmployerIndex(row, doc, allowed) {
@@ -67,7 +71,7 @@ function strictApplicationLink(row, html, target) {
 function strictLiveForm(doc, title, apply) {
   const html = doc.replace(/<(script|style|template)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, '')
   const body = strictRoleText(html)
-  if (strictClosed(body) || /<base\b|\sformaction\s*=/i.test(html)) return false
+  if (strictBodyClosed(body) || /<base\b|\sformaction\s*=/i.test(html)) return false
   const repeatsTitle = body.includes(title)
   // A role-specific form can omit the role in its visible heading. Only a
   // single same-route POST with the full ATS field set may then corroborate
@@ -128,7 +132,7 @@ async function currentEmployerDetail(row, doc, href, ts, { allowed, read, extrac
     /<h2\b[^>]*>([\s\S]{1,460}?)<\/h2>/i
   const heading = strictRoleText(html.match(primary)?.[1])
   if (!title || title !== heading || /talent pool|بانک رزومه|درخواست عمومی/i.test(title) ||
-      strictClosed(strictRoleText(html))) return
+      strictBodyClosed(strictRoleText(html))) return
   const apply = strictApplicationLink(row, html, target)
   if (!apply || !allowed(apply.pathname) || !allowed(new URL(row.url).pathname)) return
   const wait = pause || (() => new Promise(resolve => setTimeout(resolve, 2600)))

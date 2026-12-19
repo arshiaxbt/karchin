@@ -7,7 +7,20 @@ const marketCatalog = [
   ['quera', 'https://quera.org/magnet/jobs', /^\/magnet\/jobs\/[a-zA-Z0-9_-]+$/, 'quera.org'],
   ['jobvision', 'https://jobvision.ir/', /^\/jobs\/[0-9]+$/, null],
   ['divar', 'https://divar.ir/', /^\/v\/[a-zA-Z0-9_-]+$/, null],
-  ['ponisha', 'https://ponisha.ir/search/projects', /^\/project\/[0-9]+$/, null]
+  ['ponisha', 'https://ponisha.ir/search/projects', /^\/project\/[0-9]+$/, null],
+  ['karboom', 'https://karboom.io/jobs', /^\/jobs\/[a-z0-9]{4,16}(?:\/[^/?#]+)?\/?$/i, 'karboom.io'],
+  ['e-estekhdam', 'https://www.e-estekhdam.com/', /^\/[^/?#]+\/?$/, 'www.e-estekhdam.com'],
+  ['iranestekhdam', 'https://iranestekhdam.ir/', /^\/[^/?#]+\/?$/, 'iranestekhdam.ir'],
+  ['karbord', 'https://karbord.io/jobs', /^\/jobs\/[0-9]+\/?$/, 'karbord.io'],
+  ['parscoders', 'https://parscoders.com/project', /^\/project\/[0-9]+(?:\/[^/?#]+)?\/?$/, 'parscoders.com'],
+  ['anjammidam', 'https://anjammidam.com/projects', /^\/projects?\/[^/?#]+\/?$/, 'anjammidam.com'],
+  ['freelancito', 'https://freelancito.com/projects', /^\/projects?\/[^/?#]+\/?$/, 'freelancito.com'],
+  ['jobiva', 'https://jobiva.ir/jobs', /^\/jobs\/[^/?#]+\/?$/, 'jobiva.ir'],
+  ['kardix', 'https://kardix.com/jobs', /^\/jobs\/[^/?#]+\/?$/, 'kardix.com'],
+  ['estekhdamsho', 'https://estekhdamsho.com/jobs', /^\/(?:jobs|job)\/[^/?#]+\/?$/, 'estekhdamsho.com'],
+  ['hamikar', 'https://hamikar.ir/jobs', /^\/jobs\/[^/?#]+\/?$/, 'hamikar.ir'],
+  ['sheypoor', 'https://www.sheypoor.com/s/iran/jobs', /^\/v\/[a-zA-Z0-9_-]+$/, null],
+  ['hrbox', 'https://hrbox.ir/', /^\/jobs\/[^/?#]+\/?$/, null]
 ]
 function marketConfig(row, env) {
   if (row?.method !== 'market' || !['pending','validated','failed'].includes(row.status)) return null
@@ -27,8 +40,9 @@ function marketConfig(row, env) {
     const { url, token } = JSON.parse(env.KC_PARTNER_FEEDS)[name]
     const parsed = new URL(url)
     const domain = new URL(root).hostname
+    const allowedHosts = [domain, 'api.' + domain, ...(domain.startsWith('www.') ? ['api.' + domain.slice(4)] : [])]
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port ||
-        ![domain, 'api.' + domain].includes(parsed.hostname) ||
+        !allowedHosts.includes(parsed.hostname) ||
         parsed.search || parsed.hash || !/^\/[a-zA-Z0-9_.\/-]{2,230}$/.test(parsed.pathname) ||
         typeof token !== 'string' || !/^[\x21-\x7e]{8,4096}$/.test(token)) return null
     return { name, root, path, partner: parsed.href, host: parsed.hostname, token }
@@ -41,7 +55,8 @@ async function marketRead(config, allowed, fetcher, input, options = {}) {
   const url = new URL(input)
   if (url.protocol !== 'https:' || url.hostname !== config.host || url.password ||
       url.username || url.port || url.hash || config.partner && url.href !== config.partner) throw Error('origin')
-  const headers = { 'User-Agent': 'KarchinBot/1.0 (public job metadata)', Accept: options.text ? 'text/html' : 'application/json' }
+  const accept = options.rss ? 'application/rss+xml, application/xml;q=0.9, text/html;q=0.8' : options.text ? 'text/html' : 'application/json'
+  const headers = { 'User-Agent': 'KarchinBot/1.0 (public job metadata)', Accept: accept }
   if (config.partner) {
     headers.Authorization = 'Bearer ' + config.token
   } else {
@@ -141,7 +156,7 @@ function marketCards(config, source, items, ts, dep) {
         dest.hash || dest.search || dest.href.length > 1800 || /%(?:2f|5c|00|3a|25)/i.test(dest.pathname) ||
         !config.path.test(dest.pathname)) continue
     const title = clean(card.title,170)
-    const freelance = ['karlancer','ponisha'].includes(config.name)
+    const freelance = ['karlancer','ponisha','parscoders','anjammidam','freelancito'].includes(config.name)
     const company = freelance ? 'پروژهٔ فریلنسری · کارفرمای نامشخص' : clean(card.company,110)
     const city = clean(card.city,70)
     if (!company || !title || !dep.validTitle(title) ||
@@ -155,7 +170,7 @@ function marketCards(config, source, items, ts, dep) {
     const skills = Array.isArray(card.skills) ? card.skills.slice(0,32).map(t => clean(t,60)).filter(Boolean) : []
     const mode = ['remote','hybrid','onsite'].includes(card.mode) ? card.mode : null
     const meta = { title, url, skills, datePosted:posted, workplace:mode, employmentType:clean(card.employment,60) }
-    if (card.pay && config.name === 'irantalent') meta.baseSalary = card.pay
+    if (card.pay && (config.name === 'irantalent' || config.partner)) meta.baseSalary = card.pay
     const facts = dep.factual({ title,url },'',meta,basis,true)
     if (freelance || company === 'کارفرمای محرمانه') facts.employerDisclosed = false
     rows.set(url,{id:source+':market:'+dep.hash(url), source, title, company, city, url, posted, expires, skills:facts.skills, mode, basis, facts})
@@ -197,7 +212,7 @@ async function marketRouter(env, config, ts, dep, page, progress) {
       if (response.status===429) { await response.body?.cancel(); throw Error('guest_throttled') }
       if ([401,403].includes(response.status)) { await response.body?.cancel(); throw Error('guest_denied') }
       return await marketResponse(response, 500000, true)
-    } catch (e) { throw Error(['guest_denied','guest_throttled'].includes(e.message) ? e.message : 'guest_unavailable') }
+    } catch (e) { throw Error(['guest_denied','guest_throttled','oversize','publisher_network'].includes(e.message) ? e.message : 'guest_unavailable') }
   }
   return dep.marketGuest(name,{request,ts,page,progress})
 }
@@ -356,7 +371,7 @@ async function marketTurn(env,ts,dep,row,cfg) {
       const payload = JSON.stringify({source,page,rows:cards})
       if (new TextEncoder().encode(payload).length>1700000) throw Error('oversize')
       writes.push(
-        db.prepare('INSERT INTO monitor(id,data,ts) VALUES(?,?,?)').bind('marketRows:'+ts+':'+source,payload,ts),
+        db.prepare('INSERT OR REPLACE INTO monitor(id,data,ts) VALUES(?,?,?)').bind('marketRows:'+ts+':'+source,payload,ts),
         db.prepare('INSERT INTO sources(source,lastAttempt,lastSuccess) VALUES(?,?,?) ON CONFLICT(source) DO UPDATE SET lastAttempt=excluded.lastAttempt,lastSuccess=excluded.lastSuccess,error=NULL').bind(source,ts,ts))
     }
     const refreshed = cards.length && run.end!=='repeated'

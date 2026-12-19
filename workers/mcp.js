@@ -26,11 +26,15 @@ const mcpTools=[
  jobTool('fetch','Read one current vacancy by ID returned from search. Returns id, title, url, text and metadata.',['id'],['id'])
 ];
 const simpleObject=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const safeTech=/\b(?:asp|vb)\.net\b|\.(?:net)\b|\b(?:node|react|next|vue|nuxt|express|nest|three|d3)\.js\b|\b(?:socket|fly|deno)\.io\b|\b(?:vue|web|vite|astro)\.dev\b|\btailwind\.css\b/gi;
 function validFields(schema,args){
  if(!simpleObject(args)||!schema.required.every(k=>Object.hasOwn(args,k)))return false;
- const shortText=(v,rule)=>typeof v==='string'&&v.length<=rule.maxLength&&v.trim().length>=rule.minLength&&/[\p{L}\p{N}]/u.test(v)
-  &&!/[<>{}\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069@]|(?:https?:|www\.|[\w-]+\.(?:com|ir|net|org|io|dev)\b|linkedin|password|passcode|api[_ -]?key|bearer |sk-[a-z0-9]{12}|رزومه|شماره تماس|رمز عبور|ایمیل)/i.test(v)
-  &&!/(?:[0-9۰-۹٠-٩][ ().+\-]*){7}/.test(v)&&!/[a-z0-9_-]{33,}/i.test(v);
+ const shortText=(v,rule)=>{
+  if(typeof v!=='string'||v.length>rule.maxLength||v.trim().length<rule.minLength||!/[\p{L}\p{N}]/u.test(v))return false;
+  const domainChecked=v.replace(safeTech,' ');
+  return !/[<>{}\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069@]|(?:https?:|www\.|[\w-]+\.(?:com|ir|net|org|io|dev)\b|linkedin|password|passcode|api[_ -]?key|bearer |sk-[a-z0-9]{12}|رزومه|شماره تماس|رمز عبور|ایمیل)/i.test(domainChecked)
+   &&!/(?:[0-9۰-۹٠-٩][ ().+\-]*){7}/.test(v)&&!/[a-z0-9_-]{48,}/i.test(v);
+ };
  return Object.entries(args).every(([k,v])=>{
   if(!Object.hasOwn(schema.properties,k))return false;
   const rule=schema.properties[k];
@@ -51,7 +55,7 @@ function publicJobId(j){
 // Listing text is external data. Exclude conspicuous embedded directives before
 // either ranking or returning them. The tool has only a public GET capability.
 function publicToolRecord(record,memo) {
- const suspicious = /(?:ignore|disregard|override|forget)\b.{0,60}\b(?:instructions?|prompts?|rules?|previous|system)\b|(?:call|execute|invoke|run)\b.{0,40}\b(?:tool|command|function|script)\b|(?:system|developer)\s*:\s*|(?:دستور|قوانین).{0,50}(?:نادیده|فراموش|لغو)|(?:ابزار|فرمان).{0,40}اجرا کن|<\/?(?:script|iframe)\b/iu
+ const suspicious = /(?:ignore|disregard|override|forget)\b.{0,60}\b(?:instructions?|prompts?|rules?|previous|system)\b|(?:call|execute|invoke|run)\b.{0,40}\b(?:tool|command|function|script)\b|(?:system|developer)\s*:\s*(?:you are|ignore|disregard|override|forget|follow|execute|call|act as|دستور|نادیده)|(?:دستور|قوانین).{0,50}(?:نادیده|فراموش|لغو)|(?:ابزار|فرمان).{0,40}اجرا کن|<\/?(?:script|iframe)\b/iu
  const clean = value => {
   if(typeof value !== 'string')return false
   if(memo?.has(value))return memo.get(value)
@@ -76,8 +80,10 @@ function jobView(j,detail=false){
  const info={id:publicJobId(j),title:j.title,company:j.company,city:j.city||null,workMode:j.workMode||(j.remote===true?'remote':j.remote===false?'onsite':null),source:j.sourceName,url:j.url,applyOnBoard:j.applyOnBoard,lastSeen:j.lastSeen,postedAt:j.postedAt,expiresAt:j.expiresAt};
  // Retain the publisher's stated unit. An unknown period must never imply a monthly rate.
  const pay=j.compensation;
- info.compensation=pay&&Number.isFinite(pay.min)&&Number.isFinite(pay.max)&&pay.min>0&&pay.max>=pay.min&&['IRR','IRT','USD','EUR'].includes(pay.currency)?
-   {min:pay.min,max:pay.max,currency:pay.currency,period:['hour','day','week','month','year'].includes(pay.period)?pay.period:null}:null;
+ const min=Number.isFinite(pay?.min)&&pay.min>0&&pay.min<=1e15?pay.min:null;
+ const max=Number.isFinite(pay?.max)&&pay.max>0&&pay.max<=1e15?pay.max:null;
+ info.compensation=pay&&(min||max)&&(!min||!max||min<=max)&&['IRR','IRT','USD','EUR'].includes(pay.currency)?
+   {min,max,currency:pay.currency,period:['hour','day','week','month','year'].includes(pay.period)?pay.period:null}:null;
  info.employmentType=j.requirements?.employmentType||null;
  if(detail)Object.assign(info,{skillEvidence:(j.skillEvidence||[]).map(({skill,kind,source})=>({skill,kind,source})),freshness:j.freshness||null,description:j.description||null,keywords:j.skills,requirements:j.requirements||null,requiredSkills:j.requiredSkills||[],alternativeSkillGroups:j.alternativeSkillGroups||[],preferredSkills:j.preferredSkills||[]});
  return info
@@ -98,19 +104,29 @@ function jobRanking(name,args,records){
 // END SHARED RANKER
 
  const {role,skills=[],years,city,remoteOnly=false,limit=5,offset=0,query}=args;
- const place=city&&asLocation(city);
- const targetCity=place&&asLocation(Object.hasOwn(locations,place)?locations[place]:place);
- const eligible=records.filter(j=>(!remoteOnly||j.remote===true)&&(!place||asLocation(j.city)===targetCity));
+ const canonCity=v=>{const k=v?asLocation(v):'';return k?asLocation(Object.hasOwn(locations,k)?locations[k]:k):''};
+ const targetCity=city?canonCity(city):'';
+ const eligible=records.filter(j=>(!remoteOnly||j.remote===true)&&(!targetCity||canonCity(j.city)===targetCity));
  let rows;
  if(name==='match_jobs'){
   const cv=['Role '+role,...skills].join(', ');
   // Match on the browser's normalized evidence, return the original public IDs.
-  const originals = new Map();
+  const byKey = new Map();
   for (const record of eligible) {
-   const [j] = absorb({ jobs:[record] });
-   if (j) { jobs.push(j); originals.set(j, record) }
+   let u;
+   try { u = new URL(record.url); if (u.protocol !== 'https:' || u.password || u.username || u.port) continue } catch { continue }
+   if (!compact(record.title) || !compact(record.company)) continue;
+   const key = u.href.replace(/\/$/, '') + (record.applyOnBoard ? '|' + [record.company, record.title, record.city].map(clean).join('|') : '');
+   if (!byKey.has(key)) byKey.set(key, record);
   }
-  jobs.sort((a,b)=>Date.parse(b.checkedAt)-Date.parse(a.checkedAt));
+  const absorbed = absorb({ jobs: eligible });
+  jobs.push(...absorbed);
+  const originals = new Map();
+  for (const j of absorbed) {
+   const key = j.applyOnBoard ? j.saveKey : j.url.replace(/\/$/, '');
+   const rec = byKey.get(key);
+   if (rec) originals.set(j, rec);
+  }
   rows=rank(cv,role,{skills,years:years??null,remoteOnly,city:targetCity||''}).map(row=>({...row,j:originals.get(row.j)}));
  }else{
   const term=clean(query||'').trim();
@@ -159,7 +175,7 @@ async function mcpMessage(req){
  }finally{reader.releaseLock()}
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,size)))
 }
-async function mcpHandler(req,feed,ctx,origin){
+async function mcpHandler(req,feed,ctx,origin,mcpLimit){
  const headers=req.headers;
  if((headers.has('Origin')&&headers.get('Origin')!==origin)||headers.get('Sec-Fetch-Site')==='cross-site')return respond(null,403);
  if(req.method!=='POST')return respond(null,405,{Allow:'POST'});
@@ -167,8 +183,8 @@ async function mcpHandler(req,feed,ctx,origin){
  if(!/^application\/json(?:\s*;|$)/i.test(headers.get('Content-Type')||'')||!/^(?:identity)?$/i.test(headers.get('Content-Encoding')||''))return respond(null,415);
  if(headers.has('Accept')&&!/(?:^|,)\s*(?:application\/(?:json|\*)|\*\/\*)\s*(?:[,;]|$)/i.test(headers.get('Accept')))return respond(null,406);
  let id=null,version=headers.get('MCP-Protocol-Version')??legacy.at(-1);
- const response=(obj,status=200)=>respond(JSON.stringify({jsonrpc:'2.0',id,...obj}),status,{'Content-Type':'application/json; charset=utf-8'});
- const fail=(code,message,status=200,data)=>response({error:{code,message,...(data?{data}:{})}},status);
+ const response=(obj,status=200,extra={})=>respond(JSON.stringify({jsonrpc:'2.0',id,...obj}),status,{'Content-Type':'application/json; charset=utf-8',...extra});
+ const fail=(code,message,status=200,data,extra)=>response({error:{code,message,...(data?{data}:{})}},status,extra);
  const complete=result=>response({result:version===modern?{resultType:'complete',...result}:result});
  const bad=()=>fail(-32602,'Invalid parameters. Use only the documented job fields.');
  const toolError=message=>complete({isError:true,content:[{type:'text',text:message}]});
@@ -205,6 +221,11 @@ async function mcpHandler(req,feed,ctx,origin){
   return complete({tools:mcpTools})
  }
  if(method!=='tools/call')return fail(-32601,'Method not found',needed?404:200);
+ if(mcpLimit&&typeof mcpLimit.limit==='function'){
+  const limitKey=await digest('mcp:'+Math.floor(Date.now()/60000)+':'+(headers.get('CF-Connecting-IP')||'unknown'));
+  const grant=await mcpLimit.limit({key:limitKey});
+  if(grant?.success!==true)return fail(-32029,'Rate limit exceeded. Try again later.',429,undefined,{'Retry-After':'60'});
+ }
  const tool=mcpTools.find(t=>t.name===p.name);
  if(!tool||Object.keys(p).some(k=>!['name','arguments','_meta'].includes(k)))return bad();
  const args=p.arguments===undefined?{}:p.arguments;

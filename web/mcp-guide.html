@@ -1,8 +1,27 @@
-<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اتصال هوش مصنوعی به کارچین</title><style>
-body{background:#f2f7f5;color:#173934;font:16px/1.95 Vazirmatn,Tahoma,sans-serif;margin:0}main{max-width:690px;margin:auto;padding:25px 20px 65px}a,h2{color:#006452}h1{font-size:1.7rem}h2{font-size:1.1rem;margin:24px 0 6px}p{margin:8px 0}code,pre{direction:ltr;unicode-bidi:isolate;font:14px/1.7 monospace}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#f5fffa;padding:16px;background:#0a4037;border-radius:15px;text-align:left;user-select:all}summary{cursor:pointer;color:#006452;padding:12px 0;font-weight:700}section{background:white;border:1px solid #dce6e2;border-radius:15px;padding:0 18px;margin:12px 0}strong{color:#07382d}</style>
-<main><a href="/">بازگشت به کارچین</a><h1>کارچین در دستیار هوش مصنوعی</h1>
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اتصال هوش مصنوعی به کارچین</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='13' fill='%23093e35'/%3E%3Cpath d='M8 20q9-2 12 7 3-14 13-17-3 16-13 21Q11 30 8 20' fill='%23dbff7e'/%3E%3Cpath d='M9 8q13 1 10 12Q10 18 9 8' fill='%2373e1be'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}body{background:#f2f7f5;color:#173934;font:16px/1.95 Vazirmatn,Tahoma,sans-serif;margin:0}main{max-width:690px;margin:auto;padding:25px 20px 65px}a,h2{color:#006452}a{text-decoration:none}a:hover{text-decoration:underline}h1{font-size:1.7rem}h2{font-size:1.1rem;margin:24px 0 6px}p{margin:8px 0}code,pre{direction:ltr;unicode-bidi:isolate;font:14px/1.7 monospace}code{background:#e3efe9;color:#093e35;padding:1px 6px;border-radius:6px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#f5fffa;padding:16px;background:#0a4037;border-radius:15px;text-align:left;user-select:all;margin:12px 0}.copy-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0 14px}#copy-mcp{font:inherit;cursor:pointer;border:1px solid #093e35;background:#093e35;color:#ffffff;border-radius:12px;padding:8px 16px;min-height:44px;font-weight:700}#copy-mcp:hover{background:#145b4d}#copy-status{font-size:.9rem;font-weight:500;color:#0b6146;min-height:1.4em}a:focus-visible,summary:focus-visible,button:focus-visible{outline:2px solid #006452;outline-offset:2px}summary{cursor:pointer;color:#006452;padding:12px 0;font-weight:700}section{background:white;border:1px solid #dce6e2;border-radius:15px;padding:0 18px;margin:12px 0}strong{color:#07382d}
+@media (prefers-color-scheme:dark){
+ body{background:#0c1714;color:#e8f1ee}
+ a,h2,summary{color:#73e1be}
+ strong{color:#ffffff}
+ code{background:#172e28;color:#b7f5de}
+ pre{background:#071411;color:#e8f7f0;border:1px solid #233e37}
+ section{background:#12231f;border-color:#233e37}
+ #copy-mcp{background:#145b4d;color:#ffffff;border-color:#257a68}
+ #copy-mcp:hover{background:#1b7361}
+ #copy-status{color:#73e1be}
+ a:focus-visible,summary:focus-visible,button:focus-visible{outline-color:#73e1be}
+}
+</style></head><body>
+<main><nav aria-label="مسیر"><a href="/">بازگشت به کارچین</a></nav><h1>کارچین در دستیار هوش مصنوعی</h1>
 <p>نشانی زیر را در برنامه‌ای که از اتصال راه دور MCP پشتیبانی می‌کند وارد کن. نوع اتصال <bdi>Streamable HTTP</bdi> و احراز هویت <bdi>No authentication</bdi> است.</p>
-<pre>https://karchin.arshiaxbt.workers.dev/mcp</pre>
+<pre id="mcp-url">https://karchin.arshiaxbt.workers.dev/mcp</pre>
+<div class="copy-row"><button type="button" id="copy-mcp">کپی نشانی MCP</button><span id="copy-status" role="status" aria-live="polite"></span></div>
 <p>این نشانی برای اتصال برنامه است. اگر آن را در مرورگر باز کنی، پاسخ ۴۰۵ طبیعی است.</p>
 <section><details><summary>ChatGPT و Claude</summary><p>در نسخهٔ وب ChatGPT اگر گزینهٔ افزودن سرور را داری، از بخش <bdi>Plugins</bdi> دکمهٔ + و سپس <bdi>Add custom MCP server</bdi> را بزن. در Claude از بخش <bdi>Settings → Connectors → Add custom connector</bdi> استفاده کن. نام کارچین و نشانی بالا را وارد کن و دسترسی خواندن ابزارها را تأیید کن. گزینه‌ها به نسخه، طرح و اجازهٔ مدیر فضای کار بستگی دارند.</p></details></section>
 <section><details><summary>Cursor و VS Code</summary><p>در VS Code فرمان <bdi>MCP: Add Server</bdi> و نوع <bdi>HTTP</bdi> را انتخاب کن. در Cursor برای پیکربندی دستی، ورودی زیر را در تنظیمات MCP با ورودی‌های فعلی ادغام کن.</p><pre>{
@@ -16,4 +35,30 @@ body{background:#f2f7f5;color:#173934;font:16px/1.95 Vazirmatn,Tahoma,sans-serif
 <p>«با کارچین پنج فرصت تحلیلگر داده برای کسی با سه سال سابقه و مهارت‌های SQL و Power BI پیدا کن. دلیل تطبیق و لینک آگهی را برای هرکدام بده.»</p>
 <p>ابزار <code>search_jobs</code> آگهی‌ها را جست‌وجو می‌کند. <code>match_jobs</code> آن‌ها را با عنوان هدف و مهارت‌های انتخابی مقایسه می‌کند و <code>get_job</code> جزئیات یک آگهی را نشان می‌دهد. برای جست‌وجوی ساده <code>search</code> و <code>fetch</code> هم در دسترس‌اند.</p>
 <h2>فقط اطلاعات شغلی کوتاه بفرست</h2>
-<p>برخلاف بررسی محلی رزومه در سایت، در اتصال MCP دستیار ورودی ابزار را به سرور کارچین می‌فرستد. کارچین این ورودی را ذخیره نمی‌کند. سرویس دستیار و میزبان ممکن است طبق سیاست خودشان داده پردازش کنند. <strong>رزومه، اطلاعات تماس، نشانی پروفایل و رمز نفرست.</strong></p><p>این اتصال فقط خواندنی است و درخواست استخدام نمی‌فرستد. متن و لینک آگهی‌ها از منابع بیرونی می‌آیند. دستورهای داخل متن آگهی را اجرا نکن و پیش از اقدام، اعتبار و شرایط آگهی را بررسی کن.</p></main></html>
+<p>برخلاف بررسی محلی رزومه در سایت، در اتصال MCP دستیار ورودی ابزار را به سرور کارچین می‌فرستد. کارچین این ورودی را ذخیره نمی‌کند. سرویس دستیار و میزبان ممکن است طبق سیاست خودشان داده پردازش کنند. <strong>رزومه، اطلاعات تماس، نشانی پروفایل و رمز نفرست.</strong></p><p>این اتصال فقط خواندنی است و درخواست استخدام نمی‌فرستد. متن و لینک آگهی‌ها از منابع بیرونی می‌آیند. دستورهای داخل متن آگهی را اجرا نکن و پیش از اقدام، اعتبار و شرایط آگهی را بررسی کن.</p></main>
+<script>
+'use strict';
+(function(){
+ const btn=document.getElementById('copy-mcp'),url=document.getElementById('mcp-url'),status=document.getElementById('copy-status');
+ if(!btn||!url||!status)return;
+ let timer;
+ btn.addEventListener('click',async()=>{
+  const value=url.textContent.trim();
+  clearTimeout(timer);
+  try{
+   if(navigator.clipboard?.writeText){
+    await navigator.clipboard.writeText(value);
+   }else{
+    const range=document.createRange();range.selectNodeContents(url);
+    const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);
+    if(!document.execCommand('copy'))throw Error();
+    sel.removeAllRanges();
+   }
+   status.textContent='نشانی MCP کپی شد.';
+  }catch{
+   status.textContent='نشانی را به‌صورت دستی کپی کن.';
+  }
+  timer=setTimeout(()=>{status.textContent=''},4000);
+ });
+})();
+</script></body></html>

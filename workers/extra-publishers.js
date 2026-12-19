@@ -485,8 +485,9 @@ async function spareBoard(db,ts,since,dep){
  if (mark.ts>=since(25)) return
  const candidate=await db.prepare("SELECT * FROM registry WHERE id=132 AND method='employer' AND status IN ('validated','no_links','no_valid_posting','failed','queued','pending')").first()
  if (!candidate || candidate.url!==dep.approved.get(132)) return
- const claim=await db.prepare("UPDATE monitor SET ts=? WHERE id=? AND ts<? AND (SELECT count(*) FROM registry r JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND m.ts>=? AND json_extract(m.data,'$.stage')='verify')=37 AND (SELECT count(*) FROM monitor WHERE id GLOB 'render-slot:*' AND ts>=?)=37")
-   .bind(ts,key,since(25),since(23),since(24)).run()
+ const activeCando="(SELECT count(*) FROM registry WHERE method='cando' AND status IN ('validated','no_links','no_valid_posting','failed','queued','pending'))"
+ const claim=await db.prepare(`UPDATE monitor SET ts=? WHERE id=? AND ts<? AND ${activeCando}>0 AND (SELECT count(*) FROM registry r JOIN monitor m ON m.id='render:'||r.id WHERE r.method='cando' AND r.status IN ('validated','no_links','no_valid_posting','failed','queued','pending') AND m.ts>=? AND json_extract(m.data,'$.stage')='verify')=${activeCando} AND (SELECT count(*) FROM monitor WHERE id GLOB 'render-slot:*' AND ts>=?)=${activeCando} AND (SELECT count(*) FROM monitor WHERE id GLOB 'render-slot:*' AND ts>=?)<39`)
+   .bind(ts,key,since(25),since(23),since(24),since(24)).run()
  if (claim.meta?.changes===1) return candidate
 }
 
@@ -543,7 +544,17 @@ async function publisherRenderCycle(env,ts,dep) {
         raw += decoder.decode(chunk,{stream:true})
       }
       data=JSON.parse(raw+decoder.decode())
-    } else if (typeof response?.json==='function') data=await response.json()
+    } else if (typeof response?.json==='function') {
+      if (response?.ok === false) throw Error('unavailable')
+      if (typeof response?.text==='function') {
+        const raw=await response.text()
+        if (new TextEncoder().encode(raw).length>1300000) throw Error('oversize')
+        data=JSON.parse(raw)
+      } else {
+        data=await response.json()
+        if (new TextEncoder().encode(JSON.stringify(data)).length>1300000) throw Error('oversize')
+      }
+    }
     stage = 'verify'
     const cards=ordinary?publisherRenderedCards(row,data,dep):dep.spareCards(row,data,ts,allowed)
     const groups = Array.isArray(data)?data:data?.result
@@ -592,9 +603,9 @@ async function publisherVerifyProject(row,env,doc,ts,allowed,cards,dep) {
   const key='publisherProjects:'+row.id
   const info={state:'no-candidates',next:0}
   try {
-    const saved=await env.DB.prepare('SELECT data FROM monitor WHERE id=?').bind(key).first()
+    const saved=await env.DB.prepare('SELECT data,ts FROM monitor WHERE id=?').bind(key).first()
     const old=saved?JSON.parse(saved.data):{}
-    if (old.state==='denied') {info.state='denied';return}
+    if (old.state==='denied' && (!saved?.ts || Date.parse(ts) - Date.parse(saved.ts) < 7 * 86400000)) {info.state='denied';return}
     const candidates=publisherProjects(row,doc,ts,allowed,dep,true)
     info.available=candidates.length
     if (!candidates.length) return
@@ -675,9 +686,9 @@ async function publisherMore(row,env,doc,ts,allowed,cards,dep) {
   const key='publisherPages:'+row.id
   const info={initial:cards.length,next:2,extra:0,state:'first-page'}
   try {
-    const saved=await env.DB.prepare('SELECT data FROM monitor WHERE id=?').bind(key).first()
+    const saved=await env.DB.prepare('SELECT data,ts FROM monitor WHERE id=?').bind(key).first()
     const old=saved?JSON.parse(saved.data):{}
-    if (old.state==='denied') {info.state='denied';return}
+    if (old.state==='denied' && (!saved?.ts || Date.parse(ts) - Date.parse(saved.ts) < 7 * 86400000)) {info.state='denied';return}
     const head=pagination(doc)
     if (!head.pages.has(2) || head.last===1) return
     const page=Number.isSafeInteger(old.next) && old.next>=2 && old.next===old.page+1 &&

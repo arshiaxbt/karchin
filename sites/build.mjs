@@ -20,7 +20,8 @@ const response = await app.fetch(new Request('https://preview.example.org/'), {}
 if (!response.ok) throw Error('Cannot read the public page from the assembled Worker')
 const page = (await response.text())
   .replace(/<html\b/i, '<html data-kc-sites="true"')
-  .replace(/@import\s+url\(['"]https:\/\/fonts\.googleapis\.com[^)]+\);?/g, '')
+  .replace(/@import\s+url\(['"]https:\/\/fonts\.googleapis\.com[^)]+\);?/gi, '')
+  .replace(/<link\b[^>]*fonts\.(?:googleapis|gstatic)\.com[^>]*>\s*/gi, '')
   .replace('href="/mcp-guide"', 'href="https://karchin.arshiaxbt.workers.dev/mcp-guide" rel="noopener noreferrer"')
 if (!page.includes('data-kc-sites="true"') || !page.includes('id="kc-start"') ||
     /data-kc-(?:linkedin|semantic|discover)="enabled"|__Host-karchin-admin|KC_SESSION_KEY|OWNER_DB/.test(page)) {

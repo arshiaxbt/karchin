@@ -1,6 +1,28 @@
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>مدیریت کارچین</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='13' fill='%23093e35'/%3E%3Cpath d='M8 20q9-2 12 7 3-14 13-17-3 16-13 21Q11 30 8 20' fill='%23dbff7e'/%3E%3Cpath d='M9 8q13 1 10 12Q10 18 9 8' fill='%2373e1be'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f2f7f5;color:#17342e;font:16px/1.8 Vazirmatn,Tahoma,Arial,sans-serif}main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,36px)}h1,h2,p{margin:0}h1{font-size:1.55rem}h2{font-size:1.2rem}header,.row,.filters{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}button,select,input,a{font:inherit;color:inherit;border:1px solid #c7dbd3;padding:8px 13px;border-radius:12px;min-height:44px;background:white;max-width:100%}button,a,select{cursor:pointer}input{flex:1 1 210px;min-width:140px}a{color:#006953;text-decoration:none}button:hover,a:hover{background:#e1f8ef}button:disabled{opacity:.5}.action{background:#093e35;color:white}.action:hover{background:#145b4d}section,.stat{background:white;border:1px solid #d7e6df;border-radius:20px;padding:clamp(12px,2vw,24px);margin:18px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,48%),1fr));gap:10px;margin:18px 0}.stat{margin:0}.stat strong{display:block;font-size:1.7rem}small,.hint,.stat{font-size:.89rem;color:#4c635f}strong,.stat strong{color:#183e33}#sources{max-height:62vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px;margin-top:12px}.src{background:#f6f9f8;padding:14px;border-radius:14px;overflow-wrap:anywhere}.ok,.warn{font-size:.85rem;border-radius:8px;display:inline-block;background:#daf6e9;color:#0b6146;padding:2px 8px}.warn{background:#fff0cf;color:#874409}.filters{margin:14px 0}.job{padding:13px 0;border-top:1px solid #e3eee9;overflow-wrap:anywhere;gap:10px}.job>div{flex:1 1 200px}#count{margin:6px 0}#note{margin:10px 0}#paging{justify-content:center;margin-top:14px}form{margin:0}.detail{font-size:.83rem;color:#754609}</style></head>
+:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;background:#f2f7f5;color:#17342e;font:16px/1.8 Vazirmatn,Tahoma,Arial,sans-serif}main{max-width:1100px;margin:auto;padding:clamp(12px,3vw,36px)}h1,h2,p{margin:0}h1{font-size:1.55rem}h2{font-size:1.2rem}header,.row,.filters{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}button,select,input,a{font:inherit;color:inherit;border:1px solid #c7dbd3;padding:8px 13px;border-radius:12px;min-height:44px;background:white;max-width:100%}button,a,select{cursor:pointer}input{flex:1 1 210px;min-width:140px}a{color:#006953;text-decoration:none}button:hover,a:hover{background:#e1f8ef}button:disabled{opacity:.5}button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid #006953;outline-offset:2px}.action{background:#093e35;color:white}.action:hover{background:#145b4d}section,.stat{background:white;border:1px solid #d7e6df;border-radius:20px;padding:clamp(12px,2vw,24px);margin:18px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,48%),1fr));gap:10px;margin:18px 0}.stat{margin:0}.stat strong{display:block;font-size:1.7rem}small,.hint,.stat{font-size:.89rem;color:#4c635f}strong,.stat strong{color:#183e33}#sources{max-height:62vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:10px;margin-top:12px}.src{background:#f6f9f8;padding:14px;border-radius:14px;overflow-wrap:anywhere}.ok,.warn{font-size:.85rem;border-radius:8px;display:inline-block;background:#daf6e9;color:#0b6146;padding:2px 8px}.warn{background:#fff0cf;color:#874409}.filters{margin:14px 0}.job{padding:13px 0;border-top:1px solid #e3eee9;overflow-wrap:anywhere;gap:10px}.job>div{flex:1 1 200px}#count{margin:6px 0}#note{margin:10px 0}#paging{justify-content:center;margin-top:14px}form{margin:0}.detail{font-size:.83rem;color:#754609}
+@media (prefers-color-scheme:dark){
+ body{background:#0c1714;color:#e8f1ee}
+ button,select,input,a{background:#162b26;border-color:#2e4f46;color:#e8f1ee}
+ a{color:#73e1be}
+ button:hover,a:hover{background:#1d3831}
+ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline-color:#73e1be}
+ .action{background:#145b4d;color:#ffffff;border-color:#257a68}
+ .action:hover{background:#1b7361}
+ section,.stat{background:#12231f;border-color:#233e37}
+ small,.hint,.stat{color:#a5bfb7}
+ strong,.stat strong{color:#e8f1ee}
+ .src{background:#0f1d1a;border:1px solid #223c35}
+ .ok{background:#123d2f;color:#8ef0c8}
+ .warn{background:#3e2910;color:#ffd28a}
+ .job{border-top-color:#233e37}
+ .detail{color:#f0c47a}
+}
+</style></head>
 <body><main><header><h1>مدیریت کارچین</h1><div class="row"><a href="/">سایت عمومی</a><a href="/admin/password">تغییر رمز</a><form action="/admin/logout" method="post"><button>خروج امن</button></form></div></header>
 <div class="row"><p class="hint" id="note" role="status">در حال دریافت وضعیت آگهی‌ها…</p><button id="refresh" class="action">دریافت آخرین وضعیت</button></div>
 <div class="stats" id="stats"></div>

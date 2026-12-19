@@ -25,8 +25,29 @@ software developer|توسعه دهنده نرم افزار
 programmer|برنامه نویس
 ios developer|برنامه نویس ios|توسعه دهنده آی او اس|برنامه نویس آی او اس|توسعه دهنده ios
 mobile developer|برنامه نویس موبایل|توسعه دهنده موبایل|موبایل دولوپر
-frontend developer|توسعه دهنده فرانت اند
-backend developer|توسعه دهنده بک اند|بک اند دولوپر
+frontend developer|فرانت اند|توسعه دهنده فرانت اند
+backend developer|بک اند|توسعه دهنده بک اند|بک اند دولوپر
+full stack|فول استک
+android|اندروید
+devops|دواپس|دوآپس|دو اپس
+qa|تست نرم افزار|تضمین کیفیت نرم افزار
+scrum master|اسکرام
+ux designer|طراح تجربه کاربری|تجربه کاربری
+ui designer|رابط کاربری
+human resources|منابع انسانی|سرمایه انسانی
+recruiter|جذب و استخدام|کارشناس جذب
+content writer|تولید محتوای متنی|محتوا
+seo|سئو
+social media|شبکه های اجتماعی|سوشال مدیا|ادمین اینستاگرام
+salesperson|فروشنده|فروش
+telephone sales|فروش تلفنی
+customer support|پشتیبانی مشتریان|پشتیبان مشتریان|کارشناس پشتیبانی
+marketing|بازاریابی|مارکتینگ
+growth marketing|بازاریابی رشد
+performance marketing|پرفورمنس مارکتینگ
+logistics|لجستیک|زنجیره تامین|زنجیره تأمین
+cybersecurity|امنیت سایبری|امنیت اطلاعات
+technical support|پشتیبانی فنی|پشتیبان فنی
 network engineer|مهندس شبکه
 network specialist|کارشناس شبکه
 network administrator|مدیر شبکه
@@ -176,7 +197,6 @@ function corpusTexts(records) {
   for (const job of records) {
     if (!(Date.parse(job.lastSeen) > now - 86400000) ||
         (job.expiresAt && !(Date.parse(job.expiresAt) > now))) continue
-    ++total
     // Include occupations outside the known role vocabulary. Public title
     // only, no body, contact, employer or instructions as embedding inputs.
     const title = safe(job.title, 220).normalize('NFKC')
@@ -188,6 +208,7 @@ function corpusTexts(records) {
     row.requiredSkills=job.requiredSkills
     const text = semanticDictionary.publicTerms(row)
     if (!text) continue
+    ++total
     if (!keys.has(text)) keys.set(text,[])
     keys.get(text).push(job.id)
   }
@@ -333,6 +354,7 @@ async function corpusRows(db,keys,withData,visit,state) {
     // During a rolling upgrade the first scheduled invocation may not
     // have migrated the database yet.
     if (!/no such table/i.test(String(e.message))) throw e
+    if (state) { state.missingTable = true; return }
     return sourceRows(db,keys,withData,visit)
   }
   if (!pages.length && withData) return sourceRows(db,keys,withData,visit)
@@ -354,14 +376,29 @@ async function corpusRows(db,keys,withData,visit,state) {
   }
 }
 
-async function buildCorpus(env) {
-  if (!corpusAvailable(env)) return
-  const db = env.KC_INDEX
+const semanticTablesReady = new WeakSet()
+async function ensureSemanticTables(db) {
+  if (semanticTablesReady.has(db)) return
   await db.prepare('CREATE TABLE IF NOT EXISTS kc_bge_m3_v1(term TEXT PRIMARY KEY, vec TEXT NOT NULL, norm REAL NOT NULL, created INTEGER NOT NULL) WITHOUT ROWID').run()
   await db.prepare('CREATE TABLE IF NOT EXISTS kc_bge_pack_v1(page INTEGER PRIMARY KEY, terms TEXT NOT NULL, payload TEXT NOT NULL)').run()
   await db.prepare('CREATE TABLE IF NOT EXISTS kc_bge_state_v1(id INTEGER PRIMARY KEY, generation INTEGER NOT NULL, swept INTEGER NOT NULL)').run()
   await db.prepare('INSERT OR IGNORE INTO kc_bge_state_v1 VALUES(1,0,0)').run()
-  const {results}=await db.prepare('SELECT generation,swept FROM kc_bge_state_v1 WHERE id=1').all()
+  semanticTablesReady.add(db)
+}
+
+async function buildCorpus(env) {
+  if (!corpusAvailable(env)) return
+  const db = env.KC_INDEX
+  await ensureSemanticTables(db)
+  let results
+  try {
+    ({results}=await db.prepare('SELECT generation,swept FROM kc_bge_state_v1 WHERE id=1').all())
+  } catch(e) {
+    if (!/no such table/i.test(String(e.message))) throw e
+    semanticTablesReady.delete(db)
+    await ensureSemanticTables(db)
+    ;({results}=await db.prepare('SELECT generation,swept FROM kc_bge_state_v1 WHERE id=1').all())
+  }
   const state={...results[0],count:0}
   const {keys}=corpusTexts(publicData(await readFeed(env,'jobs')).jobs)
   if (!keys.size) return
@@ -369,6 +406,12 @@ async function buildCorpus(env) {
   const active=[...keys.keys()]
   const returning=[]
   await corpusRows(db,keys,false,row=>keys.delete(row.term),state)
+  if (state.missingTable) {
+    state.missingTable=false
+    semanticTablesReady.delete(db)
+    await ensureSemanticTables(db)
+    await corpusRows(db,keys,false,row=>keys.delete(row.term),state)
+  }
   if (keys.size) await sourceRows(db,keys,false,row=>{
     returning.push(row.term)
     keys.delete(row.term)

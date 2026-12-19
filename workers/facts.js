@@ -8,9 +8,39 @@ function jobLines(raw) {
  .replace(/&(?:nbsp|zwnj|amp);/ig,' ').split(/\n/).map(x=>normalizeFacts(x.replace(/^\s*[-#*•]+\s*/,'').replace(/\*\*/g,''))).filter(x=>x&&x.length<1300).slice(0,250);
 }
 function skillTerms(s){
- const words=s.match(/(?<![a-z0-9_])(?:python|golang|go|cnc|r(?!\s*&\s*d)|java(?:script)?|typescript|node\.?js|react(?:\.js)?|next\.?js|vue(?:\.js)?|angular|django|flask|html|css|linux|bash|aws|azure|git(?:lab|hub|flow)?|power\s?bi|excel|word|office|sql|postgresql|oracle|mysql|mongodb|redis|docker|kubernetes|tcp\/ip|tls|dns|https|kafka|rabbitmq|ceph|ansible|saltstack|prometheus|grafana|elk|ci\/cd|machine learning|data science|pytorch|tensorflow|pandas|nlp|figma|ui|ux|seo|crm|clv|csat|kpi|churn|retention|accounting|financial modeling|reporting|forecasting|negotiation|php|laravel|swift|kotlin|android|c\+\+|c#|\.net|jira)(?![a-z0-9_])/gi)||[];
- for(const [rx,k] of [[/لینوکس/,'linux'],[/پایتون/,'python'],[/گولنگ/,'golang'],[/اکسل/,'excel'],[/آفیس/,'office'],[/داکر/,'docker'],[/کوبرنتیز/,'kubernetes'],[/یادگیری ماشین/,'machine learning'],[/تحلیل داده/,'تحلیل داده'],[/(?:مدل سازی|مدلسازی) مالی/,'مدل‌سازی مالی'],[/گزارشگری مالی/,'گزارشگری مالی'],[/ارزش گذاری/,'ارزش‌گذاری'],[/صورت های مالی/,'تحلیل صورت‌های مالی'],[/حسابداری/,'حسابداری'],[/خزانه داری/,'خزانه‌داری'],[/تامین مالی/,'تأمین مالی'],[/فروش/,'فروش'],[/پشتیبانی فنی/,'پشتیبانی فنی'],[/بازاریابی/,'بازاریابی'],[/مذاکره/,'مذاکره'],[/عیب یابی/,'عیب‌یابی'],[/شبکه/,'شبکه'],[/مستندسازی/,'مستندسازی'],[/برنامه نویسی/,'برنامه‌نویسی'],[/توسعه برنامه های دسکتاپ/,'desktop development'],[/سمت کلاینت/,'client-side development']])if(rx.test(s))words.push(k);
- return [...new Set(words.map(k=>k.toLowerCase()==='go'?'golang':k.toLowerCase().replace('powerbi','power bi')))].slice(0,18);
+ const en=String(s||'').replace(/\b(?:(?:to|let['’]?s|on\s+the|ready\s+to|good\s+to|way\s+to)\s+go|go(?:[- ]to|\s+(?:live|ahead|through|beyond|back|out|up|down|forward|over|off|wrong|right)))\b/gi,' ');
+ const words=en.match(/(?<![a-z0-9_])(?:machine learning|deep learning|data science|financial modeling|spring boot|react native|jetpack compose|google sheets|sql server|a\/b testing|socket\.io|power\s?bi|powerpoint|javascript|typescript|postgresql|kubernetes|microservices|saltstack|prometheus|terraform|playwright|illustrator|solidworks|salesforce|asp\.net|next\.?js|nest\.?js|express\.?js|three\.?js|node\.?js|react(?:\.js)?|vue(?:\.js)?|nuxt(?:\.js)?|tailwind|wordpress|photoshop|indesign|autocad|mikrotik|fortigate|metabase|rabbitmq|selenium|jenkins|grafana|airflow|tableau|flutter|fastapi|graphql|ansible|android|mongodb|oracle|python|golang|devops|docker|django|gitlab|github|gitflow|sqlite|mssql|mysql|redis|kafka|spark|numpy|flask|linux|bash|azure|swift|kotlin|laravel|angular|pytorch|tensorflow|pandas|rails|rust|ruby|scrum|vmware|excel|office|word|html|css|aws|git|sql|cnc|tcp\/ip|tls|dns|https|ceph|elk|ci\/cd|llm|rag|etl|dax|ios|nlp|figma|jira|php|sap|seo|crm|clv|csat|kpi|churn|retention|accounting|reporting|forecasting|negotiation|c\+\+|c#|\.net|(?<!-)go(?![a-z0-9_-])|qa|ui|ux|(?<![a-z0-9_#-])c(?![a-z0-9_+#-]|(?:\.[a-z]))|r(?!\s*&\s*d))(?![a-z0-9_])/gi)||[];
+ const normMap={go:'golang',powerbi:'power bi',nextjs:'next.js',nestjs:'nest.js',expressjs:'express.js',threejs:'three.js',nodejs:'node.js',reactjs:'react.js',vuejs:'vue.js',nuxtjs:'nuxt','nuxt.js':'nuxt'};
+ for(const [rx,k] of [
+  [/لینوکس/,'linux'],[/پایتون/,'python'],[/گولنگ/,'golang'],[/اکسل/,'excel'],[/آفیس/,'office'],
+  [/داکر/,'docker'],[/کوبرنتی[زس]/,'kubernetes'],[/یادگیری ماشین/,'machine learning'],[/یادگیری عمیق/,'deep learning'],
+  [/پاور[ ‌]?بی[ ‌]?آی/,'power bi'],[/فلاتر/,'flutter'],[/لاراول/,'laravel'],[/جنگو/,'django'],
+  [/ری[ ‌]?اکت/,'react'],[/وردپرس/,'wordpress'],[/فتوشاپ/,'photoshop'],[/فیگما/,'figma'],[/اتوکد/,'autocad'],
+  [/تحلیل داده/,'تحلیل داده'],[/(?:مدل[ ‌]?سازی|مدلسازی) مالی/,'مدل‌سازی مالی'],[/گزارشگری مالی/,'گزارشگری مالی'],
+  [/گزارش[ ‌]?گیری/,'گزارش‌گیری'],[/ارزش[ ‌]?گذاری/,'ارزش‌گذاری'],[/صورت[ ‌]?های مالی/,'تحلیل صورت‌های مالی'],
+  [/حسابداری/,'حسابداری'],[/حسابرسی داخلی/,'حسابرسی داخلی'],[/کنترل داخلی/,'کنترل داخلی'],
+  [/بهای تمام[ ‌]?شده/,'بهای تمام‌شده'],[/مغایرت[ ‌]?(?:گیری[ ‌]?)?بانکی/,'مغایرت‌گیری بانکی'],
+  [/دفترداری|دفتر[ ‌]?داری/,'دفترداری'],[/ثبت اسناد حسابداری/,'ثبت اسناد حسابداری'],
+  [/سپیدار/,'سپیدار'],[/همکاران سیستم/,'همکاران سیستم'],[/حقوق و دستمزد/,'حقوق و دستمزد'],
+  [/مالیات/,'مالیات'],[/ارزش افزوده/,'ارزش افزوده'],[/خزانه[ ‌]?داری/,'خزانه‌داری'],
+  [/ت[اأ]مین مالی/,'تأمین مالی'],[/انبارداری/,'انبارداری'],[/کنترل موجودی/,'کنترل موجودی'],
+  [/زنجیره ت[اأ]مین/,'زنجیره تأمین'],[/خرید و تدارکات/,'خرید و تدارکات'],[/کنترل کیفیت/,'کنترل کیفیت'],
+  [/مونتاژ/,'مونتاژ'],[/جوشکاری/,'جوشکاری'],[/ماشین[ ‌]?کاری/,'ماشینکاری'],[/نقشه[ ‌]?خوانی/,'نقشه‌خوانی'],
+  [/منابع انسانی/,'منابع انسانی'],[/جذب و استخدام/,'جذب و استخدام'],[/مصاحبه شغلی/,'مصاحبه شغلی'],
+  [/مدیریت پروژه/,'مدیریت پروژه'],[/مدیریت محصول/,'مدیریت محصول'],[/دیجیتال مارکتینگ/,'دیجیتال مارکتینگ'],
+  [/بازاریابی دیجیتال/,'بازاریابی دیجیتال'],[/سئو/,'سئو'],[/تولید محتوا/,'تولید محتوا'],
+  [/شبکه[ ‌]?های اجتماعی/,'شبکه‌های اجتماعی'],[/اینستاگرام/,'اینستاگرام'],[/تدوین وید[یئ]?و/,'تدوین ویدئو'],
+  [/پشتیبانی مشتریان/,'پشتیبانی مشتریان'],[/پشتیبانی مشتری(?![ا])/,'پشتیبانی مشتری'],[/پشتیبانی فنی/,'پشتیبانی فنی'],
+  [/تجربه کاربری/,'تجربه کاربری'],[/رابط کاربری/,'رابط کاربری'],[/پژوهش کاربر/,'پژوهش کاربر'],
+  [/پروتوتایپ/,'پروتوتایپ'],[/سیستم طراحی/,'سیستم طراحی'],[/دیزاین سیستم/,'دیزاین سیستم'],
+  [/طراحی گرافیک/,'طراحی گرافیک'],[/تست نرم[ ‌]?افزار/,'تست نرم‌افزار'],
+  [/فروش تلفنی/,'فروش تلفنی'],[/فروش حضوری/,'فروش حضوری'],[/فروش سازمانی/,'فروش سازمانی'],
+  [/فروش/,'فروش'],[/توسعه کسب[ ‌]?و[ ‌]?کار/,'توسعه کسب‌وکار'],[/تحقیقات بازار/,'تحقیقات بازار'],
+  [/بازاریابی/,'بازاریابی'],[/مذاکره/,'مذاکره'],[/عیب[ ‌]?یابی/,'عیب‌یابی'],
+  [/شبکه/,'شبکه'],[/مستندسازی/,'مستندسازی'],[/برنامه[ ‌]?نویسی/,'برنامه‌نویسی'],
+  [/توسعه برنامه[ ‌]?های دسکتاپ/,'desktop development'],[/سمت کلاینت/,'client-side development']
+ ])if(rx.test(s))words.push(k);
+ return [...new Set(words.map(k=>{const l=k.toLowerCase();return normMap[l]||l}))].slice(0,25);
 }
 
 function salaryFacts(value){
@@ -18,7 +48,9 @@ function salaryFacts(value){
  const m=text.match(/(?:حقوق(?: پیشنهادی| ثابت| پایه)?|دستمزد|salary)\s*[:：]?\s*(?:(ماهانه|سالانه|روزانه|ساعتی|هفتگی)\s*[:：]?\s*)?(?:بین|از)?\s*(\d{1,12}(?:\.\d{1,2})?)\s*(میلیون|هزار)?\s*(?:(?:تا|و|[-–])\s*(\d{1,12}(?:\.\d{1,2})?)\s*(میلیون|هزار)?)?\s*(تومان|تومن|ریال|irr\b|irt\b|usd\b|eur\b)(?:\s*(?:در |\/)?(ماهانه|سالانه|روزانه|ساعتی|هفتگی|ماه|سال|روز|هفته|ساعت|month|year|week|day|hour))?/);
  if(!m)return null;
  const mul=x=>x==='میلیون'?1e6:x==='هزار'?1e3:1;
- const min=Number(m[2])*mul(m[3]||m[5]),max=m[4]?Number(m[4])*mul(m[5]||m[3]):min;
+ const rawMin=Number(m[2])*mul(m[3]||m[5]),rawMax=m[4]?Number(m[4])*mul(m[5]||m[3]):rawMin;
+ if(!Number.isFinite(rawMin)||!Number.isFinite(rawMax)||rawMin>Number.MAX_SAFE_INTEGER||rawMax>Number.MAX_SAFE_INTEGER)return null;
+ const min=Math.round(rawMin),max=Math.round(rawMax);
  const currency=({تومن:'IRT',تومان:'IRT',ریال:'IRR'})[m[6]]||m[6].toUpperCase();
  const span=m[1]||m[7],period=!span?null:/ماه|month/.test(span)?'month':/سال|year/.test(span)?'year':/هفت|week/.test(span)?'week':/ساعت|hour/.test(span)?'hour':'day';
  if(!Number.isSafeInteger(min)||!Number.isSafeInteger(max)||min<=0||max<min||(/^IR/.test(currency)&&min<1000))return null;
@@ -46,7 +78,17 @@ function addPostingLabels(skills, raw, meta, job) {
    for(const word of skillTerms(clause))excluded.add(word);
   }
  }
- const aliases=new Map([['go','golang'],['powerbi','power bi'],['پایتون','python'],['لینوکس','linux'],['اکسل','excel'],['داکر','docker']]);
+ const aliases=new Map([
+  ['go','golang'],['powerbi','power bi'],['nextjs','next.js'],['nestjs','nest.js'],['expressjs','express.js'],
+  ['threejs','three.js'],['nodejs','node.js'],['reactjs','react.js'],['vuejs','vue.js'],['nuxtjs','nuxt'],['nuxt.js','nuxt'],
+  ['پایتون','python'],['لینوکس','linux'],['گولنگ','golang'],['اکسل','excel'],['آفیس','office'],
+  ['داکر','docker'],['کوبرنتیز','kubernetes'],['کوبرنتس','kubernetes'],['یادگیری ماشین','machine learning'],
+  ['یادگیری عمیق','deep learning'],['پاور بی آی','power bi'],['فلاتر','flutter'],['لاراول','laravel'],
+  ['جنگو','django'],['ری اکت','react'],['وردپرس','wordpress'],['فتوشاپ','photoshop'],['فیگما','figma'],
+  ['اتوکد','autocad'],['تامین مالی','تأمین مالی'],['زنجیره تامین','زنجیره تأمین'],['تدوین ویدیو','تدوین ویدئو'],
+  ['ماشین کاری','ماشینکاری'],['دفتر داری','دفترداری'],['مغایرت بانکی','مغایرت گیری بانکی'],
+  ['مدلسازی مالی','مدل سازی مالی']
+ ]);
  for(const label of meta.skills){
   if(label.length>60||/[<>\r\n]/.test(label))continue;
   const normalized=normalizeFacts(label);
@@ -63,7 +105,7 @@ function factual(job,raw,meta={},evidenceSource='posting',allowPostingLabels=fal
  const title=normalizeFacts(job.title), lines=jobLines(raw).flatMap(t=>t.split(/(?:[؛;!?؟。]|[.](?=\s|$)|(?:،|,|\s+و\s+|\s+and\s+)\s*(?=(?:ترجیحا|ترجیح|مزیت|optional\b|preferred\b|nice to have|but\s+not\s+required|(?:[\w.+#-]+)\s+(?:الزامی|ضروری|ترجیحی|مزیت|is (?:preferred|required|optional)))))/i).map(v=>v.trim()).filter(Boolean));
  const pos=new Set(),pre=new Set(),skills=new Set(),alts=[];
  let section='',minYears=null,maxYears=null;
- const numeric=t=>t.replace(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b|(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)(?= سال)/gi,k=>String(1+Math.max('one two three four five six seven eight nine ten'.split(' ').indexOf(k),'یک دو سه چهار پنج شش هفت هشت نه ده'.split(' ').indexOf(k))));
+ const numeric=t=>t.replace(/\b(?:one|two|three|four|five|six|seven|eight|nine|ten)\b|(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)(?= سال)/gi,k=>{const l=k.toLowerCase();return String(1+Math.max('one two three four five six seven eight nine ten'.split(' ').indexOf(l),'یک دو سه چهار پنج شش هفت هشت نه ده'.split(' ').indexOf(l)))});
  for(const line of lines){
  if(/^(?:benefits|perks|what we offer|compensation|our offer|about us|فرآیند|مزایای|مزایا|درباره (?:ما|شرکت)|شرایط رفاهی|نحوه ارسال|فرایند|امکانات رفاهی|تسهیلات|آگهی های مشابه|سایر فرصت)/.test(line)){section='ignore';continue}
  if(line.length<90&&/^(?:required qualifications|what you need|minimum requirements|requirements|required skills|must.have|شایستگی ها و مهارت های مورد نیاز|الزامات|مهارت های مورد نیاز|شرایط احراز|نیازمندی ها|مهارت های ضروری|شرایط لازم|تخصص های مورد نیاز)/.test(line)){section='required';if(line.endsWith(':')||!line.includes(':')&&!skillTerms(line).length)continue}
@@ -97,7 +139,7 @@ function factual(job,raw,meta={},evidenceSource='posting',allowPostingLabels=fal
  for(let i=alts.length-1;i>=0;i--)if(alts[i].some(t=>pos.has(t)))alts.splice(i,1);
  const months=meta.experienceRequirements?.monthsOfExperience;
  if(Number.isInteger(months)&&months>=0&&months<=420)minYears=months/12;
- const seniority=/\bintern(?:ship)?\b|کارآموز/.test(title)?'intern':/\bjunior\b|جونیور|تازه کار/.test(title)?'junior':/\bsenior\b|ارشد/.test(title)?'senior':/\bmid.level\b|میانی/.test(title)?'mid':null;
+ const seniority=/\bintern(?:ship)?\b|کارآموز/.test(title)?'intern':/\bjunior\b|جونیور|تازه کار/.test(title)?'junior':/\b(?:team\s+)?lead\b|(?<![آ-ی])لید(?![آ-ی])|سرپرست|\bsupervisor\b/.test(title)?'lead':/\b(?:manager|director|head of|chief|cto|cfo|vp)\b|مدیر(?!یت)/.test(title)?'manager':/\bsenior\b|ارشد/.test(title)?'senior':/\bmid.level\b|میانی/.test(title)?'mid':null;
  const h=normalizeFacts([meta.employmentType,meta.employment_type,meta.job_type,meta.working_days,lines.slice(0,6).join(' ')].join(' '));
  const full=/full[ _-]?time|تمام وقت/.test(h),part=/part[ _-]?time|پاره وقت/.test(h);
  const employmentType=full===part?null:full?'full-time':'part-time';
@@ -108,8 +150,8 @@ function factual(job,raw,meta={},evidenceSource='posting',allowPostingLabels=fal
  if(Number.isFinite(min)&&Number.isFinite(max)&&min>0&&max>=min)compensation={min,max,currency:sal.currency,period:/^(HOUR|DAY|WEEK|MONTH|YEAR)$/i.test(value.unitText)?value.unitText.toLowerCase():null};
  }
  const modeValue=normalizeFacts([meta.workplace,meta.workplace_type,meta.workplace_type_code,meta.jobLocationType].join(' '));
- const modeLine=lines.slice(0,8).find(v=>/workplace|نوع همکاری|تمام وقت|پاره وقت|محل کار|شیوه همکاری|نوع حضور/.test(v))||'';
- const workMode=modeValue.includes('hybrid')||/\bhybrid\b|هیبرید/.test(modeLine)?'hybrid':meta.jobLocationType==='TELECOMMUTE'||modeValue==='remote'||/دورکاری|\bremote\b/.test(modeLine)&&!/بدون|عدم|not remote|نیست/.test(modeLine)?'remote':/on[ _-]?site/.test(modeValue)||/(?:^|\s)حضوری(?:\s|$)/.test(modeLine)&&!/غیر\s*حضوری|عدم|نیست/.test(modeLine)?'onsite':null;
+ const modeLine=lines.slice(0,14).find(v=>/workplace|نوع همکاری|تمام وقت|پاره وقت|محل کار|شیوه همکاری|نوع حضور/.test(v))||'';
+ const workMode=modeValue.includes('hybrid')||/\bhybrid\b|هیبرید/.test(modeLine)?'hybrid':meta.jobLocationType==='TELECOMMUTE'||(modeValue.includes('remote')&&!/\bnot[- ]?remote\b|\bnon[- ]?remote\b/.test(modeValue))||/دورکاری|\bremote\b/.test(modeLine)&&!/بدون|عدم|not remote|نیست|غیر[‌ ]?دورکاری/.test(modeLine)?'remote':/on[ _-]?site/.test(modeValue)||/(?:^|\s)حضوری(?:\s|$)/.test(modeLine)&&!/غیر\s*حضوری|عدم|نیست/.test(modeLine)?'onsite':null;
  if(allowPostingLabels===true)addPostingLabels(skills,raw,meta,job);
  const postedAt=asDate(meta.datePosted||meta.published_at);
  return {evidenceVersion:3,evidenceSource,requiredSkills:[...pos].slice(0,20),preferredSkills:[...pre].slice(0,20),alternativeSkillGroups:alts.slice(0,5),skills:[...skills].slice(0,25),requirements:{minYears,maxYears,seniority,employmentType},compensation,workMode,postedAt:postedAt&&Date.parse(postedAt)<=Date.now()?postedAt:null};

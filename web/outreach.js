@@ -112,6 +112,20 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
       info('اگر پنجره باز نشد، برنامهٔ ایمیل را دستی باز کن. ارسال فقط در آن برنامه انجام می‌شود.')
     }catch{info('برنامهٔ ایمیل را دستی باز کن. چیزی ارسال نشد.')}
   }
+  async function copyAndOpenGmail(){
+    if(!approved())return
+    sent.e.checked=false
+    const clip=navigator?.clipboard?.writeText
+      ? Promise.resolve(navigator.clipboard.writeText(letter.get())).then(()=>true,()=>false)
+      : Promise.resolve(false)
+    try{
+      window.open(outreachURL('gmail',to.e.value),'_blank','noopener,noreferrer')
+    }catch{info('برنامهٔ ایمیل را دستی باز کن. چیزی ارسال نشد.');return}
+    const copied=await clip
+    info(copied
+      ?'متن کپی شد و Gmail باز شد. در بخش متن Paste (Ctrl+V) کن.'
+      :'Gmail باز شد. متن را از کادر بالا کپی و در بخش متن Paste (Ctrl+V) کن.')
+  }
   const confirmSent=tag(btn('ثبت ارسال و دو موعد در مرورگر',()=>{
     if(!approved())return
     if(!sent.e.checked){feedback.textContent='فقط اگر خودت پیام را فرستادی ارسال را تأیید کن.';sent.e.focus();return}
@@ -119,7 +133,7 @@ function createOutreach({el,row,box,p,btn,input,select,copy,letter,apply,canSend
   }),'confirm-sent')
   email.append(first,p('کارچین به صندوق دسترسی ندارد. فقط از آدرس اعلام‌شده برای استخدام استفاده کن. متن و نشانی در کارچین ذخیره نمی‌شوند.'),
     to.wrap,review.wrap,p('Gmail خالی باز می‌شود. نشانی و متن را خودت کپی کن. در برنامهٔ پیش‌فرض فقط نشانی گیرنده در پیوند قرار می‌گیرد و ممکن است در تاریخچه بماند.'),
-    row(copy(to,'کپی نشانی'),copy(letter,'کپی متن ایمیل'),tag(btn('باز کردن Gmail',()=>open('gmail')),'gmail'),tag(btn('برنامهٔ پیش‌فرض ایمیل',()=>open('mailto')),'mailto')),
+    row(copy(to,'کپی نشانی'),copy(letter,'کپی متن ایمیل'),tag(btn('کپی متن و باز کردن Gmail',copyAndOpenGmail),'copy-gmail'),tag(btn('باز کردن Gmail',()=>open('gmail')),'gmail'),tag(btn('برنامهٔ پیش‌فرض ایمیل',()=>open('mailto')),'mailto')),
     p('ثبت دستی، مشخصات آگهی و تاریخ‌ها را محلی نگه می‌دارد. موعدها ۴ و ۸ روز بعد از امروز در پیگیری درخواست‌ها دیده می‌شوند. پیامی در پس‌زمینه ارسال نمی‌شود.'),
     sent.wrap,row(confirmSent,btn('لغو و پاک کردن نشانی',()=>{clearEmail();email.open=false;first.focus();feedback.textContent=''})))
   const kinds=[

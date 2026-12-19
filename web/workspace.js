@@ -4,7 +4,15 @@ function createWorkspace(opts) {
   const tabs=['پیگیری درخواست‌ها','جست‌وجوهای من','آمادگی درخواست','داده‌های من']
   const stages=['ذخیره‌شده','آمادهٔ درخواست','ارسال‌شده','مصاحبه','پیشنهاد','بسته‌شده','پاسخ دریافت شد','انصراف']
   const day=(d=new Date())=>new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)
+  const addDays=(n,base=new Date())=>{const d=new Date(+base);d.setDate(d.getDate()+n);return day(d)}
   const dt=s=>s?new Date(s+'T12:00:00').toLocaleDateString('fa-IR'):'—'
+  const dtJalali=s=>{
+    if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return '—'
+    const d=new Date(s+'T12:00:00')
+    if(!Number.isFinite(+d))return '—'
+    try{return d.toLocaleDateString('fa-IR-u-ca-persian',{day:'numeric',month:'long',year:'numeric'})}
+    catch{return d.toLocaleDateString('fa-IR')}
+  }
   const num=n=>n.toLocaleString('fa-IR')
   const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s‌-]+/g,' ').trim()
   const id=j=>String(j.saveKey||j.url||j.id||'')
@@ -51,26 +59,65 @@ function createWorkspace(opts) {
     else wrap.append(label,e)
     return {wrap,e,get:()=>kind==='checkbox'?e.checked:e.value.trim()}
   }
+  function dateInput(label,v='',{chips=[0,4,7],onUpdate}={}){
+    const f=input(label,v,'date')
+    const wrap=el('div',null,'wk-datefield')
+    const jdate=el('span','','wk-jdate')
+    const chipBtns=chips.map(n=>btn(n===0?'امروز':'+'+num(n)+' روز',()=>{
+      if(f.e.disabled)return
+      f.e.value=addDays(n)
+      sync()
+      onUpdate?.()
+    },'wk-chip'))
+    const qrow=el('div',null,'wk-row wk-qdates')
+    qrow.append(...chipBtns)
+    function sync(){
+      jdate.textContent=f.e.value?'شمسی: '+dtJalali(f.e.value):'شمسی: —'
+      for(const b of chipBtns)b.disabled=f.e.disabled
+    }
+    f.e.addEventListener('input',()=>{sync();onUpdate?.()})
+    f.e.addEventListener('change',()=>{sync();onUpdate?.()})
+    sync()
+    wrap.append(f.wrap,jdate,qrow)
+    return {wrap,e:f.e,get:f.get,sync}
+  }
+  function confirmInline(trigger,promptText,confirmLabel,onConfirm,danger=true){
+    const parent=trigger.parentElement
+    if(!parent)return
+    const wrap=el('span',null,'wk-row wk-confirm')
+    wrap.setAttribute('role','group')
+    wrap.setAttribute('aria-label',promptText)
+    const msg=el('span',promptText,'wk-confirm-msg')
+    const yes=btn(confirmLabel,()=>onConfirm(),danger?'wk-delete':'wk-primary')
+    const restore=()=>{wrap.replaceWith(trigger);trigger.focus()}
+    const no=btn('انصراف',restore)
+    wrap.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();restore()}})
+    wrap.append(msg,yes,no)
+    trigger.replaceWith(wrap)
+    no.focus()
+  }
   function select(label,items,v){
     const wrap=el('label'),e=el('select')
     for(const [value,text] of items){const option=el('option',text);option.value=value;e.append(option)}
     e.value=v;wrap.append(label,e);return {wrap,e}
   }
-  const status=el('p');status.setAttribute('role','status')
+  const status=el('p',null,'wk-status');status.setAttribute('aria-live','off')
   const style=el('style')
   const ns='#karchin .kc-workspace'
   style.textContent=(
-    '@{max-width:820px;margin:0 auto;padding:12px 2px 48px;line-height:1.85;overflow-wrap:anywhere;color:#163936}'+
-    '@ .wk-box{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:clamp(12px,3vw,23px);background:white;border:1px solid #ccdeda;border-radius:18px;margin:14px 0}'+
-    '@ #kc-introtitle{font-size:1.25rem;line-height:1.5} @ #kc-introtext,@ #kc-followtext{line-height:1.9;padding:12px;min-height:12rem;background:white} @ #kc-evidence{background:#effbf3;border-color:#addacc} @ #kc-evidence p{color:#224c40} @ #kc-followpanel{scroll-margin-top:18px} @ #kc-achievement{min-height:84px} @ #kc-destination{gap:6px} @ #kc-destination bdi{font-weight:700}'+
+    '@{max-width:820px;margin:0 auto;padding:12px 2px 48px;line-height:1.85;overflow-wrap:anywhere;color:var(--ink,#163936)}'+
+    '@ .wk-box{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:clamp(12px,3vw,23px);background:var(--paper,white);border:1px solid var(--line,#ccdeda);border-radius:18px;margin:14px 0}'+
+    '@ #kc-introtitle{font-size:1.25rem;line-height:1.5} @ #kc-introtext,@ #kc-followtext{line-height:1.9;padding:12px;min-height:12rem;background:var(--paper,white)} @ #kc-evidence{background:#effbf3;border-color:#addacc} @ #kc-evidence p{color:#224c40} @ #kc-followpanel{scroll-margin-top:18px} @ #kc-achievement{min-height:84px} @ #kc-destination{gap:6px} @ #kc-destination bdi{font-weight:700}'+
     '@ .wk-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}'+
+    '@ .wk-datefield{display:grid;gap:4px;min-width:0;align-content:start} @ .wk-jdate{font-size:.86rem;color:#2b574e} @ .wk-qdates{margin:2px 0 0;gap:6px} @ button.wk-chip{min-height:36px;padding:4px 10px;font-size:.84rem;border-radius:10px}'+
+    '@ .wk-confirm{padding:6px 10px;border:1px solid #d5b4b1;border-radius:12px;background:#fff8f7} @ .wk-confirm-msg{font-size:.9rem;font-weight:600;color:#6e211c}'+
     '@ :is(p,h2,h3){margin:0;text-align:start;line-height:1.85} @ h2{font-size:1.44rem} @ h3{font-size:1.1rem} @ p{font-size:.94rem;color:#375951}'+
     '@ :is(button,a){display:inline-flex;justify-content:center;align-items:center;color:#08574a;min-height:44px;background:white;border:1px solid #bad5ce;font:inherit;font-weight:600;font-size:.93rem;border-radius:12px;padding:7px 12px;cursor:pointer}'+
     '@ :is(button,a):hover{background:#e4f6ed} @ button.wk-primary{background:#084f43;color:white} @ button.wk-delete{color:#962c26}'+
     '@ label{display:grid;gap:4px;min-width:0;font-weight:600;font-size:.94rem} @ label.wk-check{display:flex;align-items:center;gap:8px;min-height:44px}'+
     '@ :is(input:not([type=checkbox]),select,textarea){margin:0;width:100%;min-width:0;max-width:100%;box-sizing:border-box;background:#fbfdfc;color:#153e35;font:inherit;font-size:16px;font-weight:400;border:1px solid #83a8a1;border-radius:10px;min-height:46px;padding:9px}'+
     '@ input[type=checkbox]{width:20px;height:20px} @ textarea{min-height:112px;resize:vertical} @ :focus-visible{outline:3px solid #148269;outline-offset:3px}'+
-    '@ .wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px} @ .wk-active{border-inline-start:4px solid #007459} @ [role=status]:not(:empty){padding:10px;background:#edf9d9;border-radius:10px} @ [hidden]{display:none!important}'
+    '@ .wk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:12px} @ .wk-active{border-inline-start:4px solid #007459} @ .wk-status:not(:empty),@ [role=status]:not(:empty){padding:10px;background:#edf9d9;border-radius:10px} @ [hidden]{display:none!important}'
   ).replace(/@/g,ns)
   root.classList.add('kc-workspace')
   function paint(focus=true){
@@ -238,10 +285,10 @@ function createWorkspace(opts) {
     root.append(p('باز کردن آگهی به معنی ارسال درخواست نیست. فقط ثبت دستی تو وضعیت را تغییر می‌دهد.'))
     if(editing){
       const t=editing, st=select('مرحلهٔ فعلی',stages.map((s,i)=>[String(i),s]),String(t.stage))
-      const dates=stages.map((s,i)=>input(s,t.dates[i]||(i===t.stage?day():''),'date'))
-      st.e.onchange=()=>{const d=dates[+st.e.value].e;if(!d.value)d.value=day()}
-      const follow=input('موعد پیگیری بعدی',canFollow(t.stage)?t.follow:'','date')
-      const syncFollow=()=>{follow.e.disabled=!canFollow(st.e.value);if(follow.e.disabled)follow.e.value=''}
+      const dates=stages.map((s,i)=>dateInput(s,t.dates[i]||(i===t.stage?day():''),{chips:[0]}))
+      st.e.onchange=()=>{const d=dates[+st.e.value];if(!d.e.value){d.e.value=day();d.sync()}}
+      const follow=dateInput('موعد پیگیری بعدی',canFollow(t.stage)?t.follow:'',{chips:[0,4,7]})
+      const syncFollow=()=>{follow.e.disabled=!canFollow(st.e.value);if(follow.e.disabled)follow.e.value='';follow.sync()}
       st.e.addEventListener('change',syncFollow);syncFollow()
       const version=input('برچسب نسخهٔ رزومه، اختیاری',t.version)
       const ref=input('نام فایل یا نشانی HTTPS سند، اختیاری',t.fileReference,'text',500)
@@ -311,7 +358,8 @@ function createWorkspace(opts) {
         }
         const controls=row()
         if(t.follow<=day())controls.append(btn('پیگیری انجام شد',()=>finish('done')))
-        controls.append(btn('توقف موعدها',()=>{if(confirm('موعدهای این درخواست متوقف شوند؟'))finish('stop')}))
+        const stopBtn=btn('توقف موعدها',()=>confirmInline(stopBtn,'آیا مطمئنی؟ موعدهای این درخواست متوقف شوند؟','تأیید توقف',()=>finish('stop')))
+        controls.append(stopBtn)
         b.append(controls)
       }
       if(t.follow&&t.follow>=day()&&canFollow(t.stage))b.append(btn('دریافت یادآور تقویم پیگیری (ICS)',()=>reminder(t)))
@@ -321,7 +369,8 @@ function createWorkspace(opts) {
         label.dir='auto';label.style.overflowWrap='anywhere';b.append(label)
       }
       if(t.note)b.append(p(t.note))
-      b.append(row(btn('ویرایش',()=>edit(t)),btn('آمادگی',()=>{if(choose(current||t)){draft.mode=0;go(2)}}),...(current?[btn('پیام و پیگیری',()=>{choose(current);draft.mode=1;draft.showFollow=true;go(2)})]:[]),link(t),btn('حذف',()=>{if(confirm('این پیگیری و یادداشت حذف شود؟')&&trackChange(t,t,null))go(0)},'wk-delete')))
+      const delTrackBtn=btn('حذف',()=>confirmInline(delTrackBtn,'آیا مطمئنی؟ این پیگیری و یادداشت حذف شود؟','تأیید حذف',()=>{if(trackChange(t,t,null))go(0)}),'wk-delete')
+      b.append(row(btn('ویرایش',()=>edit(t)),btn('آمادگی',()=>{if(choose(current||t)){draft.mode=0;go(2)}}),...(current?[btn('پیام و پیگیری',()=>{choose(current);draft.mode=1;draft.showFollow=true;go(2)})]:[]),link(t),delTrackBtn))
       // Preserve the visible label for speech input, then identify the specific application.
       for(const control of b.querySelectorAll('button,a,summary')){
         const suffix=control.tagName==='A'?' در پنجرهٔ جدید':''
@@ -378,7 +427,8 @@ function createWorkspace(opts) {
       const b=box(h(s.name),p([s.role,s.skill,s.city,s.remote?'فقط دورکاری':''].filter(Boolean).join(' · ')),p('ندیده '+num(fresh.length)+' · دیده‌شده '+num(seen.length)+' · منقضی در فهرست '+num(expired.length)),p('یادآوری · '+({off:'خاموش',daily:'روزانه',poll:'با هر بررسی',pause:'متوقف'})[s.alerts]))
       const actions=row(btn(view===s.uid?'بستن':'دیدن آگهی‌ها',()=>{view=view===s.uid?'':s.uid;paint(false)},'wk-primary'),btn('ویرایش',()=>{searchEdit=s;paint()}))
       if(s.alerts==='poll'||s.alerts==='daily')actions.append(btn('توقف یادآوری',()=>{if(saveSearch({...s,alerts:'pause'}))go(1)}))
-      actions.append(btn('حذف',()=>{if(confirm('این جست‌وجو حذف شود؟')&&persist({...db,searches:db.searches.filter(x=>x!==s)}))go(1)},'wk-delete'))
+      const delSearchBtn=btn('حذف',()=>confirmInline(delSearchBtn,'آیا مطمئنی؟ این جست‌وجو حذف شود؟','تأیید حذف',()=>{if(persist({...db,searches:db.searches.filter(x=>x!==s)}))go(1)}),'wk-delete')
+      actions.append(delSearchBtn)
       b.append(actions)
       if(view===s.uid){
         if(!hits.length)b.append(p('هیچ آگهی‌ای با این شرط‌ها نیست. عبارت کوتاه‌تری را امتحان کن.'))
@@ -457,16 +507,16 @@ function createWorkspace(opts) {
     const record=previous||blankTrack(j)
     const stage=select('مرحلهٔ واقعی درخواست',stages.map((s,i)=>[String(i),s]),String(record.stage))
     stage.e.id='kc-trackstage'
-    function after(n){const d=new Date();d.setDate(d.getDate()+n);return day(d)}
-    const due=input('موعد پیگیری (میلادی)',canFollow(record.stage)?record.follow||after(7):'','date')
-    due.e.min=day();due.e.id='kc-followdate'
+    function after(n){return addDays(n)}
     const explanation=p('')
+    let reflect=()=>{}
+    const due=dateInput('موعد پیگیری (میلادی)',canFollow(record.stage)?record.follow||after(7):'',{chips:[0,4,7],onUpdate:()=>reflect()})
+    due.e.min=day();due.e.id='kc-followdate'
     const calendar=btn('دریافت یادآور تقویم (ICS)',()=>{
       const stored=read().tracks.find(t=>id(t)===id(j))
       if(!stored||stored.follow!==due.get()||!canFollow(stored.stage)||stored.follow<day())return say('وضعیت تغییر کرده است. ابتدا تاریخ و مرحله را بازبینی کن.')
       reminder(stored)
     });calendar.id='kc-calendar'
-    const presets=row(...[3,7,14].map(n=>btn(num(n)+' روز دیگر',()=>{due.e.value=after(n);reflect()})))
     const save=btn('ثبت وضعیت و موعد در مرورگر',()=>{
       const saved=read()
       if(readFailed)return say('حافظهٔ مرورگر در دسترس نیست.')
@@ -475,6 +525,8 @@ function createWorkspace(opts) {
       if(follow&&follow<day())return say('برای پیگیری، امروز یا یک تاریخ بعد از آن را انتخاب کن.')
       const dates=before.dates.slice()
       if(!dates[value])dates[value]=day()
+      const known=dates.slice(0,6).filter(Boolean)
+      if(known.some((d,i)=>d>day()||(i&&d<known[i-1])))return say('ترتیب تاریخ‌های مراحل را بررسی کن.')
       const rec={...before,stage:value,dates,follow,nextFollow:value===2&&before.stage===2&&before.follow===follow?before.nextFollow||'':''}
       if(persist({...saved,tracks:[rec,...saved.tracks.filter(t=>id(t)!==id(j))]})){
         current=rec;undo=null;outreach?.update();reflect();say(follow?'موعد پیگیری روی همین دستگاه ثبت شد.':'مرحله ثبت شد. یادآور فعالی در کارچین نیست.')
@@ -488,16 +540,17 @@ function createWorkspace(opts) {
     message.e.id='kc-followtext';message.e.rows=5;message.e.oninput=()=>{draft.followText=message.e.value}
     const copyFollow=copy(message,'کپی پیام پیگیری');copyFollow.id='kc-copyfollow'
     const note=box(message.wrap,row(copyFollow))
-    function reflect(){
+    reflect=()=>{
       const value=Number(stage.e.value),active=canFollow(value)
       const stored=db.tracks.find(t=>id(t)===id(j))
-      due.e.disabled=!active;presets.hidden=due.wrap.hidden=note.hidden=!active
+      due.e.disabled=!active;due.wrap.hidden=note.hidden=!active
       if(!active)due.e.value=''
+      due.sync()
       explanation.textContent=active?(due.get()?'موعد پیشنهادی · '+dt(due.get())+'؛ برای ثبت بدون موعد، تاریخ را پاک کن.':'بدون یادآور'):'با ثبت این مرحله، یادآور پیگیری کارچین متوقف می‌شود. رویداد صادرشده را در تقویم خودت تغییر بده.'
       calendar.hidden=!active||!stored?.follow||stored.stage!==value||stored.follow!==due.get()||due.get()<day()
     }
-    stage.e.onchange=reflect;due.e.oninput=reflect;reflect()
-    panel.append(p('ارسال فقط وقتی ثبت می‌شود که خودت آن مرحله را انتخاب و ذخیره کنی. نام فرصت، شرکت، نشانی، تاریخ‌ها و مشخصات عمومی آگهی جدید برای مقایسهٔ تغییرات در این مرورگر می‌مانند. متن پیام ذخیره نمی‌شود.'),stage.wrap,due.wrap,presets,explanation,row(save,calendar),note)
+    stage.e.onchange=reflect;reflect()
+    panel.append(p('ارسال فقط وقتی ثبت می‌شود که خودت آن مرحله را انتخاب و ذخیره کنی. نام فرصت، شرکت، نشانی، تاریخ‌ها و مشخصات عمومی آگهی جدید برای مقایسهٔ تغییرات در این مرورگر می‌مانند. متن پیام ذخیره نمی‌شود.'),stage.wrap,due.wrap,explanation,row(save,calendar),note)
     let current=previous,undo=null
     if(typeof createOutreach==='function'){
       outreach=createOutreach({el,row,box,p,btn,input,select,copy,letter,
@@ -553,11 +606,10 @@ function createWorkspace(opts) {
       const src=input('چند سطر واقعی از سابقه و مهارت‌ها، هر مورد در یک خط',draft.src,'area',5000)
       src.e.placeholder='نمونهٔ ساختار: چه کاری انجام دادی؟ با چه ابزاری؟ چه نتیجه‌ای داشت؟'
       src.e.oninput=()=>{draft.src=src.e.value}
-      function analyze(){
+      function runAnalyze(){
         const lines=src.get().split(/\n+/).map(s=>s.trim()).filter(Boolean)
         if(!lines.length)return say('حداقل یک خط از تجربهٔ واقعی‌ات را وارد کن.')
         if(lines.length>40)return say('هر بار تا ۴۰ خط را بررسی کن.')
-        if(draft.lines&&!confirm('بازبینی قبلی و پیش‌نویس نامه از نو ساخته شوند؟'))return
         const wanted=[...new Set([...req,...skills,...j.title.split(/\s+/).filter(s=>s.length>3)])]
         draft.lines=lines.map((orig,i)=>{
           const hits=wanted.filter(s=>has(orig,s))
@@ -566,7 +618,14 @@ function createWorkspace(opts) {
         delete draft.letter;draft.reviewed=src.e.value;paint(false)
         root.querySelector('.wk-review')?.focus()
       }
-      root.append(box(src.wrap,p('واژه‌های مشترک برای مرتب‌سازی خط‌ها به کار می‌روند. متن تازه یا تجربهٔ ساختگی اضافه نمی‌شود.'),btn('مرتب‌سازی و بررسی خوانایی',analyze,'wk-primary')))
+      const analyzeBtn=btn('مرتب‌سازی و بررسی خوانایی',()=>{
+        const lines=src.get().split(/\n+/).map(s=>s.trim()).filter(Boolean)
+        if(!lines.length)return say('حداقل یک خط از تجربهٔ واقعی‌ات را وارد کن.')
+        if(lines.length>40)return say('هر بار تا ۴۰ خط را بررسی کن.')
+        if(draft.lines)confirmInline(analyzeBtn,'بازبینی قبلی و پیش‌نویس نامه از نو ساخته شوند؟','تأیید بازسازی',runAnalyze,false)
+        else runAnalyze()
+      },'wk-primary')
+      root.append(box(src.wrap,p('واژه‌های مشترک برای مرتب‌سازی خط‌ها به کار می‌روند. متن تازه یا تجربهٔ ساختگی اضافه نمی‌شود.'),analyzeBtn))
       if(brief.hasProfile)root.append(evidenceBox(brief))
       if(!draft.lines)return
       const intro=h('پیشنهاد ترتیب · '+num(draft.lines.length)+' سطر');intro.className='wk-review';intro.tabIndex=-1
@@ -593,8 +652,7 @@ function createWorkspace(opts) {
       const letter=input('پیش‌نویس قابل ویرایش',draft.letter,'area',12000)
       letter.e.rows=7;letter.e.id='kc-introtext'
       letter.e.oninput=()=>{draft.letter=letter.e.value}
-      const build=()=>{
-        if(letter.get()&&!confirm('پیش‌نویس فعلی جایگزین شود؟'))return
+      const runBuild=()=>{
         const lines=approved(),point=skills.find(s=>lines.some(t=>has(t,s)))
         const shared=brief.shared.slice(0,2)
         const interest=shared.length&&!brief.sample?'در آگهی به '+shared.join(' و ')+' اشاره کرده‌اید. همین بخش توجهم را جلب کرد. تیم شما در این زمینه روی چه مسئله‌ای کار می‌کند؟':'مایلم بدانم در شروع همکاری کدام مسئله برای تیم اولویت دارد.'
@@ -606,7 +664,11 @@ function createWorkspace(opts) {
           'اگر فرصت دارید، خوشحال می‌شوم دربارهٔ نیاز تیم و امکان همکاری گفت‌وگو کنیم.\nبا سپاس'
         ].join('\n\n')
       }
-      if(draft.letter===undefined)build()
+      const rebuildBtn=btn('ساخت دوباره از خط‌های تأییدشده',()=>{
+        if(letter.get())confirmInline(rebuildBtn,'پیش‌نویس فعلی جایگزین شود؟','تأیید جایگزینی',runBuild,false)
+        else runBuild()
+      })
+      if(draft.letter===undefined)runBuild()
       // The posting domain describes a public application destination only.
       // It does not prove the identity of a recipient or consent to send a message.
       let host=''
@@ -650,7 +712,7 @@ function createWorkspace(opts) {
       compose.append(p('پیش از کپی، متن و مخاطب را بررسی کن. هیچ پیامی ارسال نمی‌شود.'),letter.wrap,row(copyIntro,toggle,link(j)))
       if(outreach)compose.append(outreach.area)
       root.append(compose,panel,evidenceBox(brief),box(achievement.wrap,appendFact),destination,
-        box(reuse(letter),p('بازسازی، ویرایش‌ها را با سطرهای تأییدشده در «تنظیم رزومه» جایگزین می‌کند.'),btn('ساخت دوباره از خط‌های تأییدشده',build)))
+        box(reuse(letter),p('بازسازی، ویرایش‌ها را با سطرهای تأییدشده در «تنظیم رزومه» جایگزین می‌کند.'),rebuildBtn))
     }
     if(section===2){
       const point=skills[0]||j.title
@@ -674,7 +736,8 @@ function createWorkspace(opts) {
       })
     }
     if(snippets.length)root.append(btn('فراموش کردن همهٔ پاسخ‌های این برگه',()=>{snippets=[];paint(false)},'wk-delete'))
-    root.append(btn('پاک کردن تمرین و پیش‌نویس',()=>{if(confirm('همهٔ متن‌های تمرین این آگهی پاک شوند؟')){drafts.delete(id(j));draft={};paint() }},'wk-delete'))
+    const clearDraftBtn=btn('پاک کردن تمرین و پیش‌نویس',()=>confirmInline(clearDraftBtn,'آیا مطمئنی؟ همهٔ متن‌های تمرین این آگهی پاک شوند؟','تأیید حذف',()=>{drafts.delete(id(j));draft={};paint()}),'wk-delete')
+    root.append(clearDraftBtn)
   }
 
   function privacy(){

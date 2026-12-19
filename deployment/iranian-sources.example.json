@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "comment": "Karchin Iranian Job Sources Reference Configuration (Non-Secret Template)",
+  "KC_MARKETS": [
+    "irantalent",
+    "jobinja",
+    "jobvision",
+    "karboom",
+    "e-estekhdam",
+    "iranestekhdam",
+    "karbord",
+    "divar",
+    "sheypoor",
+    "jobiva",
+    "kardix",
+    "estekhdamsho",
+    "hamikar",
+    "quera",
+    "karlancer",
+    "ponisha",
+    "parscoders",
+    "anjammidam",
+    "freelancito",
+    "hrbox"
+  ],
+  "KC_MARKETS_ENV": "irantalent,jobinja,jobvision,karboom,e-estekhdam,iranestekhdam,karbord,divar,sheypoor,jobiva,kardix,estekhdamsho,hamikar,quera,karlancer,ponisha,parscoders,anjammidam,freelancito,hrbox",
+  "KC_MARKET_GUEST": "jobinja",
+  "KC_PARTNER_FEEDS": {
+    "jobvision": {
+      "url": "https://api.jobvision.ir/v1/partner/feed-sample",
+      "token": "placeholder_partner_token_replace_with_live_credential"
+    },
+    "ponisha": {
+      "url": "https://ponisha.ir/api/v1/partner/feed-sample",
+      "token": "placeholder_partner_token_replace_with_live_credential"
+    },
+    "divar": {
+      "url": "https://api.divar.ir/v1/open-platform/feed-sample",
+      "token": "placeholder_partner_token_replace_with_live_credential"
+    },
+    "sheypoor": {
+      "url": "https://api.sheypoor.com/v1/partner/feed-sample",
+      "token": "placeholder_partner_token_replace_with_live_credential"
+    },
+    "hrbox": {
+      "url": "https://api.hrbox.ir/v1/partner/feed-sample",
+      "token": "placeholder_partner_token_replace_with_live_credential"
+    }
+  },
+  "supplemental": [
+    {
+      "source": "digikala-careers",
+      "baseURL": "https://careers.digikala.com/openings",
+      "employer": "Digikala",
+      "kind": "employer",
+      "pattern": "^/openings/[0-9]+$"
+    },
+    {
+      "source": "blubank-careers",
+      "baseURL": "https://careers.blubank.ir/jobs",
+      "employer": "BluBank",
+      "kind": "employer",
+      "pattern": "^/jobs/[a-zA-Z0-9-]+$"
+    },
+    {
+      "source": "tapsi-careers",
+      "baseURL": "https://careers.tapsi.ir/opportunities",
+      "employer": "Tapsi",
+      "kind": "employer",
+      "pattern": "^/opportunities/[0-9]+$"
+    },
+    {
+      "source": "hrbox-connector",
+      "baseURL": "https://hrbox.ir/company/sample/jobs",
+      "employer": "Sample HRBOX Employer",
+      "kind": "hrbox",
+      "pattern": "^/jobs/[a-zA-Z0-9-]+$"
+    },
+    {
+      "source": "karboom-ats",
+      "baseURL": "https://karboom.io/employers/sample/jobs",
+      "employer": "Sample Karboom ATS",
+      "kind": "karboom",
+      "pattern": "^/jobs/[0-9]+$"
+    },
+    {
+      "source": "recruitee-connector",
+      "baseURL": "https://sample.recruitee.com",
+      "employer": "Sample Recruitee Employer",
+      "kind": "recruitee",
+      "pattern": "^/o/[a-zA-Z0-9-]+$"
+    }
+  ]
+}

@@ -51,6 +51,27 @@ const pdfHashes={
  '/assets/pdf.min.mjs':'J/wqBXoA+SpDNK0G4X29clmRKVTp+392QAvMpf0ZCpw=',
  '/assets/pdf.worker.min.mjs':'G6oYRMicgKWyeXyRbnWrKSVL5G2OnLU8tjZNeq2EvjY='
 };
+async function readBoundedBytes(msg,max,requireBody=false){
+ const cl=msg.headers.get('content-length');
+ if(cl!==null&&(!/^\d+$/.test(cl.trim())||Number(cl)>max))throw Error('size');
+ const reader=msg.body?.getReader();
+ if(!reader){if(requireBody)throw Error('empty');return new Uint8Array(0)}
+ const chunks=[];let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(!value?.byteLength)continue;
+   total+=value.byteLength;
+   if(total>max){reader.cancel().catch(()=>{});throw Error('size')}
+   chunks.push(value);
+  }
+ }finally{reader.releaseLock()}
+ if(requireBody&&total===0)throw Error('empty');
+ const out=new Uint8Array(total);let offset=0;
+ for(const c of chunks){out.set(c,offset);offset+=c.byteLength}
+ return out;
+}
 /* KARCHIN_PDF_LICENSE */
 // Read only the two compile-time pins. Every cold read is rechecked before execution.
 async function pdfModule(origin,pathname,ctx,method,db){
@@ -66,7 +87,7 @@ async function pdfModule(origin,pathname,ctx,method,db){
   const hash=await crypto.subtle.digest('SHA-256',bytes);
   if(btoa(String.fromCharCode(...new Uint8Array(hash)))!==pdfHashes[pathname])throw Error();
   const response=new Response(bytes,{headers:{'Content-Type':'text/javascript; charset=utf-8','X-PDF-Source':source,'X-Content-Type-Options':'nosniff','Cache-Control':source==='d1'?'public, max-age=2592000, s-maxage=31536000, immutable':'public, max-age=300','Cross-Origin-Resource-Policy':'same-origin','Content-Security-Policy':"default-src 'none';script-src 'self';connect-src 'self'"}});
-  if(cache&&ctx&&source==='d1')ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
+  if(cache&&ctx)ctx.waitUntil(cache.put(key,response.clone()).catch(()=>{}));
   return headOnly(response)
  }
  try{
@@ -92,8 +113,9 @@ async function pdfModule(origin,pathname,ctx,method,db){
    const url=base+(base.includes('cdnjs.cloudflare.com')?'4.10.38/':'pdfjs-dist@4.10.38/build/')+file;
    const r=await fetch(url,{redirect:'manual',signal:ctrl.signal});
    stage=String(r.status);
-   if(!r.ok||Number(r.headers.get('Content-Length'))>1800000){status.push(stage);continue}
-   const bytes=await r.arrayBuffer();
+   const cl=r.headers.get('Content-Length');
+   if(!r.ok||(cl!==null&&(!/^\d+$/.test(cl.trim())||Number(cl)>1800000))){status.push(stage);continue}
+   const bytes=await readBoundedBytes(r,1800000);
    stage='hash';
    return await verified(bytes,'edge-fallback')
   }catch{status.push(stage+'-error')}finally{clearTimeout(timer)}
@@ -118,6 +140,7 @@ function verifiedRootCard(row,src,url){
 }
 function publicData(data){
  const catalogs=new Map((data.sources||[]).filter(validSource).map(s=>[s.source,s]));
+ const aggregatorHost=/(?:^|\.)(?:irantalent\.com|jobinja\.ir|jobvision\.ir|karboom\.io|e-estekhdam\.com|iranestekhdam\.ir|karbord\.io|quera\.org|divar\.ir|sheypoor\.com|karlancer\.com|ponisha\.ir|parscoders\.com|anjammidam\.com|freelancito\.com|jobiva\.ir|kardix\.com|estekhdamsho\.com|hamikar\.ir|jobyabi\.com)$/i;
  const jobs=[],seen=new Set(),cross=new Map();
  const now=Date.now();
  for(const r of data.jobs||[]){
@@ -140,12 +163,16 @@ function publicData(data){
   if(bulletin&&(u.origin+'/'!==src.indexUrl||u.pathname!=='/news.php'||
      !/^\?p=[1-9]\d{0,8}$/.test(u.search)||u.hash||u.href!==r.url||r.applyOnBoard===true))continue;
   if(r.applyOnBoard!==true||!/^#:~:text=[^&#]{1,1500}$/.test(u.hash))u.hash='';
-  if(!bulletin)for(const key of [...u.searchParams.keys()])if(!/^(?:id|jobId|position|job_id|job|vacancy_id|offer_id|jid|jobid|career_id)$/i.test(key)||!/^[a-z0-9_-]{1,150}$/i.test(u.searchParams.get(key)))u.searchParams.delete(key);
+  if(!bulletin)for(const key of [...new Set(u.searchParams.keys())]){
+   const vals=u.searchParams.getAll(key);
+   if(!/^(?:id|jobId|position|job_id|job|vacancy_id|offer_id|jid|jobid|career_id)$/i.test(key)||vals.length!==1||!/^[a-z0-9_-]{1,150}$/i.test(vals[0]))u.searchParams.delete(key);
+  }
   const url=u.href,title=safe(r.title,220),company=safe(r.company,150),city=safe(r.city,100),sourceName=safe(src?.company,100)||u.hostname;
   const applyOnBoard=r.applyOnBoard===true;const canonical=url.replace(/\/+$/,'');const key=applyOnBoard?canonical+'|'+[normalizeJob(company),normalizeJob(title),normalizeJob(city)].join('|'):canonical;
   if(!title||!company||seen.has(key)||url.length>2048||!applyOnBoard&&key===src?.indexUrl?.replace(/\/+$/,''))continue;
   seen.add(key);
-  const description=safe(r.description,1600).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+  const rawDesc=typeof r.description==='string'?r.description.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,' ').replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi,' ').replace(/<[^>]*>/g,' ').replace(/[\u0000-\u001F\u007f\u202a-\u202e\u2066-\u2069\s]+/g,' ').trim():'';
+  const description=safe(rawDesc,1600);
   const skills=Array.isArray(r.skills)?Array.from(new Set(r.skills.map(x=>safe(x,80)).filter(Boolean))):[];
   const pair=r.requirements||{},hasProof=[2,3].includes(r.evidenceVersion);
   const arr=v=>Array.isArray(v)?Array.from(new Set(v.map(x=>safe(x,80)).filter(Boolean))):[];
@@ -154,8 +181,8 @@ function publicData(data){
    evidenceVersion:r.evidenceVersion,
    compensation:publicSalary(r.compensation),freshness:{refreshDelayed:r.freshness?.refreshDelayed===true,verifiedAt:lastSeen,dated:!!postedAt,ageHours:Math.max(0,Math.floor((now-Date.parse(lastSeen))/3600000))},
    skillEvidence:Array.isArray(r.skillEvidence)?r.skillEvidence.slice(0,60).filter(e=>['required','preferred','mentioned','alternative'].includes(e?.kind)).map(e=>({skill:safe(e.skill,80),kind:e.kind,source:safe(e.source,96)})):[],
-   requiredSkills:arr(r.requiredSkills),preferredSkills:arr(r.preferredSkills),
-   alternativeSkillGroups:Array.isArray(r.alternativeSkillGroups)?r.alternativeSkillGroups.map(arr).filter(x=>x.length):[],
+   requiredSkills:arr(r.requiredSkills).slice(0,25),preferredSkills:arr(r.preferredSkills).slice(0,25),
+   alternativeSkillGroups:Array.isArray(r.alternativeSkillGroups)?r.alternativeSkillGroups.map(arr).filter(x=>x.length).slice(0,6):[],
    requirements:{minYears:limit(pair.minYears),maxYears:limit(pair.maxYears),seniority:['intern','junior','mid','senior','lead','manager'].includes(pair.seniority)?pair.seniority:null,employmentType:['full-time','part-time'].includes(pair.employmentType)?pair.employmentType:null}
   }:{};
   const e=r.sourceEvidence,sourceEvidence=e?{
@@ -164,10 +191,52 @@ function publicData(data){
    application:['action-and-form','action-text','action-link','detail-only','board-action','index-link'].includes(e.application)?e.application:null
   }:null;
   const job={...extra,employerDisclosed:typeof r.employerDisclosed==='boolean'?r.employerDisclosed:null,sourceEvidence,brand:safe(r.brand,150)||null,occupation:safe(r.occupation,100)||null,title,company,city,url,applyOnBoard,source:r.source,sourceName,workMode:['hybrid','onsite','remote'].includes(r.workMode)?r.workMode:null,remote:r.workMode==='hybrid'?null:r.workMode==='remote'?true:r.workMode==='onsite'?false:typeof r.remote==='boolean'?r.remote:null,lastSeen,postedAt,expiresAt,description,skills};
-  const ref=[normalizeJob(company),normalizeJob(title),normalizeJob(city),String(job.remote===true)].join('|');
+  const modeKey=job.workMode||(job.remote===true?'remote':job.remote===false?'onsite':'');
+  const ref=[normalizeJob(company),normalizeJob(title),normalizeJob(city),modeKey].join('|');
   const existing=cross.get(ref);
   if(existing&&!/نامشخص|محرمانه|کارفرما$/.test(company)){
-   existing.skills=Array.from(new Set([...existing.skills,...skills]));
+   const incomingIsAgg=aggregatorHost.test(u.hostname);
+   const existingIsAgg=aggregatorHost.test(new URL(existing.url).hostname);
+   if((!incomingIsAgg&&existingIsAgg)||(!job.applyOnBoard&&existing.applyOnBoard&&(!incomingIsAgg||existingIsAgg))){
+    existing.url=job.url;
+    existing.source=job.source;
+    existing.sourceName=job.sourceName;
+    existing.applyOnBoard=job.applyOnBoard;
+    existing.sourceEvidence=job.sourceEvidence;
+    existing.id=publicJobId(existing);
+   }
+   existing.skills=Array.from(new Set([...existing.skills,...skills])).slice(0,35);
+   if(existing.requiredSkills||job.requiredSkills)existing.requiredSkills=Array.from(new Set([...(existing.requiredSkills||[]),...(job.requiredSkills||[])])).slice(0,25);
+   if(existing.preferredSkills||job.preferredSkills)existing.preferredSkills=Array.from(new Set([...(existing.preferredSkills||[]),...(job.preferredSkills||[])])).slice(0,25);
+   if(existing.alternativeSkillGroups||job.alternativeSkillGroups){
+    const seenGroups=new Set(),mergedGroups=[];
+    for(const g of [...(existing.alternativeSkillGroups||[]),...(job.alternativeSkillGroups||[])]){
+     const sig=JSON.stringify(g);
+     if(!seenGroups.has(sig)){seenGroups.add(sig);mergedGroups.push(g)}
+     if(mergedGroups.length>=6)break;
+    }
+    existing.alternativeSkillGroups=mergedGroups;
+   }
+   if(existing.skillEvidence||job.skillEvidence){
+    const seenEv=new Set(),mergedEv=[];
+    for(const ev of [...(existing.skillEvidence||[]),...(job.skillEvidence||[])]){
+     const sig=ev.skill+'|'+ev.kind;
+     if(!seenEv.has(sig)){seenEv.add(sig);mergedEv.push(ev)}
+     if(mergedEv.length>=60)break;
+    }
+    existing.skillEvidence=mergedEv;
+   }
+   if(!existing.compensation&&job.compensation)existing.compensation=job.compensation;
+   if(!existing.workMode&&job.workMode)existing.workMode=job.workMode;
+   if(existing.remote===null&&job.remote!==null)existing.remote=job.remote;
+   if(job.postedAt&&(!existing.postedAt||Date.parse(job.postedAt)<Date.parse(existing.postedAt)))existing.postedAt=job.postedAt;
+   if(!existing.expiresAt&&job.expiresAt)existing.expiresAt=job.expiresAt;
+   if(job.requirements){
+    if(!existing.requirements)existing.requirements={...job.requirements};
+    else for(const rk of ['minYears','maxYears','seniority','employmentType'])if(existing.requirements[rk]===null&&job.requirements[rk]!==null)existing.requirements[rk]=job.requirements[rk];
+   }
+   if(job.evidenceVersion&&(!existing.evidenceVersion||job.evidenceVersion>existing.evidenceVersion))existing.evidenceVersion=job.evidenceVersion;
+   if(!existing.freshness&&job.freshness)existing.freshness=job.freshness;
    if(description.length>existing.description.length)existing.description=description;
    continue
   }
@@ -241,7 +310,8 @@ async function readFeed(env,path){
  return res.json()
 }
 const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':publicRead?'public, max-age=60, s-maxage=120':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
-const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';connect-src 'self'",'Referrer-Policy':'same-origin'};
+const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",'Referrer-Policy':'same-origin'};
+const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#093e35"/><path d="M8 20q9-2 12 7 3-14 13-17-3 16-13 21Q11 30 8 20" fill="#dbff7e"/><path d="M9 8q13 1 10 12Q10 18 9 8" fill="#73e1be"/></svg>';
 /* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
 /* KARCHIN_SEMANTIC_GATEWAY */
@@ -250,14 +320,28 @@ const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'se
 async function handle(req,env,ctx){
  const {pathname,origin}=new URL(req.url);
  const get=req.method==='GET'||req.method==='HEAD';
- if(pathname==='/assets/pdfjs-license.txt')return get?respond(req.method==='HEAD'?null:pdfLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
+ const head=req.method==='HEAD';
+ if(pathname==='/assets/pdfjs-license.txt')return get?respond(head?null:pdfLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
  if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method,env.OWNER_DB):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/favicon.ico')return get?respond(head?null:karchinLogoSvg,200,{'Content-Type':'image/svg+xml','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/robots.txt')return get?respond(head?null:'User-agent: *\nAllow: /\nAllow: /mcp-guide\nDisallow: /admin\nDisallow: /api/\nDisallow: /mcp\nSitemap: '+origin+'/sitemap.xml\n',200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400','X-Robots-Tag':'index, follow'}):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/sitemap.xml'){
+  if(!get)return respond(null,405,{Allow:'GET, HEAD'});
+  const safeOrigin=origin.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+  const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>'+safeOrigin+'/</loc></url>\n  <url><loc>'+safeOrigin+'/mcp-guide</loc></url>\n</urlset>\n';
+  return respond(head?null:xml,200,{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=3600','X-Robots-Tag':'index, follow'});
+ }
+ if(pathname==='/manifest.json'){
+  if(!get)return respond(null,405,{Allow:'GET, HEAD'});
+  const manifest=JSON.stringify({name:'کارچین',short_name:'کارچین',description:'فرصت‌های شغلی ایران',dir:'rtl',lang:'fa',theme_color:'#103b39',background_color:'#f8f8f4',display:'standalone',start_url:'/',icons:[{src:'/favicon.ico',sizes:'any',type:'image/svg+xml'}]});
+  return respond(head?null:manifest,200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'public, max-age=86400'});
+ }
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
  if(pathname==='/api/semantic/status')return corpusStatus(req,env,ctx);
  if(pathname==='/api/discover')return handleSemantic(req,env,ctx,true);
  if(pathname==='/api/semantic')return handleSemantic(req,env,ctx);
- if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin);
- if(pathname==='/mcp-guide')return get?respond(mcpGuide):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin,env.MCP_LIMIT);
+ if(pathname==='/mcp-guide')return get?respond(head?null:mcpGuide,200,{'X-Robots-Tag':'index, follow','Cache-Control':'public, max-age=300'}):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/'||pathname==='/api/jobs'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
   if(pathname==='/'){
@@ -265,20 +349,31 @@ async function handle(req,env,ctx){
    const semantic=corpusAvailable(env);
    let page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
    if(semantic)page=page.replace('<html ', '<html data-kc-semantic="enabled" data-kc-discover="enabled" ');
-   return respond(page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'index, follow'})
+   return respond(head?null:page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'index, follow'})
   }
   const cache=typeof caches==='undefined'?null:caches.default;
   const cacheKey=new Request(origin+'/api/jobs?v=12');
+  const cacheControl='public, max-age=60, s-maxage=120';
+  const inm=req.headers.get('if-none-match');
+  const matchesEtag=tag=>!!tag&&!!inm&&inm.split(',').some(t=>t.trim()===tag);
+  const notModified=tag=>new Response(null,{status:304,headers:{...common,'Cache-Control':cacheControl,'Cross-Origin-Resource-Policy':'same-origin',ETag:tag}});
+  const headOr=r=>head?new Response(null,{status:r.status,headers:r.headers}):r;
   try{
    const cached=await cache?.match(cacheKey);
-   if(cached)return cached
+   if(cached){
+    const cEtag=cached.headers.get('etag');
+    if(matchesEtag(cEtag))return notModified(cEtag);
+    return headOr(cached)
+   }
   }catch{}
   try{
    const data=publicData(await readFeed(env,'jobs'));
-   
-   const out=json(data,true);
+   const bodyStr=JSON.stringify(data);
+   const etag='W/"'+(await digest(bodyStr)).slice(0,16)+'"';
+   const out=respond(bodyStr,200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'Cross-Origin-Resource-Policy':'same-origin',ETag:etag});
    if(cache&&ctx)ctx.waitUntil(cache.put(cacheKey,out.clone()).catch(()=>{}));
-   return out
+   if(matchesEtag(etag))return notModified(etag);
+   return headOr(out)
   }catch{return respond(null,503)}
  }
  return newAuth(req,env,pathname,origin,get)
@@ -293,7 +388,12 @@ async function page(env,row,mode,warning='',status=200){
  const stamp=salt+'.'+(Math.floor(Date.now()/1000)+1800);
  const challenge=stamp+'.'+await shaTag(env,'challenge',mode+':'+stamp);
  const body=(setup?field('once','کد یک‌بارمصرف مدیر','name="code" maxlength="48" autocomplete="one-time-code"'):field('previous','رمز فعلی مدیر','maxlength="256" autocomplete="current-password"'))+(login?'':'<p>با مدیر رمزهای مرورگر یک رمز تصادفی و یکتا با دست‌کم ۱۶ کاراکتر بساز و ذخیره کن. رمز را برای کسی نفرست.</p>'+field('fresh','رمز جدید','minlength="16" maxlength="256" autocomplete="new-password"')+field('confirm','تکرار رمز جدید','minlength="16" maxlength="256" autocomplete="new-password"'));
- const html=GATE.replace('%FIELDS%',body).replace('%HEADING%',setup?'فعال‌سازی مدیریت':login?'مدیریت کارچین':'تغییر رمز مدیر').replace('%MODE%',mode).replace('%BUTTON%',setup?'تعیین رمز و ورود':login?'ورود':'ذخیرهٔ رمز و ورود دوباره').replace('%WARNING%',warning).replace('%BACK%',mode==='password'?'/admin':'/').replace('%LINK%',mode==='password'?'بازگشت به مدیریت':'بازگشت به سایت عمومی').replace('%CURRENT_SALT%',row?.salt||'').replace('%FRESH_SALT%',salt).replace('%CHALLENGE%',challenge);
+ const heading=setup?'فعال‌سازی مدیریت':login?'مدیریت کارچین':'تغییر رمز مدیر';
+ const button=setup?'تعیین رمز و ورود':login?'ورود':'ذخیرهٔ رمز و ورود دوباره';
+ const back=mode==='password'?'/admin':'/';
+ const link=mode==='password'?'بازگشت به مدیریت':'بازگشت به سایت عمومی';
+ const currentSalt=row?.salt||'';
+ const html=GATE.replace('%FIELDS%',()=>body).replace('%HEADING%',()=>heading).replace('%MODE%',()=>mode).replace('%BUTTON%',()=>button).replace('%WARNING%',()=>warning).replace('%BACK%',()=>back).replace('%LINK%',()=>link).replace('%CURRENT_SALT%',()=>currentSalt).replace('%FRESH_SALT%',()=>salt).replace('%CHALLENGE%',()=>challenge);
  return respond(html,status,status===429?{...restricted,'Retry-After':'60'}:restricted)
 }
 async function newAuth(req,env,pathname,origin,get){
@@ -304,8 +404,8 @@ async function newAuth(req,env,pathname,origin,get){
   if(req.headers.get('origin')!==origin||!['same-origin',null].includes(req.headers.get('sec-fetch-site')))return respond(null,403);
   if(pathname==='/admin/logout')return redirect('',0);
   if(!['/admin/setup','/admin/login','/admin/password'].includes(pathname))return respond(null,405);
-  const n=Number(req.headers.get('content-length'));
-  if(!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')||n<=0||n>2048||!Number.isFinite(n))return respond(null,400)
+  const cl=req.headers.get('content-length');
+  if(!req.headers.get('content-type')?.startsWith('application/x-www-form-urlencoded')||(cl!==null&&(!/^\d+$/.test(cl.trim())||Number(cl)<=0||Number(cl)>2048)))return respond(null,400)
  }
  if(!env.OWNER_DB||!env.KC_SESSION_KEY)return respond(null,503);
  const db=env.OWNER_DB;
@@ -332,8 +432,13 @@ async function newAuth(req,env,pathname,origin,get){
  }
  if(pathname!=='/admin/'+mode)return respond(null,409);
  const failed=(text,code=401)=>page(env,row,mode,text,code);
- if(!(await env.LOGIN_LIMIT.limit({key:req.headers.get('CF-Connecting-IP')||'unknown'})).success||!(await env.LOGIN_LIMIT.limit({key:'overall'})).success)return failed('کمی صبر کن و یک دقیقهٔ دیگر دوباره تلاش کن.',429);
- const form=new URLSearchParams(await req.text());
+ const ip=req.headers.get('CF-Connecting-IP')||'unknown';
+ const ipKey=await digest('admin-ip:'+ip);
+ const modeKey=await digest('admin-mode:'+mode+':'+ip);
+ if(!(await env.LOGIN_LIMIT.limit({key:ipKey})).success||!(await env.LOGIN_LIMIT.limit({key:modeKey})).success)return failed('کمی صبر کن و یک دقیقهٔ دیگر دوباره تلاش کن.',429);
+ let rawBody;
+ try{rawBody=new TextDecoder('utf-8',{fatal:true}).decode(await readBoundedBytes(req,2048,true))}catch{return respond(null,400)}
+ const form=new URLSearchParams(rawBody);
  let record=row;
  if(mode==='setup'){
   const code=(form.get('code')||'').trim();

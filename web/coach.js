@@ -1,6 +1,6 @@
 // Deterministic, local intent extraction. It drafts settings; the user must approve.
 function readIntent(message,previous={},lex={}){
-  const n=value=>String(value||'').normalize('NFKC').replace(/[\u200c\u200d]/g,' ').replace(/[ك]/g,'ک').replace(/[يى]/g,'ی').replace(/آ/g,'ا').replace(/[\u064b-\u065f]/g,'').replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)&15).replace(/\s+/g,' ').trim().toLowerCase()
+  const n=value=>String(value||'').normalize('NFKC').replace(/\.net\b/gi,' dotnet ').replace(/[\u200c\u200d]/g,' ').replace(/[ك]/g,'ک').replace(/[يى]/g,'ی').replace(/آ/g,'ا').replace(/[\u064b-\u065f]/g,'').replace(/[۰-۹٠-٩]/g,d=>d.charCodeAt(0)&15).replace(/\s+/g,' ').trim().toLowerCase()
   const strip=s=>s.replace(/(?:https?:\/\/|www\.)[^\s]+|[\w.%+-]+@[\w.-]+\.\w+|(?:[+۰-۹٠-٩0-9][۰-۹٠-٩0-9 \-()]{8,})\d\b/ig,' ')
   const raw=strip(String(message||'').slice(0,1500)),text=n(raw)
   const result={role:'',city:'',level:'',mode:'',must:'',exclude:'',contract:'',wage:'',citymode:'prefer',levelmode:'prefer',modemode:'prefer',contractmode:'prefer',skills:[],...previous}
@@ -16,8 +16,9 @@ function readIntent(message,previous={},lex={}){
   const defaultRoles=['مدیر محصول','کارشناس فروش تلفنی','کارشناس فروش','تحلیلگر داده','مهندس داده','حسابدار','طراح محصول','مهندس نرم افزار','توسعه دهنده فرانت اند','برنامه نویس اندروید','کارشناس تولید محتوا','کارشناس پشتیبانی','برنامه نویس','دواپس','کارشناس منابع انسانی','عکاس','کارشناس بازاریابی','مدیر پروژه','Data Analyst','Product Manager','Data Engineer','DevOps','Android developer','Frontend developer','Sales','Backend Developer','Accountant']
   const titles=[...defaultRoles,...(lex.roles||[])].filter(s=>s&&s.length>2)
   const titleTerms=[...new Set(titles)].map(s=>[s,s])
-  const cityNames=[...'تهران مشهد شیراز تبریز رشت کرج اصفهان ساری بابل یزد قم کرمان اهواز همدان زنجان سنندج ارومیه اراک قزوین'.split(' '),...(lex.cities||[])]
-  const places=[...new Set(cityNames)].map(s=>[s,s]).concat(Object.entries({tehran:'تهران',mashhad:'مشهد',shiraz:'شیراز',isfahan:'اصفهان',karaj:'کرج',tabriz:'تبریز'}).map(([k,v])=>[v,k]))
+  const cityNames=[...'تهران مشهد اصفهان کرج شیراز تبریز اهواز قم کرمانشاه ارومیه رشت زاهدان همدان کرمان یزد اردبیل بندرعباس اراک زنجان سنندج قزوین خرم‌آباد گرگان ساری بجنورد بیرجند شهرکرد یاسوج ایلام سمنان بوشهر کیش قشم عسلویه آبادان کاشان بابل آمل پردیس دزفول'.split(' '),...(lex.cities||[])]
+  const cityAliases={tehran:'تهران',mashhad:'مشهد',isfahan:'اصفهان',esfahan:'اصفهان',karaj:'کرج',shiraz:'شیراز',tabriz:'تبریز',ahvaz:'اهواز',ahwaz:'اهواز',qom:'قم',kermanshah:'کرمانشاه',urmia:'ارومیه',oromiyeh:'ارومیه',rasht:'رشت',zahedan:'زاهدان',hamedan:'همدان',hamadan:'همدان',kerman:'کرمان',yazd:'یزد',ardabil:'اردبیل',bandarabbas:'بندرعباس','bandar abbas':'بندرعباس',arak:'اراک',zanjan:'زنجان',sanandaj:'سنندج',qazvin:'قزوین',khorramabad:'خرم‌آباد','khorram abad':'خرم‌آباد',gorgan:'گرگان',sari:'ساری',bojnurd:'بجنورد',birjand:'بیرجند',shahrekord:'شهرکرد','shahre kord':'شهرکرد',yasuj:'یاسوج',ilam:'ایلام',semnan:'سمنان',bushehr:'بوشهر',kish:'کیش',qeshm:'قشم',asaluyeh:'عسلویه',abadan:'آبادان',kashan:'کاشان',babol:'بابل',amol:'آمل',pardis:'پردیس',dezful:'دزفول'}
+  const places=[...new Set(cityNames)].map(s=>[s,s]).concat([['بندرعباس','بندر عباس'],['خرم‌آباد','خرم آباد'],['شهرکرد','شهر کرد']],Object.entries(cityAliases).map(([k,v])=>[v,k]))
   const lock=s=>/(?:^|\s)(فقط|تنها|حتما|ضروری|الزامی|اجباری|لازمه|باید|only|must|required)(?:\s|$)/i.test(s)?'must':'prefer'
   const clear=s=>/(?:فرق(?:ی)? ندارد|فرقی نداره|مهم نیست|محدودیت ندارم|حذف کن|لازم نیست|بدون محدودیت|anywhere|no preference)/.test(s)
   const negative=s=>/(?:نمی ?خوام|نمی ?خواهم|نباشد|نباشه|به جز|بجز|غیر از|ممنوع|exclude|except|avoid|not interested in)/.test(s)
@@ -28,8 +29,17 @@ function readIntent(message,previous={},lex={}){
   const contracts=[['full-time','تمام وقت|تماموقت|full time|full-time'],['part-time','پاره وقت|پاره‌وقت|پارهوقت|part-time|part time']]
   const termsFor=groups=>groups.flatMap(([k,aliases])=>aliases.split('|').map(s=>[k,s]))
   const declared=new Map((previous.skills||[]).map(t=>[n(t),t]))
-  const tools=Object.entries({SQL:'اس کیو ال',Python:'پایتون',CRM:'سی ار ام',Excel:'اکسل',React:'ری اکت',JavaScript:'جاوا اسکریپت',Java:'جاوا',Kotlin:'کاتلین',Docker:'داکر',Figma:'فیگما',Photoshop:'فتوشاپ','Power BI':'پاور بی ای','Machine Learning':'یادگیری ماشین'})
-  const skillTerms=tools.flatMap(([t,fa])=>[[t,t],[t,fa]]).concat((lex.skills||[]).map(s=>[s,s]))
+  const tools=Object.entries({
+    SQL:'اس کیو ال',Python:'پایتون',CRM:'سی ار ام',Excel:'اکسل',React:'ری اکت',JavaScript:'جاوا اسکریپت',
+    TypeScript:'تایپ اسکریپت','Next.js':'نکست جی اس',Vue:'ویو جی اس',Django:'جنگو',Laravel:'لاراول',
+    PHP:'پی اچ پی',Flutter:'فلاتر',Go:'گولنگ','C#':'سی شارپ','.NET':'دات نت','SQL Server':'اس کیو ال سرور',
+    PostgreSQL:'پستگرس',Kubernetes:'کوبرنتیز',Linux:'لینوکس',SEO:'سئو',WordPress:'وردپرس',
+    Illustrator:'ایلوستریتور',AutoCAD:'اتوکد',Java:'جاوا',Kotlin:'کاتلین',Docker:'داکر',Figma:'فیگما',
+    Photoshop:'فتوشاپ','Power BI':'پاور بی ای','Machine Learning':'یادگیری ماشین',
+    سپیدار:'سپیدار',حسابداری:'حسابداری',فروش:'فروش'
+  })
+  const extraSkillAliases=[['Next.js','nextjs'],['Vue','ویو'],['Vue','vuejs'],['Go','golang'],['Go','گو لنگ'],['.NET','داتنت'],['SQL Server','mssql'],['PostgreSQL','postgres'],['Kubernetes','k8s'],['Kubernetes','کوبرنتس'],['WordPress','ورد پرس'],['Illustrator','ایلاستریتور'],['سپیدار','sepidar'],['حسابداری','accounting'],['فروش','sales']]
+  const skillTerms=tools.flatMap(([t,fa])=>[[t,t],[t,fa]]).concat(extraSkillAliases,(lex.skills||[]).map(s=>[s,s]))
   for(const original of split){
     let part=original.replace(/(?:به جای|بجای) [^ ]+ /,'')
     const forced=lock(part)
@@ -51,7 +61,7 @@ function readIntent(message,previous={},lex={}){
         if(new Set(found.map(t=>t.label)).size>1){set(k+'mode','prefer');alerts.push('از چند گزینه فقط اولین مورد را ترجیح گذاشتم. آن را بررسی کن.')}
       }
     }
-    const desired=/(?:به دنبال|دنبال|در جست ?و?جوی?|به جای|بجای|می ?خوا[هم]|هدف|عنوان|شغل بعدی|نقش|برم سمت|looking for|seeking|target|instead)/i.test(original)
+    const desired=/(?:به دنبال|دنبال|در جست ?و?جوی?|به جای|بجای|می ?خوا(?:هم|م)|هدف|عنوان|شغل بعدی|نقش|برم سمت|looking for|seeking|target|instead)/i.test(original)
     const correction=/(?:اصلاح|به جای|بجای|منظورم|منظور من|عوض کن|تغییر بده)/.test(original)
     const rolePart=part.split(/(?:به دنبال|دنبال|در جست ?و?جوی?|شغل بعدی|برم سمت|نقش|looking for|seeking|target role|هدفم|هدف شغلی|عنوان هدف)/i).at(-1)
     const matched=terms(titleTerms,rolePart).filter(t=>!['sql','python','java','kotlin','react','فروشگاه'].includes(n(t.label)))
