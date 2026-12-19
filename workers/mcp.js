@@ -98,11 +98,16 @@ function jobLookup(name,args,records){
  }
  return jobRanking(name,args,records)
 }
-function jobRanking(name,args,records){
+let _mcpRanker=null,_mcpCatalog=null;
+function mcpRanker(){
+ if(_mcpRanker)return _mcpRanker;
 // BEGIN SHARED RANKER
 /* KARCHIN_SHARED_RANKER */
 // END SHARED RANKER
-
+ return (_mcpRanker={jobs,rank,absorb,locations,asLocation,clean,asWords,skillsOf,dict,roleIndex,compact});
+}
+function jobRanking(name,args,records,cachedAbsorbed=null){
+ const {jobs,rank,absorb,locations,asLocation,clean,asWords,skillsOf,dict,roleIndex}=mcpRanker();
  const {role,skills=[],years,city,remoteOnly=false,limit=5,offset=0,query}=args;
  const canonCity=v=>{const k=v?asLocation(v):'';return k?asLocation(Object.hasOwn(locations,k)?locations[k]:k):''};
  const targetCity=city?canonCity(city):'';
@@ -111,23 +116,17 @@ function jobRanking(name,args,records){
  if(name==='match_jobs'){
   const cv=['Role '+role,...skills].join(', ');
   // Match on the browser's normalized evidence, return the original public IDs.
-  const byKey = new Map();
-  for (const record of eligible) {
-   let u;
-   try { u = new URL(record.url); if (u.protocol !== 'https:' || u.password || u.username || u.port) continue } catch { continue }
-   if (!compact(record.title) || !compact(record.company)) continue;
-   const key = u.href.replace(/\/$/, '') + (record.applyOnBoard ? '|' + [record.company, record.title, record.city].map(clean).join('|') : '');
-   if (!byKey.has(key)) byKey.set(key, record);
-  }
-  const absorbed = absorb({ jobs: eligible });
+  const byId=cachedAbsorbed?.byId||new Map(eligible.filter(r=>r.id).map(r=>[r.id,r]));
+  const absorbed=cachedAbsorbed
+   ? (!remoteOnly&&!targetCity?cachedAbsorbed.absorbed:cachedAbsorbed.absorbed.filter(j=>(!remoteOnly||j.remote===true)&&(!targetCity||canonCity(j.city)===targetCity)))
+   : absorb({jobs:eligible});
+  jobs.length=0;
   jobs.push(...absorbed);
-  const originals = new Map();
-  for (const j of absorbed) {
-   const key = j.applyOnBoard ? j.saveKey : j.url.replace(/\/$/, '');
-   const rec = byKey.get(key);
-   if (rec) originals.set(j, rec);
+  try{
+   rows=rank(cv,role,{skills,years:years??null,remoteOnly,city:targetCity||''}).map(row=>({...row,j:byId.get(row.j.publicId)||row.j}));
+  }finally{
+   jobs.length=0;
   }
-  rows=rank(cv,role,{skills,years:years??null,remoteOnly,city:targetCity||''}).map(row=>({...row,j:originals.get(row.j)}));
  }else{
   const term=clean(query||'').trim();
   const q=clean(term),tokens=term.split(' ').filter(Boolean);
@@ -234,13 +233,38 @@ async function mcpHandler(req,feed,ctx,origin,mcpLimit){
   // The only data source is the signed-out public GET. No headers, arguments or identity forwarded.
   const pub=await handle(new Request(origin+'/api/jobs'),{FEED:feed},ctx);
   if(!pub.ok)return toolError('The public job feed is temporarily unavailable.');
-  const data=await pub.json(),now=Date.now();
-  const list=[],memo=new Map();
-  for(const record of data.jobs){
-   if(!(Date.parse(record.lastSeen)>now-86400000&&(!record.expiresAt||Date.parse(record.expiresAt)>now)))continue;
-   if(publicToolRecord(record,memo))list.push(record);
+  const etag=pub.headers.get('etag')||'',now=Date.now();
+  let list,cachedAbsorbed=null;
+  if(etag&&_mcpCatalog&&_mcpCatalog.etag===etag&&now-_mcpCatalog.at<60000){
+   await pub.body?.cancel();
+   list=_mcpCatalog.list;
+   if(tool.name==='match_jobs'){
+    if(!_mcpCatalog.absorbed){
+     const {absorb}=mcpRanker();
+     _mcpCatalog.absorbed=absorb({jobs:list});
+     _mcpCatalog.byId=new Map(list.filter(r=>r.id).map(r=>[r.id,r]));
+    }
+    cachedAbsorbed=_mcpCatalog;
+   }
+  }else{
+   const data=await pub.json();
+   list=[];
+   const memo=new Map();
+   for(const record of data.jobs){
+    if(!(Date.parse(record.lastSeen)>now-86400000&&(!record.expiresAt||Date.parse(record.expiresAt)>now)))continue;
+    if(publicToolRecord(record,memo))list.push(record);
+   }
+   if(etag){
+    _mcpCatalog={etag,at:now,list,absorbed:null,byId:null};
+    if(tool.name==='match_jobs'){
+     const {absorb}=mcpRanker();
+     _mcpCatalog.absorbed=absorb({jobs:list});
+     _mcpCatalog.byId=new Map(list.filter(r=>r.id).map(r=>[r.id,r]));
+     cachedAbsorbed=_mcpCatalog;
+    }
+   }
   }
-  const output=jobLookup(tool.name,args,list);
+  const output=tool.name==='get_job'||tool.name==='fetch'?jobLookup(tool.name,args,list):jobRanking(tool.name,args,list,cachedAbsorbed);
   if(!output)return toolError('Job not found or no longer listed. Run search_jobs again.');
   const text=JSON.stringify(output);
   if(enc.encode(text).length>24576)return toolError('Result too large. Request a smaller page.');

@@ -63,6 +63,17 @@ const asWords=x=>clean(x).replace(/ (?:ارشد|سینیور|جونیور|senior
 const asLocation=x=>clean(x).replace(/ /g,'');
 const locations={tehran:'تهران',mashhad:'مشهد',isfahan:'اصفهان',esfahan:'اصفهان',tabriz:'تبریز',shiraz:'شیراز',karaj:'کرج',ahvaz:'اهواز',ahwaz:'اهواز',kerman:'کرمان',rasht:'رشت',bandarabbas:'بندرعباس','bandar abbas':'بندرعباس',zahedan:'زاهدان',yazd:'یزد',arak:'اراک',sari:'ساری',qom:'قم',qazvin:'قزوین',bushehr:'بوشهر',urmia:'ارومیه',oromiyeh:'ارومیه',hamedan:'همدان',hamadan:'همدان',kermanshah:'کرمانشاه',ardabil:'اردبیل',zanjan:'زنجان',sanandaj:'سنندج',khorramabad:'خرم‌آباد','khorram abad':'خرم‌آباد',gorgan:'گرگان',bojnurd:'بجنورد',birjand:'بیرجند',shahrekord:'شهرکرد','shahre kord':'شهرکرد',yasuj:'یاسوج',ilam:'ایلام',semnan:'سمنان',kish:'کیش',qeshm:'قشم',asaluyeh:'عسلویه',abadan:'آبادان',kashan:'کاشان',babol:'بابل',amol:'آمل',pardis:'پردیس',dezful:'دزفول'};
 const roleIndex=roleText.split('\n').map(line=>{const [id,desc]=line.split(':');return [id,desc.split('|').map(s=>[s,clean(s)]).sort((a,b)=>b[1].length-a[1].length)]});
+const roleByToken=new Map();
+for(const [id,terms] of roleIndex){
+ for(const [label,word] of terms){
+  const sp=word.indexOf(' ',1);
+  const tok=sp>1?word.slice(1,sp):'';
+  if(!tok)continue;
+  let bucket=roleByToken.get(tok);
+  if(!bucket){bucket=[];roleByToken.set(tok,bucket)}
+  bucket.push([id,label,word]);
+ }
+}
 const nearby={
  cloudsupport:['helpdesk'],
  qa:[],android:['mobile'],ios:['mobile'],mobile:['android','ios'],
@@ -97,12 +108,17 @@ const languageTitles=[['java','java|جاوا(?! اسکریپت)'],['js','javascr
    ['python','python|پایتون'],['php','php|پی اچ پی'],['cpp','cpp|سی پلاس پلاس'],['go','golang|گولنگ']].map(([id,names])=>[id,new RegExp(' (?:('+names+') (?:software )?(?:developer|engineer|programmer)|(?:برنامه نویس|توسعه دهنده|مهندس نرم افزار) (?:زبان )?('+names+')) ')]);
 function skillsOf(cv){
  const facts=new Map();
- for(const [id,terms] of roleIndex){
-   for(const [label,word] of terms){
-    const at=cv.indexOf(word);if(at<0)continue;
-    const found=facts.get(id);
-    if(!found||at<found.pos)facts.set(id,{pos:at,label,term:word.trim(),combo:false})
-   }
+ const seenTok=new Set();
+ for(const tok of cv.split(' ')){
+  if(!tok||seenTok.has(tok))continue;
+  seenTok.add(tok);
+  const bucket=roleByToken.get(tok);
+  if(!bucket)continue;
+  for(const [id,label,word] of bucket){
+   const at=cv.indexOf(word);if(at<0)continue;
+   const found=facts.get(id);
+   if(!found||at<found.pos)facts.set(id,{pos:at,label,term:word.trim(),combo:false})
+  }
  }
  if(facts.has('procurement'))facts.delete('trade');
  if(cv.includes(' خدمات پس از فروش '))facts.delete('sales');
@@ -475,21 +491,29 @@ function rank(raw,forced='',prefs={}){
  // requirements evidence or choice of a role. Do not remove excluded roles.
  const guided=!p.targeted&&prefs.discoveryRole?skillsOf(asWords(prefs.discoveryRole)):null;
  const tokens=new Set(jobText.trim().split(' '));
- const cityWords=new Set(jobs.map(j=>j.city).filter(Boolean).map(asLocation));
+ const now=Date.now(),cityFilter=prefs.city?clean(prefs.city):'';
+ const cityWords=new Set(),cityNames=new Set();
  const cityText=typeof prefs.evidenceCity==='string'?clean(prefs.evidenceCity):cv;
- const cityNames=new Set(jobs.map(j=>j.city).filter(c=>c&&c!=='شهر نامشخص'&&cityText.includes(clean(c))));
+ const seenCity=new Set();
+ for(const j of jobs){
+  const c=j.city;
+  if(!c||seenCity.has(c))continue;
+  seenCity.add(c);
+  cityWords.add(asLocation(c));
+  if(c!=='شهر نامشخص'&&cityText.includes(clean(c)))cityNames.add(c);
+ }
  for(const [e,f] of Object.entries(locations))if(cityText.includes(clean(e)))cityNames.add(f);
  for(const j of jobs){
-  if(!j.title||j.closed===true||j.expired===true||Date.parse(j.expiresAt)<=Date.now())continue;
+  if(!j.title||j.closed===true||j.expired===true||(j.expiresAt&&Date.parse(j.expiresAt)<=now))continue;
   if(p.remoteOnly&&(j.workMode==='hybrid'||j.workMode==='onsite'||!(j.remote===true||j.workMode==='remote')))continue;
-  if(prefs.city&&clean(j.city)!==clean(prefs.city))continue;
+  if(cityFilter&&clean(j.city)!==cityFilter)continue;
   if(p.hospitalOnly&&!/ (?:بیمارستان|hospital) /.test(clean([j.title,j.company,j.description].join(' '))))continue;
   if(Number.isFinite(prefs.minSalary)&&prefs.minSalary>0){
    const c=j.compensation;
    const ceiling=c?.max??c?.min;
    if(!Number.isFinite(ceiling)||!['IRT','IRR'].includes(c.currency)||c.period!=='month'||ceiling/(c.currency==='IRR'?10:1)<prefs.minSalary)continue;
   }
-  const full=clean(j.title),title=asWords(full),jr=skillsOf(title);
+  const full=j._full??(j._full=clean(j.title)),title=j._title??(j._title=full.replace(/ (?:ارشد|سینیور|جونیور|senior|junior|sr|jr|lead|تازه کار) /g,' ')),jr=j._jr??(j._jr=skillsOf(title));
   if([...jr.keys()].some(k=>p.excluded.has(k)))continue;
   const sameLanguage=[...jr.keys()].every(id=>!id.startsWith('lang_')||roles.has(id));
   const exactTitle=sameLanguage&&full.trim().length>=2&&jobText.includes(full)&&
@@ -605,6 +629,17 @@ const uniqueTerms=Array.from(new Set(aliases.map(g=>canonicalSkillIndex.get(g[0]
  const key=skillKey(t);
  return [t,key,dict.get(clean(t))||[clean(t)]];
 });
+const termByToken=new Map();
+for(const entry of uniqueTerms){
+ for(const pat of entry[2]){
+  const sp=pat.indexOf(' ',1);
+  const tok=sp>1?pat.slice(1,sp):'';
+  if(!tok)continue;
+  let bucket=termByToken.get(tok);
+  if(!bucket){bucket=[];termByToken.set(tok,bucket)}
+  if(!bucket.includes(entry))bucket.push(entry);
+ }
+}
 function absorb(payload){
  if(!Array.isArray(payload.jobs))throw Error();
  const unique=new Map();
@@ -613,16 +648,23 @@ function absorb(payload){
   try{u=new URL(x.url);if(u.protocol!=='https:'||u.password||u.username||u.port)continue}catch{continue}
   const key=u.href.replace(/\/$/,'')+(x.applyOnBoard?'|'+[x.company,x.title,x.city].map(clean).join('|'):'');
   if(unique.has(key)||!compact(x.title)||!compact(x.company))continue;
-  const title=compact(x.title),description=compact(x.description),normalized=clean(title+' '+description);
+  const title=compact(x.title),description=compact(x.description),normalized=clean(description?title+' '+description:title);
   const tags=Array.isArray(x.skills)?x.skills.map(compact).filter(Boolean):[];
   const known=new Set(tags.map(skillKey));
-  for(const [term,key,patterns] of uniqueTerms){
+  const seenTok=new Set();
+  for(const tok of normalized.split(' ')){
+   if(!tok||seenTok.has(tok))continue;
+   seenTok.add(tok);
+   const bucket=termByToken.get(tok);
+   if(!bucket)continue;
+   for(const [term,key,patterns] of bucket){
     if(!known.has(key)&&patterns.some(k=>normalized.includes(k))&&skillMatch(normalized,term)){known.add(key);tags.push(term);}
+   }
   }
-  const j={publicId:typeof x.id==='string'?x.id:'',employerDisclosed:typeof x.employerDisclosed==='boolean'?x.employerDisclosed:null,sourceEvidence:x.sourceEvidence??null,occupation:compact(x.occupation||''),brand:compact(x.brand||''),title,compensation:x.compensation??null,skillEvidence:Array.isArray(x.skillEvidence)?x.skillEvidence:[],freshness:x.freshness??null,closed:x.closed,expired:x.expired,requiredSkills:x.requiredSkills||[],preferredSkills:x.preferredSkills||[],alternativeSkillGroups:x.alternativeSkillGroups||[],requirements:x.requirements||{},saveKey:x.applyOnBoard?key:u.href,applyOnBoard:!!x.applyOnBoard,company:compact(x.company),url:u.href,city:compact(x.city)||'شهر نامشخص',source:compact(x.sourceName)||u.hostname,checkedAt:x.lastSeen,postedAt:x.postedAt,expiresAt:x.expiresAt,workMode:x.workMode,remote:x.workMode==='hybrid'?null:typeof x.remote==='boolean'?x.remote:null,description,skills:Array.from(new Set(tags))};
+  const j={_ts:Date.parse(x.lastSeen)||0,_full:description?null:normalized,publicId:typeof x.id==='string'?x.id:'',employerDisclosed:typeof x.employerDisclosed==='boolean'?x.employerDisclosed:null,sourceEvidence:x.sourceEvidence??null,occupation:compact(x.occupation||''),brand:compact(x.brand||''),title,compensation:x.compensation??null,skillEvidence:Array.isArray(x.skillEvidence)?x.skillEvidence:[],freshness:x.freshness??null,closed:x.closed,expired:x.expired,requiredSkills:x.requiredSkills||[],preferredSkills:x.preferredSkills||[],alternativeSkillGroups:x.alternativeSkillGroups||[],requirements:x.requirements||{},saveKey:x.applyOnBoard?key:u.href,applyOnBoard:!!x.applyOnBoard,company:compact(x.company),url:u.href,city:compact(x.city)||'شهر نامشخص',source:compact(x.sourceName)||u.hostname,checkedAt:x.lastSeen,postedAt:x.postedAt,expiresAt:x.expiresAt,workMode:x.workMode,remote:x.workMode==='hybrid'?null:typeof x.remote==='boolean'?x.remote:null,description,skills:Array.from(new Set(tags))};
   unique.set(key,j)
  }
- return [...unique.values()].sort((a,b)=>Date.parse(b.checkedAt)-Date.parse(a.checkedAt))
+ return [...unique.values()].sort((a,b)=>b._ts-a._ts)
 }
 
 // An explicit, local projection. The request contains only values from closed
