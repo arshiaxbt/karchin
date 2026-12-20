@@ -2,9 +2,8 @@
 import { checkSourceHealth } from './qa-source-health.mjs'
 import { checkResume } from './qa-resume.mjs'
 import { checkUX } from './qa-ux.mjs'
-// Legacy v2 suites (qa-bilingual, qa-workflows, qa-assistant, qa-sites, qa-action)
-// target removed v2 controls (#kc-all, #kc-desk, #kc-workspace, #kc-ask, #kc-daily,
-// #kc-outreach, #kc-discoverOpt, #kc-quickrole) and are superseded by the v3 checks below.
+import { checkSites } from './qa-sites.mjs'
+import { checkV5Journeys } from './qa-v5-journeys.mjs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { setTimeout as sleep } from 'node:timers/promises'
@@ -63,9 +62,7 @@ async function check(width, height) {
       return route.abort()
     }
     if (/^https?:$/.test(url.protocol) && (url.origin !== origin || request.method() !== 'GET')) {
-      if (!['fonts.googleapis.com', 'fonts.gstatic.com'].includes(url.hostname) || request.method() !== 'GET') {
-        unexpected.push(request.method() + ' ' + url.origin)
-      }
+      unexpected.push(request.method() + ' ' + url.origin)
       return route.abort()
     }
     return route.continue()
@@ -279,9 +276,9 @@ try {
   assert.ok(listening && server.exitCode === null, 'The preview needs an available loopback port 8787')
   await checkRemovedRoutes()
   browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
-  for (const [width, height] of [[360, 800], [390, 844], [1440, 900]]) await check(width, height)
+  for (const [width, height] of [[320, 800], [360, 800], [390, 844], [768, 1024], [1280, 860], [1440, 900]]) await check(width, height)
   const failures = []
-  for (const exercise of [checkSourceHealth, checkResume, checkUX]) {
+  for (const exercise of [checkSourceHealth, checkResume, checkUX, checkSites, checkV5Journeys]) {
     try { await exercise(browser, origin) }
     catch (error) { failures.push(error) }
   }

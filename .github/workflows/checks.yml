@@ -2,7 +2,7 @@ name: Karchin checks
 
 on:
   push:
-    branches: [main, feature/karchin-workflows]
+    branches: [main, feature/karchin-workflows, 'design/**']
   pull_request:
     branches: [main]
 
