@@ -372,6 +372,9 @@ async function scanVacancies(env,records,p,signal,emit,prior){
   const providers=new Set(),matches=[],listings=[]
   const base={coverage:records.length,compared:semantic.order.length,semantic}
   emit?.({start:base,retained})
+  // Keep the web stream below the per-invocation subrequest limit.
+  // The next request resumes on the live IDs without re-reading the CV.
+  const windowSize=emit?32:Infinity
   let next=0,failures=0
   const budget={blocked:new Set(),external:0}
   const tasks=[...new Set([...p.work,...p.disciplines,p.role].filter(Boolean))]
@@ -406,7 +409,7 @@ async function scanVacancies(env,records,p,signal,emit,prior){
     emit?.({ids,matches:reply.result,listings:jobs,provider:reply.provider,attempts:reply.attempts})
   }
   async function lane(){
-    while(!signal.aborted&&next<groups.length&&failures<4){
+    while(!signal.aborted&&next<groups.length&&next<windowSize&&failures<4){
       const group=groups[next++]
       try{await check(group)}
       catch(e){
@@ -422,6 +425,7 @@ async function scanVacancies(env,records,p,signal,emit,prior){
   }
   await Promise.all(Array.from({length:Math.min(4,groups.length)},lane))
   const end={reviewed:reviewed.size,partial:reviewed.size+retained.length<records.length,matching:[...providers].join(',')||null}
+  end.more=end.partial&&end.reviewed>0&&next>=windowSize&&next<groups.length
   emit?.({end})
   return {...base,...end,retained,matches:matches.sort((a,b)=>b.score-a.score),listings,reviewedIds:[...reviewed]}
 }
@@ -445,15 +449,23 @@ async function handleCloud(req,env){
     }
     input=JSON.parse(raw+decoder.decode())
   }catch{return reply(400,{error:'body'})}
-  if(input?.consent!=='cloud-v1'||!['review','match'].includes(input.mode)||!cloudText(input.text))return reply(400,{error:'input'})
-  if(input.text.length>32000||input.target!=null&&(typeof input.target!=='string'||input.target.length>5000))return reply(413,{error:'size'})
+  const continuation=input?.mode==='match'&&input?.continuation
+  if(input?.consent!=='cloud-v1'||!['review','match'].includes(input.mode)||(!continuation&&!cloudText(input.text)))return reply(400,{error:'input'})
+  if(input.text?.length>32000||input.target!=null&&(typeof input.target!=='string'||input.target.length>5000))return reply(413,{error:'size'})
   let phase='limit'
   try{
     const limit=await env.KC_AI_LIMIT?.limit({key:req.headers.get('cf-connecting-ip')||'anonymous'})
     if(!limit)return reply(503,{error:'unavailable'})
     if(!limit.success)return reply(429,{error:'limit'})
     phase='profile'
-    const review=await cloudProfile(env,input.text,input.target,req.signal)
+    let review
+    if(continuation){
+      const {until,profile,mac}=continuation
+      if(!env.KC_SESSION_KEY||!Number.isSafeInteger(until)||until<Date.now()||
+        typeof mac!=='string'||!/^[a-f0-9]{64}$/.test(mac)||
+        !equal(mac,await sign(env.KC_SESSION_KEY,'scan-v1:'+until+':'+JSON.stringify(profile))))return reply(400,{error:'expired'})
+      review={result:profile,provider:'continued'}
+    }else review=await cloudProfile(env,input.text,input.target,req.signal)
     if(review.result.invalid)return reply(422,{error:'cv'})
     const profile=review.result
     if(input.mode==='review')return reply(200,{profile,analysis:review.provider})
@@ -467,6 +479,10 @@ async function handleCloud(req,env){
       const prior=new Set(Array.isArray(input.resumeIds)?input.resumeIds:[])
       const meta={profile,analysis:review.provider}
       if(req.headers.get('Accept')==='application/x-ndjson'){
+        if(env.KC_SESSION_KEY){
+          const until=continuation?.until||Date.now()+3600000
+          meta.continuation={until,profile,mac:await sign(env.KC_SESSION_KEY,'scan-v1:'+until+':'+JSON.stringify(profile))}
+        }
         const ctrl=new AbortController()
         const abort=()=>ctrl.abort()
         req.signal.addEventListener('abort',abort,{once:true})

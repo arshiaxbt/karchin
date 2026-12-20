@@ -23,7 +23,7 @@ export async function checkUX(browser, origin) {
       const req = route.request()
       const url = new URL(req.url())
       if(url.href===origin+'/api/cloud'&&req.method()==='POST'){
-        const {text,consent}=req.postDataJSON()
+        const {text='Frontend StreamTest آزمون رزومه',consent}=req.postDataJSON()
         assert.equal(consent,'cloud-v1')
         const profile={role:'فروش',skills:['CRM'],summary:'تحلیل ساختگی سوابق فروش تلفنی',tips:[],evidence:[]}
         const matches=all.filter(j=>!text.includes('ویولن')&&(text.includes('CRM')?j.title===sales.title:j.title!==rows[0].title)).map(j=>({
@@ -33,14 +33,18 @@ export async function checkUX(browser, origin) {
         if(text.includes('StreamTest')){
           const {resumeIds=[]}=req.postDataJSON()
           const ids=all.map(j=>j.id)
-          const batch=resumeIds.length?ids.slice(7):ids.slice(0,7)
+          const batch=ids.slice(resumeIds.length,resumeIds.length+6)
           assert.equal(req.headers().accept,'application/x-ndjson')
-          if(resumeIds.length)assert.deepEqual(resumeIds,ids.slice(0,7))
-          const events=[{meta:{profile}},
+          if(resumeIds.length){
+            assert.deepEqual(resumeIds,ids.slice(0,resumeIds.length))
+            assert.equal(req.postDataJSON().text,undefined)
+            assert.ok(req.postDataJSON().continuation)
+          }
+          const events=[{meta:{profile,continuation:{until:Date.now()+60000}}},
             {start:{coverage:ids.length,compared:ids.length,semantic:scan.semantic},retained:resumeIds},
             {ids:batch,listings:[],matches:matches.filter(m=>batch.includes(m.id))}]
           // Simulate a dropped connection on the first attempt.
-          if(resumeIds.length)events.push({end:{partial:false,reviewed:batch.length}})
+          if(resumeIds.length)events.push({end:{more:resumeIds.length===6,reviewed:batch.length}})
           return route.fulfill({contentType:'application/x-ndjson',body:events.map(e=>JSON.stringify(e)+'\n').join('')})
         }
         return route.fulfill({json:{profile,matches,...scan}})
@@ -134,7 +138,7 @@ export async function checkUX(browser, origin) {
     await q('#kc-text').fill('Frontend StreamTest آزمون رزومه')
     await enter('go')
     await q('#kc-recheck').waitFor()
-    assert.match(await q('#kc-scan-count').innerText(),/۷ بررسی دقیق/)
+    assert.match(await q('#kc-scan-count').innerText(),/۶ بررسی دقیق/)
     await enter('recheck')
     await page.waitForFunction(()=>document.querySelector('#kc-scan-count').textContent.includes('۱۴ بررسی دقیق'))
     assert.ok(await q('#kc-partial').isHidden())

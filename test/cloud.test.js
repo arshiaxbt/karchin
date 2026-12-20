@@ -371,3 +371,35 @@ test('model-specific free quota failover keeps original Persian PDF evidence',as
   assert.deepEqual(result.profile.skills,['نگارش\nفنی'])
   assert.ok(!result.profile.terms.includes('مهندس داده'))
 })
+
+test('web scan rolls over to a fresh request with a verified profile and no second CV upload',async t=>{
+  if(!crypto.subtle.timingSafeEqual){
+    const {timingSafeEqual}=await import('node:crypto')
+    Object.defineProperty(crypto.subtle,'timingSafeEqual',{value:timingSafeEqual,configurable:true})
+    t.after(()=>delete crypto.subtle.timingSafeEqual)
+  }
+  const {env}=largeFeed(5200,()=>({matches:[]}))
+  env.KC_SESSION_KEY='fixture-session-key'
+  let profiles=0
+  const run=env.AI.run
+  env.AI.run=async(model,input)=>{
+    if(JSON.parse(input.messages[1].content).cv)profiles++
+    return run(model,input)
+  }
+  const accept={Accept:'application/x-ndjson'}
+  const read=async r=>(await r.text()).trim().split('\n').map(l=>JSON.parse(l))
+  const first=await read(await submit(env,{text:'CRM'},accept))
+  assert.equal(first.at(-1).end.more,true)
+  const {continuation}=first[0].meta
+  const resumeIds=first.flatMap(e=>e.ids||[])
+  const next={text:undefined,continuation,resumeIds}
+  const bad={...continuation,profile:{...continuation.profile,role:'changed'}}
+  assert.equal((await submit(env,{...next,continuation:bad},accept)).status,400)
+  const last=await read(await submit(env,next,accept))
+  assert.equal(last.at(-1).end.more,false)
+  assert.equal(last.at(-1).end.partial,false)
+  assert.equal(profiles,1)
+  const ids=[...resumeIds,...last.flatMap(e=>e.ids||[])]
+  assert.equal(ids.length,5200)
+  assert.equal(new Set(ids).size,5200)
+})

@@ -2494,7 +2494,7 @@ async function readScan(response,signal,prior){
   }else if(event.ids){
    for(const id of event.ids)doneIds.add(id);
    result.matches.push(...event.matches);result.listings.push(...event.listings);
-  }else if(event.end){complete=true;return}
+  }else if(event.end){complete=true;result.more=event.end.more===true;return}
   $('show-progress').hidden=false;
   msg('progress','بررسی با AI · '+fa(doneIds.size)+' از '+fa(result.coverage)+' آگهی · '+fa(result.matches.length)+' پیشنهاد');
   setPipelineProgress(.65+.35*doneIds.size/result.coverage);
@@ -2521,10 +2521,11 @@ async function askCloud(text,mode,signal,target,prior){
  const slow='سرویس‌های رایگان فعلاً پاسخ نمی‌دهند. کمی بعد دوباره تلاش کن.';
  if(!text.trim())throw Error('متن رزومه را وارد کن.');
  if(text.length>32000)throw Error('متن رزومه را به ۳۲ هزار نویسه یا کمتر برسان.');
+ const continuation=prior?.continuation?.until>Date.now()?prior.continuation:undefined;
  let response;
  try{
   response=await fetch('/api/cloud',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal,
-   headers:{'Content-Type':'application/json',Accept:mode==='match'?'application/x-ndjson':'application/json'},body:JSON.stringify({text,mode,target,resumeIds:prior?.reviewedIds,consent:'cloud-v1'})});
+   headers:{'Content-Type':'application/json',Accept:mode==='match'?'application/x-ndjson':'application/json'},body:JSON.stringify({text:continuation?undefined:text,mode,target,continuation,resumeIds:prior?.reviewedIds,consent:'cloud-v1'})});
  }catch{throw Error('ارتباط قطع شد. دوباره تلاش کن.')}
  if(response.status===503){
   const failure=await response.json().catch(()=>null);
@@ -2555,11 +2556,19 @@ async function searchFromForm(resume=false){
  $('go').disabled=true;msg('caption','در حال تطبیق…');setPipelineProgress(.65);
  msg('progress','');
  try{
-  const previous=resume&&query===finalText?scanCheckpoint:null;
-  const result=await askCloud(finalText,'match',ctrl.signal,undefined,previous);
+  let previous=resume&&query===finalText?scanCheckpoint:null,result;
+  for(;;){
+   try{result=await askCloud(finalText,'match',ctrl.signal,undefined,previous)}
+   catch(error){
+    if(!previous||epoch!==searchEpoch)throw error;
+    result=previous;break;
+   }
+   if(!result.more||!result.partial||ctrl.signal.aborted||epoch!==searchEpoch)break;
+   previous=result;
+  }
   const {profile,matches,listings,partial,reviewed,reviewedIds,semantic,coverage,compared}=result;
   if(epoch!==searchEpoch||showing!=='start')return;
-  scanCheckpoint=partial&&reviewedIds?{matches,listings,reviewedIds}:null;
+  scanCheckpoint=partial&&reviewedIds?result:null;
   clearReviewDrafts();restoredOrder=null;companyFilter='';selectedJobKey='';
   if(prefs.fromQuickCity&&lastPrimaryRoleKey&&lastPrimaryRoleKey!==profile.role){
    delete prefs.city;prefs.explicitCity=prefs.fromQuickCity=includeRemoteOrUnknown=false;
