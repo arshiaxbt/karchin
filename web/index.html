@@ -1302,6 +1302,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 }
 
 /* KARCHIN_FOLIO_CSS */
+/* KARCHIN_SUITE_CSS */
 /* 9. Strict Reduced Motion Safety Block (MUST BE LAST — Exact 0s Compliance) */
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{
@@ -1588,13 +1589,26 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
   <section id="kc-results" class="results" hidden>
    <div class="kc-results-head">
     <div class="kc-head-top">
-     <h2 id="kc-heading" tabindex="-1">فرصت‌های پیشنهادی</h2>
-     <div class="kc-type-seg" id="kc-typeseg" role="group" aria-label="نوع فرصت شغلی">
-      <span class="kc-seg-thumb" aria-hidden="true"></span>
-      <button type="button" data-jobtype="all" aria-pressed="true">همه <span id="kc-cnt-all"></span></button>
-      <button type="button" data-jobtype="employment" aria-pressed="false">استخدامی <span id="kc-cnt-emp"></span></button>
-      <button type="button" data-jobtype="freelance" aria-pressed="false">فریلنس <span id="kc-cnt-free"></span></button>
+     <div class="folio-results-title">
+      <svg class="folio-filemark" viewBox="0 0 72 72" fill="none" aria-hidden="true">
+       <g transform="rotate(-11 36 36)">
+        <path fill="#ff5727" d="M6 19q0-5 5-5h16l7 7h26q5 0 5 5v29q0 5-5 5H11q-5 0-5-5z"/>
+        <rect x="15" y="10" width="41" height="44" rx="3" fill="#faf9f4" stroke="#24231f" stroke-width="1.6" transform="rotate(17 35 45)"/>
+        <path d="M28 16l24 7m-25-2 17 5" stroke="#1b1b18" stroke-width="2"/>
+        <path d="M6 31q-1-4 4-4h50q4 0 4 4l3 24q0 5-5 5H13q-4 0-4-5Z" fill="#262620" stroke="#ff5727"/>
+        <path d="M28 43l6 6 13-13" stroke="#ff602d" stroke-width="5"/>
+       </g>
+      </svg>
+      <div><h2 id="kc-heading" tabindex="-1">فرصت‌های پیشنهادی</h2>
+       <span id="kc-total" role="status" aria-live="polite"></span>
+      </div>
      </div>
+     <div class="kc-prof-actions">
+      <button type="button" id="kc-edit" class="kc-toolbtn">ویرایش رزومه</button>
+      <button type="button" id="kc-roast-open" class="kc-toolbtn kc-toolbtn--primary">نقد ATS</button>
+      <button type="button" id="kc-sharecard" class="kc-toolbtn">کارت اشتراک</button>
+     </div>
+
     </div>
 
     <div class="kc-profile-bar">
@@ -1611,21 +1625,16 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
        <button type="button" id="kc-semantic-pill-reset">حالت عادی</button>
       </span>
      </div>
-     <div class="kc-prof-actions">
-      <button type="button" id="kc-edit" class="kc-toolbtn">ویرایش رزومه</button>
-      <button type="button" id="kc-roast-open" class="kc-toolbtn kc-toolbtn--primary">نقد ATS</button>
-      <button type="button" id="kc-sharecard" class="kc-toolbtn">کارت اشتراک</button>
-     </div>
     </div>
 
     <!-- Reversible Opt-In Cloud Matching Control (Hidden unless data-kc-semantic or data-kc-discover is enabled) -->
     <div id="kc-results-ai-slot">
      <div id="kc-ai-box" class="kc-ai-box" hidden>
       <div class="kc-ai-head">
-       <button type="button" id="kc-ai-optin" class="kc-toolbtn" aria-pressed="false">پیشنهاد و رتبه‌بندی معنایی ابری (اختیاری)</button>
+       <button type="button" id="kc-ai-optin" class="kc-toolbtn" aria-pressed="false">تطبیق با هوش مصنوعی</button>
        <button type="button" id="kc-ai-undo" class="kc-src-btn" hidden>لغو / بازگشت به تطبیق محلی</button>
       </div>
-      <p class="sub" id="kc-ai-disclosure">فقط کلیدواژه‌های مجاز مهارت و فعالیت (بدون ارسال متن رزومه، نام، ایمیل یا شماره تماس)</p>
+      <p class="sub" id="kc-ai-disclosure">فقط واژه‌های زیر فرستاده می‌شوند. متن رزومه، نام و اطلاعات تماس ارسال نمی‌شوند.</p>
       <div class="kc-ai-terms" id="kc-ai-terms" dir="auto"></div>
       <p class="sub" id="kc-ai-status" role="status" aria-live="polite"></p>
       <div class="kc-ai-role-box" id="kc-ai-role-box" hidden>
@@ -1636,9 +1645,15 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
     </div>
 
     <div class="kc-filter-ribbon">
+     <div class="kc-type-seg" id="kc-typeseg" role="group" aria-label="نوع فرصت شغلی">
+      <span class="kc-seg-thumb" aria-hidden="true"></span>
+      <button type="button" data-jobtype="all" aria-pressed="true">همه <span id="kc-cnt-all"></span></button>
+      <button type="button" data-jobtype="employment" aria-pressed="false">استخدامی <span id="kc-cnt-emp"></span></button>
+      <button type="button" data-jobtype="freelance" aria-pressed="false">فریلنس <span id="kc-cnt-free"></span></button>
+     </div>
      <div class="kc-ribbon-controls">
       <button type="button" id="kc-openfilter" aria-controls="kc-filters" aria-expanded="false">فیلترها</button>
-      <label class="kc-togglepill" for="kc-haspay"><input id="kc-haspay" type="checkbox"><span>فقط حقوق‌دار</span></label>
+      <label class="kc-togglepill" for="kc-haspay"><input id="kc-haspay" type="checkbox"><span>حقوق مشخص</span></label>
       <label class="kc-sr" for="kc-city-quick">فیلتر شهر</label>
       <select id="kc-city-quick" aria-label="شهر"></select>
       <label class="kc-togglepill" id="kc-include-remote-unknown-wrap" for="kc-include-remote-unknown" hidden><input id="kc-include-remote-unknown" type="checkbox"><span>شامل دورکاری و شهر نامشخص</span></label>
@@ -1651,7 +1666,6 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       <button type="button" id="kc-compare" hidden>مقایسه</button>
       <button type="button" id="kc-history" hidden>کنارگذاشته‌ها</button>
      </div>
-     <span id="kc-total" role="status" aria-live="polite"></span>
     </div>
 
     <div id="kc-inferred-city" class="kc-inferred-city" hidden>
@@ -1687,7 +1701,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 
     <!-- Collapsible Advanced Filters -->
     <div class="sheet" id="kc-filters" hidden>
-     <div style="display:grid;gap:10px">
+     <div class="row between"><h3>فیلترهای جست‌وجو</h3><button type="button" id="kc-closefilters" aria-label="بستن فیلترها">×</button></div>
+     <div class="folio-filters">
       <div class="pref"><label class="field">شغل هدف<input id="kc-role" type="text" maxlength="100" dir="auto" autocomplete="off"></label><select id="kc-rolemode" aria-label="اهمیت عنوان"><option value="prefer">ترجیحی</option><option value="must" selected>ضروری</option></select></div>
       <div class="pref"><label class="field">شهر<select id="kc-city"></select></label><select id="kc-citymode" aria-label="اهمیت شهر"><option value="prefer">ترجیحی</option><option value="must" selected>ضروری</option></select></div>
       <div class="pref"><label class="field">نوع حضور<select id="kc-mode"><option value="">مهم نیست</option><option value="remote">دورکاری</option><option value="hybrid">ترکیبی</option><option value="onsite">حضوری</option></select></label><select id="kc-modemode" aria-label="اهمیت حضور"><option value="prefer">ترجیحی</option><option value="must">ضروری</option></select></div>
@@ -1729,7 +1744,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       </div>
      </details>
     </div>
-    <aside id="kc-detail-pane" aria-label="جزئیات آگهی انتخاب‌شده"></aside>
+    <aside id="kc-detail-pane" tabindex="-1" aria-label="جزئیات آگهی انتخاب‌شده"></aside>
    </div>
   </section>
 
@@ -3010,6 +3025,7 @@ function showFilters(visible){
  if(visible){clearFilterInvalid();filtersFrom(prefs);$('role').focus()}
 }
 on('openfilter',()=>showFilters($('filters').hidden));
+on('closefilters',()=>{showFilters(false);$('openfilter').focus()});
 $('role').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();$('apply').click()}};
 on('apply',()=>{
  const v={};msg('filtererror','');clearFilterInvalid();
@@ -3235,6 +3251,27 @@ function stats(){
  $('compare').hidden=!selection.length;
  msg('compare','مقایسه '+fa(selection.length)+' از ۳');
 }
+function folioIcon(shape){
+ const paths={
+  edit:'M4 16 16 4l4 4L8 20H4zM13 7l4 4',
+  review:'M6 3h9l4 4v14H5V3h1m3 6h5m-5 6 2 2 4-5',
+  share:'M4 12v8h16v-8M12 15V3m-5 5 5-5 5 5',
+  filter:'M3 6h12m4 0h2M3 12h3m4 0h11M3 18h9m4 0h5M15 4v4M9 10v4m5 2v4',
+  arrow:'M20 12H4m7-7-7 7 7 7',
+  down:'M5 9l7 7 7-7',
+  pay:'M3 5h18v14H3zM7 12h.1M17 12h.1M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  check:'M4 12l5 5L20 6',
+  time:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
+  pin:'M5 10a7 7 0 0 1 14 0q0 5-7 11-7-6-7-11M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
+  bookmark:'M6 3h12v18l-6-4-6 4z'
+ };
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('class','folio-i');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',paths[shape]);svg.append(path);
+ return svg;
+}
+for(const [id,symbol] of [['edit','edit'],['roast-open','review'],['sharecard','share'],['openfilter','filter'],['back','arrow']])$(id).prepend(folioIcon(symbol));
+
 function makeBdi(text){
  const s=String(text||'');
  const b=node('bdi',s);
@@ -3470,13 +3507,13 @@ function buildDetailContent(r,{inSheet=false}={}){
  const roastJobBtn=act('نقد ATS',j,()=>openRoastModal(j,roastJobBtn),'kc-subbtn');
  tools.append(roastJobBtn);
  const tailorHost=node('div');tailorHost.hidden=true;
- const tailorBtn=act('بازنویسی بولت',j,()=>{
+ const tailorBtn=act('بازنویسی رزومه',j,()=>{
   if(!tailorHost.hidden){tailorHost.hidden=true;return}
   if(!query||typeof tailorBullets!=='function'){openRoastModal(j,tailorBtn);return}
   const res=tailorBullets(query,j,{strictExact:roastStrict});
   tailorHost.replaceChildren();
   const box=node('div',null,'kc-tailor-box');
-  box.append(node('h4','قالب‌های بازنویسی بدون جعل'));
+  box.append(node('h4','پیشنهادهایی برای بازنویسی سوابق'));
   if(res.tailoredBullets?.length){
    const ol=node('ol',null,'kc-roast-tailor-list');
    for(const b of res.tailoredBullets){
@@ -3495,7 +3532,12 @@ function buildDetailContent(r,{inSheet=false}={}){
  const shareBtn=act('کارت اشتراک',j,()=>openShareModal(shareBtn,null),'kc-subbtn');
  tools.append(shareBtn);
  ctaWrap.append(tools);
- inner.append(ctaWrap,tailorHost);
+ const quick=node('div',null,'folio-terms');
+ const term=(icon,text)=>{const t=node('span');t.append(folioIcon(icon),makeBdi(text));quick.append(t)};
+ term('pay',salary(j));
+ const jobType=types[j.requirements?.employmentType]||'';
+ term('time',[isFreelanceJob(j)?'فریلنس':'استخدامی',jobType].filter(Boolean).join(' · '));
+ inner.append(quick,ctaWrap,tailorHost);
 
  /* 0) تله‌متری ۴محورهٔ شواهد (4-Axis Animated Evidence Telemetry Panel — Desktop & Mobile Sheet) */
  const wMode=present(j);
@@ -3518,11 +3560,12 @@ function buildDetailContent(r,{inSheet=false}={}){
   hasDisclosedCompensation:hasDisclosedCompensation(j.compensation),
   lastSeen:j.lastSeen||j.checkedAt||''
  }):[];
- if(teleAxes.length){
+ const metrics=node('details',null,'folio-metrics');
+ if(teleAxes.length&&!j.thinMetadata&&query&&r.role){
   const telePanel=node('section',null,'kc-tele-panel');
-  const teleHead=node('div',null,'kc-tele-head');
-  teleHead.append(node('span','شاخص‌های چهارگانهٔ شواهد','kc-ev-label'));
-  telePanel.append(teleHead);
+  const teleHead=node('summary','جزئیات امتیازها');
+  teleHead.append(folioIcon('down'));
+  metrics.append(teleHead);
   const teleGrid=node('div',null,'kc-tele-grid');
   for(const axis of teleAxes){
    const item=node('div',null,'kc-tele-item');
@@ -3545,13 +3588,13 @@ function buildDetailContent(r,{inSheet=false}={}){
    teleGrid.append(item);
   }
   telePanel.append(teleGrid);
-  inner.append(telePanel);
+  metrics.append(telePanel);
  }
 
  /* 1) چرا این شغل بالاست */
  const verdict=node('section',null,'kc-detail-verdict');
  const vTop=node('div',null,'kc-verdict-top');
- vTop.append(node('span','چرا این شغل بالاست','kc-ev-label'));
+ vTop.append(node('h3','چرا این شغل؟','kc-ev-label'));
  if(j.thinMetadata){
   vTop.append(node('span','فقط عنوان و شهر موجوده','kc-thin-badge'));
   verdict.append(vTop);
@@ -3560,7 +3603,7 @@ function buildDetailContent(r,{inSheet=false}={}){
   verdict.append(whyP);
  }else if(query&&r.role&&typeof matchMeter==='function'){
   const m=matchMeter(r);
-  const badge=node('span','پوشش شواهد: '+fa(m.percent)+'٪'+(m.reqTotal>0?' ('+fa(m.reqMatched)+' از '+fa(m.reqTotal)+' الزام)':'' ),'kc-meter kc-meter--'+m.level);
+  const badge=node('span','امتیاز تناسب '+fa(m.percent)+'٪'+(m.reqTotal>0?' ('+fa(m.reqMatched)+' از '+fa(m.reqTotal)+' الزام)':'' ),'kc-meter kc-meter--'+m.level);
   vTop.append(badge);
   const bar=node('div',null,'kc-verdict-bar');bar.setAttribute('aria-hidden','true');
   const fill=node('span',null,'kc-verdict-fill'+(m.level==='good'?' kc-verdict-fill--good':m.level==='partial'?' kc-verdict-fill--partial':''));
@@ -3578,7 +3621,7 @@ function buildDetailContent(r,{inSheet=false}={}){
  const traced=query?extractCvQuote(query,r):null;
  if(traced){
   const qBox=node('section',null,'kc-quote-trace');
-  qBox.append(node('span','نقل‌قول مستقیم از رزومهٔ تو','kc-quote-kicker'));
+  qBox.append(node('span','از رزومهٔ تو','kc-quote-kicker'));
   const bq=node('blockquote',null,'kc-quote-cv');bq.dir='auto';
   appendMixedText(bq,'«'+traced.quote+'»');
   const qLink=node('div',null,'kc-quote-link');
@@ -3608,13 +3651,9 @@ function buildDetailContent(r,{inSheet=false}={}){
     ...(r.reqGap||[]),
     ...(r.prefGap||[]).map(s=>s+' (مزیت در آگهی)')
    ];
-   if(!missingItems.length){
-    if(!hasDisclosedCompensation(j.compensation))missingItems.push('حقوق در آگهی اعلام نشده');
-    if(!present(j))missingItems.push('نوع حضور در آگهی نامشخص');
-   }
-   addEvRow('شواهد مستقیم',directItems,'kc-roast-chip-hit');
-   addEvRow('نزدیک / استنباطی',adjacentItems,'kc-roast-chip-adj');
-   addEvRow('در رزومه پیدا نشد / نامشخص در آگهی',missingItems,'kc-roast-chip-miss');
+   addEvRow('مهارت‌های مشترک',directItems,'kc-roast-chip-hit');
+   addEvRow('تجربهٔ مرتبط',adjacentItems,'kc-roast-chip-adj');
+   addEvRow('در رزومه پیدا نشد',missingItems,'kc-roast-chip-miss');
   }else{
    addEvRow('مهارت‌های الزامی آگهی',j.requiredSkills,'kc-roast-chip-hit');
    addEvRow('مهارت‌های ترجیحی آگهی',j.preferredSkills,'kc-roast-chip-adj');
@@ -3639,11 +3678,14 @@ function buildDetailContent(r,{inSheet=false}={}){
  addFact('منبع',makeBdi(j.source));
  addFact('انتشار آگهی',j.postedAt?when(j.postedAt):'اعلام نشده در منبع');
  addFact('آخرین بررسی',when(j.checkedAt));
- inner.append(dl);
+ if(metrics.childElementCount)inner.append(metrics);
+ const info=node('section',null,'folio-facts');
+ info.append(node('h3','اطلاعات آگهی'),dl);
+ inner.append(info);
 
  if(j.description){
   const sec=node('div',null,'kc-facts');sec.append(node('h4','شرح آگهی'));
-  const desc=node('p',j.description.slice(0,1400),'kc-detail-desc');desc.dir='auto';
+  const desc=node('p',j.description,'kc-detail-desc');desc.dir='auto';
   sec.append(desc);inner.append(sec);
  }
  return inner;
@@ -3660,6 +3702,7 @@ function renderDetailPane(animate=false){
   else el.removeAttribute('aria-current');
  }
  pane.replaceChildren(buildDetailContent(r,{inSheet:false}));
+ pane.scrollTop=0;
  if(animate)kcMotion.animateDetailSwitch(pane);
 }
 
@@ -3718,6 +3761,16 @@ function card(r,aux=false,idx=0,list=rendered){
  wrap.dataset.saveKey=j.saveKey;
  if(!aux&&selectedJobKey===j.saveKey)wrap.setAttribute('aria-current','true');
  const h=node('h3',j.title);h.dir='auto';title.className='kc-jobtitle';
+ if(!aux){
+  const pick=button(j.title,()=>{
+   if(!isDesktopSplit()){openDetailSheet(r,pick);return}
+   selectedJobKey=j.saveKey;renderDetailPane(true);
+   $('detail-pane').focus({preventScroll:true});
+  },'folio-position');
+  pick.dir='auto';
+  pick.setAttribute('aria-label','جزئیات '+j.title);
+  h.replaceChildren(pick);
+ }
  const empName=employer(j);
  top.append(makeMono(empName||j.company||j.title));
  const org=node('div',null,'kc-org'),count=employerCounts.get(companyKey(j));
@@ -3737,12 +3790,9 @@ function card(r,aux=false,idx=0,list=rendered){
   const meter=matchMeter(r);
   const mGroup=node('span',null,'kc-meter-group');
   const mWrap=node('span',null,'kc-meter kc-meter--'+meter.level);
-  mWrap.append(node('span',fa(meter.percent)+'٪'+(meter.reqTotal>0?' ('+fa(meter.reqMatched)+'/'+fa(meter.reqTotal)+')':'')));
-  const mBar=node('span',null,'kc-card-meterbar');mBar.setAttribute('aria-hidden','true');
-  const mFill=node('span',null,'kc-card-meterfill'+(meter.level==='good'?' kc-card-meterfill--good':meter.level==='partial'?' kc-card-meterfill--partial':''));
-  mFill.style.transform='scaleX('+(Math.max(0,Math.min(100,meter.percent))/100).toFixed(3)+')';
-  mBar.append(mFill);
-  mGroup.append(mWrap,mBar);
+  mWrap.append(node('span',fa(meter.percent)+'٪ تناسب'));
+  mWrap.title=meter.reqTotal?fa(meter.reqMatched)+' از '+fa(meter.reqTotal)+' مهارت الزامی در رزومه پیدا شد':'تناسب عنوان، مهارت‌ها و محل کار با رزومه';
+  mGroup.append(mWrap);
   meta.append(mGroup);
  }
  if(hasDisclosedCompensation(j.compensation)){
@@ -3754,10 +3804,9 @@ function card(r,aux=false,idx=0,list=rendered){
  meta.append(node('span',isFreelanceJob(j)?'فریلنس':'استخدامی'));
  wrap.append(meta);
 
- if(r.role){
-  const whyP=node('p',null,'why');
+ const whyP=r.role?node('p',null,'why'):null;
+ if(whyP){
   appendMixedText(whyP,aux?reason(r):contrastWhy(r,idx,list));
-  wrap.append(whyP);
  }
  const skillsRow=node('div',null,'kc-skills');
  if(!j.thinMetadata&&r.role&&query){
@@ -3770,18 +3819,20 @@ function card(r,aux=false,idx=0,list=rendered){
    item.append(document.createTextNode('در رزومه پیدا نشد: '),makeBdi(s));skillsRow.append(item);
   }
  }
+ const compactReason=skillsRow.children.length>0&&!r.conflicts?.length&&!r.short;
+ if(whyP&&!compactReason)wrap.append(whyP);
  if(skillsRow.children.length)wrap.append(skillsRow);
 
  const srcLine=node('p',null,'source');
  srcLine.append(makeBdi(j.source),document.createTextNode(formatSourceDates(j)));
- wrap.append(srcLine);
+
 
  const foot=node('div',null,'foot');
  foot.append(vacancyLink(j,false));
  let openSheetBtn=null;
  if(!aux){
-  openSheetBtn=act('جزئیات و شواهد',j,()=>openDetailSheet(r,openSheetBtn),'kc-open-sheet');
-  openSheetBtn.setAttribute('aria-haspopup','dialog');
+  openSheetBtn=act('جزئیات',j,()=>openDetailSheet(r,openSheetBtn),'kc-open-sheet');
+  openSheetBtn.setAttribute('aria-haspopup','dialog');openSheetBtn.append(folioIcon('arrow'));
   foot.append(openSheetBtn);
   const checked=selection.includes(j.saveKey);
   const pick=act(checked?'حذف از مقایسه':'مقایسه',j,()=>{
@@ -3797,9 +3848,12 @@ function card(r,aux=false,idx=0,list=rendered){
  }
  wrap.append(foot);
 
- const more=node('details',null,'extra'),summary=node('summary','بررسی فنی و شواهد');
+ const more=node('details',null,'extra'),summary=node('summary','بررسی دقیق');
+ summary.append(folioIcon('down'));
  summary.setAttribute('aria-label',summary.textContent+'، '+j.title);
- more.append(summary);more.open=!aux&&openKeys.has(j.saveKey);
+ more.append(summary,srcLine);
+ if(whyP&&compactReason)more.append(whyP);
+ more.open=!aux&&openKeys.has(j.saveKey);
  more.ontoggle=()=>{if(aux||!more.isConnected)return;if(more.open)openKeys.add(j.saveKey);else openKeys.delete(j.saveKey)};
  attachReview(more,r);addFacts(more,r);
  const btns=node('div',null,'row');btns.style.marginTop='10px';
@@ -3882,7 +3936,7 @@ function paint(){
  const showInferred=!isSample&&!prefs.explicitCity&&!prefs.city&&Boolean(inferredCity);
  $('inferred-city').hidden=!showInferred;
  if(showInferred){
-  msg('inferred-city-txt','اولویت شهر از رزومه: '+inferredCity+' (همه شهرها نمایش داده شده‌اند)');
+  msg('inferred-city-txt','اولویت با '+inferredCity+' است. شهرهای دیگر هم نمایش داده می‌شوند.');
   msg('enforce-inferred-city','فقط '+inferredCity);
  }
 
@@ -3909,14 +3963,15 @@ function paint(){
   const chip=button((jobTypeFilter==='employment'?'استخدامی':'فریلنس')+' ×',()=>{jobTypeFilter='all';syncTypeButtons();paint()});
   $('chips').append(chip);
  }
- msg('total',jobs.length?fa(rendered.length)+' از '+fa(jobs.length):'');
+ msg('total',jobs.length?fa(rendered.length)+' پیشنهاد از '+fa(jobs.length)+' آگهی':'');
  renderInsights();
  $('more').hidden=rendered.length<=max;
  const alt=jobs.length?buildAlternativesNotice():null;
  if(!rendered.length){
   if(!jobs.length&&net==='loading'){renderSkeletons(list)}
   else{
-   const blank=node('section',null,'box');blank.style.display='grid';blank.style.gap='10px';
+   const blank=node('section',null,'box folio-empty');
+   blank.append(folioIcon('filter'),node('h3',net==='loading'?'در حال دریافت آگهی‌ها':'فرصتی پیدا نشد'));blank.style.display='grid';blank.style.gap='10px';
    if(!jobs.length){
     const why=net==='offline'?'ارتباط با فهرست فرصت‌ها قطع است.':'هنوز آگهی در دسترس نیست.';
     blank.append(node('p',why,'sub'),button('تلاش دوباره',()=>sync(true),'kc-toolbtn'));
@@ -4212,7 +4267,13 @@ function attachReview(more,r){
 function renderAlt(){
  const view=showing,box=$('altbody'),rows=jobs.filter(j=>fresh(j)&&(view==='saved'?pins.has(j.saveKey):view==='history'?dismissed.has(j.saveKey):selection.includes(j.saveKey)));
  msg('alttitle',view==='saved'?'ذخیره‌شده‌ها':view==='history'?'کنارگذاشته‌ها':'مقایسه');box.replaceChildren();
- if(!rows.length){box.append(node('p','موردی در این بخش نیست.','sub'));return}
+ if(!rows.length){
+  const empty=node('div',null,'folio-empty');
+  empty.append(folioIcon('bookmark'),node('h3',view==='saved'?'هنوز شغلی ذخیره نکردی':'فهرست خالی است'));
+  if(view==='saved')empty.append(node('p','با نشانهٔ کنار هر آگهی، آن را برای بعد نگه دار.','sub'));
+  empty.append(button(previous==='results'?'برگشت به پیشنهادها':'جست‌وجوی شغل',back,'action'));
+  box.append(empty);return;
+ }
  if(view==='compare'){decision(box,rows);return}
  for(const j of rows){
   if(view==='history'){
@@ -4397,7 +4458,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){
   if(root.querySelector('dialog[open]'))return;
   if(!['results','start'].includes(showing))back();
-  else if(showing==='results'&&!$('filters').hidden)showFilters(false);
+  else if(showing==='results'&&!$('filters').hidden){showFilters(false);$('openfilter').focus()}
  }
 });
 })();

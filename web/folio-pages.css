@@ -1,0 +1,142 @@
+/* Shared Folio sheets. Inlined at build time in each standalone document. */
+@font-face {
+  font-family:'Vazirmatn';
+  src:url('/assets/vazirmatn.woff2') format('woff2');
+  font-weight:100 900;
+  font-display:swap;
+}
+:root,:root[data-theme="light"] {
+  color-scheme:light;
+  --bg:#f8f7f2; --surface:#fff; --surface-2:#f1f0e9;
+  --ink:#1b1b18; --ink-2:#595950; --line:#d7d6cd; --line-input:#838279;
+  --accent:#9c3213; --brand-hover:#79260b; --hot:#ff5727;
+  --brand-fill-hover:#383830; --brand-soft:#ffe4d5; --brand-soft-hover:#ffd5bc; --brand-soft-ink:#6b260b;
+  --ok:#105433; --ok-bg:#dcf2e4; --warn-fg:#783015; --warn-bg:#fce9dc;
+  --err:#9e1c1c; --err-bg:#fce8e8;
+  --paper:var(--surface); --muted:var(--ink-2); --sheet-border:var(--line);
+  --brand:var(--accent); --brand-fill:var(--ink); --brand-fg:var(--bg);
+  --match-bg:var(--ok-bg); --match-ink:var(--ok);
+  --code-bg:#1b1b18; --code-fg:#f6f4eb;
+  --radar-ring:#ff572766; --packet-glow:#ff572733; --radar-glow:#ff572733;
+  --shadow-xs:0 2px 6px #221b0906; --shadow-sm:0 12px 36px #221b0910;
+  --shadow-hard-sm:var(--shadow-sm); --shadow-hard-accent:0 8px 28px #7621000c;
+  --r-xs:5px; --r-sm:9px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+  --font-ui:'Vazirmatn',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --text-heading:1.24rem; --text-body:1rem; --text-sm:.875rem;
+  --ease-standard:cubic-bezier(.2,0,0,1); --ease-enter:cubic-bezier(.22,1,.36,1);
+  --ease-vector:cubic-bezier(.16,1,.3,1); --dur-quick:160ms;
+  --gutter:clamp(16px,5vw,84px);
+}
+@media (prefers-color-scheme:dark) {
+:root:not([data-theme="light"]) {
+  color-scheme:dark;
+  --bg:#151513; --surface:#20201d; --surface-2:#2a2a26;
+  --ink:#f6f4eb; --ink-2:#c2c0b6; --line:#43433d; --line-input:#929187;
+  --accent:#ff976f; --brand-hover:#ffbfa4; --brand-fill-hover:#e2ded2;
+  --brand-soft:#46271c; --brand-soft-hover:#563123; --brand-soft-ink:#ffc2a9;
+  --ok:#a6f4c8; --ok-bg:#173625; --warn-fg:#ffd5bf; --warn-bg:#3a241a;
+  --err:#feb2b2; --err-bg:#361518; --code-bg:#10100e;
+  --shadow-sm:0 12px 36px #0003;
+}
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:#151513; --surface:#20201d; --surface-2:#2a2a26;
+  --ink:#f6f4eb; --ink-2:#c2c0b6; --line:#43433d; --line-input:#929187;
+  --accent:#ff976f; --brand-hover:#ffbfa4; --brand-fill-hover:#e2ded2;
+  --brand-soft:#46271c; --brand-soft-hover:#563123; --brand-soft-ink:#ffc2a9;
+  --ok:#a6f4c8; --ok-bg:#173625; --warn-fg:#ffd5bf; --warn-bg:#3a241a;
+  --err:#feb2b2; --err-bg:#361518; --code-bg:#10100e;
+  --shadow-sm:0 12px 36px #0003;
+}
+
+::selection { background:var(--brand-soft); color:var(--brand-soft-ink) }
+.kc-board-grid { display:none }
+.mast {
+  position:sticky; top:0; z-index:40;
+  padding:10px max(var(--gutter),calc((100vw - 1340px)/2));
+  min-height:82px; background:var(--bg);
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
+  border-bottom:1px solid var(--line);
+}
+.brand {
+  display:inline-flex; align-items:center; gap:7px;
+  color:var(--ink); text-decoration:none; min-height:44px;
+  font-size:29px; font-weight:900; letter-spacing:-1.4px;
+}
+.brand svg { width:36px; height:36px }
+.mast nav { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+.mast nav :is(a,button) {
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; min-width:44px; padding:0 9px; font-size:14px; font-weight:600;
+  color:var(--ink); border:none; background:none; text-decoration:none;
+}
+.mast nav :is(a,button):hover { color:var(--accent); background:none }
+.mast nav [aria-current] {
+  text-decoration:underline; text-underline-offset:8px; text-decoration-color:var(--hot); text-decoration-thickness:2px;
+}
+#kc-theme {
+  display:grid; place-items:center; width:44px; height:44px; flex:none;
+  cursor:pointer; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:50%; padding:0;
+}
+#kc-theme:hover { background:var(--surface); border-color:var(--ink); color:var(--ink) }
+:is(button,input,select,a,summary):focus-visible { scroll-margin-top:94px }
+@media (max-width:600px) {
+  .mast { position:relative; min-height:68px; padding:10px 12px }
+  .mast nav { gap:4px }
+  .mast nav :is(a,button) { padding:0 5px; font-size:13px }
+  .brand { font-size:23px; gap:5px }
+  .brand svg { width:28px; height:28px }
+}
+@media (max-width:480px) {
+  .mast { display:grid; grid-template-columns:repeat(3,1fr); gap:0 }
+  .mast nav { display:contents }
+  .mast .brand { grid-area:1/1/2/3 }
+  .mast #kc-theme { grid-area:1/3; justify-self:end }
+  .mast nav form button { width:100% }
+}
+
+/* Public pages */
+#karchin .container {
+  width:min(calc(100% - 2 * var(--gutter)),1120px);
+  margin:auto; padding:clamp(26px,5vw,72px) 0 44px; flex:auto;
+}
+#karchin .arch-sheet {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:clamp(22px,3vw,38px)
+}
+#karchin .hero {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:center;
+}
+#karchin .hero-top span { display:inline-flex; align-items:center; gap:10px; color:var(--muted); font-size:.9rem; font-weight:700 }
+#karchin .early-pill::before, #karchin .proto-dot {
+  content:""; width:9px; height:9px; border-radius:50%; background:var(--hot)
+}
+#karchin h1 {
+  margin:0; font-size:clamp(2.25rem,4.25vw,3.8rem); font-weight:900; letter-spacing:-.05em; line-height:1.38;
+  text-wrap:balance;
+}
+#karchin .lead { margin:0; color:var(--ink-2); font-size:clamp(1rem,1.4vw,1.18rem); line-height:1.95 }
+#karchin h2 { margin:0; font-size:var(--text-heading); font-weight:850; line-height:1.55 }
+@media (min-width:900px) {
+  #karchin .hero { grid-template-columns:1.1fr 1fr; gap:14px 6% }
+  #karchin .hero-top { grid-column:1/-1 }
+  #karchin .lead { border-inline-start:1px solid var(--line); padding-inline-start:8% }
+}
+
+/* Paper edges */
+#karchin :is(details.faq,details.panel) {
+  padding:8px 0; background:none; border:0; border-radius:0; border-block:1px solid var(--line)
+}
+#karchin details summary { font-size:1rem }
+#karchin :is(.btn-primary,.btn-secondary,.btn-ghost) { padding-block:8px; min-height:48px }
+#karchin .btn-secondary { background:var(--surface); color:var(--ink); border:1px solid var(--line-input) }
+#karchin .btn-secondary:hover { background:var(--surface-2); border-color:var(--ink) }
+@media (prefers-reduced-motion:no-preference) {
+  .hero h1,.card-head { animation:unfold .45s var(--ease-enter) }
+  @keyframes unfold { from { opacity:.4; transform:translateY(6px) } }
+  @media (hover:hover) {
+    :is(.btn-primary,.btn-secondary,#submit-btn,.action):hover:not(:disabled) { transform:translateY(-2px) }
+    :is(.btn-primary,.btn-secondary,#submit-btn,.action):active:not(:disabled) { transform:translateY(0) }
+  }
+}
