@@ -126,6 +126,7 @@ async function scenario(browser, origin, width, height) {
 
     await begin()
     await activate(el('textbtn'))
+    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
     await el('text').fill(record)
     await activate(el('go'))
     await first.waitFor()
@@ -164,6 +165,7 @@ async function scenario(browser, origin, width, height) {
     await activate(el('inspect'))
     assert.equal(await external.locator('.kc-review-note').inputValue(),'KCPrivateWorkflow')
     await activate(el('edit'))
+    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
     await el('text').fill('Data Analyst with new experience in Excel and Power BI.')
     assert.equal(await el('outside').inputValue(), '')
     assert.equal(await el('outsidemust').inputValue(), '')

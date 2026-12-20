@@ -93,10 +93,14 @@ async function check(width, height) {
   assert.ok(await page.locator('#kc-preview').isHidden())
   assert.ok(await page.locator('#kc-foot-mcp').isVisible())
   assert.equal(await page.locator('#kc-go').count(), 1)
-  assert.ok(await page.locator('#kc-go').isVisible())
-  assert.equal(await page.locator('#kc-tab-file').getAttribute('aria-selected'), 'true')
+  assert.ok(await page.locator('#kc-go').isHidden())
+  assert.ok(await page.locator('#kc-drop').isVisible())
+  assert.equal(await page.locator('#kc-tab-text').getAttribute('aria-expanded'), 'false')
+  assert.ok(await page.locator('#kc-li-url').isHidden())
+  const paper = await page.locator('.folio-stage').boundingBox()
+  assert.ok(paper && paper.width > 100 && paper.height > 120, 'Visible résumé artwork at ' + width)
   assert.ok(await page.locator('#kc-pane-file').isVisible())
-  assert.ok(await page.locator('#kc-pane-text').isVisible())
+  assert.ok(await page.locator('#kc-pane-text').isHidden())
 
   // Sample entry -> first action must fit above the fold at every viewport
   await page.locator('#kc-sample').press('Enter')
@@ -194,7 +198,8 @@ async function check(width, height) {
   await page.locator('#kc-reset').click()
   await page.locator('#kc-edit').click()
   await page.locator('#kc-text').fill('')
-  await page.locator('#kc-tab-file').click()
+  await page.locator('#kc-tab-text').click()
+  assert.ok(await page.locator('#kc-drop').isVisible())
 
   if (width === 1440) {
     const print = await context.newPage()

@@ -218,7 +218,7 @@ async function checkBilingualAndOptInAi(browser) {
       assert.equal(await page.locator('html').getAttribute('data-kc-discover'), 'enabled')
 
       // Step A: Verify full bilingual resume extraction (FA Jalali / EN Gregorian dates, role, skills, language)
-      await el('tab-text').click()
+      if (!await el('text').isVisible()) await el('tab-text').press('Enter')
       await el('text').fill(fullCv)
       await el('merged-preview').waitFor({ state: 'visible' })
       await el('edit-merged').click()
@@ -229,6 +229,7 @@ async function checkBilingualAndOptInAi(browser) {
       assert.match(await el('extraction').innerText(), lang === 'fa' ? /فارسی/ : /انگلیسی/)
 
       // Step B: Switch to skills+activity CV for Discovery + Semantic full-corpus promotion test
+      if (!await el('text').isVisible()) await el('tab-text').press('Enter')
       await el('text').fill(skillsCv)
       await page.waitForFunction(() =>
         document.querySelector('#kc-merged-summary')?.textContent.includes('۲ مهارت')
@@ -306,6 +307,7 @@ async function checkBilingualAndOptInAi(browser) {
         for (let i = 0; i < 100 && !releaseSlow; i++) await page.waitForTimeout(15)
         assert.equal(typeof releaseSlow, 'function')
         await el('edit').click()
+        if (!await el('text').isVisible()) await el('tab-text').press('Enter')
         await el('text').fill('DevOps Engineer with 4 years experience in Docker and Kubernetes')
         await el('go').click()
         await cards.first().waitFor({ state: 'visible' })
@@ -563,7 +565,7 @@ async function checkWorkflowsPrivacyAndMcp(browser) {
     let releaseFeed
     delayJobsPromise = new Promise(resolve => { releaseFeed = resolve })
     await page.goto(localOrigin + '/', { waitUntil: 'domcontentloaded' })
-    await el('tab-text').click()
+    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
     await el('text').fill('Data Analyst with SQL and Power BI')
     await el('go').click()
     await el('match-stage').waitFor({ state: 'visible' })
@@ -583,7 +585,7 @@ async function checkWorkflowsPrivacyAndMcp(browser) {
       'مهارت‌ها',
       'SQL، Power BI'
     ].join('\n')
-    await el('tab-text').click()
+    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
     await el('text').fill(cvText)
     await el('go').click()
     await cards.first().waitFor({ state: 'visible' })
@@ -605,7 +607,7 @@ async function checkWorkflowsPrivacyAndMcp(browser) {
     expiringDeadlineMs = Date.now() + 3600000
     await page.goto(localOrigin + '/')
     await page.waitForFunction(() => document.querySelector('#kc-city')?.options.length > 1)
-    await el('tab-text').click()
+    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
     await el('text').fill(cvText)
     await el('merged-preview').waitFor({ state: 'visible' })
 
@@ -893,10 +895,11 @@ async function checkAssistantMcpAndSanctionedLinkedIn(browser) {
       buffer: Buffer.from('Python data pipelines and reporting', 'utf8')
     })
     await el('file-pill').waitFor({ state: 'visible' })
-    await el('tab-text').click()
+    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
     await el('text').fill('مهارت تکمیلی: Tableau')
     await el('text-pill').waitFor({ state: 'visible' })
 
+    if (!await el('li-url').isVisible()) await el('li-toggle').press('Enter')
     await el('li-url').fill(profileUrl)
     await el('linkremote').waitFor({ state: 'visible' })
     assert.ok(await el('li-fallback').isHidden(), 'Sanctioned gateway mode must keep fallback hidden (exclusive state)')
@@ -1063,7 +1066,7 @@ async function checkViewportMatrixMotionAndVitals(browser) {
       // Home Light & Dark overflow check + reduced-motion settled state
       await checkNoOverflow('home-light')
       if (width <= 390) {
-        for (const ctaId of ['go', 'sample']) {
+        for (const ctaId of ['drop', 'sample']) {
           const box = await el(ctaId).boundingBox()
           assert.ok(
             box && box.y >= 0 && box.y + box.height <= height,
@@ -1073,18 +1076,19 @@ async function checkViewportMatrixMotionAndVitals(browser) {
       }
 
       const motionCheck = await page.evaluate(() => {
-        const trace = document.querySelector('#kc-trace-path')
-        const go = document.querySelector('#kc-go')
-        const spec = document.querySelector('#kc-evidence-specimen')
+        const stage = document.querySelector('.folio-stage')
+        const drop = document.querySelector('#kc-drop')
         return {
-          isTracing: spec?.classList.contains('is-tracing') || false,
-          traceAnimDur: trace ? getComputedStyle(trace).animationDuration : '0s',
-          goTransDur: go ? getComputedStyle(go).transitionDuration : '0s'
+          active: stage.getAnimations({subtree:true}).length,
+          paperWidth: stage.getBoundingClientRect().width,
+          turn: getComputedStyle(document.querySelector('#kc-visual')).getPropertyValue('--turn'),
+          goTransDur: getComputedStyle(drop).transitionDuration
         }
       })
-      assert.equal(motionCheck.isTracing, false, 'prefers-reduced-motion must skip active trace animation')
-      assert.equal(motionCheck.traceAnimDur, '0s', 'prefers-reduced-motion animationDuration must be 0s')
-      assert.equal(motionCheck.goTransDur, '0s', 'prefers-reduced-motion transitionDuration must be 0s')
+      assert.ok(motionCheck.paperWidth > 100, 'The resume must remain visible')
+      assert.equal(motionCheck.active, 0, 'No active motion with reduced motion')
+      assert.equal(Number(motionCheck.turn), 0, 'No card rotation with reduced motion')
+      assert.equal(motionCheck.goTransDur, '0s', 'Upload transition must be disabled')
 
       // Flip to Dark on Home
       await page.emulateMedia({ colorScheme: 'dark' })
