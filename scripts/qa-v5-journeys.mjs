@@ -255,7 +255,11 @@ async function checkBilingualAndOptInAi(browser) {
       await fits('local-10-remote')
 
       // Check allowlisted disclosure terms never include private CV text
+      assert.ok(await el('ai-box').isHidden())
+      await el('ai-options').click()
       assert.ok(await el('ai-box').isVisible())
+      assert.equal(discoverCalls.length, 0)
+      assert.equal(semanticCalls.length, 0)
       const termsPreview = await el('ai-terms').innerText()
       assert.match(termsPreview, /SQL/i)
       assert.doesNotMatch(termsPreview, PROTECTED_RE)

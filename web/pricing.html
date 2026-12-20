@@ -825,20 +825,7 @@ button, a, select, summary {
     </svg>
   </div>
 
-  <header class="mast">
-    <a class="brand" href="/" aria-label="کارچین، صفحه اصلی">
-      <svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor" aria-hidden="true"><path d="M3 3h10v15L28 3h13L22 22l19 19H27L13 27v14H3z"/><circle cx="35" cy="22" r="5.4" fill="#ff5625"/></svg>
-      <span>کارچین</span>
-    </a>
-    <nav aria-label="ناوبری اصلی">
-      <a class="nav-link" href="/">جست‌وجو</a>
-      <a class="nav-link" href="/mcp-guide">اتصال AI</a>
-      <a class="nav-link" href="/pricing" aria-current="page">تعرفه‌ها</a>
-      <button type="button" id="kc-theme" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
-      </button>
-    </nav>
-  </header>
+  <!-- KARCHIN_PUBLIC_MAST -->
 
   <main id="main" class="container">
     <div class="arch-sheet">
@@ -1126,13 +1113,18 @@ button, a, select, summary {
     <span class="dot" aria-hidden="true">·</span>
     <a href="/">صفحه اصلی</a>
     <span class="dot" aria-hidden="true">·</span>
-    <a href="/mcp-guide">اتصال AI</a>
+    <a href="/mcp-guide">راهنمای MCP</a>
   </footer>
 </div>
 
 <script>
 'use strict';
 (function(){
+  const mast = document.getElementById('kc-mast');
+  function syncHeaderScroll() { mast?.classList.toggle('is-scrolled', window.scrollY > 8); }
+  syncHeaderScroll();
+  window.addEventListener('scroll', syncHeaderScroll, {passive:true});
+
   const root = document.documentElement;
   const themeKey = 'kc-theme-v1';
   const themeCycle = ['system', 'dark', 'light'];

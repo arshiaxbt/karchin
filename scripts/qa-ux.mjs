@@ -205,6 +205,11 @@ export async function checkUX(browser, origin) {
     // V5 sanctioned LinkedIn URL flow (exclusive honest fallback, zero /api/linkedin-public calls), preference removal, contrast on filtered details, modals, and offline retry
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#kc-city').options.length>1)
+    assert.equal(new URL(page.url()).pathname, '/results')
+    await q('#kc-edit').waitFor({state:'visible'})
+    assert.equal(await q('#kc-text').inputValue(), '', 'Reload must not restore raw resume text')
+    await enter('edit')
+    assert.equal(new URL(page.url()).pathname, '/')
     if (!await q('#kc-li-url').isVisible()) await q('#kc-li-toggle').press('Enter')
     await q('#kc-li-url').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
     await q('#kc-li-fallback').waitFor({state:'visible'})
@@ -266,6 +271,7 @@ export async function checkUX(browser, origin) {
     await q('#kc-share-modal').waitFor({ state: 'hidden' })
 
     // Offline outage recovery on reload (index.html retries once after 1200ms before surfacing #kc-offline)
+    await enter('home')
     outage = true
     await page.reload()
     await q('#kc-offline').waitFor({ state: 'visible', timeout: 6000 })

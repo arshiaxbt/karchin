@@ -6,6 +6,24 @@ const page = async name => (await read('web/' + name + '.html')).replace('/* KAR
 let app = (await read('web/index.html'))
   .replace('/* KARCHIN_FOLIO_CSS */', await read('web/folio.css'))
   .replace('/* KARCHIN_SUITE_CSS */', await read('web/folio-suite.css'))
+  .replace('/* KARCHIN_NAVIGATION */', await read('web/navigation.js'))
+// Reuse the app's header artwork and labels on public documents. The app opens
+// views in place, while standalone pages need real links into those views.
+const mast = app.match(/<header\b[^>]*\bid="kc-mast"[^>]*>[\s\S]*?<\/header>/)?.[0]
+const mastStyle = pageStyles.split('/* KARCHIN_PUBLIC_MAST_STYLE */')[1]?.split('/* END KARCHIN_PUBLIC_MAST_STYLE */')[0]
+if (!mast || !mastStyle) throw new Error('Missing public header or styles')
+const destinations = { 'kc-home': '/', 'kc-mcp-open': '/connect', 'kc-saved': '/saved' }
+const publicMast = mast
+  .replace(/ *<a\b[^>]*class="kc-navlink"[^>]*>[^<]*<\/a>\n/g, '')
+  .replace(/<button\b([^>]*id="(kc-home|kc-mcp-open|kc-saved)"[^>]*)>([\s\S]*?)<\/button>/g,
+    (_, attrs, id, content) => '<a href="' + destinations[id] + '"' + attrs.replace(' type="button"', '') + '>' + content + '</a>')
+for (const href of Object.values(destinations)) {
+  if (!publicMast.includes('href="' + href + '"')) throw new Error('Missing public header link ' + href)
+}
+function addPublicMast(source) {
+  if (source.split('<!-- KARCHIN_PUBLIC_MAST -->').length !== 2) throw new Error('Missing or repeated public header')
+  return source.replace('<!-- KARCHIN_PUBLIC_MAST -->', () => publicMast)
+}
 // Keep module exports for native tests. Remove them only from inline copies.
 async function inline(path) {
   const source = await read(path)
@@ -48,7 +66,8 @@ const end = ranking.indexOf('const sample=')
 const shared = '/* KARCHIN_SHARED_RANKER */\n'
 const service = '/* KARCHIN_MCP */'
 const mcp = await read('workers/mcp.js')
-const template = await read('workers/public.js')
+const template = (await read('workers/public.js'))
+  .replace('/* KARCHIN_PUBLIC_HEADER */', () => 'const publicMast=' + JSON.stringify(publicMast) + ', mastStyle=' + JSON.stringify(mastStyle) + ';')
 const gatewayMarker = '/* KARCHIN_LINKEDIN_GATEWAY */'
 const telegramMarker = '/* KARCHIN_TELEGRAM_BOT */'
 const billingMarker = '/* KARCHIN_BILLING */'
@@ -86,8 +105,8 @@ if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !=
 }
 const bilingual = await inline('web/bilingual.js')
 const tools = mcp.replace(shared, () => bilingual + '\n' + ranking.slice(0, end) + '\n' + ingestion)
-const guide = await page('mcp-guide')
-const pricingPage = await page('pricing')
+const guide = addPublicMast(await page('mcp-guide'))
+const pricingPage = addPublicMast(await page('pricing'))
 const pdfLicense = await read('docs/licenses/pdfjs.txt')
 const vazirmatnLicense = await read('docs/licenses/vazirmatn-ofl.txt')
 const vazirmatnB64 = (await readFile('web/assets/vazirmatn.woff2')).toString('base64')

@@ -75,7 +75,7 @@ export default {
       })
     }
     if (!head && request.method !== 'GET') return reply('', 405, 'text/plain', { Allow: 'GET, HEAD' })
-    if (pathname === '/') return reply(page, 200, 'text/html')
+    if (pathname === '/' || /^\/(?:(?:results|saved|compare|history|review|share|connect)|job\/[A-Za-z0-9_-]{1,100})\/?$/.test(pathname)) return reply(page, 200, 'text/html')
     if (search) return reply('', 404)
     if (pathname === '/assets/pdfjs-license.txt') return reply(pdfLicense)
     if (pathname === '/assets/vazirmatn-license.txt') return reply(fontLicense)
