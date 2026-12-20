@@ -392,3 +392,24 @@
  #karchin .kc-social a+a:before{margin-inline-end:12px}
  #karchin .results .kc-prof-actions :is(button,select){border-radius:11px}
 }
+
+#karchin #kc-scan,#karchin #kc-rank-pages{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 14px;padding-block:10px}
+#karchin #kc-scan-count,#karchin #kc-rank-page{font-size:14px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+#karchin #kc-view-mode{display:flex;background:var(--tint);padding:4px;border-radius:12px}
+#karchin #kc-view-mode button{min-height:44px;background:transparent;color:var(--ink-2);font-size:14px;padding:6px 15px;border:0;border-radius:9px}
+#karchin #kc-view-mode button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:750}
+#karchin #kc-rank-pages button:disabled{opacity:.5}
+#karchin #kc-scan[hidden],#karchin #kc-view-mode[hidden],#karchin #kc-rank-pages[hidden]{display:none}
+@media(max-width:640px){
+ #karchin #kc-view-mode{width:100%}
+ #karchin #kc-view-mode button{flex:1;padding-inline:5px;font-size:13px}
+ #karchin #kc-scan-count{font-size:13px}
+}
+#karchin #kc-topic{width:auto;max-width:min(100%,310px);min-height:44px;background-color:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:11px;padding-inline:12px 30px}
+#karchin #kc-page-number{width:3.5em;min-height:44px;background:var(--surface);color:var(--ink);border:1px solid var(--edge);padding:4px;text-align:center;border-radius:10px;font-size:16px}
+#karchin #kc-rank-pages label{font-size:13px;display:flex;align-items:center;gap:6px}
+@media(max-width:640px){
+ #karchin #kc-topic{width:100%;max-width:100%;order:1}
+ #karchin #kc-rank-pages{gap:4px}
+ #karchin #kc-rank-pages button.kc-toolbtn{padding-inline:9px}
+}

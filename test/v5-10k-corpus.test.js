@@ -221,6 +221,38 @@ test('V5 10k Corpus Test 2: multi-page D1 packed embeddings (> 600 unique terms)
     assert.equal(tailEntry.similarity, 1)
     const othersWithOne = semBody.scores.filter(s => s.id !== targetId && s.similarity === 1)
     assert.equal(othersWithOne.length, 0)
+
+    // Exercise the actual résumé endpoint as well as the standalone index.
+    // The target matches only a prior profession. An empty LLM shortlist
+    // must not erase the full ordering, including the last ID in the feed.
+    let embeddingCalls=0
+    env.AI.run=async(model,input)=>{
+      if(input.text){
+        embeddingCalls++
+        assert.equal(input.text.length,3)
+        assert.ok(!input.text.join('').includes('CV_PRIVATE_MARKER'))
+        return {data:input.text.map(t=>t.startsWith('اندروید')?[1,...Array(1023).fill(0)]:[0,0,1,...Array(1021).fill(0)])}
+      }
+      const {cv}=JSON.parse(input.messages[1].content)
+      return {response:cv?{occupations:[
+        {fa:'حسابداری',en:'Accounting',quote:'حسابداری'},
+        {fa:'اندروید',en:'Android',quote:'اندروید'}
+      ],summary:'تست',skills:[],tips:['ویرایش']}:{matches:[]}}
+    }
+    const result=await worker.fetch(new Request('https://karchin.example/api/cloud',{
+      method:'POST',headers:{Origin:'https://karchin.example','Content-Type':'application/json'},
+      body:JSON.stringify({consent:'cloud-v1',mode:'match',text:'حسابداری و اندروید CV_PRIVATE_MARKER'})
+    }),env)
+    assert.equal(result.status,200)
+    const data=await result.json()
+    assert.equal(embeddingCalls,1)
+    assert.equal(data.reviewed,60)
+    assert.equal(data.matches.length,0)
+    assert.equal(data.compared,10000)
+    assert.equal(data.semantic.order.length,10000)
+    assert.deepEqual(new Set(data.semantic.order.map(([id])=>id)),new Set(publicJobs.map(j=>j.id)))
+    assert.deepEqual(data.semantic.order[0],[targetId,2])
+    assert.equal(data.partial,false)
   } finally {
     db.close()
   }

@@ -102,17 +102,29 @@ async function cloudProfile(env,cv,target,signal){
     ],32,75):cloudList(v.terms,16,75)
     const role=occupations.length?terms[0]:cloudText(v.role,100)||terms[0]
     const city=cloudText(v.city,70)
-    return {role:role||'',skills,terms,evidence,city:city&&cv.includes(city)?city:'',
+    const disciplines=cloudList(occupations.map(o=>cloudList([o.fa,o.en],2,75).join(' · ')),8,160)
+    return {role:role||'',skills,terms,disciplines,evidence,city:city&&cv.includes(city)?city:'',
       remoteOnly:v.remoteOnly===true,summary:cloudText(v.summary,800),tips}
   },signal)
 }
 
-// Retrieve candidates from the entire active feed. Keep space for the AI's
-// job titles even if semantic results or generic skills dominate the feed.
-// Only a hosted model decides which vacancies to recommend and their scores.
+// Compare every active ID before choosing which leads get written reasons.
+// Keep the full order independent of the language model's batch budget.
+async function cloudRanking(env,records,p,signal,wide){
+  const combined=[p.role,...p.terms,...p.skills].filter(Boolean).join(', ').slice(0,384)
+  const topics=[...new Set([combined,...(p.disciplines||[])].filter(Boolean))]
+  if(corpusAvailable(env)&&records.length&&topics.length)try{
+    const rows=await rankCorpus(env,records,wide?topics:combined,(_,body)=>body.scores,()=>[],()=>signal.aborted)
+    rows.sort((a,b)=>b.similarity-a.similarity)
+    return {rows,topics:[topics.length>1?'ترکیب عنوان‌ها و مهارت‌ها':p.role||'مهارت‌های رزومه',...topics.slice(1)]}
+  }catch{}
+  return {rows:[],topics:[]}
+}
+
+// This budget only applies to detailed reviews, never semantic comparison.
 const cloudBatchSize=20
 const resumeBatches=3
-async function cloudCandidates(env,records,p,signal,limit){
+function cloudCandidates(records,p,ranking,limit){
   if(records.length<=cloudBatchSize)return records
   const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک')
     .replace(/[\u064b-\u065f]/g,'').replace(/[\s‌_-]+/g,' ').trim()
@@ -122,11 +134,7 @@ async function cloudCandidates(env,records,p,signal,limit){
   const labels=[...roles,...p.skills]
   const needles=[...new Set(labels.map(normalize).filter(t=>t.length>=2))]
   const byId=new Map(records.map(j=>[j.id,j]))
-  let semantic=[]
-  if(corpusAvailable(env)&&needles.length)try{
-    const scores=await rankCorpus(env,records,labels.join(', ').slice(0,384),(_,body)=>body.scores,()=>[],()=>signal.aborted)
-    semantic=scores.sort((a,b)=>b.similarity-a.similarity).map(r=>byId.get(r.id)).filter(Boolean)
-  }catch{}
+  const semantic=ranking.rows.map(r=>byId.get(r.id)).filter(Boolean)
   // Keep a separate cursor for each board within each search. Otherwise one
   // high-volume source can fill the shortlist before the next board is read.
   const titles=needles.map(()=>new Map()),details=needles.map(()=>new Map())
@@ -159,7 +167,8 @@ async function cloudCandidates(env,records,p,signal,limit){
   const byTerm=groups=>across(groups.map(group=>across(group.values())))
   const roleTitles=byTerm(titles.filter((_,i)=>occupations.has(needles[i])))
   const skillTitles=byTerm(titles.filter((_,i)=>!occupations.has(needles[i])))
-  const sources=[roleTitles,semantic.values(),roleTitles,skillTitles,roleTitles,byTerm(details)]
+  const closest=semantic.values()
+  const sources=[closest,roleTitles,closest,skillTitles,roleTitles,byTerm(details)]
   const selected=new Set()
   for(let n=0;n<limit&&selected.size<limit;n++){
     const before=selected.size
@@ -181,7 +190,8 @@ Copy each zero-based job i and its own title together. For dictionary-only input
 const secondPassTask = `Review these job leads for transferable experience. Check duties and equivalent titles across Persian and English. Identify the best direct or adjacent opportunities supported by specific candidate evidence. Missing details in a listing are unknown, not disqualifying. Exclude unrelated vacancies. For each recommendation give its exact input title and index, a Persian reason, a 1-100 score, direct=true for the same occupation or false for related work, and hit containing only skills evidenced in both inputs. Omit title for dictionary-only data. Return JSON {"matches":[{"i":0,"title":"exact title","score":72,"direct":false,"why":"دلیل مرتبط بودن","hit":[]}]}, up to 10 results, or {"matches":[]} if all jobs are unrelated.`
 
 async function cloudMatches(env,records,p,signal,wide=false){
-  const pool=await cloudCandidates(env,records,p,signal,cloudBatchSize*(wide?resumeBatches:2))
+  const ranking=await cloudRanking(env,records,p,signal,wide)
+  const pool=cloudCandidates(records,p,ranking,cloudBatchSize*(wide?resumeBatches:2))
   if(!pool.length)return {provider:null,result:[],reviewed:0}
   // The résumé path checks disjoint groups in parallel. MCP retains its
   // smaller first pass. All groups share one verified profile, never a new CV.
@@ -214,13 +224,15 @@ async function cloudMatches(env,records,p,signal,wide=false){
     if(reply.status==='fulfilled')collect(groups[index],reply.value)
   }
   // Recover individual provider failures without discarding other groups.
-  if(!reviewed.size)throw replies[0].reason
-  if(!results.size&&!signal.aborted){
+  if(!reviewed.size&&(!wide||!ranking.rows.length))throw replies[0].reason
+  if(reviewed.size&&!results.size&&!signal.aborted){
     const next=pool.slice(cloudBatchSize,2*cloudBatchSize)
     const review=[...groups[0].slice(0,Math.max(4,cloudBatchSize-next.length)),...next].slice(0,cloudBatchSize)
-    collect(review,await judgeVacancies(env,review,p,signal,secondPassTask))
+    try{collect(review,await judgeVacancies(env,review,p,signal,secondPassTask))}
+    catch(error){if(!wide||!ranking.rows.length)throw error}
   }
-  return {provider:[...providers].join(','),reviewed:reviewed.size,partial:wide&&reviewed.size<pool.length,
+  return {provider:[...providers].join(',')||null,reviewed:reviewed.size,partial:wide&&reviewed.size<pool.length,
+    ranking,
     result:[...results.values()].sort((a,b)=>b.score-a.score)}
 }
 
@@ -305,7 +317,11 @@ async function handleCloud(req,env){
     // listings that were judged so new IDs are usable immediately.
     const ids=new Set(match.result.map(m=>m.id))
     const listings=eligible.filter(j=>ids.has(j.id)).map(compactJob)
-    return reply(200,{profile,matches:match.result,listings,analysis:review.provider,matching:match.provider,coverage:eligible.length,reviewed:match.reviewed,partial:!!match.partial},{'Server-Timing':'jobs-'+source})
+    // One entry per scored ID, in server-computed order. A semantic rank
+    // is not a percentage of fit. Only the detailed model supplies those.
+    const semantic={topics:match.ranking?.topics||[],order:(match.ranking?.rows||[]).map(r=>[r.id,r.topic])}
+    return reply(200,{profile,matches:match.result,listings,analysis:review.provider,matching:match.provider,
+      coverage:eligible.length,semantic,compared:semantic.order.length,reviewed:match.reviewed,partial:!!match.partial},{'Server-Timing':'jobs-'+source})
   }catch(e){
     // Diagnostic categories only. No upstream body, error message or input.
     return reply(503,{error:'unavailable'},{'Server-Timing':e.attempts?.join(', ')||phase})

@@ -28,7 +28,9 @@ export async function checkUX(browser, origin) {
         const profile={role:'فروش',skills:['CRM'],summary:'تحلیل ساختگی سوابق فروش تلفنی',tips:[],evidence:[]}
         const matches=all.filter(j=>!text.includes('ویولن')&&(text.includes('CRM')?j.title===sales.title:j.title!==rows[0].title)).map(j=>({
           id:j.id,score:84,why:'QA',role:{direct:true},hit:[],reqHit:j.title===sales.title?['CRM']:[],reqGap:j.title===sales.title?['SQL']:[],prefHit:j.title===sales.title?['Excel']:[],prefGap:j.title===sales.title?['Python']:[]}))
-        return route.fulfill({json:{profile,matches}})
+        const scan=text.includes('Frontend')?{semantic:{topics:['طراحی','حسابداری'],order:all.map((j,i)=>[j.id,i%2]).reverse()},
+          compared:all.length,coverage:all.length,reviewed:all.length}:{}
+        return route.fulfill({json:{profile,matches,...scan}})
       }
       const inspected = [req.url(), req.postData() || '', JSON.stringify(req.headers())].join(' ')
       if (/KCPrivateMarker/i.test(inspected)) {
@@ -126,6 +128,21 @@ export async function checkUX(browser, origin) {
     assert.ok(await page.evaluate(() => document.activeElement.matches('button,a,input,summary,select') &&
       document.activeElement.matches(':focus-visible')), 'Keyboard reaches visible results control')
     await textContrast(page,'results')
+    assert.match(await q('#kc-scan-count').innerText(),/۱۴ از ۱۴/)
+    await enter('nearest')
+    assert.equal(await cards.count(),10)
+    assert.equal(await cards.first().locator('h3').innerText(),all.at(-1).title)
+    await enter('rank-next')
+    assert.equal(await cards.count(),4)
+    assert.ok(await q('#kc-rank-next').isDisabled())
+    await enter('rank-prev')
+    await q('#kc-page-number').fill('۲')
+    await q('#kc-page-number').press('Enter')
+    assert.equal(await cards.count(),4)
+    await q('#kc-topic').selectOption({label:'طراحی'})
+    assert.equal(await cards.count(),7)
+    assert.ok(await q('#kc-rank-pages').isHidden())
+    await enter('picks')
     await enter('openfilter')
     assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-role')
     await q('#kc-city').selectOption({label:'تهران'})

@@ -25,6 +25,14 @@ On a confirmed free deployment, retain the existing `FEED` service binding and a
 
 Use a separate D1 database for the public job index. The scheduled job initializes its tables, reuses vectors for identical public titles and skills, and packs them into pages to reduce D1 reads. A page refresh can briefly lag changes to the feed. A query only considers active public listings, even when older vectors remain in storage. Enable the scheduled handler on the public Worker and monitor `GET /api/semantic/status` during backfill and after feed changes. Allow the index to populate before testing the full corpus. Incomplete coverage may reflect a changed feed, deferred work or exhausted model quota.
 
+## Coverage of a résumé search
+
+In match mode, `coverage` counts eligible active postings after the remote-only restriction. `compared` counts IDs actually scored by BGE-M3. The server compares one combined query and up to eight bilingual occupation queries in one embedding request, reading each stored job vector once. The response includes every scored ID in `semantic.order` as a pair of public ID and closest topic index, sorted by maximum cosine similarity. There is no top-K cutoff. The order can include weakly related roles. Each result page reuses this response without further model calls.
+
+A newly published title can be absent from the packed index. The Worker checks stored vectors, then attempts in-memory embedding of missing public terms in groups of 24 while time and quota permit. It never writes request data to D1. Compare `compared` with `coverage` to detect incomplete semantic searches. The browser continues to check freshness at display time.
+
+The separate `reviewed` counter counts unique jobs in successful detailed reviews. The `partial` flag reports missing detailed batches. Repeated reviews do not inflate either count. The two stages overlap, so their counts must not be added. If all detailed providers fail, a usable ranking can still be returned. Keep the existing free plans and rate limiter in place. The code does not purchase extra capacity.
+
 ## Transport and data handling
 
 The browser submits the reviewed text on an explicit action. The service uses Groq, Workers AI or OpenRouter for résumé text. Only dictionary terms are permitted in Gemini requests. Do not enable billing on provider accounts used with this configuration. The semantic endpoints remain available for older clients. Failure to obtain a valid hosted result produces an error.

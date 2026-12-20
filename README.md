@@ -87,7 +87,9 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | [Fact extraction](workers/facts.js) | Separates required, alternative and preferred skills. Reads experience, work mode and other fields when available. |
 | [D1 schemas](migrations/) | Separate job data, archival snapshots and owner authentication state. |
 
-The public Worker reads the feed through `FEED`. The selection step uses indexed BGE-M3 vectors and model-generated search terms across active postings. Up to 24 candidates go to a language model for a shortlist of up to ten. If the vector index is unavailable, the model's search terms can still retrieve candidates. Only the model can return personalized matches.
+The résumé endpoint compares the profile and each evidenced profession with public title and skill embeddings from Workers AI (BGE-M3). The Worker returns every scored active ID, ordered by its strongest similarity. Select **به‌ترتیب شباهت** to explore the ranking, filter by the closest discipline or jump to a page. Similarity indicates a related topic. It does not show whether an applicant meets the requirements.
+
+**پیشنهادهای AI** uses a second pass for detailed reasons. Up to three groups of 20 listings are selected from the ranking and multilingual searches. Each group can return up to ten recommendations. The two counts on the page report actual semantic coverage and completed detailed reviews. Partial results remain available if a provider or the index is unavailable. See [free-plan setup and coverage](docs/bilingual.md).
 
 [Marketplace coverage and partner access](docs/markets.md) describes the source adapters, approval requirements and scheduled checks.
 

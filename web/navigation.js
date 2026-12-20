@@ -47,7 +47,10 @@ function writeRoute(view,j=null,replace=false){
 function rememberList(){
  if(showing!=='results'||routeName()!=='results'||!history.state)return;
  const state={...history.state,compare:compareIds(),limit:max};
- if(query||restoredOrder)state.ids=rendered.map(r=>publicKey(r.j));
+ // Reload can restore public IDs on the current page, never the whole
+ // résumé-derived semantic ordering or any private discipline labels.
+ if(bySimilarity){state.ids=rendered.slice(max-pageSize,max).map(r=>publicKey(r.j));state.limit=pageSize}
+ else if(query||restoredOrder)state.ids=rendered.map(r=>publicKey(r.j));
  else delete state.ids;
  // Only selections from public dropdowns go in the address. Free text stays private.
  const params=new URLSearchParams(location.search);
@@ -106,7 +109,7 @@ function restoreList(state){
  if(!query){
   if(Array.isArray(state.ids))restoredOrder=new Map(state.ids.map((id,i)=>[id,i]));
  }
- max=Math.max(max,Math.min(Number(state.limit)||pageSize,jobs.length));
+ if(!bySimilarity)max=Math.max(max,Math.min(Number(state.limit)||pageSize,jobs.length));
  const needsPaint=showing!=='results'||!$('list').children.length||initialRoute;
  place('results',{push:false});
  if(needsPaint){filtersFrom(prefs);syncTypeButtons();paint()}
@@ -132,8 +135,9 @@ function routeToLocation(){
   }else if(view==='results'){
    if(location.search&&!query){hydratedFromURL=false;hydrateFromURL()}
    restoreList(state);
-   if(was==='results'&&rendered.length&&selectedJobKey!==rendered[0].j.saveKey){
-    selectedJobKey=rendered[0].j.saveKey;renderDetailPane(false);
+   const first=rendered[bySimilarity?max-pageSize:0];
+   if(was==='results'&&first&&selectedJobKey!==first.j.saveKey){
+    selectedJobKey=first.j.saveKey;renderDetailPane(false);
    }
    if(was!=='results')requestAnimationFrame(()=>{prevFocus?.focus?.({preventScroll:true});window.scrollTo(0,prevScroll)});
   }else if(view==='job'){

@@ -337,3 +337,36 @@ test('a stalled model binding cannot hold up successful batches indefinitely',as
   assert.equal(data.reviewed,40)
   assert.equal(data.matches.length,2)
 })
+
+test('fresh postings are embedded on demand, outages retain real coverage and no private text enters D1',async t=>{
+  const db=mockIndex(),feed=sampleFeed(),env={...cloudFixture(),KC_INDEX:db,FEED:{fetch:async()=>Response.json(feed)}}
+  t.after(()=>db.close())
+  let quota=false,unavailable=false
+  const run=env.AI.run
+  env.AI.run=async(model,input)=>{
+    if(!input.text){
+      if(JSON.parse(input.messages[1].content).jobs&&unavailable)throw Error('offline')
+      return run(model,input)
+    }
+    assert.ok(!input.text.join('').includes('CV_PRIVATE_MARKER'))
+    if(quota&&input.text.some(s=>s.includes('Fresh title')))throw Error('quota')
+    return {data:input.text.map(()=>[1,...Array(1023).fill(0)])}
+  }
+  await site.scheduled({},env)
+  feed.jobs.push({...feed.jobs[1],title:'Fresh title',url:'https://jobs.example.org/new'})
+  const complete=await (await submit(env)).json()
+  assert.equal(complete.coverage,6)
+  assert.equal(complete.compared,6)
+  assert.equal(complete.semantic.order.length,6)
+  quota=true
+  unavailable=true
+  const partial=await (await submit(env)).json()
+  assert.equal(partial.partial,true)
+  assert.equal(partial.compared,5)
+  assert.equal(partial.coverage,6)
+  assert.equal(partial.reviewed,0)
+  assert.equal(partial.matches.length,0)
+  assert.equal(partial.semantic.order.length,5)
+  const {results}=await db.prepare('SELECT term FROM kc_bge_m3_v1').all()
+  assert.doesNotMatch(JSON.stringify(results),/CV_PRIVATE_MARKER|Fresh title/)
+})

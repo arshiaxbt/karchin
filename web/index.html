@@ -1608,6 +1608,15 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
      </div>
     </div>
 
+    <div id="kc-scan" hidden>
+     <span id="kc-scan-count" role="status"></span>
+     <select id="kc-topic" aria-label="نزدیک‌ترین زمینهٔ کاری" hidden></select>
+     <div id="kc-view-mode" role="group" aria-label="روش نمایش نتایج">
+      <button type="button" id="kc-picks" aria-pressed="true">پیشنهادهای AI</button>
+      <button type="button" id="kc-nearest" aria-pressed="false">به‌ترتیب شباهت</button>
+     </div>
+    </div>
+
     <div class="kc-filter-ribbon">
      <div class="kc-type-seg" id="kc-typeseg" role="group" aria-label="نوع فرصت شغلی">
       <span class="kc-seg-thumb" aria-hidden="true"></span>
@@ -1691,6 +1700,11 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
    <div class="kc-split" id="kc-split">
     <div class="kc-list-col">
      <div id="kc-list"></div>
+     <nav id="kc-rank-pages" aria-label="صفحه‌های نتایج شباهت" hidden>
+      <button class="kc-toolbtn" id="kc-rank-prev" type="button">قبلی</button>
+      <label>صفحهٔ <input id="kc-page-number" inputmode="numeric" autocomplete="off" aria-label="رفتن به صفحه" maxlength="6"> <span id="kc-rank-page" aria-live="polite"></span></label>
+      <button class="kc-toolbtn" id="kc-rank-next" type="button">بعدی</button>
+     </nav>
      <button type="button" id="kc-more" hidden>نمایش بیشتر</button>
      <details class="sheet" id="kc-evaluate" style="margin-top:12px" hidden>
       <summary>مقایسه با یک آگهی دیگر</summary>
@@ -1903,6 +1917,8 @@ let roastTargetJob=null,roastReturnFocus=null;
 let shareTheme='dark',shareSummaryObj=null,shareReturnFocus=null,shareSourceOverride=null;
 let mcpReturnFocus=null;
 let cloudRows=new Map(),cloudRequest=null,reviewRequest=null;
+const similarityRows=new Map();
+let bySimilarity=false;
 let searchEpoch=0,feedEpoch=0;
 let importedHistory='';
 let inferredCity='',includeRemoteOrUnknown=false;
@@ -2417,7 +2433,7 @@ function clearReviewDrafts(drop=true){
 function invalidateSource(){
  ++searchEpoch;
  cancelMatchStage();
- cloudRequest?.abort();cloudRequest=null;cloudRows.clear();
+ cloudRequest?.abort();cloudRequest=null;cloudRows.clear();similarityRows.clear();bySimilarity=false;$('topic').replaceChildren();
  $('go').disabled=Boolean(reader);msg('caption','تحلیل با AI');
  if(!reader)msg('progress','');
  if(!query&&!rendered.length&&!search.length&&!baseProfile.targetOnly)return;
@@ -2569,15 +2585,26 @@ async function searchFromForm(){
  $('go').disabled=true;msg('caption','در حال تطبیق…');setPipelineProgress(.65);
  msg('progress','');
  try{
-  const {profile,matches,listings,partial,reviewed}=await askCloud(finalText,'match',ctrl.signal);
+  const {profile,matches,listings,partial,reviewed,semantic,coverage,compared}=await askCloud(finalText,'match',ctrl.signal);
   if(epoch!==searchEpoch||showing!=='start')return;
   clearReviewDrafts();restoredOrder=null;companyFilter='';selectedJobKey='';
   if(prefs.fromQuickCity&&lastPrimaryRoleKey&&lastPrimaryRoleKey!==profile.role){
    delete prefs.city;prefs.explicitCity=prefs.fromQuickCity=includeRemoteOrUnknown=false;
   }
   lastPrimaryRoleKey=profile.role;
-  query=finalText;baseProfile={...profile,partial,reviewed};openKeys.clear();max=pageSize;selection=[];
+  query=finalText;baseProfile={...profile,partial,reviewed,coverage,compared};openKeys.clear();max=pageSize;selection=[];
   cloudRows=new Map(matches.map((row,position)=>[row.id,{...row,position}]));
+  // The Worker returns the entire embedding order. No local inference or
+  // percentage is derived from it. Keep detailed evaluations separate.
+  similarityRows.clear();
+  for(const [position,[id,topic]] of (semantic?.order||[]).entries()){
+   const detail=cloudRows.get(id);
+   similarityRows.set(id,{...detail,position,topic:semantic.topics[topic],semanticOnly:!detail});
+  }
+  const topics=new Set(Array.from(similarityRows.values(),r=>r.topic));
+  $('topic').replaceChildren(new Option('همهٔ زمینه‌های کاری',''));
+  for(const name of topics)if(name)$('topic').add(new Option(name,name));
+  bySimilarity=!cloudRows.size&&similarityRows.size>0;
   if(listings?.length){
    const known=new Set(jobs.map(j=>j.publicId));
    for(const job of hydrateFeed({jobs:listings,compact:true})){
@@ -2669,6 +2696,7 @@ on('apply',()=>{
  max=pageSize;showFilters(false);filtersFrom(prefs);paint();focus('heading');
 });
 on('reset',()=>{
+ $('topic').value='';
  clearFilterInvalid();if(prefs.role)clearReviewDrafts(false);
  companyFilter='';prefs={};onlyWithPay=false;sortMode='score';jobTypeFilter='all';includeRemoteOrUnknown=false;
  filtersFrom(prefs);syncTypeButtons();max=pageSize;showFilters(false);paint();focus('heading');
@@ -2817,12 +2845,16 @@ function focusCompany(j){expandedBeforeCompany=max;companyName=employer(j);compa
 function clearCompany(){companyFilter='';max=expandedBeforeCompany;paint();focus('heading')}
 
 function rerank(){
- search=query?jobs.filter(j=>cloudRows.has(j.publicId)).map(j=>({...cloudRows.get(j.publicId),j})):
+ const active=bySimilarity?similarityRows:cloudRows;
+ search=query?jobs.filter(j=>active.has(j.publicId)).map(j=>({...active.get(j.publicId),j})):
   jobs.filter(j=>!restoredOrder||restoredOrder.has(publicKey(j))).map(j=>({j,score:restoredOrder?-restoredOrder.get(publicKey(j)):0}));
+ const topic=$('topic').value;
+ if(bySimilarity&&topic)search=search.filter(r=>r.topic===topic);
  const compare=(a,b)=>{
-  if(sortMode==='newest')return (Date.parse(b.j.postedAt||b.j.checkedAt||0)-Date.parse(a.j.postedAt||a.j.checkedAt||0))||(b.score-a.score);
-  if(sortMode==='salary')return ((monthlyCeiling(b.j)??-1)-(monthlyCeiling(a.j)??-1))||(b.score-a.score);
-  return b.pref-a.pref||b.score-a.score||(a.position??0)-(b.position??0);
+  const order=bySimilarity?a.position-b.position:b.score-a.score;
+  if(sortMode==='newest')return (Date.parse(b.j.postedAt||b.j.checkedAt||0)-Date.parse(a.j.postedAt||a.j.checkedAt||0))||order;
+  if(sortMode==='salary')return ((monthlyCeiling(b.j)??-1)-(monthlyCeiling(a.j)??-1))||order;
+  return b.pref-a.pref||order||(a.position??0)-(b.position??0);
  };
  const pool=search.filter(x=>fresh(x.j)&&!dismissed.has(x.j.saveKey)&&preference(x)).sort(compare);
  const empCount=pool.filter(x=>!isFreelanceJob(x.j)).length;
@@ -3085,6 +3117,11 @@ function buildDetailContent(r,{inSheet=false}={}){
   verdict.append(vTop,node('p','هماهنگ با فیلترهای انتخابی شما','sub'));
  }
  if(query&&r.role)inner.append(verdict);
+ if(query&&r.semanticOnly){
+  const note=node('p','نزدیک‌ترین زمینه در رزومه‌ات · ','sub');
+  note.append(makeBdi(r.topic||baseProfile.role));
+  inner.append(note);
+ }
 
  /* 2) نقل‌قول مستقیم از رزومهٔ تو (Verbatim only — never invent text!) */
  const quote=baseProfile.evidence?.find(line=>r.hit?.some(skill=>line.toLowerCase().includes(skill.toLowerCase())));
@@ -3281,6 +3318,11 @@ function card(r,aux=false,idx=0,list=rendered){
  meta.append(node('span',isFreelanceJob(j)?'فریلنس':'استخدامی'));
  wrap.append(meta);
 
+ if(r.semanticOnly&&r.topic){
+  const topic=node('p','مبنای مقایسه · ','why');
+  topic.append(makeBdi(r.topic));
+  wrap.append(topic);
+ }
  const whyP=r.role?node('p',null,'why'):null;
  if(whyP){
   appendMixedText(whyP,reason(r));
@@ -3395,10 +3437,33 @@ function makeBroadenCityBtn(totalCount){
  return b;
 }
 
+function showRanking(enabled){
+ bySimilarity=enabled;
+ max=pageSize;selectedJobKey='';companyFilter='';
+ sortMode='score';$('sort').value=sortMode;paint();
+}
+on('picks',()=>showRanking(false));
+on('nearest',()=>showRanking(true));
+$('topic').onchange=()=>{max=pageSize;companyFilter='';selectedJobKey='';paint()};
+function moveRankPage(delta){
+ max=Math.max(pageSize,max+delta*pageSize);
+ selectedJobKey='';paint();
+ const h=$('list').querySelector('h3');
+ if(h){h.tabIndex=-1;h.focus();h.scrollIntoView({block:'center'})}
+}
+on('rank-next',()=>moveRankPage(1));
+$('page-number').onkeydown=e=>{
+ if(e.key!=='Enter')return;
+ e.preventDefault();
+ const page=Number(digits(e.target.value));
+ if(Number.isInteger(page)&&page>=1&&page<=Math.ceil(rendered.length/pageSize))moveRankPage(page-max/pageSize);
+ else e.target.value=fa(max/pageSize);
+};
+on('rank-prev',()=>moveRankPage(-1));
 function paint(){
  mountSharedPanels();
  rerank();stats();syncTypeButtons();syncCityRemoteToggle();
- msg('heading',query?'پیشنهادهای شما':restoredOrder?'نتایج پیشین':'فرصت‌های شغلی');
+ msg('heading',query?(bySimilarity?'شباهت به رزومه':'پیشنهادهای شما'):restoredOrder?'نتایج پیشین':'فرصت‌های شغلی');
  const edit=$('edit');
  const editLabel=query?'ویرایش رزومه':'افزودن رزومه';
  if(edit.textContent.trim()!==editLabel)edit.replaceChildren(folioIcon('edit'),document.createTextNode(editLabel));
@@ -3406,8 +3471,18 @@ function paint(){
 
  const roleLabel=prefs.role||baseProfile.role||'';
  msg('summary',roleLabel);
- $('partial').hidden=!query||!baseProfile.partial;
- if(!$('partial').hidden)msg('partial-label','بررسی بعد از '+fa(baseProfile.reviewed)+' آگهی متوقف شد.');
+ const {coverage,compared,reviewed,partial}=baseProfile;
+ const incomplete=Number.isInteger(compared)&&compared<coverage;
+ $('scan').hidden=!query||!Number.isInteger(compared);
+ if(!$('scan').hidden){
+  msg('scan-count','مقایسهٔ معنایی '+fa(compared)+' از '+fa(coverage)+' آگهی · بررسی دقیق '+fa(reviewed)+' مورد');
+  $('view-mode').hidden=!similarityRows.size;
+  $('topic').hidden=!bySimilarity||$('topic').options.length<3;
+  $('nearest').setAttribute('aria-pressed',String(bySimilarity));
+  $('picks').setAttribute('aria-pressed',String(!bySimilarity));
+ }
+ $('partial').hidden=!query||(!partial&&!incomplete);
+ if(!$('partial').hidden)msg('partial-label',incomplete?fa(coverage-compared)+' آگهی هنوز مقایسه نشده است.':'بررسی دقیق بعد از '+fa(reviewed)+' آگهی متوقف شد.');
  const sk=(baseProfile.skills||[]).slice(0,3);
  const skHost=$('prof-skills');
  if(skHost){
@@ -3447,7 +3522,16 @@ function paint(){
  }
  msg('total',jobs.length?fa(rendered.length)+' فرصت':'');
  renderInsights();
- $('more').hidden=rendered.length<=max;
+ const pages=Math.ceil(rendered.length/pageSize);
+ if(bySimilarity)max=Math.max(pageSize,Math.min(max,pages*pageSize));
+ $('rank-pages').hidden=!bySimilarity||pages<2;
+ if(bySimilarity){
+  $('page-number').value=fa(max/pageSize);
+  msg('rank-page','از '+fa(pages));
+  $('rank-prev').disabled=max<=pageSize;
+  $('rank-next').disabled=max>=rendered.length;
+ }
+ $('more').hidden=bySimilarity||rendered.length<=max;
  if(!$('more').hidden)msg('more','نمایش '+fa(Math.min(pageSize,rendered.length-max))+' فرصت بعدی از '+fa(rendered.length)+' فرصت');
  const alt=jobs.length?buildAlternativesNotice():null;
  if(!rendered.length){
@@ -3458,7 +3542,7 @@ function paint(){
    if(!jobs.length){
     const why=net==='offline'?'ارتباط با فهرست فرصت‌ها قطع است.':'هنوز آگهی در دسترس نیست.';
     blank.append(node('p',why,'sub'),button('تلاش دوباره',()=>sync(true),'kc-toolbtn'));
-   }else if(query&&!cloudRows.size){
+   }else if(query&&!bySimilarity&&!cloudRows.size){
     const why=baseProfile.remoteOnly?'برای شرط «فقط دورکاری» پیشنهاد مرتبطی پیدا نشد.':'برای پیشنهاد شغل از میان آگهی‌های فعلی شواهد کافی پیدا نشد.';
     blank.append(node('p',why+' می‌توانی عنوان شغلی هدف یا تجربهٔ مرتبط را به متن اضافه کنی.','sub'));
     const actions=node('div',null,'row');
@@ -3479,8 +3563,8 @@ function paint(){
    list.append(blank);
   }
  }else{
-  if(!rendered.some(r=>r.j.saveKey===selectedJobKey))selectedJobKey=rendered[0].j.saveKey;
-  const visibleRows=rendered.slice(0,max);
+  const visibleRows=rendered.slice(bySimilarity?max-pageSize:0,max);
+  if(!visibleRows.some(r=>r.j.saveKey===selectedJobKey))selectedJobKey=visibleRows[0].j.saveKey;
   list.append(...visibleRows.map((r,i)=>card(r,false,i,rendered)));
   if(alt){
    const moreBox=node('section',null,'box');moreBox.style.display='grid';moreBox.style.gap='10px';

@@ -241,7 +241,7 @@ function packVector(v) {
   return [bytes.toBase64 ? bytes.toBase64() : btoa(String.fromCharCode(...bytes)),Math.sqrt(square)]
 }
 
-function packedCosine(value,query,storedNorm) {
+function packedCosine(value,units,storedNorm) {
   if (typeof value !== 'string' || value.length!==1368 || !Number.isFinite(storedNorm) || storedNorm<=0) return null
   let bytes
   try {
@@ -249,13 +249,21 @@ function packedCosine(value,query,storedNorm) {
   } catch { return null }
   if (bytes.length!==1024) return null
   const v=new Int8Array(bytes.buffer,bytes.byteOffset,1024)
-  let dot=0
-  for (let i=0; i<1024; i+=8) {
-    dot+=v[i]*query[i]+v[i+1]*query[i+1]+v[i+2]*query[i+2]+v[i+3]*query[i+3]+
-      v[i+4]*query[i+4]+v[i+5]*query[i+5]+v[i+6]*query[i+6]+v[i+7]*query[i+7]
+  // Decode each job once. A secondary profession must be able to win even
+  // when its embedding points in a different direction from the headline.
+  let best=-Infinity,topic=0
+  for(let n=0;n<units.length;n++){
+    const query=units[n]
+    let dot=0
+    for (let i=0; i<1024; i+=8) {
+      dot+=v[i]*query[i]+v[i+1]*query[i+1]+v[i+2]*query[i+2]+v[i+3]*query[i+3]+
+        v[i+4]*query[i+4]+v[i+5]*query[i+5]+v[i+6]*query[i+6]+v[i+7]*query[i+7]
+    }
+    if(dot>best){best=dot;topic=n}
   }
-  const score=dot/storedNorm
-  return Number.isFinite(score) ? Math.round(Math.max(0,Math.min(1,score))*10000)/10000 : null
+  const score=best/storedNorm
+  if(!Number.isFinite(score))return null
+  return {similarity:Math.round(Math.max(0,Math.min(1,score))*10000)/10000,topic}
 }
 
 async function sourceRows(db,keys,withData,visit) {
@@ -502,18 +510,45 @@ async function corpusStatus(req,env,ctx) {
 async function rankCorpus(env,records,query,reply,reject,cancelled) {
   const {keys,total}=corpusTexts(records)
   if (!keys.size) return reject(409,'indexing')
-  const result=await env.AI.run(modelName,{text:[query]})
+  // Only résumé searches use multiple queries and fill index lag. The
+  // public semantic endpoint keeps its single-query, read-only contract.
+  const resume=Array.isArray(query)
+  const text=resume?query:[query]
+  const result=await env.AI.run(modelName,{text})
   if (cancelled()) return reject(504,'timeout')
-  const vector=result?.data?.[0], norm=norm1024(vector)
-  if (result?.data?.length!==1 || !norm) return reject(503,'unavailable')
-  const unit=new Float64Array(1024)
-  for(let i=0;i<1024;i++) unit[i]=vector[i]/norm
+  if(!text.length||result?.data?.length!==text.length)return reject(503,'unavailable')
+  const units=[]
+  for(const vector of result.data){
+    const norm=norm1024(vector)
+    if(!norm)return reject(503,'unavailable')
+    units.push(Float64Array.from(vector,v=>v/norm))
+  }
   const scores=[]
-  await corpusRows(env.KC_INDEX,keys,true,(row,ids)=>{
+  function visit(row,ids) {
+    const best=packedCosine(row.vec,units,row.norm)
+    if(!best)return
     keys.delete(row.term)
-    const similarity=packedCosine(row.vec,unit,row.norm)
-    if (similarity!==null) for (const id of ids) scores.push({id,similarity})
-  })
+    for (const id of ids) scores.push(resume?{id,...best}:{id,similarity:best.similarity})
+  }
+  await corpusRows(env.KC_INDEX,keys,true,visit)
+  if(resume&&keys.size&&!cancelled()){
+    // The board can change between scheduled ticks. Use existing unpacked
+    // vectors first, then embed new public titles in memory. Never write
+    // private queries, results or any request-time data into the index.
+    try{
+      await sourceRows(env.KC_INDEX,keys,true,visit)
+      const pending=[...keys.keys()],until=Date.now()+6000
+      for(let i=0;i<pending.length&&!cancelled()&&Date.now()<until;i+=24){
+        const batch=pending.slice(i,i+24)
+        const extra=await env.AI.run(modelName,{text:batch})
+        if(extra?.data?.length!==batch.length)break
+        for(const [k,term] of batch.entries()){
+          const [vec,norm]=packVector(extra.data[k])
+          visit({term,vec,norm},keys.get(term))
+        }
+      }
+    }catch{} // Keep scored rows and report actual coverage on quota errors.
+  }
   if (!scores.length) return reject(409,'indexing')
   return reply(200,{ok:true,total,indexed:scores.length,pending:total-scores.length,scores})
 }
