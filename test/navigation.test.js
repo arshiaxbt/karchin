@@ -34,8 +34,11 @@ test('public documents reuse the same primary navigation in the same order', asy
   for (const path of ['/', '/pricing', '/mcp-guide']) {
     const html = await (await worker.fetch(new Request(base + path), {})).text()
     const header = html.match(/<header\b[^>]*id="kc-mast"[^>]*>[\s\S]*?<\/header>/)?.[0] || ''
-    assert.deepEqual(header.match(/id="kc-(home|jobs-nav|saved|mcp-open|theme)"/g), ['id="kc-home"', 'id="kc-jobs-nav"', 'id="kc-saved"', 'id="kc-mcp-open"', 'id="kc-theme"'])
-    assert.match(header, /href="\/results"/)
+    assert.deepEqual(header.match(/id="kc-(home|saved|mcp-open|theme)"/g), ['id="kc-home"', 'id="kc-saved"', 'id="kc-mcp-open"', 'id="kc-theme"'])
+    assert.doesNotMatch(html, /href="\/results"|همهٔ آگهی‌ها|سازنده <|گیت‌هاب کارچین|تحلیل ابری/)
+    assert.match(html, /href="https:\/\/x.com\/0xarshia"/)
+    assert.match(html, /dir="rtl">گیت‌هاب<\/span>/)
+    if(path==='/')assert.match(html,/id="kc-caption">تحلیل با AI</)
     if (path !== '/') {
       assert.match(header, /href="\/connect"/)
       assert.match(header, /href="\/saved"/)

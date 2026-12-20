@@ -317,7 +317,7 @@
 #karchin #kc-saved{position:relative}
 #karchin #kc-savedcount:not(:empty){position:absolute;inset-block-start:0;inset-inline-start:0;min-width:16px;pointer-events:none;font-size:11px;line-height:1;font-variant-numeric:tabular-nums}
 #karchin #kc-results .kc-prof-skills{display:none}
-#karchin .kc-profile-bar:not(:has(#kc-summary:not(:empty),#kc-linkmatch:not([hidden]),#kc-match-mode:not([hidden]))){display:none}
+#karchin .kc-profile-bar:not(:has(#kc-summary:not(:empty))){display:none}
 #karchin .kc-results-head{gap:8px}
 #karchin #kc-filters #kc-insights:not([hidden]){display:flex;flex-wrap:wrap}
 #karchin #kc-results-ai-slot #kc-ai-box{padding:7px 12px;gap:1px 14px;background:none;border:none;border-inline-start:2px solid var(--edge);border-radius:0}
@@ -372,3 +372,23 @@
 #karchin #kc-results-profile-slot:has(>details:not([hidden])){margin-block:12px}
 #karchin #kc-filters #kc-insights{grid-column:1/-1}
 #karchin #kc-altbody>.kc-detail-inner .kc-detail-cta{display:flex;flex-wrap:wrap}
+
+/* Footer and shared spacing */
+#karchin #kc-foot{width:100%;max-width:1300px;margin:36px auto 0;padding:16px 0 24px;justify-content:space-between;gap:8px 26px;border-color:var(--edge)}
+#karchin #kc-foot nav,#karchin .kc-social{display:flex;align-items:center;gap:6px clamp(12px,2vw,28px);flex-wrap:wrap}
+#karchin #kc-foot :is(button,a){display:inline-flex;align-items:center;gap:7px;min-height:44px;background:none;border:none;padding:0 2px;color:var(--ink-2);text-decoration:none;font-size:14px;font-weight:550}
+#karchin #kc-foot .kc-social a{color:var(--ink);font-weight:650}
+#karchin #kc-foot :is(button,a):hover{color:var(--accent)}
+#karchin .kc-social a+a:before{content:"";height:16px;width:1px;background:var(--edge);margin-inline-end:clamp(5px,1.4vw,16px)}
+#karchin .results .kc-filter-ribbon{border-color:var(--edge)}
+#karchin #kc-more{display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;background:var(--surface)}
+#karchin #kc-more:after{content:"";width:8px;height:8px;transform:rotate(-45deg);border:solid var(--accent);border-width:0 0 2px 2px}
+#karchin #kc-more:hover{border-color:var(--hot);background:var(--selected)}
+@media(max-width:720px){
+ #karchin #kc-foot{justify-content:center;flex-direction:column;gap:8px;padding:12px 0 18px}
+ #karchin #kc-foot nav{justify-content:space-between;width:100%;gap:3px}
+ #karchin #kc-foot nav :is(a,button){font-size:clamp(11px,3.35vw,14px)}
+ #karchin .kc-social{gap:20px}
+ #karchin .kc-social a+a:before{margin-inline-end:12px}
+ #karchin .results .kc-prof-actions :is(button,select){border-radius:11px}
+}

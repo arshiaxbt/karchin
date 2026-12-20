@@ -96,7 +96,7 @@ function standaloneJob(j){
  if(!j){
   const blank=node('div',null,'folio-empty');
   blank.append(node('h3',net==='loading'?'در حال دریافت آگهی…':net==='offline'?'اتصال برقرار نشد':'این آگهی دیگر در دسترس نیست'));
-  if(net!=='loading')blank.append(button('مشاهدهٔ شغل‌ها',()=>{place('results');paint()},'action'));
+  if(net!=='loading')blank.append(button('انتخاب رزومه',home,'action'));
   box.append(blank);return;
  }
  const row=rendered.find(r=>r.j.saveKey===j.saveKey)||{j};
@@ -106,13 +106,18 @@ function restoreList(state){
  if(!query){
   if(Array.isArray(state.ids))restoredOrder=new Map(state.ids.map((id,i)=>[id,i]));
  }
- max=Math.max(max,Math.min(Number(state.limit)||5,jobs.length));
+ max=Math.max(max,Math.min(Number(state.limit)||pageSize,jobs.length));
  const needsPaint=showing!=='results'||!$('list').children.length||initialRoute;
  place('results',{push:false});
  if(needsPaint){filtersFrom(prefs);syncTypeButtons();paint()}
 }
 function routeToLocation(){
- const view=routeName(),state=history.state||{};
+ let view=routeName();
+ const state=history.state||{};
+ if(view==='results'&&!query&&!location.search&&!Array.isArray(state.ids)){
+  view='start';
+  history.replaceState({kcView:view},'','/');
+ }
  const was=showing;
  const jobId=location.pathname.split('/')[2];
  const j=view==='job'?jobs.find(item=>publicKey(item)===jobId):null;

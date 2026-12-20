@@ -1,9 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const read = path => readFile(path, 'utf8')
+const footerLinks = (await read('web/footer-links.html')).trim()
+const withFooter = html => html.replace('<!-- KARCHIN_FOOTER_LINKS -->', () => footerLinks)
 const pageStyles = await read('web/folio-pages.css')
-const page = async name => (await read('web/' + name + '.html')).replace('/* KARCHIN_FOLIO_PAGES */', () => pageStyles)
-let app = (await read('web/index.html'))
+const page = async name => withFooter(await read('web/' + name + '.html')).replace('/* KARCHIN_FOLIO_PAGES */', () => pageStyles)
+let app = withFooter(await read('web/index.html'))
   .replace('/* KARCHIN_FOLIO_CSS */', await read('web/folio.css'))
   .replace('/* KARCHIN_SUITE_CSS */', await read('web/folio-suite.css'))
   .replace('/* KARCHIN_MENU_CSS */', await read('web/menus.css'))
@@ -83,7 +85,7 @@ const shared = '/* KARCHIN_SHARED_RANKER */\n'
 const service = '/* KARCHIN_MCP */'
 const mcp = await read('workers/mcp.js')
 const cloud = await inline('workers/cloud.js')
-const template = (await read('workers/public.js'))
+const template = withFooter(await read('workers/public.js'))
   .replace('/* KARCHIN_CLOUD */', () => cloud)
   .replace('/* KARCHIN_PUBLIC_HEADER */', () => 'const publicMast=' + JSON.stringify(publicMast) + ', mastStyle=' + JSON.stringify(mastStyle) + ';')
 const gatewayMarker = '/* KARCHIN_LINKEDIN_GATEWAY */'

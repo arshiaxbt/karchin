@@ -2,13 +2,13 @@
 
 [Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](workers/cloud.js) · [Package for ChatGPT Sites](sites/README.md)
 
-Karchin is a Persian job search app running on Cloudflare Workers and D1. Browse public listings or submit Persian or English résumé text for a hosted AI review and job matches.
+Karchin is a Persian job search app running on Cloudflare Workers and D1. Submit Persian or English résumé text for a hosted AI review and job matches.
 
 Choose a PDF, DOCX, Markdown, TXT or LinkedIn ZIP file, or paste text. Check the extracted text and remove personal or confidential details before submitting. Files are read in the browser. The reviewed text goes to Karchin and may reach Groq, Workers AI or OpenRouter and its model providers. Gemini receives only dictionary labels during matching. If providers are unavailable, retry later. The browser never supplies its own scores.
 
 ## Explore the workflow
 
-1. Use the job list to browse without a résumé. Compare up to three vacancies side by side.
+1. Use **تحلیل با AI** to get recommendations. Compare up to three vacancies side by side.
 2. With a résumé, open a listing’s details to trace requirements back to the lines that support them. For a job outside the feed, paste its description and specify the required skills. Review gaps before editing your résumé. A private TXT export includes your notes and references to line numbers. Source quotations stay out of the download.
 3. Save an application in the local tracker, then filter the board and move the application to a new stage. Undo restores the previous state. If a listing changes, inspect the previous and current facts before accepting an update. The card shows the accepted title and city alongside the original details. You can search both versions. Your application stage stays intact.
 
@@ -16,7 +16,7 @@ Choose a PDF, DOCX, Markdown, TXT or LinkedIn ZIP file, or paste text. Check the
 
 ## How to submit work history
 
-Paste your own LinkedIn profile URL and choose **دریافت و تحلیل سوابق**. Karchin sends only the profile ID to [Wikidata](https://www.wikidata.org/wiki/Property:P6634). With a unique matching public record and usable employment history, it submits those records for cloud analysis and links back to the source. Coverage is limited and records may be incomplete or outdated. With other inputs present, review the combined text before sending. You can also paste your experience or use a personal export. Karchin does not read LinkedIn pages.
+Choose **انتخاب رزومه** for a document or **متن رزومه** to paste your experience. You can combine both and review the text before submission. The public site does not import profiles from links.
 
 For encrypted PDFs enter the document password locally. Review uncertain text before searching. The reader distinguishes a partly unreadable document from missing skill evidence.
 
@@ -102,7 +102,7 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 These services require separate setup. No credentials are included.
 
 - Any future external writing assistance would require explicit consent for a reviewed, de-identified summary. Writing assistance is separate from semantic ranking.
-- A [LinkedIn provider](docs/linkedin.md) requires licensing, trusted bindings and separate consent. The separate Wikidata lookup uses public CC0 statements.
+- A [LinkedIn provider](docs/linkedin.md) requires licensing, trusted bindings and separate consent.
 - [Gmail OAuth](docs/gmail.md) would require a separate authorization flow. The current handoff only opens a composer.
 - The [Sites package](sites/README.md) is prepared and tested. Publication is a separate step for the owner of the destination project.
 

@@ -120,7 +120,7 @@ test('a valid index with another vacancy title cannot produce a recommendation',
   assert.equal((await submit(env)).status,503)
 })
 
-test('a late title beats generic mentions and an empty first batch expands once without re-reading the CV',async()=>{
+test('a late title survives generic mentions and an empty search gets a second opinion without re-reading the CV',async()=>{
   const feed=sampleFeed(),example=feed.jobs[1]
   feed.jobs=Array.from({length:65},(_,i)=>({...example,title:'پشتیبانی محصول '+i,description:'فروش تلفنی CRM',url:example.url+'-'+i}))
   feed.jobs.push({...example,title:'کارشناس فروش تلفنی'})
@@ -134,7 +134,7 @@ test('a late title beats generic mentions and an empty first batch expands once 
       return {response:{role:'کارشناس فروش تلفنی',terms:['فروش تلفنی','پشتیبانی محصول'],summary:'فروش',skills:['CRM'],tips:['شرح پروژه']}}
     }
     batches.push(jobs)
-    if(batches.length===1)return {response:{matches:[]}}
+    if(batches.length<=3)return {response:{matches:[]}}
     const j=jobs.find(j=>j.title==='کارشناس فروش تلفنی')
     return {response:{matches:[{i:j.i,title:j.title,score:71,why:'فروش تلفنی',hit:['CRM']}]}}
   }
@@ -142,7 +142,7 @@ test('a late title beats generic mentions and an empty first batch expands once 
   const data=await r.json()
   assert.equal(r.status,200)
   assert.equal(reviews,1)
-  assert.equal(batches.length,2)
+  assert.equal(batches.length,4)
   assert.equal(batches[0][0].title,'کارشناس فروش تلفنی')
   assert.ok(batches[1].some(j=>!batches[0].some(prev=>prev.title===j.title)))
   assert.equal(data.matches.length,1)
@@ -248,4 +248,92 @@ test('scheduled public snapshot survives a feed outage and expires independently
   await db.prepare('UPDATE kc_public_jobs_v1 SET captured=0').run()
   assert.equal((await get('/api/jobs?compact=1')).status,503)
   assert.deepEqual(await (await submit(env)).json(),{error:'feed'})
+})
+
+test('multi-role CV reaches later batches despite early hits, merges scores and tolerates a failed batch',async()=>{
+  for(const outage of [false,true]){
+    const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
+    feed.jobs=Array.from({length:85},(_,i)=>({...base,title:i===84?'توسعه کسب و کار':'طراح محصول '+i,url:base.url+'-'+i}))
+    env.FEED={fetch:async()=>Response.json(feed)}
+    const seen=new Set()
+    let reviews=0
+    env.AI.run=async(_,input)=>{
+      const {cv,jobs}=JSON.parse(input.messages[1].content)
+      if(cv){
+        reviews++
+        return {response:{role:'طراح محصول',terms:['طراح محصول',...Array(9).fill(0).map((_,i)=>'Title '+i),'توسعه کسب‌وکار'],skills:['CRM'],summary:'طراحی',tips:['ویرایش']}}
+      }
+      for(const j of jobs)seen.add(j.title)
+      if(outage&&jobs[0].title.endsWith('19'))throw Error('quota')
+      return {response:{matches:jobs.slice(0,10).map(j=>({i:j.i,title:j.title,score:j.title.endsWith('39')?97:76,why:'سابقهٔ مرتبط',hit:[]}))}}
+    }
+    const res=await submit(env,{text:'طراح محصول، توسعه کسب‌وکار با CRM'})
+    const {matches,listings,reviewed,partial}=await res.json()
+    assert.equal(partial,outage)
+    assert.equal(res.status,200)
+    assert.equal(reviews,1)
+    assert.equal(seen.size,60)
+    assert.ok(seen.has('توسعه کسب و کار'))
+    assert.equal(reviewed,outage?40:60)
+    assert.equal(matches.length,outage?20:30)
+    assert.equal(matches[0].score,97)
+    assert.equal(new Set(listings.map(j=>j.id)).size,matches.length)
+  }
+})
+
+test('title searches rotate boards, preserve AI roles and avoid substring hits for short skills',async()=>{
+  const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
+  feed.sources.push({...feed.sources[0],source:'second',hostname:'careers.example.org',indexUrl:'https://careers.example.org/'})
+  feed.jobs=Array.from({length:75},(_,i)=>({...base,title:'Accountant '+i,url:base.url+'-'+i}))
+  feed.jobs.push({...base,title:'Accountant (hybrid)',source:'second',url:'https://careers.example.org/1'})
+  feed.jobs.push({...base,title:'Paid media',url:base.url+'-media'})
+  env.FEED={fetch:async()=>Response.json(feed)}
+  const batches=[]
+  env.AI.run=async(_,input)=>{
+    const {cv,jobs,candidate}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{role:'',terms:['Accountant'],skills:['AI'],summary:'حسابدار',tips:['ویرایش']}}
+    batches.push({jobs,candidate})
+    return {response:{matches:[{i:0,title:jobs[0].title,score:75,why:'حسابدار'}]}}
+  }
+  const res=await submit(env,{text:'Accountant with AI skills'})
+  assert.equal(res.status,200)
+  assert.equal(batches[0].candidate.role,'Accountant')
+  assert.deepEqual(batches[0].candidate.searchTerms,['Accountant'])
+  assert.ok(batches[0].jobs.some(j=>j.title==='Accountant (hybrid)'))
+  assert.ok(!batches.some(b=>b.jobs.some(j=>j.title==='Paid media')))
+})
+
+test('bilingual occupations require an actual excerpt before becoming search terms',async()=>{
+  const env=cloudFixture()
+  env.AI.run=async()=>({response:{occupations:[
+    {fa:'کارشناس بیمه',en:'Insurance',quote:'فروش بیمه',keywords:['Insurance Sales']},
+    {fa:'مدیر فروش',en:'Sales',quote:'مدیریت فروش'},
+    {fa:'حسابدار',en:'Accountant',quote:'حسابداری',keywords:['حسابداری','Accounting']},
+    null
+  ],skills:[],summary:'دو نقش',tips:['شرح بیشتر']}})
+  const res=await submit(env,{mode:'review',text:'تجربه مدیریت فروش و حسابداری'})
+  const {profile}=await res.json()
+  assert.equal(profile.role,'مدیر فروش')
+  assert.deepEqual(profile.terms,['مدیر فروش','Sales','حسابدار','Accountant','حسابداری','Accounting'])
+  assert.deepEqual(profile.evidence,['مدیریت فروش','حسابداری'])
+})
+
+test('a stalled model binding cannot hold up successful batches indefinitely',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']})
+  const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
+  feed.jobs=Array.from({length:60},(_,i)=>({...base,title:'Accountant '+i,url:base.url+'-'+i}))
+  env.FEED={fetch:async()=>Response.json(feed)}
+  env.AI.run=async(_,input)=>{
+    const {cv,jobs}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{role:'Accountant',skills:['CRM'],summary:'حسابدار',tips:['ویرایش']}}
+    if(jobs[0].title.endsWith('20'))return new Promise(()=>{})
+    return {response:{matches:[{i:0,title:jobs[0].title,score:75,why:'حسابدار'}]}}
+  }
+  const pending=submit(env,{text:'Accountant CRM'})
+  await new Promise(resolve=>setImmediate(resolve))
+  t.mock.timers.tick(10001)
+  const data=await (await pending).json()
+  assert.equal(data.partial,true)
+  assert.equal(data.reviewed,40)
+  assert.equal(data.matches.length,2)
 })

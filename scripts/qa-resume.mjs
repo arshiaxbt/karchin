@@ -93,7 +93,7 @@ export async function checkResume(browser, origin) {
   const context = await browser.newContext({ locale: 'fa-IR', serviceWorkers: 'block' })
   const blocked = [], errors = [], assets = new Set(), liPublicCalls = []
   const feed = fixture()
-  let denyPDF = false
+  let denyPDF = false, requests = 0
   try {
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url())
@@ -103,7 +103,7 @@ export async function checkResume(browser, origin) {
         const profile={role:text.includes('مهندس داده')?'مهندس داده':'QA',skills:[],city:text.includes('تهران')?'تهران':'',summary:'QA',tips:[],evidence:[]}
         const matches=feed.jobs.filter((j,i)=>i<3?text.includes('مهندس داده'):i===3?text.includes('حسابدار'):text.includes('Kotlin')).map(j=>({
           id:j.id,score:85,why:'QA',role:{direct:true},hit:[],reqHit:/\bSQL\b/i.test(text)?j.requiredSkills||[]:[],reqGap:/\bSQL\b/i.test(text)?[]:j.requiredSkills||[],prefHit:[],prefGap:[]}))
-        return route.fulfill({json:{matches,profile}})
+        return route.fulfill({json:{matches,profile,partial:++requests===1,reviewed:20}})
       }
       const inspected = req.url() + ' ' + (req.postData() || '') + ' ' + JSON.stringify(req.headers())
       if (/QA6719|LocalFixture6719|IgnoredPrivateValue/i.test(inspected)) {
@@ -193,6 +193,13 @@ export async function checkResume(browser, origin) {
     async function result(label) {
       await click('go')
       await el('heading').waitFor()
+      if(requests===1){
+        assert.match(await el('partial-label').innerText(),/۲۰/)
+        await click('recheck')
+        await el('heading').waitFor()
+        assert.equal(requests,2)
+        assert.ok(await el('partial').isHidden())
+      }
       const titles = await el('list').locator('article h3').allTextContents()
       const role=await el('summary').innerText()
       const city=(await el('inferred-city-txt').innerText()).includes('تهران')?'تهران':''
@@ -302,30 +309,9 @@ export async function checkResume(browser, origin) {
     assert.equal(await upload(android), secondCV)
     assert.deepEqual(await result('A replaced by B'), clean)
 
-    // V5 Sanctioned LinkedIn URL validation, spoofing rejection, exclusive single-state fallback & ZIP privacy stripping
     await clearAll()
-    await click('li-toggle')
-    await el('li-url').fill('https://www.linkedin.com.evil.example/in/karchin-qa-accountant')
-    await el('li-invalid').waitFor({ state: 'visible' })
-    assert.ok(await el('li-fallback').isHidden(), 'Invalid URL must not show fallback banner simultaneously')
-    assert.equal(await el('openprofile').getAttribute('href'), null)
-
-    await el('li-url').fill('https://www.linkedin.com/in/karchin-qa-fictitious-00000000')
-    await el('li-fallback').waitFor({ state: 'visible' })
-    assert.ok(await el('li-invalid').isHidden(), 'Valid URL must hide invalid warning (exclusive states)')
-    assert.equal(await el('openprofile').getAttribute('href'), 'https://www.linkedin.com/in/karchin-qa-fictitious-00000000/')
-    assert.equal(await el('openprofile').getAttribute('target'), '_blank')
-    assert.match(await el('li-fallback-msg').innerText(), /لینکدین|PDF/)
-    assert.ok(await el('li-upload-pdf').isVisible())
-    assert.ok(await el('go').isHidden())
-    assert.ok(await el('results').isHidden())
-
-    // Regional subdomain without scheme -> canonical URL in #kc-openprofile + zero /api/linkedin-public calls
-    await el('li-url').fill('ir.linkedin.com/in/karchin-qa-android?trk=public#test')
-    await el('li-fallback').waitFor({ state: 'visible' })
-    assert.equal(await el('openprofile').getAttribute('href'), 'https://www.linkedin.com/in/karchin-qa-android/')
-    await el('li-url').fill('')
-    assert.ok(await el('li-fallback').isHidden())
+    assert.equal(await el('li-toggle').count(),0)
+    assert.equal(await el('li-url').count(),0)
     assert.equal(liPublicCalls.length, 0)
     assert.equal(await page.evaluate(() => /karchin-qa-|linkedin\.com/i.test(
       JSON.stringify([localStorage, sessionStorage]))), false)
@@ -340,7 +326,7 @@ export async function checkResume(browser, origin) {
       assert.ok(imported.includes(piece), 'Missing field ' + piece)
     }
     assert.doesNotMatch(imported, /IgnoredPrivateValue/)
-    console.log('V5 sanctioned LinkedIn URL validation, exclusive fallback and ZIP privacy stripping passed')
+    console.log('Profile import disabled and ZIP privacy stripping passed')
 
     await clearAll()
     await upload(file('invalid.zip', zip({ '../Positions.csv': positions })), /ZIP|آرشیو/)

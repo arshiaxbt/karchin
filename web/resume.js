@@ -482,7 +482,9 @@ const resumeReader = (() => {
     const controls = /[\u0000-\u0008\u000b\u000e-\u001f\u007f-\u009f]/g;
     const cleaned = raw.replace(controls, ch => ch === '\0' ? '' : ' ');
     if (cleaned !== raw) warnings.push('برخی نویسه‌های PDF ناخوانا بودند؛ بازبینی کن.');
-    let text = normalize(cleaned);
+    // Some RTL producers position the combining hamza before a final heh
+    // and add a stray quote. Rejoin only this detached glyph sequence.
+    let text = normalize(cleaned).replace(/([\u0621-\u064A\u067E\u0686\u0698\u06A9\u06AF\u06CC]) +\u0654ه"?/g,'$1ه');
     if (!/\p{L}/u.test(text)) fail('damaged');
     // LinkedIn "Save to PDF" puts Top Skills in a sidebar after Education;
     // normalize standalone headings so skill extraction never skips them.

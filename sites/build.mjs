@@ -19,7 +19,7 @@ if (flags.has('--project-id') && !flags.has('--target')) throw Error('Provide a 
 const response = await app.fetch(new Request('https://preview.example.org/'), {})
 if (!response.ok) throw Error('Cannot read the public page from the assembled Worker')
 const page = (await response.text())
-  .replace('<div class="kc-intake" id="kc-intake">','<a class="action" href="https://karchin.arshiaxbt.workers.dev/" rel="noopener noreferrer">تحلیل رزومه در کارچین</a> <a class="browse-link" href="/results">همهٔ آگهی‌ها</a><div class="kc-intake" id="kc-intake" hidden>')
+  .replace('<div class="kc-intake" id="kc-intake">','<a class="action" href="https://karchin.arshiaxbt.workers.dev/" rel="noopener noreferrer">تحلیل رزومه در کارچین</a><div class="kc-intake" id="kc-intake" hidden>')
   .replace("function openRoastModal(targetJob=null,trigger=null){", "function openRoastModal(targetJob=null,trigger=null){location.assign('https://karchin.arshiaxbt.workers.dev/review');return;")
   .replace(/<html\b/i, '<html data-kc-sites="true"')
   .replace(/@import\s+url\(['"]https:\/\/fonts\.googleapis\.com[^)]+\);?/gi, '')

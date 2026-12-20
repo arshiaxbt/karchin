@@ -23,47 +23,34 @@ async function checkUploadWithOlderFeed(browser,origin){
   }finally{await page.close()}
 }
 
-async function checkPublicCareer(browser,origin){
+async function checkProfileImportDisabled(browser,origin){
   const page=await browser.newPage({viewport:{width:360,height:800}})
   page.setDefaultTimeout(7500)
   const queries=[],cloud=[],errors=[]
   const el=id=>page.locator('#kc-'+id)
   try{
     page.on('pageerror',err=>errors.push(err.message))
-    await page.route('**/api/public-career',async route=>{
-      const body=route.request().postDataJSON()
-      queries.push(body)
-      if(body.id==='missing')return route.fulfill({status:404,json:{}})
-      return route.fulfill({json:{qid:'Q1234',text:'سمت SQL Developer | از 2021'}})
+    page.on('request',req=>{
+      if(/linkedin|wikidata|public-career/i.test(req.url()))queries.push(req.url())
+      if(req.url().endsWith('/api/cloud'))cloud.push(req.postDataJSON())
     })
-    page.on('request',req=>{if(req.url().endsWith('/api/cloud'))cloud.push(req.postDataJSON())})
     await page.goto(origin)
-    await el('li-toggle').click()
-    await el('li-url').fill('https://linkedin.com/in/missing')
-    await el('li-lookup').waitFor()
-    assert.deepEqual(queries,[])
-    await el('li-lookup').click()
-    await page.getByText('سابقهٔ قابل تطبیق پیدا نشد',{exact:false}).waitFor()
+    assert.equal(await page.locator('#kc-li-toggle,#kc-li-url,#kc-li-section,#kc-share-li').count(),0)
+    await el('tab-text').click()
+    const url='https://ir.linkedin.com/in/private-test/?trk=remove'
+    await el('text').fill(url)
+    assert.ok(await el('go').isHidden())
     assert.deepEqual(cloud,[])
-    await el('li-url').fill('https://ir.linkedin.com/in/kc-public-test/?trk=remove')
-    assert.equal(await el('li-status').textContent(),'')
-    await el('li-lookup').click()
+    await el('text').fill('Data Analyst SQL\n'+url)
+    await el('go').click()
     await el('results').waitFor()
-    assert.deepEqual(queries[1],{id:'kc-public-test',consent:'self-wikidata-v1'})
-    assert.equal(cloud.length,1)
-    assert.equal(cloud[0].text,'سمت SQL Developer | از 2021')
-    assert.equal(await el('career-source').getAttribute('href'),'https://www.wikidata.org/wiki/Q1234')
+    assert.deepEqual(cloud.map(r=>r.text),['Data Analyst SQL'])
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
     await el('edit').click()
-    await el('li-clear').click()
-    assert.ok(await el('li-pill').isHidden())
-    await el('tab-text').click()
-    await el('text').fill('Python')
-    await el('li-url').fill('linkedin.com/in/kc-other')
-    await el('li-lookup').click()
-    await el('li-pill').waitFor()
-    assert.match(await el('merged-text').inputValue(),/SQL Developer[\s\S]+Python/)
-    assert.equal(cloud.length,1,'Combining sources requires separate confirmation')
+    await el('text-pill-rm').click()
+    assert.equal(await el('text').inputValue(),'')
+    assert.ok(await el('go').isHidden())
+    assert.deepEqual(queries,[])
     assert.deepEqual(errors,[])
   }finally{await page.close()}
 }
@@ -79,16 +66,11 @@ async function checkCloudConsent(browser,origin){
     })
     await page.goto(origin)
     const el=id=>page.locator('#kc-'+id)
-    await el('li-toggle').click()
-    await el('li-url').fill('ir.linkedin.com/in/cloud-fixture/?trk=123')
-    await el('li-fallback').waitFor()
     assert.ok(await el('go').isHidden())
     await el('file').setInputFiles({name:'resume.txt',mimeType:'text/plain',buffer:Buffer.from('Data engineer SQL')})
     await el('file-pill').waitFor()
-    await el('li-file').setInputFiles({name:'linkedin.txt',mimeType:'text/plain',buffer:Buffer.from('پروژهٔ داده')})
-    await el('li-pill').waitFor()
     await el('tab-text').click()
-    await el('text').fill('Python')
+    await el('text').fill('Python\nپروژهٔ داده\nir.linkedin.com/in/cloud-fixture/?trk=123')
     assert.deepEqual(requests,[])
     await el('go').click()
     await el('error').waitFor()
@@ -98,8 +80,6 @@ async function checkCloudConsent(browser,origin){
     assert.ok(!JSON.stringify(requests).includes('cloud-fixture'))
     assert.ok(await el('results').isHidden())
     assert.ok(await el('go').isEnabled())
-    await el('li-clear').click()
-    assert.ok(await el('li-pill').isHidden())
     await page.goto(origin+'/review')
     await el('roast-paste').fill('مهندس داده SQL')
     await el('roast-run').click()
@@ -306,7 +286,7 @@ async function checkAssistantMcpAndSanctionedLinkedIn(browser) {
     if (!await el('li-url').isVisible()) await el('li-toggle').press('Enter')
     await el('li-url').fill(profileUrl)
     await el('linkremote').waitFor({ state: 'visible' })
-    assert.ok(await el('li-fallback').isHidden(), 'Sanctioned gateway mode must keep fallback hidden (exclusive state)')
+    assert.equal(await el('li-fallback').count(),0)
     assert.match(await el('linkremote').innerText(), new RegExp(provider))
     assert.equal(await el('linkfetch').isDisabled(), true, '#kc-linkfetch must stay disabled before permission checkbox')
     assert.equal(serviceCalls.length, 0, 'GET /api/linkedin config must not invoke private profile service')
@@ -363,7 +343,7 @@ async function checkAssistantMcpAndSanctionedLinkedIn(browser) {
     await el('li-pill').waitFor({ state: 'visible' })
 
     assert.deepEqual(errors, [])
-    console.log('V5 Assistant/MCP hub, /mcp-guide 5 brand SVGs, /pricing note, sanctioned LinkedIn & paired CSV passed')
+    console.log('V5 Assistant/MCP hub, /mcp-guide 5 brand SVGs, /pricing note, profile import hidden & paired CSV passed')
   } finally {
     await context.close()
   }
@@ -535,7 +515,8 @@ async function checkViewportMatrixMotionAndVitals(browser) {
 
       // Mobile detail sheet keyboard journey at 390x844: Enter open -> sticky apply visible -> Escape close -> focus & scroll restored (delta <= 2)
       if (width === 390) {
-        await el('more').click()
+        assert.equal(await el('list').locator('article').count(),8)
+        assert.ok(await el('more').isHidden())
         await settle()
         const targetCard = el('list').locator('article').nth(5)
         const openBtn = targetCard.locator('.kc-open-sheet')
@@ -578,7 +559,7 @@ async function checkViewportMatrixMotionAndVitals(browser) {
 
 export async function checkV5Journeys(browser, _origin) {
   await checkUploadWithOlderFeed(browser,_origin)
-  await checkPublicCareer(browser,_origin)
+  await checkProfileImportDisabled(browser,_origin)
   await checkCloudConsent(browser,_origin)
   await checkAssistantMcpAndSanctionedLinkedIn(browser)
   await checkViewportMatrixMotionAndVitals(browser)

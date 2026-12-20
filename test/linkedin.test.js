@@ -172,6 +172,7 @@ test('built Worker gates the page flag and routes profile consent to a private b
   assert.equal((await site.fetch(request(),disabled)).status,404)
   const html = await page(env)
   assert.match(html,flag)
+  assert.match(html,/id="kc-li-toggle"/)
   assert.ok(!html.includes(env.KC_LINKEDIN_KEY))
   const config = await site.fetch(new Request(url),env)
   assert.equal(config.status,200)
@@ -187,64 +188,27 @@ test('built Worker gates the page flag and routes profile consent to a private b
   assert.equal(network.mock.callCount(),0)
 })
 
-const publicURL=origin+'/api/public-career'
-const publicBody={id,consent:'self-wikidata-v1'}
-async function lookup(body=publicBody,headers={},success=true) {
-  const {default:site}=await import('../dist/worker.js')
-  const req=new Request(publicURL,{method:'POST',headers:{origin,'content-type':'application/json',...headers},body:JSON.stringify(body)})
-  return site.fetch(req,{KC_AI_LIMIT:{limit:async()=>({success})}})
-}
-const careerRow={
-  person:{value:'http://www.wikidata.org/entity/Q1234'},kind:{value:'employer'},
-  itemLabel:{'xml:lang':'en',value:'Example'},roleLabel:{'xml:lang':'fa',value:'تحلیلگر داده'},
-  start:{value:'2020-02-01T00:00:00Z'},privateField:{value:'never relay'}
-}
-const records=rows=>Response.json({results:{bindings:rows}},{headers:{'Content-Type':'application/sparql-results+json;charset=utf-8'}})
-
-test('public career requires exact consent, valid ID, same origin and rate limit before any network call',async t=>{
-  let count=0
-  t.mock.method(globalThis,'fetch',async()=>{count++;throw Error()})
-  for(const body of [{id},{...publicBody,consent:true},{...publicBody,id:'https://example.org/'},
-    {...publicBody,id:'x" } UNION {'},{...publicBody,extra:'x'},{...publicBody,id:'x'.repeat(1025)}])
-    assert.equal((await lookup(body)).status,400)
-  assert.equal((await lookup(publicBody,{origin:'https://other.invalid'})).status,403)
-  assert.equal((await lookup(publicBody,{'content-type':'text/plain'})).status,415)
-  assert.equal((await lookup(publicBody,{},false)).status,429)
-  assert.equal(count,0)
-})
-
-test('fixed Wikidata POST returns only role, employer, known years and the source identifier',async t=>{
-  const calls=[]
-  t.mock.method(globalThis,'fetch',async(url,init)=>{
-    calls.push({url,init})
-    return records([careerRow,careerRow])
-  })
-  const r=await lookup(publicBody,{cookie:'secret',authorization:'secret'})
-  assert.equal(r.status,200)
-  assert.match(r.headers.get('cache-control'),/no-store/)
-  assert.deepEqual(await r.json(),{qid:'Q1234',text:'سمت تحلیلگر داده | کارفرما Example | از 2020'})
-  assert.equal(calls.length,1)
-  const {url,init}=calls[0]
-  assert.equal(url,'https://query.wikidata.org/sparql')
-  assert.equal(init.redirect,'manual')
-  assert.equal(init.method,'POST')
-  assert.doesNotMatch(JSON.stringify(init),/secret|linkedin\.com/)
-  const q=new URLSearchParams(init.body).get('query')
-  assert.ok(q.includes('wdt:P6634 "'+id+'"'))
-  assert.match(q,/FILTER NOT EXISTS .*other/)
-})
-
-test('public career rejects ambiguous identities and insufficient or unavailable records',async t=>{
-  const replies=[
-    records([]),records([careerRow,{...careerRow,person:{value:'http://www.wikidata.org/entity/Q23'}}]),
-    records([{...careerRow,roleLabel:null}]),records([{...careerRow,kind:{value:'occupation'}}]),
-    records([{...careerRow,end:{value:'2010-03-01T00:00:00Z'}}]),
-    Response.redirect('https://example.org/'),new Response(null,{status:429}),records([{'huge':'x'.repeat(66000)}])
-  ]
-  t.mock.method(globalThis,'fetch',async()=>replies.shift())
-  for(const code of [404,404,404,404,404,503,429,503]){
-    const res=await lookup()
-    assert.equal(res.status,code)
-    assert.deepEqual(await res.json(),{})
+test('public app has no LinkedIn controls, profile importer or Wikidata lookup', async()=>{
+  for(const entry of ['../dist/worker.js','../dist/server/index.js']){
+    const {default:site}=await import(entry)
+    const page=await (await site.fetch(new Request(origin+'/'),{})).text()
+    assert.doesNotMatch(page,/id="kc-(?:li-|linkmatch|share-li)|createLinkedIn\(|wikidata|public-career|ویکی‌داده|پروفایل لینکدین/i)
+    assert.match(page,/id="kc-tab-text"/)
+    assert.match(page,/id="kc-drop"/)
   }
+})
+
+test('retired public lookup is inert even with a licensed gateway',async t=>{
+  const {default:site}=await import('../dist/worker.js')
+  const network=t.mock.method(globalThis,'fetch',async()=>{throw Error('unexpected lookup')})
+  const {env,calls}=fixture()
+  for(const method of ['GET','POST']){
+    const response=await site.fetch(new Request(origin+'/api/public-career',{method,
+      headers:{origin,'content-type':'application/json'},
+      body:method==='POST'?JSON.stringify({id,consent:'self-wikidata-v1'}):undefined}),env)
+    assert.equal(response.status,404)
+    assert.match(response.headers.get('cache-control'),/no-store/)
+  }
+  assert.equal(network.mock.callCount(),0)
+  assert.equal(calls.length,0)
 })

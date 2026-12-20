@@ -136,8 +136,7 @@
   #kc-mast #kc-home { font-size:24px; gap:3px }
   #kc-mast #kc-home svg { width:30px; height:30px }
   #kc-mast nav { gap:4px }
-  #kc-mast .jobs-nav span,#kc-mast .kc-savedlabel { display:none }
-  #kc-mast .jobs-nav { min-width:44px }
+  #kc-mast .kc-savedlabel { display:none }
   #kc-mast nav a { padding:0 6px }
   #kc-mast #kc-theme { border:none }
 }
@@ -148,6 +147,11 @@
 @media(max-width:520px) {
   #kc-mast .kc-mcplabel { display:none }
 }
+footer .kc-social{display:flex;align-items:center;gap:15px}
+footer .kc-social a{display:inline-flex;align-items:center;gap:7px;min-height:44px;text-decoration:none}
+footer .kc-social a+a:before{content:"";height:16px;width:1px;background:var(--line);margin-inline-end:9px}
+footer.foot .kc-social{margin-inline-start:auto}
+@media(max-width:660px){footer .kc-social{flex-basis:100%;justify-content:center}}
 /* END KARCHIN_PUBLIC_MAST_STYLE */
 
 /* Public pages */

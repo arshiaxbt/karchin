@@ -115,7 +115,7 @@ export async function checkUX(browser, origin) {
       assert.equal(await q(removed).count(), 0, removed + ' must be absent in v4')
     }
 
-    // Enter multi-role text via #kc-tab-text to populate 10 Tehran jobs (replaces #kc-all)
+    // Enter multi-role text via #kc-tab-text to populate 11 Tehran jobs (replaces #kc-all)
     if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill('کارشناس فروش تلفنی و امور اداری و برنامه‌نویس رابط کاربری (Frontend React TypeScript) و QA')
     await enter('go')
@@ -132,8 +132,11 @@ export async function checkUX(browser, origin) {
     await q('#kc-citymode').selectOption('must')
     await enter('apply')
     assert.equal(await q('#kc-openfilter').getAttribute('aria-expanded'), 'false')
-    await enter('more')
     assert.equal(await cards.count(), 10)
+    assert.match(await q('#kc-more').innerText(),/۱ فرصت بعدی از ۱۱/)
+    await enter('more')
+    assert.equal(await cards.count(), 11)
+    assert.ok(await q('#kc-more').isHidden())
     const titles = await cards.locator('h3').allTextContents()
     assert.ok(titles.includes(longTitle) && titles.includes('QA'), 'Long mixed and short titles')
     assert.equal(await cards.filter({hasText:longTitle}).locator('h3').getAttribute('dir'), 'auto')
@@ -198,7 +201,7 @@ export async function checkUX(browser, origin) {
     await q('#kc-heading').waitFor()
     assert.equal(await cards.count(),0)
     assert.match(await q('#kc-list').innerText(),/شواهد کافی/)
-    assert.equal(await q('#kc-list a').getAttribute('href'),'/results')
+    assert.equal(await q('#kc-list a[href="/results"]').count(),0)
     assert.ok(await q('#kc-list').getByRole('button',{name:'ویرایش رزومه'}).isVisible())
 
     // Unlisted required skills must not fabricate required-skill claims
@@ -213,7 +216,7 @@ export async function checkUX(browser, origin) {
     assert.match(unknownText,/حقوق اعلام نشده/)
     assert.doesNotMatch(unknownText,/الزامی با شاهد|الزامی بی‌شاهد/)
 
-    // V5 sanctioned LinkedIn URL flow (exclusive honest fallback, zero /api/linkedin-public calls), preference removal, contrast on filtered details, modals, and offline retry
+    // Profile import disabled, preference removal, contrast on filtered details, modals, and offline retry
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#kc-city').options.length>1)
     assert.equal(new URL(page.url()).pathname, '/results')
@@ -221,17 +224,7 @@ export async function checkUX(browser, origin) {
     assert.equal(await q('#kc-text').inputValue(), '', 'Reload must not restore raw resume text')
     await enter('edit')
     assert.equal(new URL(page.url()).pathname, '/')
-    if (!await q('#kc-li-url').isVisible()) await q('#kc-li-toggle').press('Enter')
-    await q('#kc-li-url').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
-    await q('#kc-li-fallback').waitFor({state:'visible'})
-    assert.ok(await q('#kc-li-invalid').isHidden())
-    await page.waitForFunction(()=>document.querySelector('#kc-openprofile')?.href==='https://www.linkedin.com/in/kc-synthetic-fixture/')
-    assert.equal(await q('#kc-openprofile').getAttribute('target'),'_blank')
-    assert.ok(await q('#kc-li-upload-pdf').isVisible())
-    assert.ok(await q('#kc-go').isHidden())
-    if (!await q('#kc-li-url').isVisible()) await q('#kc-li-toggle').press('Enter')
-    await q('#kc-li-url').fill('')
-    assert.ok(await q('#kc-li-fallback').isHidden())
+    assert.equal(await q('#kc-li-toggle,#kc-li-url,#kc-li-fallback').count(),0)
 
     const cv = 'کارشناس فروش تلفنی مسلط به CRM و Excel\nKCPrivateMarker'
     if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
@@ -302,7 +295,7 @@ export async function checkUX(browser, origin) {
     await enter('go')
     await hit.waitFor()
     assert.equal(await hit.locator('h3').innerText(), heading)
-    console.log('UX LinkedIn direct match + fallback, preference removal and offline retry passed')
+    console.log('UX profile import disabled, preference removal and offline retry passed')
 
     assert.doesNotMatch(await page.evaluate(()=>JSON.stringify(localStorage)),/KCPrivateMarker|kc-synthetic-fixture|kc-synthetic-public/)
 
@@ -411,12 +404,17 @@ async function zoomChecks(page, fits, origin) {
   try {
     await fresh.route('**/*',route=>{
       const req=route.request(), u=new URL(req.url())
+      if(req.method()==='POST'&&u.href===origin+'/api/cloud'&&req.postDataJSON().text==='کارشناس فروش تلفنی با CRM')return route.continue()
       return req.method()==='GET' && [origin,'chrome:','chrome-untrusted:'].includes(
         u.protocol.startsWith('chrome') ? u.protocol : u.origin) ? route.continue() : route.abort()
     })
     const target=await fresh.newPage()
     target.setDefaultTimeout(5000)
     await target.goto(origin+'/results')
+    await target.waitForURL(origin+'/')
+    await target.locator('#kc-tab-text').click()
+    await target.locator('#kc-text').fill('کارشناس فروش تلفنی با CRM')
+    await target.locator('#kc-go').click()
     await target.locator('#kc-list article').first().waitFor()
     const metrics=()=>target.evaluate(()=>[innerWidth,devicePixelRatio,document.documentElement.scrollWidth])
     const before=await metrics()

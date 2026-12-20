@@ -97,7 +97,7 @@ async function check(width, height) {
   assert.ok(await page.locator('#kc-go').isHidden())
   assert.ok(await page.locator('#kc-drop').isVisible())
   assert.equal(await page.locator('#kc-tab-text').getAttribute('aria-expanded'), 'false')
-  assert.ok(await page.locator('#kc-li-url').isHidden())
+  assert.equal(await page.locator('#kc-li-url,#kc-li-toggle').count(),0)
   const paper = await page.locator('.folio-stage').boundingBox()
   assert.ok(paper && paper.width > 100 && paper.height > 120, 'Visible résumé artwork at ' + width)
   assert.ok(await page.locator('#kc-pane-file').isVisible())

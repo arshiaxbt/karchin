@@ -550,6 +550,10 @@ const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'
 const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",'Referrer-Policy':'same-origin'};
 const karchinMark='<path d="M39 2v8L24 18l12 6v7H3v-8l17 1-10-5v-2Z"/><path fill="#ff5727" d="M3 9 19 1v8L3 17ZM13 34h6v6h-6zm9 0h6v6h-6zm9 0h6v6h-6z"/>';
 const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="#1B1B18"><rect width="44" height="44" rx="7" fill="#F8F7F2"/>'+karchinMark+'</svg>';
+// Omit the controls and importer entirely from the default app and Sites build.
+const publicApp=APP.replace(/<!-- LICENSED_PROFILE -->[\s\S]*?<!-- END_LICENSED_PROFILE -->/g,'')
+ .replace(/\/\* BEGIN KARCHIN_LINKEDIN \*\/[\s\S]*?\/\* END KARCHIN_LINKEDIN \*\//,'')
+ .replace(/\/\* LICENSED_PROFILE \*\/[\s\S]*?\/\* END_LICENSED_PROFILE \*\//g,'');
 /* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
 /* KARCHIN_SEMANTIC_GATEWAY */
@@ -930,7 +934,7 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
   p75:samples.length?Math.round(kcPercentile(samples,0.75)):null
  };
  const pageTitle='استخدام '+roleObj.fa+' '+cityObj.inTitle+' | کارچین';
- const pageDesc='آگهی‌های استخدام '+roleObj.fa+' '+cityObj.inTitle+' با لینک مستقیم کارفرما و تطبیق ابری رزومه در کارچین.';
+ const pageDesc='آگهی‌های استخدام '+roleObj.fa+' '+cityObj.inTitle+' با لینک مستقیم کارفرما و تطبیق رزومه با AI در کارچین.';
  const appQueryUrl='/?role='+encodeURIComponent(roleObj.shortFa)+(cityObj.remote?'&remote=1':cityObj.all?'':'&city='+encodeURIComponent(cityObj.fa));
  const modeFa=j=>j.workMode==='remote'||j.remote===true?'دورکاری':j.workMode==='hybrid'?'هیبرید':j.workMode==='onsite'||j.remote===false?'حضوری':'';
 
@@ -1108,9 +1112,8 @@ ${publicMast}
   </section>
  </main>
  <footer class="foot">
-  <span>کارچین</span>
-  <div class="foot-links"><a href="/">جست‌وجو</a><span aria-hidden="true">·</span><a href="/mcp-guide">راهنمای MCP</a><span aria-hidden="true">·</span><a href="/pricing">تعرفه‌ها</a></div>
-  <span aria-hidden="true">·</span> <a href="https://x.com/0xarshia" target="_blank" rel="noopener noreferrer">سازنده <bdi dir="ltr">@0xarshia</bdi></a> <span aria-hidden="true">·</span> <a href="https://github.com/arshiaxbt/karchin" target="_blank" rel="noopener noreferrer">گیت‌هاب کارچین</a>
+  <div class="foot-links"><a href="/">جست‌وجو</a><a href="/mcp-guide">راهنمای MCP</a><a href="/pricing">تعرفه‌ها</a></div>
+  <!-- KARCHIN_FOOTER_LINKS -->
  </footer>
 </div>
 <script>(function(){
@@ -1203,9 +1206,8 @@ async function handle(req,env,ctx){
   return respond(head?null:manifest,200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'public, max-age=86400'});
  }
  if(pathname==='/api/cloud')return handleCloud(req,env);
- if(pathname==='/api/public-career')return handlePublicCareer(req,env);
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
- if(pathname==='/api/linkedin-public')return kcApiJson(head?null:{ok:false,error:'not_found'},404,{'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer'});
+ if(pathname==='/api/linkedin-public'||pathname==='/api/public-career')return kcApiJson(head?null:{ok:false,error:'not_found'},404,{'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer'});
  if(pathname==='/api/semantic/status')return corpusStatus(req,env,ctx);
  if(pathname==='/api/discover')return handleSemantic(req,env,ctx,true);
  if(pathname==='/api/semantic')return handleSemantic(req,env,ctx);
@@ -1247,7 +1249,7 @@ async function handle(req,env,ctx){
   if(appRoute){
    const licensed=env.KC_LINKEDIN_APPROVAL==='licensed-ir-v1'&&env.KC_LINKEDIN_PROVIDER&&env.KC_LINKEDIN_KEY&&typeof env.KC_LINKEDIN_SERVICE?.fetch==='function'&&typeof env.KC_LINKEDIN_LIMIT?.limit==='function';
    const semantic=corpusAvailable(env);
-   let page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
+   let page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):publicApp;
    if(semantic)page=page.replace('<html ', '<html data-kc-semantic="enabled" data-kc-discover="enabled" ');
    return respond(head?null:page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':pathname==='/'?'index, follow':'noindex, follow'})
   }

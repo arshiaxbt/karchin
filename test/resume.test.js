@@ -98,3 +98,7 @@ test('personal export import keeps dates, escaped values and titles without free
     await assert.rejects(readResume(new File([other], 'Connections.csv')), { code: 'csv' })
   }
 })
+
+test('PDF recovery rejoins detached Persian heh without altering genuine quotation marks',()=>{
+  assert.equal(resumeReader.recoverPDF('توسع ٔه محصول و ساخت نمون ٔه" اولی ٔه" وب با "SQL"',[]),'توسعه محصول و ساخت نمونه اولیه وب با "SQL"')
+})
