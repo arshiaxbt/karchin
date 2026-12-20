@@ -787,6 +787,7 @@ test('5a. dist/worker.js: /llms.txt and /mcp-guide (authentic brand-logo MCP set
   assert.ok(llmsText.includes('https://example.org/mcp-guide'))
   assert.equal(llmsText.includes('/salary'), false, 'llms.txt must not reference removed /salary')
   assert.equal(llmsText.includes('/post-job'), false, 'llms.txt must not reference removed /post-job')
+  assert.equal(llmsText.toLowerCase().includes('application tracker'), false, 'llms.txt must not reference removed application tracker')
   for (const toolName of ['search_jobs', 'match_jobs', 'get_job', 'search', 'fetch']) {
     assert.ok(llmsText.includes(toolName), `llms.txt missing tool ${toolName}`)
   }
@@ -794,6 +795,10 @@ test('5a. dist/worker.js: /llms.txt and /mcp-guide (authentic brand-logo MCP set
   const guideHtmlRes = await site.fetch(new Request('https://example.org/mcp-guide'), env)
   assert.equal(guideHtmlRes.status, 200)
   assert.ok((guideHtmlRes.headers.get('content-type') || '').includes('text/html'))
+  const guideCsp = guideHtmlRes.headers.get('content-security-policy') || ''
+  assert.equal(guideCsp.includes('fonts.googleapis.com'), false, 'CSP must not allow external fonts.googleapis.com')
+  assert.equal(guideCsp.includes('fonts.gstatic.com'), false, 'CSP must not allow external fonts.gstatic.com')
+  assert.ok(guideCsp.includes("font-src 'self' data:"), 'CSP must enforce self-only font-src')
   const guideHtml = await guideHtmlRes.text()
   assert.ok(guideHtml.includes('lang="fa" dir="rtl"'))
   assert.ok(guideHtml.includes('Claude'))
@@ -882,12 +887,13 @@ test('5c. dist/worker.js: v3 security hardening (/telegram/webhook 405/503, /api
   const manifestRes = await site.fetch(new Request('https://example.org/manifest.json'), env)
   assert.equal(manifestRes.status, 200)
   const manifest = await manifestRes.json()
-  assert.equal(manifest.theme_color, '#0F52BA')
+  assert.equal(manifest.theme_color, '#1649CE')
+  assert.equal(manifest.background_color, '#F6F4ED')
   assert.equal(manifest.dir, 'rtl')
   assert.equal(manifest.lang, 'fa')
 })
 
-test('5d. dist/worker.js: /pricing (Karchin Plus plans, zero /salary or /post-job links), /api/billing/status & /api/waitlist', async t => {
+test('5d. dist/worker.js: /pricing (Karchin Plus early-access honesty, zero /salary, /post-job, or /admin links), /api/billing/status & /api/waitlist', async t => {
   const OWNER_DB = createD1Mock(t)
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) }, OWNER_DB }
 
@@ -899,6 +905,12 @@ test('5d. dist/worker.js: /pricing (Karchin Plus plans, zero /salary or /post-jo
   assert.ok(pricingHtml.includes('plus_sprint') && pricingHtml.includes('plus_monthly') && pricingHtml.includes('plus_quarterly'))
   assert.equal(pricingHtml.includes('/salary'), false, '/pricing must have zero links to /salary')
   assert.equal(pricingHtml.includes('/post-job'), false, '/pricing must have zero links to /post-job')
+  assert.equal(pricingHtml.includes('/admin'), false, '/pricing must have zero links to /admin')
+  assert.ok(pricingHtml.includes('id="billing-state-note"') && pricingHtml.includes('role="status"'), '/pricing must expose #billing-state-note status banner')
+  assert.ok(pricingHtml.includes('دسترسی زودهنگام'), '/pricing must honestly label early access')
+  assert.equal(/۹٬[۴۶]۰۰/.test(pricingHtml), false, '/pricing must not include fabricated hardcoded job totals')
+  assert.equal(pricingHtml.includes('میز کار'), false, '/pricing must not reference removed میز کار')
+  assert.equal(/هشدار\s+(?:فوری|لحظه‌ای)/.test(pricingHtml), false, '/pricing must not claim active instant Telegram alerts')
 
   const statusRes = await site.fetch(new Request('https://example.org/api/billing/status'), env)
   assert.equal(statusRes.status, 200)
@@ -934,7 +946,7 @@ test('5d. dist/worker.js: /pricing (Karchin Plus plans, zero /salary or /post-jo
   assert.equal((await okWaitlist.json()).ok, true)
 })
 
-test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (v4 Editorial Cobalt theme, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
+test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (V5 Editorial Deep Cobalt #1649CE + Paper #F6F4ED + local Vazirmatn, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
 
   const seoRes = await site.fetch(new Request('https://example.org/jobs/frontend/tehran'), env)
@@ -942,7 +954,12 @@ test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (v4 Editorial C
   const seoHtml = await seoRes.text()
   assert.ok(seoHtml.includes('lang="fa" dir="rtl"'))
   assert.ok(seoHtml.includes('<link rel="canonical" href="https://example.org/jobs/frontend/tehran">'))
-  assert.ok(seoHtml.includes('#0F52BA'), 'Expected v4 Editorial Cobalt accent #0F52BA on SEO page')
+  assert.ok(seoHtml.includes('#1649CE'), 'Expected V5 Deep Cobalt accent #1649CE on SEO page')
+  assert.ok(seoHtml.includes('#F6F4ED'), 'Expected V5 Editorial Paper #F6F4ED on SEO page')
+  assert.ok(seoHtml.includes('/assets/vazirmatn.woff2'), 'Expected self-hosted Vazirmatn on SEO page')
+  assert.equal(seoHtml.includes('fonts.googleapis.com'), false, 'SEO page must not load Google Fonts')
+  assert.equal(seoHtml.includes('fonts.gstatic.com'), false, 'SEO page must not preconnect to gstatic')
+  assert.equal(seoHtml.includes('#0F52BA'), false, 'Legacy #0F52BA must not appear on SEO page')
   assert.equal(seoHtml.includes('#4F46E5'), false, 'Legacy #4F46E5 must not appear on SEO page')
   assert.equal(seoHtml.includes('/salary'), false, '/jobs/frontend/tehran must have zero links to /salary')
   assert.equal(seoHtml.includes('/post-job'), false, '/jobs/frontend/tehran must have zero links to /post-job')
@@ -1102,7 +1119,7 @@ test('6c. dist/worker.js: GET /api/jobs?compact=1 returns smaller payload with n
   assert.equal(await headRes.text(), '')
 })
 
-test('6d. web/*.html & web/share-card.js: :root-only theme CSS invariant, zero transition-duration: 0.01ms regressions & Editorial Cobalt #0F52BA', () => {
+test('6d. web/*.html & web/share-card.js: :root-only V5 Editorial theme CSS invariant, local Vazirmatn, zero Google Fonts & Deep Cobalt #1649CE', () => {
   const htmlFiles = [
     'web/index.html',
     'web/mcp-guide.html',
@@ -1118,12 +1135,19 @@ test('6d. web/*.html & web/share-card.js: :root-only theme CSS invariant, zero t
     assert.ok(src.includes(':root:not([data-theme="light"])'), `${path} must define dark media query on :root:not([data-theme="light"])`)
     assert.ok(src.includes(':root[data-theme="dark"]'), `${path} must define :root[data-theme="dark"]`)
     assert.ok(src.includes(':root[data-theme="light"]'), `${path} must define :root[data-theme="light"]`)
-    assert.ok(/#(?:1649CE|0F52BA)/i.test(src), `${path} must use Deep Cobalt #1649CE (or #0F52BA)`)
+    assert.ok(src.includes('#1649CE'), `${path} must use V5 Deep Cobalt #1649CE`)
+    assert.ok(src.includes('#F6F4ED'), `${path} must use V5 Editorial Paper #F6F4ED`)
+    assert.ok(src.includes('/assets/vazirmatn.woff2'), `${path} must use self-hosted /assets/vazirmatn.woff2`)
+    assert.equal(src.includes('fonts.googleapis.com'), false, `${path} must not reference fonts.googleapis.com`)
+    assert.equal(src.includes('fonts.gstatic.com'), false, `${path} must not reference fonts.gstatic.com`)
+    assert.equal(src.includes('#0F52BA'), false, `${path} must not contain legacy v4 #0F52BA`)
     assert.equal(src.includes('#4F46E5'), false, `${path} must not contain legacy #4F46E5`)
   }
 
   const shareCardSrc = readFileSync('web/share-card.js', 'utf8')
-  assert.ok(/#(?:1649CE|0F52BA)/i.test(shareCardSrc), 'web/share-card.js must use Deep Cobalt #1649CE (or #0F52BA)')
+  assert.ok(shareCardSrc.includes('#1649CE'), 'web/share-card.js must use V5 Deep Cobalt #1649CE')
+  assert.ok(shareCardSrc.includes('#F6F4ED'), 'web/share-card.js must use V5 Editorial Paper #F6F4ED')
+  assert.equal(shareCardSrc.includes('#0F52BA'), false, 'web/share-card.js must not contain legacy v4 #0F52BA')
   assert.equal(shareCardSrc.includes('#4F46E5'), false, 'web/share-card.js must not contain legacy #4F46E5')
 
   // Verify v4 removed extracted-text review & verbose footer telemetry IDs from web/index.html

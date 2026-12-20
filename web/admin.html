@@ -3,41 +3,48 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#FFFFFF">
+<meta name="theme-color" content="#F6F4ED">
 <title>مدیریت کارچین</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230F52BA'/%3E%3Cpath d='M10 15.5L20 10L30 15.5L20 21Z' fill='%23FFFFFF'/%3E%3Cpath d='M10 21.5L20 27L30 21.5' stroke='%23FFFFFF' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.9'/%3E%3Cpath d='M10 27L20 32.5L30 27' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.55'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231649CE'/%3E%3Cpath d='M10 15.5L20 10L30 15.5L20 21Z' fill='%23FFFFFF'/%3E%3Cpath d='M10 21.5L20 27L30 21.5' stroke='%23FFFFFF' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.9'/%3E%3Cpath d='M10 27L20 32.5L30 27' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.55'/%3E%3C/svg%3E">
+<link rel="preload" href="/assets/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
 <script>(()=>{try{const t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch{}})();</script>
 <style>
+@font-face {
+ font-family: 'Vazirmatn';
+ src: url('/assets/vazirmatn.woff2') format('woff2');
+ font-weight: 100 900;
+ font-style: normal;
+ font-display: swap;
+}
 :root{
  color-scheme:light;
- --bg:#FFFFFF;
- --surface:#F6F7F9;
- --surface-2:#EEF0F4;
- --paper:#FFFFFF;
- --surface-glass:rgba(255,255,255,0.90);
- --ink:#0B0F17;
- --muted:#525C6E;
- --line:#E4E7EC;
- --line-input:#94A0B4;
- --brand:#0F52BA;
- --brand-hover:#0A3D91;
- --brand-fill:#0F52BA;
- --brand-fill-hover:#0A3D91;
+ --bg:#F6F4ED;
+ --paper:#FCFBF7;
+ --surface:#EDEAE0;
+ --surface-2:#E3DFD3;
+ --surface-glass:rgba(246, 244, 237, 0.92);
+ --ink:#142B2C;
+ --muted:#465B5C;
+ --line:#DCD8CC;
+ --line-input:#7B827E;
+ --brand:#1649CE;
+ --brand-hover:#1038A3;
+ --brand-fill:#1649CE;
+ --brand-fill-hover:#1038A3;
  --brand-fg:#FFFFFF;
- --brand-soft:#EDF4FF;
- --brand-soft-hover:#DCEAFF;
- --brand-soft-ink:#0A3D91;
- --ok:#0D7A52;
- --ok-bg:#ECFDF5;
- --warn-fg:#92400E;
- --warn-bg:#FFFBEB;
- --err:#C81E1E;
- --err-bg:#FEF2F2;
- --shadow-xs:0 1px 2px rgba(11,15,23,0.04);
- --shadow-sm:0 2px 8px -2px rgba(11,15,23,0.06),0 1px 2px -1px rgba(11,15,23,0.04);
+ --brand-soft:#E8EEF9;
+ --brand-soft-hover:#D8E3F8;
+ --brand-soft-ink:#1038A3;
+ --ok:#0F6A48;
+ --ok-bg:#BDE9C9;
+ --warn-fg:#5C3409;
+ --warn-bg:#F3E2BE;
+ --err:#B42318;
+ --err-bg:#FDECEB;
+ --code-bg:#142B2C;
+ --code-fg:#F6F4ED;
+ --shadow-xs:0 1px 2px rgba(20,43,44,0.05);
+ --shadow-sm:0 2px 8px -2px rgba(20,43,44,0.08),0 1px 2px -1px rgba(20,43,44,0.05);
  --r-xs:8px;
  --r-sm:10px;
  --r-md:12px;
@@ -50,88 +57,94 @@
 @media (prefers-color-scheme:dark){
  :root:not([data-theme="light"]){
   color-scheme:dark;
-  --bg:#0B0D12;
-  --surface:#12151E;
-  --surface-2:#1A1F2C;
-  --paper:#131722;
-  --surface-glass:rgba(11,13,18,0.90);
-  --ink:#F3F5F8;
-  --muted:#9AA3B5;
-  --line:#23293A;
-  --line-input:#64708A;
-  --brand:#5B9BFF;
-  --brand-hover:#80B3FF;
-  --brand-fill:#1D63DC;
-  --brand-fill-hover:#2970EB;
+  --bg:#0E1718;
+  --paper:#152224;
+  --surface:#1B2A2C;
+  --surface-2:#223538;
+  --surface-glass:rgba(14, 23, 24, 0.92);
+  --ink:#F1EFE7;
+  --muted:#A3B7B5;
+  --line:#283C3F;
+  --line-input:#637E81;
+  --brand:#7EA9FF;
+  --brand-hover:#A3C2FF;
+  --brand-fill:#1F57DF;
+  --brand-fill-hover:#2C65EE;
   --brand-fg:#FFFFFF;
-  --brand-soft:#132242;
-  --brand-soft-hover:#1B315E;
-  --brand-soft-ink:#93C5FD;
-  --ok:#34D399;
-  --ok-bg:#08271D;
-  --warn-fg:#FCD34D;
-  --warn-bg:#271A06;
-  --err:#FCA5A5;
-  --err-bg:#2E1216;
+  --brand-soft:#15294A;
+  --brand-soft-hover:#1C3662;
+  --brand-soft-ink:#BFD5FF;
+  --ok:#BDE9C9;
+  --ok-bg:#153929;
+  --warn-fg:#F6D593;
+  --warn-bg:#33240E;
+  --err:#FDA29B;
+  --err-bg:#341618;
+  --code-bg:#0A1112;
+  --code-fg:#F1EFE7;
   --shadow-xs:0 1px 2px rgba(0,0,0,0.35);
   --shadow-sm:0 4px 12px -4px rgba(0,0,0,0.48);
  }
 }
 :root[data-theme="dark"]{
  color-scheme:dark;
- --bg:#0B0D12;
- --surface:#12151E;
- --surface-2:#1A1F2C;
- --paper:#131722;
- --surface-glass:rgba(11,13,18,0.90);
- --ink:#F3F5F8;
- --muted:#9AA3B5;
- --line:#23293A;
- --line-input:#64708A;
- --brand:#5B9BFF;
- --brand-hover:#80B3FF;
- --brand-fill:#1D63DC;
- --brand-fill-hover:#2970EB;
+ --bg:#0E1718;
+ --paper:#152224;
+ --surface:#1B2A2C;
+ --surface-2:#223538;
+ --surface-glass:rgba(14, 23, 24, 0.92);
+ --ink:#F1EFE7;
+ --muted:#A3B7B5;
+ --line:#283C3F;
+ --line-input:#637E81;
+ --brand:#7EA9FF;
+ --brand-hover:#A3C2FF;
+ --brand-fill:#1F57DF;
+ --brand-fill-hover:#2C65EE;
  --brand-fg:#FFFFFF;
- --brand-soft:#132242;
- --brand-soft-hover:#1B315E;
- --brand-soft-ink:#93C5FD;
- --ok:#34D399;
- --ok-bg:#08271D;
- --warn-fg:#FCD34D;
- --warn-bg:#271A06;
- --err:#FCA5A5;
- --err-bg:#2E1216;
+ --brand-soft:#15294A;
+ --brand-soft-hover:#1C3662;
+ --brand-soft-ink:#BFD5FF;
+ --ok:#BDE9C9;
+ --ok-bg:#153929;
+ --warn-fg:#F6D593;
+ --warn-bg:#33240E;
+ --err:#FDA29B;
+ --err-bg:#341618;
+ --code-bg:#0A1112;
+ --code-fg:#F1EFE7;
  --shadow-xs:0 1px 2px rgba(0,0,0,0.35);
  --shadow-sm:0 4px 12px -4px rgba(0,0,0,0.48);
 }
 :root[data-theme="light"]{
  color-scheme:light;
- --bg:#FFFFFF;
- --surface:#F6F7F9;
- --surface-2:#EEF0F4;
- --paper:#FFFFFF;
- --surface-glass:rgba(255,255,255,0.90);
- --ink:#0B0F17;
- --muted:#525C6E;
- --line:#E4E7EC;
- --line-input:#94A0B4;
- --brand:#0F52BA;
- --brand-hover:#0A3D91;
- --brand-fill:#0F52BA;
- --brand-fill-hover:#0A3D91;
+ --bg:#F6F4ED;
+ --paper:#FCFBF7;
+ --surface:#EDEAE0;
+ --surface-2:#E3DFD3;
+ --surface-glass:rgba(246, 244, 237, 0.92);
+ --ink:#142B2C;
+ --muted:#465B5C;
+ --line:#DCD8CC;
+ --line-input:#7B827E;
+ --brand:#1649CE;
+ --brand-hover:#1038A3;
+ --brand-fill:#1649CE;
+ --brand-fill-hover:#1038A3;
  --brand-fg:#FFFFFF;
- --brand-soft:#EDF4FF;
- --brand-soft-hover:#DCEAFF;
- --brand-soft-ink:#0A3D91;
- --ok:#0D7A52;
- --ok-bg:#ECFDF5;
- --warn-fg:#92400E;
- --warn-bg:#FFFBEB;
- --err:#C81E1E;
- --err-bg:#FEF2F2;
- --shadow-xs:0 1px 2px rgba(11,15,23,0.04);
- --shadow-sm:0 2px 8px -2px rgba(11,15,23,0.06),0 1px 2px -1px rgba(11,15,23,0.04);
+ --brand-soft:#E8EEF9;
+ --brand-soft-hover:#D8E3F8;
+ --brand-soft-ink:#1038A3;
+ --ok:#0F6A48;
+ --ok-bg:#BDE9C9;
+ --warn-fg:#5C3409;
+ --warn-bg:#F3E2BE;
+ --err:#B42318;
+ --err-bg:#FDECEB;
+ --code-bg:#142B2C;
+ --code-fg:#F6F4ED;
+ --shadow-xs:0 1px 2px rgba(20,43,44,0.05);
+ --shadow-sm:0 2px 8px -2px rgba(20,43,44,0.08),0 1px 2px -1px rgba(20,43,44,0.05);
 }
 *{box-sizing:border-box}
 body{
@@ -140,6 +153,7 @@ body{
  color:var(--ink);
  font:400 0.9375rem/1.7 var(--font-ui);
  overflow-wrap:anywhere;
+ overflow-x:clip;
  -webkit-font-smoothing:antialiased;
 }
 h1,h2,p{margin:0}
@@ -152,17 +166,20 @@ button,select,input,a{
  border:1px solid var(--line-input);
  padding:8px 13px;
  border-radius:var(--r-sm);
- min-height:42px;
+ min-height:44px;
+ min-width:44px;
  background:var(--paper);
  max-width:100%;
- min-width:0;
  transition:background-color var(--dur-quick) var(--ease-standard),border-color var(--dur-quick) var(--ease-standard),color var(--dur-quick) var(--ease-standard);
 }
 button,a,select{cursor:pointer}
 input{
- flex:1 1 200px;
+ flex:1 1 180px;
  min-width:0;
  background:var(--surface);
+}
+select{
+ min-width:0;
 }
 input:focus-visible{
  background:var(--paper);
@@ -197,7 +214,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
  top:0;
  z-index:40;
  min-height:60px;
- padding:8px clamp(14px,3vw,32px);
+ padding:8px clamp(12px,3vw,32px);
  display:flex;
  align-items:center;
  justify-content:space-between;
@@ -220,15 +237,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,su
  flex-wrap:wrap;
 }
 .mast-nav a,.mast-nav button{
- min-height:38px;
+ min-height:44px;
+ min-width:44px;
  padding:6px 12px;
  font-size:0.8125rem;
  font-weight:600;
  border-color:var(--line);
 }
 #kc-theme{
- width:38px;
- min-width:38px;
+ display:inline-grid;
+ place-items:center;
+ width:44px;
+ height:44px;
+ min-width:44px;
+ min-height:44px;
  padding:0;
  background:var(--paper);
  color:var(--ink);
@@ -329,6 +351,9 @@ summary{
  font-weight:700;
  font-size:0.875rem;
  color:var(--ink);
+ min-height:44px;
+ display:flex;
+ align-items:center;
 }
 details p{
  margin-top:6px;
@@ -362,6 +387,7 @@ details p{
 .filter-field{
  display:flex;
  align-items:center;
+ flex-wrap:wrap;
  gap:8px;
  flex:0 1 auto;
  max-width:100%;
@@ -416,8 +442,9 @@ details p{
 }
 .job a{
  font-size:0.8125rem;
- min-height:38px;
- padding:6px 12px;
+ min-height:44px;
+ min-width:44px;
+ padding:8px 12px;
  border-color:var(--line);
 }
 #count{margin:6px 0}
@@ -452,7 +479,7 @@ details p{
 <header class="mast">
  <div class="brand">
   <svg width="30" height="30" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-   <rect width="40" height="40" rx="10" fill="#0F52BA"/>
+   <rect width="40" height="40" rx="10" fill="#1649CE"/>
    <path d="M10 15.5L20 10L30 15.5L20 21L10 15.5Z" fill="#FFFFFF"/>
    <path d="M10 21.5L20 27L30 21.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
    <path d="M10 27L20 32.5L30 27" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
@@ -548,7 +575,7 @@ details p{
   }
   const darkActive=cur==='dark'||(cur==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.content=darkActive?'#0B0D12':'#FFFFFF';
+  if(meta)meta.content=darkActive?'#0E1718':'#F6F4ED';
   if(save){
    try{if(cur==='system')localStorage.removeItem(key);else localStorage.setItem(key,cur)}catch{}
   }

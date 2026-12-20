@@ -934,6 +934,145 @@ const rstEngine = (() => {
     return 'به‌طور تقریبی (~) چند کاربر، پروژه یا درصد از زمان/خطا را با این کار تحت تأثیر گذاشتید؟';
   };
 
+  const computeAdCoverage = (rawJob, jobProfile = null, jobMatch = null) => {
+    const hasJob = Boolean((rawJob && typeof rawJob === 'object') || jobProfile || jobMatch);
+    if (!hasJob) {
+      return {
+        level: 'none',
+        hasJob: false,
+        skillCount: 0,
+        descLength: 0,
+        label: 'بررسی عمومی بدون آگهی خاص',
+        note: 'آگهی خاصی انتخاب نشده؛ فقط کیفیت نگارش و ساختار متن رزومه سنجیده شده است.'
+      };
+    }
+    const summaryText = String(rawJob?.summary ?? jobProfile?.summary ?? '').trim();
+    const descText = String(rawJob?.description ?? jobProfile?.description ?? '').trim();
+    const combinedDesc = [summaryText, descText].filter(Boolean).join('\n');
+    const descLength = combinedDesc.length;
+
+    let skillCount = 0;
+    if (jobProfile && Array.isArray(jobProfile.targetSkills)) {
+      skillCount = descLength > 0
+        ? jobProfile.targetSkills.length
+        : jobProfile.targetSkills.filter(s => s.kind !== 'jd').length;
+    } else if (rawJob && typeof rawJob === 'object') {
+      const explicit = [
+        ...(Array.isArray(rawJob.requiredSkills) ? rawJob.requiredSkills : []),
+        ...(Array.isArray(rawJob.skills) ? rawJob.skills : []),
+        ...(Array.isArray(rawJob.preferredSkills) ? rawJob.preferredSkills : [])
+      ].map(x => compactKey(x)).filter(Boolean);
+      skillCount = new Set(explicit).size;
+    } else if (jobMatch && typeof jobMatch === 'object') {
+      skillCount =
+        (Array.isArray(jobMatch.directMatches) ? jobMatch.directMatches.length : 0) +
+        (Array.isArray(jobMatch.adjacentMatches) ? jobMatch.adjacentMatches.length : 0) +
+        (Array.isArray(jobMatch.missingKeywords) ? jobMatch.missingKeywords.length : 0);
+    }
+
+    if ((skillCount >= 2 && descLength >= 45) || (skillCount >= 1 && descLength >= 80)) {
+      return {
+        level: 'full',
+        hasJob: true,
+        skillCount,
+        descLength,
+        label: `کامل (${toFaDigits(skillCount)} مهارت + شرح آگهی)`,
+        note: 'فهرست مهارت‌ها و متن شرح وظایف آگهی هر دو برای مقایسه در دسترس هستند.'
+      };
+    }
+    if (skillCount >= 1 || descLength >= 25) {
+      const detail = skillCount >= 1 && descLength < 25
+        ? `فقط ${toFaDigits(skillCount)} مهارت، بدون شرح کامل`
+        : skillCount >= 1
+          ? `${toFaDigits(skillCount)} مهارت + شرح کوتاه`
+          : 'فقط شرح کوتاه بدون فهرست مهارت';
+      return {
+        level: 'medium',
+        hasJob: true,
+        skillCount,
+        descLength,
+        label: `متوسط (${detail})`,
+        note: 'بخشی از جزئیات آگهی ثبت شده؛ نبود یک کلیدواژه الزاماً به‌معنای رد شدن نیست.'
+      };
+    }
+    return {
+      level: 'thin',
+      hasJob: true,
+      skillCount: 0,
+      descLength,
+      label: 'محدود (فقط عنوان و شهر موجوده)',
+      note: 'شرح کامل و فهرست مهارت در منبع منتشر نشده؛ مقایسه فقط بر پایهٔ عنوان شغل است.'
+    };
+  };
+
+  const WEAK_OPENER_STRIP_RE = /^(?:مسئول\s+انجام|مسئولیت|مسئول|همکاری\s+در|مشارکت\s+در|درگیر\s+با|کمک\s+به|آشنایی\s+با|اشنایی\s+با|آشنا\s+با|اشنا\s+با|انجام\s+کلیه\s+امور|انجام\s+امور|امور\s+مربوط\s+به|دارای\s+تجربه\s+در|فعالیت\s+در|(?:was\s+)?responsible\s+for|duties\s+included|duties\s+were|tasked\s+with|in\s+charge\s+of|helped(?:\s+with|\s+to)?|assisted(?:\s+with|\s+in)?|participated\s+in|involved\s+in|worked\s+on|handled|familiar\s+with)\s+/i;
+
+  const buildBeforeAfterExample = (raw, parsed, lineFeedback, verifiedMap, langInfo) => {
+    const chosenFeedback =
+      lineFeedback.find(lf => lf.status === 'weak') ||
+      lineFeedback.find(lf => lf.status === 'improve') ||
+      lineFeedback[0] ||
+      null;
+
+    const fallbackLine =
+      parsed.allLines.find(l => !isDateOrRoleHeaderLine(l.text))?.text ||
+      parsed.allLines[0]?.text ||
+      String(raw ?? '').trim().split('\n')[0] ||
+      '';
+
+    const before = String(chosenFeedback?.line || fallbackLine || '').trim().slice(0, 180);
+    if (!before) return null;
+
+    const isEn = langInfo?.primaryLanguage === 'en';
+    const linePad = paddedMatchText(before);
+    const inLineSkills = [];
+    for (const [ck, v] of verifiedMap.entries()) {
+      if (v.entry.aliasKeys.some(ak => matchAliasInText(linePad, before, ak, ak === ck))) {
+        inLineSkills.push(v.entry.canon);
+      }
+    }
+    const anchoredSkills = (inLineSkills.length
+      ? inLineSkills
+      : [...verifiedMap.values()].map(v => v.entry.canon)
+    ).slice(0, 2);
+
+    const firstClause = before
+      .replace(/^[•●▪◦\-–—*\s]+/, '')
+      .replace(WEAK_OPENER_STRIP_RE, '')
+      .split(/(?:\.(?=\s|$)|[؛;\n])/)[0]
+      .replace(/[.،,:؛;\s]+$/, '')
+      .trim();
+    const subjectBase = firstClause || before.replace(/^[•●▪◦\-–—*\s]+/, '').trim();
+    const words = subjectBase.split(/\s+/).filter(Boolean);
+    const subject = words.length <= 10 ? subjectBase : words.slice(0, 10).join(' ') + '…';
+
+    let after;
+    let placeholders;
+    if (isEn) {
+      if (anchoredSkills.length > 0) {
+        after = `Built/improved "${subject}" using ${anchoredSkills.join(' / ')} for [real team or user scale], resulting in [real measurable outcome].`;
+        placeholders = ['[real team or user scale]', '[real measurable outcome]'];
+      } else {
+        after = `[Action verb: Built / Improved / Automated] "${subject}" for [real team or user scale], resulting in [real measurable outcome].`;
+        placeholders = ['[Action verb: Built / Improved / Automated]', '[real team or user scale]', '[real measurable outcome]'];
+      }
+    } else if (anchoredSkills.length > 0) {
+      after = `با استفاده از ${anchoredSkills.join(' و ')} در «${subject}»، [اقدام یا خروجی مشخص] را برای [مقیاس یا تیم واقعی] اجرا کردم که به [نتیجهٔ واقعی قابل سنجش] منجر شد.`;
+      placeholders = ['[اقدام یا خروجی مشخص]', '[مقیاس یا تیم واقعی]', '[نتیجهٔ واقعی قابل سنجش]'];
+    } else {
+      after = `[فعل کنشی مستقیم: طراحی کردم / بهبود دادم] «${subject}» برای [مقیاس یا تیم واقعی] که به [نتیجهٔ واقعی قابل سنجش] منجر شد.`;
+      placeholders = ['[فعل کنشی مستقیم: طراحی کردم / بهبود دادم]', '[مقیاس یا تیم واقعی]', '[نتیجهٔ واقعی قابل سنجش]'];
+    }
+
+    return {
+      before,
+      after,
+      placeholders,
+      anchoredSkills,
+      metricPrompt: chosenFeedback?.metricPrompt || metricPromptFor(before, anchoredSkills[0] || '', isEn ? 'en' : 'fa')
+    };
+  };
+
   // --- Main Roast Auditor ---
   function roastResume(resumeText, options = {}) {
     const rawFull = String(resumeText ?? '');
@@ -945,9 +1084,11 @@ const rstEngine = (() => {
 
     const wordCount = countWords(raw);
     if (wordCount === 0) {
+      const emptyJobProfile = extractJobProfile(options?.job);
       return {
         score: 0,
         baseScore: 0,
+        cvReadinessScore: 0,
         integrityDeduction: 0,
         grade: 'D',
         gradeLabel: 'بازنویسی فوری',
@@ -958,6 +1099,8 @@ const rstEngine = (() => {
         primaryLanguage: 'fa',
         strictExact,
         hasJob: false,
+        adCoverage: computeAdCoverage(options?.job, emptyJobProfile, null),
+        beforeAfter: null,
         wordCount: 0,
         bulletCount: 0,
         quantifiedCount: 0,
@@ -1540,18 +1683,28 @@ const rstEngine = (() => {
     const contributingCategories = [];
     let weightSum = 0;
     let earnedSum = 0;
+    let cvWeightSum = 0;
+    let cvEarnedSum = 0;
     for (const key of ['impact', 'writing', 'structure', 'jobAlignment']) {
       const dim = dimensions[key];
       if (dim.available && dim.score !== null) {
         contributingCategories.push(key);
         weightSum += dim.weight;
         earnedSum += dim.earned;
+        if (key !== 'jobAlignment') {
+          cvWeightSum += dim.weight;
+          cvEarnedSum += dim.earned;
+        }
       }
     }
 
     const baseScore = weightSum > 0 ? Math.round((earnedSum / weightSum) * 100) : 0;
     const score = Math.max(0, Math.min(100, baseScore - integrityDeduction));
+    const cvBaseScore = cvWeightSum > 0 ? Math.round((cvEarnedSum / cvWeightSum) * 100) : 0;
+    const cvReadinessScore = Math.max(0, Math.min(100, cvBaseScore - integrityDeduction));
     const { grade, gradeLabel, tone } = gradeFor(score);
+    const adCoverage = computeAdCoverage(options?.job, jobProfile, jobMatch);
+    const beforeAfter = buildBeforeAfterExample(raw, parsed, lineFeedback, allSkillScan.verified, langInfo);
 
     // --- Strengths (2–4 genuine positive signals) ---
     const strengths = [];
@@ -1615,25 +1768,26 @@ const rstEngine = (() => {
       .slice(0, 3)
       .map(({ liftNum: _ignore, ...rest }) => rest);
 
-    // Witty-but-kind 1-line Persian roast summary.
+    // Plain, constructive 1-line Persian writing summary anchored to CV writing quality.
     let roastLine;
     if (integrityDeduction >= 25) {
       roastLine = 'قبل از هر چیزی، خطای یکپارچگی متن را برطرف کنید تا سیستم رزومه‌خوان آن را رد نکند.';
-    } else if (score >= 85) {
-      roastLine = 'رزومه خوش‌ساخت و قابل دفاعی است؛ با دو تنظیم ریز به سطح عالی می‌رسد.';
-    } else if (score >= 70) {
-      roastLine = 'پایه محکمی دارد، اما هنوز چند دستاورد واقعی بدون عدد رها شده‌اند.';
+    } else if (cvReadinessScore >= 85) {
+      roastLine = 'ساختار و شواهد متن رزومه شفاف است؛ فقط هم‌پوشانی واژگان با شغل هدف را بازبینی کنید.';
+    } else if (cvReadinessScore >= 70) {
+      roastLine = 'پایهٔ نگارشی خوبی دارد، اما چند سابقه هنوز بدون نتیجه یا عدد واقعی نوشته شده‌اند.';
     } else if (impactAvailable && quantifiedCount === 0) {
-      roastLine = 'فعلاً بیشتر شبیه شرح وظایف است تا کارنامه دستاوردها؛ چند عدد واقعی جادو می‌کند.';
+      roastLine = 'متن فعلی بیشتر فهرست وظایف است؛ افزودن نتایج واقعی و قابل دفاع، تصویر روشن‌تری می‌دهد.';
     } else if (wordCount < 80) {
-      roastLine = 'رزومه آن‌قدر مختصر است که کارفرما مجبور می‌شود مهارت‌های شما را حدس بزند.';
+      roastLine = 'متن رزومه کوتاه است و جزئیات پروژه‌ها یا خروجی کارها در آن نوشته نشده است.';
     } else {
-      roastLine = 'پتانسیل خوبی در متن پنهان است؛ با شفاف‌سازی افعال و شواهد، نتیجه خیلی بهتر می‌شود.';
+      roastLine = 'با تفکیک بخش‌ها و شروع جمله‌ها با افعال کنشی روشن، خوانایی رزومه بسیار بهتر می‌شود.';
     }
 
     return {
       score,
       baseScore,
+      cvReadinessScore,
       integrityDeduction,
       grade,
       gradeLabel,
@@ -1644,6 +1798,8 @@ const rstEngine = (() => {
       primaryLanguage: langInfo.primaryLanguage,
       strictExact,
       hasJob: Boolean(jobProfile),
+      adCoverage,
+      beforeAfter,
       wordCount,
       bulletCount,
       quantifiedCount,
@@ -1919,21 +2075,108 @@ const rstEngine = (() => {
     return `<bdi>${trimmed}</bdi>${tail}`;
   });
 
+  const PURPOSE_BANNER_FA = 'هدف این بخش: کمک به شفاف‌تر نوشتن سوابق واقعی رزومه برای خوانندهٔ انسانی و سیستم‌های غربالگری — نه پیش‌بینی شانس استخدام.';
+
+  const resolveCvReadiness = report => {
+    if (Number.isFinite(Number(report?.cvReadinessScore))) {
+      return Math.max(0, Math.min(100, Math.round(Number(report.cvReadinessScore))));
+    }
+    let wSum = 0;
+    let eSum = 0;
+    for (const k of ['impact', 'writing', 'structure']) {
+      const d = report?.dimensions?.[k];
+      if (d?.available && d.score !== null && d.score !== undefined) {
+        const w = Number(d.weight) || WEIGHTS[k] || 0;
+        wSum += w;
+        eSum += (Number(d.score) / 100) * w;
+      }
+    }
+    if (wSum > 0) {
+      const base = Math.round((eSum / wSum) * 100);
+      const ded = Math.abs(Number(report?.integrityDeduction) || 0);
+      return Math.max(0, Math.min(100, base - ded));
+    }
+    return Math.max(0, Math.min(100, Math.round(Number(report?.score) || 0)));
+  };
+
   function renderRoastHtml(report, options = {}) {
     if (!report || typeof report !== 'object') {
       return '<section class="kc-roast" dir="rtl" aria-label="گزارش بررسی رزومه"><p class="kc-roast-empty">گزارشی برای نمایش موجود نیست.</p></section>';
     }
 
-    const score = Math.max(0, Math.min(100, Math.round(Number(report.score) || 0)));
-    const offset = (RING_CIRCUMFERENCE * (1 - score / 100)).toFixed(2);
-    const ringTone = toneAttr(report.tone);
-    const grade = escHtml(report.grade || 'D');
-    const gradeLabel = escHtml(report.gradeLabel || '');
+    const cvScore = resolveCvReadiness(report);
+    const cvOffset = (RING_CIRCUMFERENCE * (1 - cvScore / 100)).toFixed(2);
+    const cvGradeInfo = gradeFor(cvScore);
+    const ringTone = toneAttr(cvGradeInfo.tone);
+    const cvStatusLabel = escHtml(cvGradeInfo.gradeLabel || '');
     const title = escHtml(report.title || 'برآورد آمادگی رزومه');
     const roastLine = formatBdiText(report.roastLine || '');
-    const ariaSummary = `برآورد آمادگی رزومه: ${toFaDigits(score)} از ۱۰۰، رتبه ${gradeLabel}`;
+    const ariaSummary = `شاخص نگارش متن رزومه: ${toFaDigits(cvScore)} از ۱۰۰ (${cvStatusLabel})`;
 
-    const dimOrder = ['impact', 'writing', 'structure', 'jobAlignment'];
+    const jobDim = report.dimensions?.jobAlignment;
+    const jobAlignAvailable = Boolean(jobDim?.available && jobDim.score !== null && jobDim.score !== undefined);
+    const jobAlignScore = jobAlignAvailable ? Math.max(0, Math.min(100, Math.round(Number(jobDim.score) || 0))) : null;
+    const jobAlignDisplay = jobAlignAvailable ? `${toFaDigits(jobAlignScore)}٪` : 'شغل هدف انتخاب نشده';
+
+    const dm = Array.isArray(report.jobMatch?.directMatches) ? report.jobMatch.directMatches : [];
+    const am = Array.isArray(report.jobMatch?.adjacentMatches) ? report.jobMatch.adjacentMatches : [];
+    const mk = Array.isArray(report.jobMatch?.missingKeywords) ? report.jobMatch.missingKeywords : [];
+    const totalTargetSkills = dm.length + am.length + mk.length;
+    const aliasCount = dm.filter(m => m.matchType === 'alias').length;
+
+    let jobOverlapNote;
+    if (!jobAlignAvailable) {
+      jobOverlapNote = 'از داخل جزئیات یک آگهی روی «نقد ATS» بزنید تا هم‌پوشانی مستقیم و دوزبانهٔ مهارت‌ها با همان شغل سنجیده شود.';
+    } else if (totalTargetSkills > 0) {
+      jobOverlapNote = `${toFaDigits(dm.length)} از ${toFaDigits(totalTargetSkills)} مهارت فهرست‌شدهٔ آگهی به‌طور مستقیم${aliasCount > 0 ? ' یا با معادل دوزبانه' : ''} در متن رزومه دیده شد${am.length > 0 ? ` (+${toFaDigits(am.length)} مهارت نزدیک)` : ''}.`;
+    } else {
+      jobOverlapNote = 'فهرست مهارتی در آگهی ثبت نشده؛ این عدد فقط هم‌خوانی عنوان شغلی را نشان می‌دهد.';
+    }
+
+    const jobTargetSub = report.jobMatch && (report.jobMatch.title || report.jobMatch.company)
+      ? `<p class="kc-roast-card-sub">${report.jobMatch.title ? `<bdi>${escHtml(report.jobMatch.title)}</bdi>` : ''}${report.jobMatch.title && report.jobMatch.company ? ' · ' : ''}${report.jobMatch.company ? formatBdiText(report.jobMatch.company) : ''}</p>`
+      : '';
+
+    const adCov = report.adCoverage && typeof report.adCoverage === 'object'
+      ? report.adCoverage
+      : computeAdCoverage(options?.job, extractJobProfile(options?.job), report.jobMatch);
+
+    const tailor = options?.tailor;
+    const tb0 = tailor && Array.isArray(tailor.tailoredBullets) && tailor.tailoredBullets.length
+      ? tailor.tailoredBullets[0]
+      : null;
+    const fallbackFeedbackLine = Array.isArray(report.lineFeedback) && report.lineFeedback.length
+      ? (report.lineFeedback.find(lf => lf.status === 'weak' || lf.status === 'improve') || report.lineFeedback[0])?.line || ''
+      : '';
+    const baBefore = String(tb0?.sourceLine || report.beforeAfter?.before || fallbackFeedbackLine || '').trim();
+    const baAfter = String(tb0?.scaffold || report.beforeAfter?.after || '').trim();
+    const baPrompt = String(tb0?.metricPrompt || report.beforeAfter?.metricPrompt || '').trim();
+
+    const beforeAfterHtml = baBefore && baAfter
+      ? `<div class="kc-roast-block kc-roast-before-after">
+          <h3>نمونهٔ بازنویسی یک سابقه (بدون جعل عدد)</h3>
+          <div class="kc-roast-ba-grid">
+            <div class="kc-roast-ba-box kc-roast-ba-before">
+              <span class="kc-roast-ba-label">قبل (جملهٔ فعلی در رزومه)</span>
+              <p class="kc-roast-quote" dir="auto">${escHtml(baBefore)}</p>
+            </div>
+            <div class="kc-roast-ba-box kc-roast-ba-after">
+              <label class="kc-roast-ba-field">
+                <span class="kc-roast-ba-label">بعد (قالب قابل ویرایش بدون جعل عدد)</span>
+                <textarea class="kc-roast-edit-after" rows="3" dir="auto">${escHtml(baAfter)}</textarea>
+              </label>
+              ${baPrompt ? `<p class="kc-roast-prompt">راهنمای جای‌گذاری عدد واقعی: ${formatBdiText(baPrompt)}</p>` : ''}
+              <div class="kc-roast-ba-actions">
+                <button type="button" class="kc-roast-copy-btn" data-roast-copy-after>کپی جملهٔ ویرایش‌شده</button>
+                <span class="kc-roast-copy-status" data-roast-copy-status role="status" aria-live="polite"></span>
+              </div>
+            </div>
+          </div>
+          ${tailor?.interviewTip ? `<p class="kc-roast-dim-note"><strong>نکتهٔ مصاحبه:</strong> ${formatBdiText(tailor.interviewTip)}</p>` : ''}
+        </div>`
+      : '';
+
+    const dimOrder = ['impact', 'writing', 'structure'];
     const dimRows = dimOrder.map(id => {
       const d = report.dimensions?.[id];
       if (!d) return '';
@@ -1959,9 +2202,9 @@ const rstEngine = (() => {
     const deduction = Math.abs(Number(report.integrityDeduction) || 0);
     const integrityHtml = Array.isArray(report.integrityFlags) && report.integrityFlags.length
       ? `<div class="kc-roast-block kc-roast-alert" role="alert">
-          <h3>هشدارهای یکپارچگی متن (<bdi dir="ltr">-${toFaDigits(deduction)}</bdi> امتیاز)</h3>
+          <h3>هشدارهای یکپارچگی متن (<bdi dir="ltr">-${toFaDigits(deduction)}</bdi>)</h3>
           <ul class="kc-roast-list">
-            ${report.integrityFlags.map(f => `<li><strong>${escHtml(f.label)}</strong> (<bdi dir="ltr">-${toFaDigits(Math.abs(Number(f.deduction) || 0))}</bdi>) · ${formatBdiText(f.detail)}${f.quote ? ` <q dir="auto">${escHtml(f.quote)}</q>` : ''}</li>`).join('')}
+            ${report.integrityFlags.map(f => `<li><strong>${escHtml(f.label)}</strong> · ${formatBdiText(f.detail)}${f.quote ? ` <q dir="auto">${escHtml(f.quote)}</q>` : ''}</li>`).join('')}
           </ul>
         </div>`
       : '';
@@ -1977,14 +2220,14 @@ const rstEngine = (() => {
 
     const winsHtml = Array.isArray(report.quickWins) && report.quickWins.length
       ? `<div class="kc-roast-block">
-          <h3>۳ بهبود سریع با بیشترین اثر</h3>
+          <h3>اولویت‌های اصلاح نگارش</h3>
           <ol class="kc-roast-wins">
             ${report.quickWins.map(w => `<li class="kc-roast-win kc-roast-win-${escHtml(w.priority || 'medium')}">
               <div class="kc-roast-win-top">
                 <strong>${formatBdiText(w.title)}</strong>
-                <span class="kc-roast-lift" aria-label="افزایش تخمینی ${escHtml(w.estimatedLift || '')}"><bdi dir="ltr">${escHtml(w.estimatedLift || '')}</bdi></span>
+                <span class="kc-roast-muted">${escHtml(PRIORITY_LABELS[w.priority] || '')}</span>
               </div>
-              <p>${formatBdiText(w.detail)} <span class="kc-roast-muted">(${escHtml(PRIORITY_LABELS[w.priority] || '')})</span></p>
+              <p>${formatBdiText(w.detail)}</p>
             </li>`).join('')}
           </ol>
         </div>`
@@ -2001,11 +2244,11 @@ const rstEngine = (() => {
 
     const jobMatchHtml = report.jobMatch
       ? `<div class="kc-roast-block kc-roast-job">
-          <h3>تطبیق با آگهی هدف${report.jobMatch.title ? `: <bdi>${escHtml(report.jobMatch.title)}</bdi>` : ''}</h3>
+          <h3>جزئیات کلیدواژه‌های آگهی هدف${report.jobMatch.title ? `: <bdi>${escHtml(report.jobMatch.title)}</bdi>` : ''}</h3>
           <div class="kc-roast-tags">
-            ${(report.jobMatch.directMatches || []).map(m => `<span class="kc-roast-chip kc-roast-chip-hit"><bdi>${escHtml(m.skill)}</bdi> · ${m.matchType === 'exact' ? 'دقیق' : 'دوزبانه'}</span>`).join('')}
-            ${(report.jobMatch.adjacentMatches || []).map(m => `<span class="kc-roast-chip kc-roast-chip-adj"><bdi>${escHtml(m.skill)}</bdi> · نزدیک به <bdi>${escHtml(m.via)}</bdi></span>`).join('')}
-            ${(report.jobMatch.missingKeywords || []).map(m => `<span class="kc-roast-chip kc-roast-chip-miss"><bdi>${escHtml(m.skill)}</bdi> · ${escHtml(m.label || MISSING_LABEL_FA)}</span>`).join('')}
+            ${dm.map(m => `<span class="kc-roast-chip kc-roast-chip-hit"><bdi>${escHtml(m.skill)}</bdi> · ${m.matchType === 'exact' ? 'دقیق' : 'دوزبانه'}</span>`).join('')}
+            ${am.map(m => `<span class="kc-roast-chip kc-roast-chip-adj"><bdi>${escHtml(m.skill)}</bdi> · نزدیک به <bdi>${escHtml(m.via)}</bdi></span>`).join('')}
+            ${mk.map(m => `<span class="kc-roast-chip kc-roast-chip-miss"><bdi>${escHtml(m.skill)}</bdi> · ${escHtml(m.label || MISSING_LABEL_FA)}</span>`).join('')}
           </div>
         </div>`
       : '';
@@ -2029,42 +2272,56 @@ const rstEngine = (() => {
         </div>`
       : '';
 
-    const tailor = options?.tailor;
-    const tailorHtml = tailor && Array.isArray(tailor.tailoredBullets) && tailor.tailoredBullets.length
-      ? `<div class="kc-roast-block kc-roast-tailor">
-          <h3>قالب‌های بازنویسی بدون جعل${tailor.jobTitle ? ` برای <bdi>${escHtml(tailor.jobTitle)}</bdi>` : ''}</h3>
-          <ol class="kc-roast-tailor-list">
-            ${tailor.tailoredBullets.map(b => `<li>
-              <p class="kc-roast-scaffold" dir="auto">${escHtml(b.scaffold)}</p>
-              <p class="kc-roast-prompt">پرسش یادآوری: ${formatBdiText(b.metricPrompt)}</p>
-            </li>`).join('')}
-          </ol>
-          ${tailor.interviewTip ? `<p class="kc-roast-dim-note"><strong>نکته مصاحبه:</strong> ${formatBdiText(tailor.interviewTip)}</p>` : ''}
-        </div>`
-      : '';
-
     return `<section class="kc-roast" dir="rtl" aria-label="${title}">
-  <header class="kc-roast-hero">
-    <div class="kc-ring-wrap kc-ring" data-tone="${ringTone}" role="img" aria-label="${ariaSummary}">
-      <svg class="kc-ring-svg" width="88" height="88" viewBox="0 0 88 88" aria-hidden="true">
-        <circle class="kc-ring-track" cx="44" cy="44" r="36" fill="none" stroke-width="7"></circle>
-        <circle class="kc-ring-fill" cx="44" cy="44" r="36" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="${offset}" style="--pct:${score}"></circle>
-      </svg>
-      <span class="kc-ring-score">${toFaDigits(score)}٪</span>
-    </div>
-    <div class="kc-roast-summary">
-      <h2>${title}</h2>
-      <p class="kc-roast-grade"><strong>${gradeLabel}</strong> (<bdi dir="ltr">${grade}</bdi>) · <span class="kc-roast-num">${toFaDigits(report.wordCount || 0)}</span> واژه</p>
-      <p class="kc-roast-quip">${roastLine}</p>
-    </div>
-  </header>
-  <div class="kc-roast-dims">${dimRows}</div>
+  <p class="kc-roast-purpose" role="note">${PURPOSE_BANNER_FA}</p>
+  <div class="kc-roast-triad" role="region" aria-label="سه شاخص تفکیک‌شده بررسی رزومه">
+    <article class="kc-roast-card kc-roast-card--cv">
+      <div class="kc-roast-card-top">
+        <h3>۱. آمادگی نگارش رزومه</h3>
+        <span class="kc-roast-kicker">شاخص نگارش متن</span>
+      </div>
+      <div class="kc-roast-card-ringrow">
+        <div class="kc-ring-wrap kc-ring kc-ring--compact" data-tone="${ringTone}" role="img" aria-label="${ariaSummary}">
+          <svg class="kc-ring-svg" width="68" height="68" viewBox="0 0 88 88" aria-hidden="true">
+            <circle class="kc-ring-track" cx="44" cy="44" r="36" fill="none" stroke-width="7"></circle>
+            <circle class="kc-ring-fill" cx="44" cy="44" r="36" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="${cvOffset}" style="--pct:${cvScore}"></circle>
+          </svg>
+          <span class="kc-ring-score">${toFaDigits(cvScore)}٪</span>
+        </div>
+        <div class="kc-roast-card-meta">
+          <strong>${cvStatusLabel}</strong>
+          <span class="kc-roast-muted"><span class="kc-roast-num">${toFaDigits(report.wordCount || 0)}</span> واژه در متن</span>
+        </div>
+      </div>
+      <p class="kc-roast-dim-note">بر پایهٔ ساختار بخش‌ها، افعال کنشی و نتایج قابل سنجش در متن فعلی.</p>
+    </article>
+    <article class="kc-roast-card kc-roast-card--overlap">
+      <div class="kc-roast-card-top">
+        <h3>۲. هم‌پوشانی کلیدواژه با شغل هدف</h3>
+      </div>
+      <strong class="kc-roast-card-val kc-roast-num">${escHtml(jobAlignDisplay)}</strong>
+      ${jobTargetSub}
+      <p class="kc-roast-dim-note">${formatBdiText(jobOverlapNote)}</p>
+    </article>
+    <article class="kc-roast-card kc-roast-card--coverage">
+      <div class="kc-roast-card-top">
+        <h3>۳. پوشش دادهٔ آگهی</h3>
+      </div>
+      <strong class="kc-roast-card-val">${escHtml(adCov.label || '')}</strong>
+      <p class="kc-roast-dim-note">${escHtml(adCov.note || '')}</p>
+    </article>
+  </div>
   ${integrityHtml}
+  ${beforeAfterHtml}
+  ${jobMatchHtml}
+  <div class="kc-roast-block">
+    <h3>جزئیات شاخص نگارش متن</h3>
+    ${roastLine ? `<p class="kc-roast-quip">${roastLine}</p>` : ''}
+    <div class="kc-roast-dims">${dimRows}</div>
+  </div>
   ${winsHtml}
   ${strengthsHtml}
-  ${jobMatchHtml}
   ${lineHtml}
-  ${tailorHtml}
   ${noticesHtml}
   <p class="kc-roast-truth" role="note">${escHtml(report.truthNotice || '')}</p>
 </section>`;

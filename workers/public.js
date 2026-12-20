@@ -7,7 +7,7 @@ const age=12*60*60;
 const common={
  'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive',
  'X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Permissions-Policy':'camera=(), microphone=(), geolocation=()',
- 'Content-Security-Policy':"default-src 'none';base-uri 'none';frame-ancestors 'none';form-action 'self';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src 'self' data: https://fonts.gstatic.com;script-src 'self' 'unsafe-inline';worker-src 'self' blob:;connect-src 'self';img-src 'self' data: blob:"
+ 'Content-Security-Policy':"default-src 'none';base-uri 'none';frame-ancestors 'none';form-action 'self';style-src 'unsafe-inline';font-src 'self' data:;script-src 'self' 'unsafe-inline';worker-src 'self' blob:;connect-src 'self';img-src 'self' data: blob:"
 };
 const respond=(body,status=200,extra={})=>new Response(body,{status,headers:{...common,'Content-Type':'text/html; charset=utf-8',...extra}});
 const redirect=(value,seconds)=>respond(null,303,{Location:'/admin','Set-Cookie':cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds});
@@ -547,8 +547,8 @@ async function readFeed(env,path){
  return res.json()
 }
 const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':publicRead?'public, max-age=60, s-maxage=120':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
-const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",'Referrer-Policy':'same-origin'};
-const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#0F52BA"/><path d="M10 17.5L20 11.5L30 17.5L20 23.5L10 17.5Z" fill="#FFFFFF"/><path d="M10.5 24L20 29.5L29.5 24" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",'Referrer-Policy':'same-origin'};
+const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="10" fill="#1649CE"/><path d="M10 17.5L20 11.5L30 17.5L20 23.5L10 17.5Z" fill="#FFFFFF"/><path d="M10.5 24L20 29.5L29.5 24" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
 /* KARCHIN_SEMANTIC_GATEWAY */
@@ -741,7 +741,7 @@ function kcLlmsTxt(origin){
 Karchin helps job seekers and AI assistants discover Iranian tech and knowledge-worker listings with disclosed Toman salaries, Jalaali dates, and direct skill evidence. Resume matching in the web app runs locally in the browser; the public MCP server is read-only and stores no candidate profiles.
 
 ## Web App & Tools
-- [Karchin Web App](${origin}/): Bilingual-aware Persian job search, split-view comparison, local CV matcher, resume roast, and application tracker.
+- [Karchin Web App](${origin}/): Bilingual-aware Persian job search, side-by-side role comparison, local CV matcher, and resume roast.
 - [Pricing & Plans](${origin}/pricing): Transparent free seeker tier and Karchin Plus early-access plans.
 - [MCP Connection Guide (FA)](${origin}/mcp-guide): Step-by-step Persian setup for Claude, ChatGPT, Cursor, VS Code, and Claude Code (supports \`Accept: text/markdown\`).
 
@@ -918,7 +918,7 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#0F52BA">
+<meta name="theme-color" content="#F6F4ED">
 <title>${kcEscHtml(pageTitle)}</title>
 <meta name="description" content="${kcEscHtml(pageDesc)}">
 <link rel="canonical" href="${kcEscHtml(canonical)}">
@@ -927,69 +927,72 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
 <meta property="og:description" content="${kcEscHtml(pageDesc)}">
 <meta property="og:url" content="${kcEscHtml(canonical)}">
 <link rel="icon" type="image/svg+xml" href="/favicon.ico">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="preload" href="/assets/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{var t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch(e){}</script>
 <script type="application/ld+json">${ldJson}</script>
 <style>
-:root{color-scheme:light;--bg:#FFFFFF;--paper:#FFFFFF;--surface-alt:#F6F7F9;--ink:#0B0F17;--dim:#525C6E;--accent:#0F52BA;--wash:#EDF4FF;--line:#E4E7EC;--input-line:#94A0B4;--action-bg:#0F52BA;--action-fg:#FFFFFF;--action-hover:#0A3D91;--ok-bg:#ECFDF5;--ok-fg:#0D7A52;--shadow-sm:0 1px 2px rgba(11,15,23,.05);--font-ui:'Vazirmatn',Tahoma,Arial,sans-serif}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0B0D12;--paper:#131722;--surface-alt:#1A1F2C;--ink:#F3F5F8;--dim:#9AA3B5;--accent:#5B9BFF;--wash:#132242;--line:#23293A;--input-line:#64708A;--action-bg:#1D63DC;--action-fg:#FFFFFF;--action-hover:#2970EB;--ok-bg:#08271D;--ok-fg:#34D399;--shadow-sm:0 1px 3px rgba(0,0,0,.4)}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#0B0D12;--paper:#131722;--surface-alt:#1A1F2C;--ink:#F3F5F8;--dim:#9AA3B5;--accent:#5B9BFF;--wash:#132242;--line:#23293A;--input-line:#64708A;--action-bg:#1D63DC;--action-fg:#FFFFFF;--action-hover:#2970EB;--ok-bg:#08271D;--ok-fg:#34D399;--shadow-sm:0 1px 3px rgba(0,0,0,.4)}
-:root[data-theme="light"]{color-scheme:light;--bg:#FFFFFF;--paper:#FFFFFF;--surface-alt:#F6F7F9;--ink:#0B0F17;--dim:#525C6E;--accent:#0F52BA;--wash:#EDF4FF;--line:#E4E7EC;--input-line:#94A0B4;--action-bg:#0F52BA;--action-fg:#FFFFFF;--action-hover:#0A3D91;--ok-bg:#ECFDF5;--ok-fg:#0D7A52;--shadow-sm:0 1px 2px rgba(11,15,23,.05)}
+@font-face{font-family:'Vazirmatn';src:url('/assets/vazirmatn.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+:root{color-scheme:light;--bg:#F6F4ED;--paper:#FCFBF7;--surface:#EDEAE0;--surface-2:#E3DFD3;--surface-glass:rgba(246,244,237,0.92);--ink:#142B2C;--muted:#465B5C;--line:#DCD8CC;--line-input:#7B827E;--brand:#1649CE;--brand-hover:#1038A3;--brand-fill:#1649CE;--brand-fill-hover:#1038A3;--brand-fg:#FFFFFF;--brand-soft:#E8EEF9;--brand-soft-hover:#D8E3F8;--brand-soft-ink:#1038A3;--ok:#0F6A48;--ok-bg:#BDE9C9;--warn-fg:#5C3409;--warn-bg:#F3E2BE;--err:#B42318;--err-bg:#FDECEB;--code-bg:#142B2C;--code-fg:#F6F4ED;--shadow-sm:0 1px 2px rgba(20,43,44,.05);--font-ui:'Vazirmatn',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0E1718;--paper:#152224;--surface:#1B2A2C;--surface-2:#223538;--surface-glass:rgba(14,23,24,0.92);--ink:#F1EFE7;--muted:#A3B7B5;--line:#283C3F;--line-input:#637E81;--brand:#7EA9FF;--brand-hover:#A3C2FF;--brand-fill:#1F57DF;--brand-fill-hover:#2C65EE;--brand-fg:#FFFFFF;--brand-soft:#15294A;--brand-soft-hover:#1C3662;--brand-soft-ink:#BFD5FF;--ok:#BDE9C9;--ok-bg:#153929;--warn-fg:#F6D593;--warn-bg:#33240E;--err:#FDA29B;--err-bg:#341618;--code-bg:#0A1112;--code-fg:#F1EFE7;--shadow-sm:0 1px 3px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0E1718;--paper:#152224;--surface:#1B2A2C;--surface-2:#223538;--surface-glass:rgba(14,23,24,0.92);--ink:#F1EFE7;--muted:#A3B7B5;--line:#283C3F;--line-input:#637E81;--brand:#7EA9FF;--brand-hover:#A3C2FF;--brand-fill:#1F57DF;--brand-fill-hover:#2C65EE;--brand-fg:#FFFFFF;--brand-soft:#15294A;--brand-soft-hover:#1C3662;--brand-soft-ink:#BFD5FF;--ok:#BDE9C9;--ok-bg:#153929;--warn-fg:#F6D593;--warn-bg:#33240E;--err:#FDA29B;--err-bg:#341618;--code-bg:#0A1112;--code-fg:#F1EFE7;--shadow-sm:0 1px 3px rgba(0,0,0,.4)}
+:root[data-theme="light"]{color-scheme:light;--bg:#F6F4ED;--paper:#FCFBF7;--surface:#EDEAE0;--surface-2:#E3DFD3;--surface-glass:rgba(246,244,237,0.92);--ink:#142B2C;--muted:#465B5C;--line:#DCD8CC;--line-input:#7B827E;--brand:#1649CE;--brand-hover:#1038A3;--brand-fill:#1649CE;--brand-fill-hover:#1038A3;--brand-fg:#FFFFFF;--brand-soft:#E8EEF9;--brand-soft-hover:#D8E3F8;--brand-soft-ink:#1038A3;--ok:#0F6A48;--ok-bg:#BDE9C9;--warn-fg:#5C3409;--warn-bg:#F3E2BE;--err:#B42318;--err-bg:#FDECEB;--code-bg:#142B2C;--code-fg:#F6F4ED;--shadow-sm:0 1px 2px rgba(20,43,44,.05)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 var(--font-ui);overflow-wrap:anywhere}
-.wrap{max-width:1080px;margin:auto;padding:14px clamp(16px,4vw,34px) 48px}
-:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 var(--font-ui);overflow-wrap:anywhere;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1080px;margin:auto;padding:14px clamp(14px,4vw,34px) 48px}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
-.mast{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.brand{display:inline-flex;align-items:center;gap:10px;font-size:1.38rem;font-weight:900;letter-spacing:-.04em;text-decoration:none;color:var(--ink);min-height:44px}
+.mast{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:900;letter-spacing:-.035em;text-decoration:none;color:var(--ink);min-height:44px;min-width:44px}
 .brand img{width:28px;height:28px;border-radius:7px;display:block}
 .nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.nav a,.theme-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border-radius:10px;font-size:.9rem;font-weight:600;text-decoration:none;color:var(--dim)}
-.nav a:hover{background:var(--wash);color:var(--accent)}
-.theme-btn{border:1px solid var(--input-line);background:var(--paper);color:var(--ink);cursor:pointer;font-family:inherit}
+.nav a,.theme-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 12px;border-radius:10px;font-size:.86rem;font-weight:600;text-decoration:none;color:var(--muted)}
+.nav a:hover{background:var(--brand-soft);color:var(--brand-soft-ink)}
+.theme-btn{border:1px solid var(--line-input);background:var(--paper);color:var(--ink);cursor:pointer;font-family:inherit}
+.theme-btn:hover{background:var(--surface);border-color:var(--brand);color:var(--brand)}
 .hero{margin:24px 0 18px}
-h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.15rem);font-weight:900;line-height:1.35;letter-spacing:-.02em}
-.lead{margin:0 0 14px;color:var(--dim)}
-.hero-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--surface-alt);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+h1{margin:0 0 8px;font-size:clamp(1.45rem,3.4vw,2.15rem);font-weight:900;line-height:1.35;letter-spacing:-.025em}
+.lead{margin:0 0 14px;color:var(--muted)}
+.hero-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
 .list{display:grid;gap:14px;margin:20px 0 28px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:var(--shadow-sm)}
 .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .card h3{margin:0;font-size:1.08rem;font-weight:800}
 .card h3 a{color:var(--ink);text-decoration:none}
-.card h3 a:hover{color:var(--accent);text-decoration:underline}
-.sal{background:var(--ok-bg);color:var(--ok-fg);padding:4px 10px;border-radius:999px;font-size:.84rem;font-weight:700;white-space:nowrap}
-.sal.muted{background:var(--surface-alt);color:var(--dim)}
-.meta{margin:6px 0 8px;color:var(--dim);font-size:.9rem;font-weight:600}
+.card h3 a:hover{color:var(--brand);text-decoration:underline}
+.sal{background:var(--ok-bg);color:var(--ok);padding:4px 10px;border-radius:999px;font-size:.84rem;font-weight:700;white-space:nowrap}
+.sal.muted{background:var(--surface);color:var(--muted)}
+.meta{margin:6px 0 8px;color:var(--muted);font-size:.9rem;font-weight:600}
 .desc{margin:0 0 12px;color:var(--ink);font-size:.94rem}
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tag{background:var(--wash);color:var(--accent);padding:3px 10px;border-radius:999px;font-size:.82rem;font-weight:600}
+.tag{background:var(--brand-soft);color:var(--brand-soft-ink);padding:3px 10px;border-radius:999px;font-size:.82rem;font-weight:600}
 .actions{display:flex;flex-wrap:wrap;gap:10px}
-.btn-primary,.btn-minor{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;border-radius:10px;font-size:.9rem;font-weight:700;text-decoration:none}
-.btn-primary{background:var(--action-bg);color:var(--action-fg)}
-.btn-primary:hover{background:var(--action-hover)}
-.btn-minor{background:var(--paper);color:var(--ink);border:1px solid var(--input-line)}
-.btn-minor:hover{background:var(--wash);border-color:var(--accent);color:var(--accent)}
+.btn-primary,.btn-minor{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 16px;border-radius:10px;font-size:.9rem;font-weight:700;text-decoration:none}
+.btn-primary{background:var(--brand-fill);color:var(--brand-fg)}
+.btn-primary:hover{background:var(--brand-fill-hover)}
+.btn-minor{background:var(--paper);color:var(--ink);border:1px solid var(--line-input)}
+.btn-minor:hover{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-soft-ink)}
 .links-box{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:20px}
 .links-box h2{margin:0 0 10px;font-size:1.05rem;font-weight:800}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
-.chip{display:inline-flex;align-items:center;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-alt);color:var(--ink);text-decoration:none;font-size:.86rem;font-weight:600}
-.chip.active,.chip:hover{background:var(--wash);border-color:var(--accent);color:var(--accent)}
+.chip{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-size:.86rem;font-weight:600}
+.chip.active,.chip:hover{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-soft-ink)}
 .empty{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:24px;text-align:center}
-.foot{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:.84rem;color:var(--dim)}
-.foot a{color:var(--accent);text-decoration:none;font-weight:600}
+.foot{margin-top:32px;padding-top:16px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:.84rem;color:var(--muted)}
+.foot-links{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.foot a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:4px 8px;color:var(--brand);text-decoration:none;font-weight:600}
+.foot a:hover{color:var(--brand-hover);text-decoration:underline}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
  <header class="mast">
-  <a class="brand" href="/"><img src="/favicon.ico" alt="" width="28" height="28"><span>کارچین</span></a>
+  <a class="brand" href="/" aria-label="کارچین، صفحه اصلی"><img src="/favicon.ico" alt="" width="28" height="28"><span>کارچین</span></a>
   <nav class="nav" aria-label="ناوبری اصلی">
-   <a href="/">جستجو و تطبیق</a>
-   <a href="/mcp-guide">اتصال MCP</a>
+   <a href="/">جست‌وجو</a>
+   <a href="/mcp-guide">اتصال AI</a>
    <a href="/pricing">تعرفه‌ها</a>
-   <button type="button" id="kc-theme" class="theme-btn">تغییر پوسته</button>
+   <button type="button" id="kc-theme" class="theme-btn" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم">پوسته: سیستم</button>
   </nav>
  </header>
  <main>
@@ -1013,10 +1016,10 @@ h1{margin:0 0 8px;font-size:clamp(1.5rem,3.4vw,2.15rem);font-weight:900;line-hei
  </main>
  <footer class="foot">
   <span>کارچین</span>
-  <div><a href="/">جستجو</a> · <a href="/mcp-guide">اتصال MCP</a> · <a href="/pricing">تعرفه‌ها</a></div>
+  <div class="foot-links"><a href="/">جست‌وجو</a><span aria-hidden="true">·</span><a href="/mcp-guide">اتصال AI</a><span aria-hidden="true">·</span><a href="/pricing">تعرفه‌ها</a></div>
  </footer>
 </div>
-<script>(function(){var k='kc-theme-v1',b=document.getElementById('kc-theme'),m=['system','dark','light'],mc=document.querySelector('meta[name="theme-color"]');function apply(t){if(t==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;var dk=t==='dark'||(t==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches);if(mc)mc.content=dk?'#0B0D12':'#0F52BA';if(b)b.textContent=t==='dark'?'پوسته: تیره':t==='light'?'پوسته: روشن':'پوسته: سیستم';}var cur='system';try{var s=localStorage.getItem(k);if(s==='dark'||s==='light')cur=s;}catch(e){}apply(cur);if(b)b.onclick=function(){cur=m[(m.indexOf(cur)+1)%m.length];apply(cur);try{if(cur==='system')localStorage.removeItem(k);else localStorage.setItem(k,cur);}catch(e){}};})();</script>
+<script>(function(){var k='kc-theme-v1',b=document.getElementById('kc-theme'),m=['system','dark','light'],mc=document.querySelector('meta[name="theme-color"]');function apply(t){cur=m.indexOf(t)>=0?t:'system';if(cur==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=cur;var dk=cur==='dark'||(cur==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(mc)mc.content=dk?'#0E1718':'#F6F4ED';if(b){var lbl=cur==='dark'?'تیره':cur==='light'?'روشن':'سیستم';b.textContent='پوسته: '+lbl;b.setAttribute('aria-label','تغییر پوسته: '+lbl);b.title='تغییر پوسته: '+lbl;}}var cur='system';try{var s=localStorage.getItem(k);if(s==='dark'||s==='light')cur=s;}catch(e){}apply(cur);if(b)b.onclick=function(){apply(m[(m.indexOf(cur)+1)%m.length]);try{if(cur==='system')localStorage.removeItem(k);else localStorage.setItem(k,cur);}catch(e){}};try{window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(cur==='system')apply('system');});}catch(e){}})();</script>
 </body>
 </html>`;
 }
@@ -1052,7 +1055,7 @@ async function handle(req,env,ctx){
  }
  if(pathname==='/manifest.json'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
-  const manifest=JSON.stringify({name:'کارچین',short_name:'کارچین',description:'فرصت‌های شغلی ایران',dir:'rtl',lang:'fa',theme_color:'#0F52BA',background_color:'#FFFFFF',display:'standalone',start_url:'/',icons:[{src:'/favicon.ico',sizes:'any',type:'image/svg+xml'}]});
+  const manifest=JSON.stringify({name:'کارچین',short_name:'کارچین',description:'فرصت‌های شغلی ایران',dir:'rtl',lang:'fa',theme_color:'#1649CE',background_color:'#F6F4ED',display:'standalone',start_url:'/',icons:[{src:'/favicon.ico',sizes:'any',type:'image/svg+xml'}]});
   return respond(head?null:manifest,200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'public, max-age=86400'});
  }
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
@@ -1084,7 +1087,7 @@ async function handle(req,env,ctx){
   const cityObj=hasCity?KC_CITY_BY_SLUG.get(m[2].toLowerCase()):KC_CITY_BY_SLUG.get('iran');
   if(!roleObj||!cityObj)return respond('صفحه شغلی یافت نشد.',404,{'Content-Type':'text/plain; charset=utf-8'});
   const cache=typeof caches==='undefined'?null:caches.default;
-  const cKey=cache?new Request(origin+'/jobs/'+roleObj.slug+(hasCity?'/'+cityObj.slug:'')+'?v=4'):null;
+  const cKey=cache?new Request(origin+'/jobs/'+roleObj.slug+(hasCity?'/'+cityObj.slug:'')+'?v=5'):null;
   if(cache&&!head){try{const hit=await cache.match(cKey);if(hit)return hit}catch{}}
   const feed=await kcGetPublicFeed(origin,env,ctx);
   const html=head?null:kcRenderSeoPage(origin,roleObj,cityObj,hasCity,feed.jobs||[]);

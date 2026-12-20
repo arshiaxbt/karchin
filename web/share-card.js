@@ -5,96 +5,96 @@ const FONT_STACK = 'Vazirmatn, Tahoma, Arial, sans-serif';
 
 const THEMES = {
   dark: {
-    bgStart: '#0B0D12',
-    bgEnd: '#10141E',
-    glowPrimary: 'rgba(29, 99, 220, 0.14)',
-    glowSecondary: 'rgba(52, 211, 153, 0.08)',
-    dotGrid: 'rgba(243, 245, 248, 0.045)',
-    frameBorder: '#23293A',
-    panelBg: '#131722',
-    panelBorder: '#23293A',
-    subPanelBg: '#12151E',
+    bgStart: '#0E1718',
+    bgEnd: '#132022',
+    glowPrimary: 'rgba(0, 0, 0, 0)',
+    glowSecondary: 'rgba(0, 0, 0, 0)',
+    dotGrid: 'rgba(241, 239, 231, 0.03)',
+    frameBorder: '#283C3F',
+    panelBg: '#152224',
+    panelBorder: '#283C3F',
+    subPanelBg: '#1B2A2C',
     panelShadow: null,
-    emblemBg: '#0F52BA',
-    emblemBorder: 'rgba(91, 155, 255, 0.42)',
+    emblemBg: '#1649CE',
+    emblemBorder: 'rgba(126, 169, 255, 0.36)',
     emblemTop: '#FFFFFF',
     emblemMid: 'rgba(255, 255, 255, 0.90)',
     emblemBot: 'rgba(255, 255, 255, 0.55)',
-    ink: '#F3F5F8',
-    dim: '#9AA3B5',
-    accent: '#5B9BFF',
-    accentStrong: '#1D63DC',
-    mint: '#34D399',
-    nextAccent: '#80B3FF',
-    ringTrack: '#1A1F2C',
-    ringStart: '#1D63DC',
-    ringEnd: '#5B9BFF',
-    statBg: '#1A1F2C',
-    statBorder: '#23293A',
-    statText: '#F3F5F8',
-    hitBg: '#08271D',
-    hitBorder: 'rgba(52, 211, 153, 0.34)',
-    hitText: '#D1FAE5',
-    hitMarkBg: '#34D399',
-    hitMarkInk: '#052E16',
-    gapBg: '#132242',
-    gapBorder: 'rgba(91, 155, 255, 0.36)',
-    gapText: '#DBEAFE',
-    gapMarkBg: '#5B9BFF',
-    gapMarkInk: '#0B0D12',
-    badgeBg: '#132242',
-    badgeBorder: 'rgba(91, 155, 255, 0.32)',
-    badgeText: '#93C5FD',
-    badgeDot: '#5B9BFF',
-    divider: '#23293A',
-    originBg: '#12151E',
-    originBorder: '#23293A'
+    ink: '#F1EFE7',
+    dim: '#A3B7B5',
+    accent: '#7EA9FF',
+    accentStrong: '#1F57DF',
+    mint: '#BDE9C9',
+    nextAccent: '#F6D593',
+    ringTrack: '#223538',
+    ringStart: '#7EA9FF',
+    ringEnd: '#7EA9FF',
+    statBg: '#1B2A2C',
+    statBorder: '#283C3F',
+    statText: '#F1EFE7',
+    hitBg: '#153929',
+    hitBorder: 'rgba(189, 233, 201, 0.26)',
+    hitText: '#BDE9C9',
+    hitMarkBg: '#BDE9C9',
+    hitMarkInk: '#142B2C',
+    gapBg: '#33240E',
+    gapBorder: 'rgba(246, 213, 147, 0.26)',
+    gapText: '#F6D593',
+    gapMarkBg: '#F6D593',
+    gapMarkInk: '#142B2C',
+    badgeBg: '#15294A',
+    badgeBorder: 'rgba(126, 169, 255, 0.28)',
+    badgeText: '#BFD5FF',
+    badgeDot: '#7EA9FF',
+    divider: '#283C3F',
+    originBg: '#152224',
+    originBorder: '#283C3F'
   },
   light: {
-    bgStart: '#FFFFFF',
-    bgEnd: '#F6F7F9',
-    glowPrimary: 'rgba(15, 82, 186, 0.055)',
-    glowSecondary: 'rgba(13, 122, 82, 0.045)',
-    dotGrid: 'rgba(11, 15, 23, 0.045)',
-    frameBorder: '#E4E7EC',
-    panelBg: '#FFFFFF',
-    panelBorder: '#E4E7EC',
-    subPanelBg: '#F6F7F9',
-    panelShadow: 'rgba(11, 15, 23, 0.04)',
-    emblemBg: '#0F52BA',
-    emblemBorder: 'rgba(15, 82, 186, 0.22)',
+    bgStart: '#F6F4ED',
+    bgEnd: '#EDEAE0',
+    glowPrimary: 'rgba(0, 0, 0, 0)',
+    glowSecondary: 'rgba(0, 0, 0, 0)',
+    dotGrid: 'rgba(20, 43, 44, 0.035)',
+    frameBorder: '#DCD8CC',
+    panelBg: '#FCFBF7',
+    panelBorder: '#DCD8CC',
+    subPanelBg: '#F6F4ED',
+    panelShadow: null,
+    emblemBg: '#1649CE',
+    emblemBorder: 'rgba(22, 73, 206, 0.22)',
     emblemTop: '#FFFFFF',
     emblemMid: 'rgba(255, 255, 255, 0.90)',
     emblemBot: 'rgba(255, 255, 255, 0.55)',
-    ink: '#0B0F17',
-    dim: '#525C6E',
-    accent: '#0F52BA',
-    accentStrong: '#0A3D91',
-    mint: '#0D7A52',
-    nextAccent: '#0A3D91',
-    ringTrack: '#EEF0F4',
-    ringStart: '#0F52BA',
-    ringEnd: '#2970EB',
-    statBg: '#F6F7F9',
-    statBorder: '#E4E7EC',
-    statText: '#0B0F17',
-    hitBg: '#ECFDF5',
-    hitBorder: 'rgba(13, 122, 82, 0.25)',
-    hitText: '#065F46',
-    hitMarkBg: '#0D7A52',
-    hitMarkInk: '#FFFFFF',
-    gapBg: '#EDF4FF',
-    gapBorder: 'rgba(15, 82, 186, 0.24)',
-    gapText: '#0A3D91',
-    gapMarkBg: '#0F52BA',
-    gapMarkInk: '#FFFFFF',
-    badgeBg: '#EDF4FF',
-    badgeBorder: 'rgba(15, 82, 186, 0.22)',
-    badgeText: '#0A3D91',
-    badgeDot: '#0F52BA',
-    divider: '#E4E7EC',
-    originBg: '#FFFFFF',
-    originBorder: '#E4E7EC'
+    ink: '#142B2C',
+    dim: '#465B5C',
+    accent: '#1649CE',
+    accentStrong: '#1038A3',
+    mint: '#0F6A48',
+    nextAccent: '#5C3409',
+    ringTrack: '#E3DFD3',
+    ringStart: '#1649CE',
+    ringEnd: '#1649CE',
+    statBg: '#EDEAE0',
+    statBorder: '#DCD8CC',
+    statText: '#142B2C',
+    hitBg: '#BDE9C9',
+    hitBorder: 'rgba(15, 106, 72, 0.24)',
+    hitText: '#142B2C',
+    hitMarkBg: '#142B2C',
+    hitMarkInk: '#BDE9C9',
+    gapBg: '#F3E2BE',
+    gapBorder: 'rgba(92, 52, 9, 0.22)',
+    gapText: '#5C3409',
+    gapMarkBg: '#5C3409',
+    gapMarkInk: '#FCFBF7',
+    badgeBg: '#E8EEF9',
+    badgeBorder: 'rgba(22, 73, 206, 0.22)',
+    badgeText: '#1038A3',
+    badgeDot: '#1649CE',
+    divider: '#DCD8CC',
+    originBg: '#FCFBF7',
+    originBorder: '#DCD8CC'
   }
 };
 
@@ -702,43 +702,30 @@ function renderShareCard(canvas, summary, theme = 'dark') {
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
 
-  // 1. Background gradient (Pitch Graphite or Architectural Paper)
+  // 1. Editorial paper background (flat warm wash, zero decorative glow blobs)
   const bgGrad = ctx.createLinearGradient(0, 0, CARD_WIDTH, CARD_HEIGHT);
   bgGrad.addColorStop(0, palette.bgStart);
   bgGrad.addColorStop(1, palette.bgEnd);
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
-  // Subtle corner architectural washes (Editorial Cobalt + Match Emerald)
-  const glow1 = ctx.createRadialGradient(1060, 80, 20, 1060, 80, 440);
-  glow1.addColorStop(0, palette.glowPrimary);
-  glow1.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow1;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-
-  const glow2 = ctx.createRadialGradient(160, 560, 10, 160, 560, 380);
-  glow2.addColorStop(0, palette.glowSecondary);
-  glow2.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow2;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-
-  // Subtle studio dot grid clipped cleanly inside the outer frame
+  // Subtle editorial paper dot grid clipped cleanly inside the outer frame
   ctx.save();
-  roundRectPath(ctx, 20, 20, CARD_WIDTH - 40, CARD_HEIGHT - 40, 26);
+  roundRectPath(ctx, 20, 20, CARD_WIDTH - 40, CARD_HEIGHT - 40, 22);
   ctx.clip();
   ctx.beginPath();
   const dotStep = 28;
   for (let gx = 34; gx < CARD_WIDTH - 24; gx += dotStep) {
     for (let gy = 34; gy < CARD_HEIGHT - 24; gy += dotStep) {
-      ctx.rect(gx, gy, 1.5, 1.5);
+      ctx.rect(gx, gy, 1.25, 1.25);
     }
   }
   ctx.fillStyle = palette.dotGrid;
   ctx.fill();
   ctx.restore();
 
-  // Outer card frame
-  fillRoundRect(ctx, 20, 20, CARD_WIDTH - 40, CARD_HEIGHT - 40, 26, null, palette.frameBorder, 1.5);
+  // Outer editorial card frame
+  fillRoundRect(ctx, 20, 20, CARD_WIDTH - 40, CARD_HEIGHT - 40, 22, null, palette.frameBorder, 1.5);
 
   // 2. Top Brand Header
   const rightMargin = 1144;
@@ -754,7 +741,7 @@ function renderShareCard(canvas, summary, theme = 'dark') {
 
   ctx.font = '500 13px ' + FONT_STACK;
   ctx.fillStyle = palette.dim;
-  ctx.fillText('تحلیل هوشمند بازار کار ایران', rightMargin - 60, 74);
+  ctx.fillText('تطبیق مستند بازار کار ایران', rightMargin - 60, 74);
 
   // Privacy-safe top-left badge anchored at leftMargin so it never clips
   drawPill(ctx, {
@@ -771,6 +758,14 @@ function renderShareCard(canvas, summary, theme = 'dark') {
     font: '600 13px ' + FONT_STACK,
     badgeFont: '700 10px ' + FONT_STACK
   });
+
+  // Crisp editorial masthead rule
+  ctx.beginPath();
+  ctx.moveTo(leftMargin, 103.5);
+  ctx.lineTo(rightMargin, 103.5);
+  ctx.strokeStyle = palette.divider;
+  ctx.lineWidth = 1;
+  ctx.stroke();
 
   // 3. Left Column: Circular Coverage Ring Card + Median Salary Card
   const leftColX = leftMargin;
