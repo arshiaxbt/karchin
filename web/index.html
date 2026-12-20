@@ -488,10 +488,15 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 #karchin .kc-li-fallback{
  display:grid;gap:8px;
  padding:11px 14px;border-radius:var(--r-md);
- background:var(--gap-bg);color:var(--gap-ink);
- border:1px solid var(--gap-stroke);
- font-size:var(--text-sm);font-weight:700;line-height:1.65;
+ background:var(--surface-2);color:var(--ink);
+ border:1px solid var(--line);
+ font-size:var(--text-sm);line-height:1.8;
 }
+#karchin #kc-li-lookup{background:var(--ink);color:var(--surface);border-color:var(--ink);width:100%}
+#karchin #kc-li-lookup:hover{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+#karchin #kc-li-lookup:disabled{opacity:.7}
+#karchin #kc-li-status:empty{display:none}
+#karchin #kc-li-status{font-weight:700}
 #karchin .kc-li-fallback-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #karchin .kc-li-fallback :is(button,a){
  min-height:44px;padding:6px 12px;border-radius:var(--r-sm);
@@ -1417,13 +1422,16 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       </div>
       <p id="kc-li-invalid" class="kc-li-invalid" role="alert" hidden>نشانی باید پروفایل شخصی linkedin.com/in/... باشد.</p>
       <div id="kc-li-host" class="kc-li-host" hidden></div>
-      <div id="kc-li-fallback" class="kc-li-fallback" role="region" aria-label="راهنمای خروجی لینکدین" hidden>
-       <span id="kc-li-fallback-msg">لینک به‌تنهایی دسترسی به سوابق نمی‌دهد. در پروفایل، از منوی More یا Resources گزینهٔ Save to PDF را بزن یا متن بخش Experience را اینجا وارد کن.</span>
+      <div id="kc-li-fallback" class="kc-li-fallback" role="region" aria-label="سوابق کاری از روی لینک" hidden>
+       <span id="kc-li-fallback-msg">فقط برای پروفایل‌هایی که سابقهٔ کاری‌شان در ویکی‌داده ثبت شده است. کارچین صفحهٔ لینکدین را نمی‌خواند.</span>
+       <span id="kc-li-notice" class="sub"></span>
+       <button type="button" id="kc-li-lookup" aria-describedby="kc-li-fallback-msg kc-li-notice">دریافت و تحلیل سوابق</button>
+       <span id="kc-li-status" role="status"></span>
        <input id="kc-li-file" type="file" accept=".pdf,.zip,.txt,.docx" hidden>
        <div class="kc-li-fallback-actions">
-        <a id="kc-openprofile" hidden rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">باز کردن پروفایل (Save to PDF) ↗</a>
-        <button type="button" id="kc-li-upload-pdf">انتخاب PDF یا خروجی لینکدین</button>
-        <button type="button" id="kc-li-tidy">وارد کردن متن پروفایل</button>
+        <a id="kc-openprofile" hidden rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">باز کردن پروفایل ↗</a>
+        <button type="button" id="kc-li-upload-pdf">انتخاب فایل</button>
+        <button type="button" id="kc-li-tidy">وارد کردن متن سوابق</button>
        </div>
       </div>
      </div>
@@ -1447,7 +1455,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
         <svg width="16" height="16" viewBox="0 0 256 256" preserveAspectRatio="xMidYMid"><path d="M218.123 218.127h-37.931v-59.403c0-14.165-.253-32.4-19.728-32.4-19.756 0-22.779 15.434-22.779 31.369v60.43h-37.93V95.967h36.413v16.694h.51a39.907 39.907 0 0 1 35.928-19.733c38.445 0 45.533 25.288 45.533 58.186l-.016 67.013ZM56.955 79.27c-12.157.002-22.014-9.852-22.016-22.009-.002-12.157 9.851-22.014 22.008-22.016 12.157-.003 22.014 9.851 22.016 22.008A22.013 22.013 0 0 1 56.955 79.27m18.966 138.858H37.95V95.967h37.97v122.16ZM237.033.018H18.89C8.58-.098.125 8.161-.001 18.471v219.053c.122 10.315 8.576 18.582 18.89 18.474h218.144c10.336.128 18.823-8.139 18.966-18.474V18.454c-.147-10.33-8.635-18.588-18.966-18.453" fill="#0A66C2"/></svg>
        </span>
        <span class="kc-file-meta">
-        <span class="kc-src-title">خلاصهٔ لینکدین</span>
+        <span class="kc-src-title" id="kc-li-title">خلاصهٔ لینکدین</span>
         <span class="kc-file-ok" id="kc-li-pill-meta">تأییدشده</span>
        </span>
        <button type="button" id="kc-li-pill-rm" class="kc-pill-x" aria-label="حذف خلاصه لینکدین">×</button>
@@ -1631,6 +1639,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
        <svg width="15" height="15" viewBox="0 0 256 256" preserveAspectRatio="xMidYMid" aria-hidden="true"><path d="M218.123 218.127h-37.931v-59.403c0-14.165-.253-32.4-19.728-32.4-19.756 0-22.779 15.434-22.779 31.369v60.43h-37.93V95.967h36.413v16.694h.51a39.907 39.907 0 0 1 35.928-19.733c38.445 0 45.533 25.288 45.533 58.186l-.016 67.013ZM56.955 79.27c-12.157.002-22.014-9.852-22.016-22.009-.002-12.157 9.851-22.014 22.008-22.016 12.157-.003 22.014 9.851 22.016 22.008A22.013 22.013 0 0 1 56.955 79.27m18.966 138.858H37.95V95.967h37.97v122.16ZM237.033.018H18.89C8.58-.098.125 8.161-.001 18.471v219.053c.122 10.315 8.576 18.582 18.89 18.474h218.144c10.336.128 18.823-8.139 18.966-18.474V18.454c-.147-10.33-8.635-18.588-18.966-18.453" fill="#0A66C2"/></svg>
        <bdi id="kc-linkmatch-txt" dir="auto"></bdi>
       </span>
+      <a id="kc-career-source" hidden target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">منبع سوابق در ویکی‌داده ↗</a>
       <span id="kc-prof-skills" class="kc-prof-skills"></span>
       <span id="kc-match-mode" class="kc-match-mode">تطبیق با هوش مصنوعی</span>
      </div>
@@ -1922,6 +1931,7 @@ let shareTheme='dark',shareSummaryObj=null,shareReturnFocus=null,shareSourceOver
 let mcpReturnFocus=null;
 let cloudRows=new Map(),cloudRequest=null,reviewRequest=null;
 let searchEpoch=0,feedEpoch=0;
+let careerSource='',careerTask=null;
 let linkedInImportedText='',linkedInImportedUrl='',liUrlMirroredFromText=false;
 let inferredCity='',includeRemoteOrUnknown=false;
 let waitingForFeed=null,syncCtrl=null,syncRunId=0,showRetryTimer=null;
@@ -2227,7 +2237,7 @@ on('tab-text',()=>{
 on('li-toggle',()=>{
  const open=$('li-section').hidden;
  disclose('li-toggle','li-section',open);
- if(open)$('li-url').focus();
+ if(open)$('li-url').focus();else stopCareer();
 });
 on('error-paste',()=>switchTab('text',true));
 $('text').addEventListener('focus',()=>{activeTab='text'});
@@ -2382,10 +2392,56 @@ function mirrorLinkedInFromText(){
   liUrlMirroredFromText=false;
  }
 }
+function stopCareer(){
+ careerTask?.abort();careerTask=null;
+ $('li-lookup').disabled=false;
+ msg('li-status','');
+}
+function careerAction(){
+ const merge=Boolean(userInput());
+ msg('li-lookup',merge?'افزودن سوابق عمومی':'دریافت و تحلیل سوابق');
+ msg('li-notice',merge?
+  'با کلیک، شناسهٔ پروفایل خودت برای جست‌وجو به ویکی‌داده ارسال می‌شود. قبل از تحلیل، متن ترکیبی را بررسی کن.':
+  'با کلیک، شناسهٔ پروفایل خودت به ویکی‌داده فرستاده می‌شود. سوابق پیدا شده برای تحلیل به Cloudflare، Groq یا OpenRouter ارسال می‌شود. Gemini فقط برچسب‌های شغلی را می‌گیرد.');
+}
+on('li-lookup',async()=>{
+ const url=validLinkedInUrl();
+ if(!url||careerTask||cloudRequest||reader||liReader||showing!=='start'||$('li-fallback').hidden||document.documentElement.dataset.kcSites==='true')return;
+ const auto=!userInput();
+ const ctrl=careerTask=new AbortController();
+ const timeout=setTimeout(()=>ctrl.abort(),19000);
+ $('li-lookup').disabled=true;
+ msg('li-status','در حال بررسی سوابق در ویکی‌داده…');
+ const unavailable='جست‌وجوی ویکی‌داده در دسترس نیست. دوباره تلاش کن یا متن سوابق را وارد کن.';
+ try{
+  const res=await fetch('/api/public-career',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',
+   signal:ctrl.signal,referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({id:kcProfileId(url),consent:'self-wikidata-v1'})});
+  if(ctrl!==careerTask||url!==validLinkedInUrl())return;
+  if(!res.ok){
+   msg('li-status',res.status===404?'برای این نشانی سابقهٔ قابل تطبیق پیدا نشد. متن بخش Experience را از پروفایل خودت کپی کن و اینجا وارد کن.':
+    res.status===429?'سهمیهٔ جست‌وجو تمام شده است. کمی بعد دوباره تلاش کن.':unavailable);
+   return;
+  }
+  const data=await res.json();
+  if(ctrl!==careerTask||url!==validLinkedInUrl()||showing!=='start'||reader||liReader||cloudRequest)return;
+  if(ctrl.signal.aborted||!/^Q[1-9]\d*$/.test(data.qid)||!data.text?.trim())throw Error();
+  const run=auto&&!userInput();
+  careerSource='https://www.wikidata.org/wiki/'+data.qid;
+  linkedInImportedText=data.text;linkedInImportedUrl=url;
+  changed();syncLinkedInState();
+  if(run)await searchFromForm();
+ }catch{if(ctrl===careerTask)msg('li-status',unavailable)}
+ finally{
+  clearTimeout(timeout);
+  if(ctrl===careerTask){careerTask=null;$('li-lookup').disabled=false}
+ }
+});
 function syncLinkedInState(){
+ stopCareer();
  const raw=rawLinkedInInput();
  if(linkedInImportedUrl&&validLinkedInUrl()!==linkedInImportedUrl){
-  linkedInImportedText=linkedInImportedUrl='';linkedInWidget.reset();changed();
+  careerSource=linkedInImportedText=linkedInImportedUrl='';linkedInWidget.reset();changed();
  }
  if(raw)disclose('li-toggle','li-section',true);
  $('go').hidden=$('consent').hidden=!userInput();
@@ -2406,6 +2462,7 @@ function syncLinkedInState(){
   return;
  }
  linkedInWidget.close();
+ careerAction();
  $('li-fallback').hidden=false;
 }
 $('li-url').oninput=()=>{
@@ -2425,14 +2482,14 @@ on('li-clear',()=>{
  $('li-url').focus({preventScroll:true});
 });
 on('li-pill-rm',()=>{
- linkedInImportedText='';linkedInImportedUrl='';
+ careerSource=linkedInImportedText='';linkedInImportedUrl='';
  linkedInWidget.reset();
  syncLinkedInState();
  changed();syncProfile();
 });
 on('li-tidy',()=>switchTab('text',true));
 $('li-url').onkeydown=e=>{
- if(e.key==='Enter'&&!e.isComposing){e.preventDefault();syncLinkedInState();if(!$('openprofile').hidden&&!$('li-fallback').hidden)$('openprofile').focus()}
+ if(e.key==='Enter'&&!e.isComposing){e.preventDefault();syncLinkedInState();if(!$('li-fallback').hidden)$('li-lookup').focus()}
 };
 
 function syncSourceChips(){
@@ -2447,6 +2504,8 @@ function syncSourceChips(){
  $('text-pill').hidden=!hasText;
  $('source-list').hidden=!hasFile&&!hasLi&&!hasText;
  if(hasFile&&fileText)msg('file-pill-meta','متن فایل آماده است');
+ if(!$('li-fallback').hidden)careerAction();
+ msg('li-title',careerSource?'سوابق ویکی‌داده':'خلاصهٔ لینکدین');
  if(hasLi)msg('li-pill-meta','سوابق وارد شد');
  if(hasText)msg('text-pill-meta',fa(typedText.split(/\s+/).length)+' واژه');
  const count=[fileText,liText,typedText].filter(Boolean).length;
@@ -2487,6 +2546,7 @@ function clearReviewDrafts(drop=true){
  $('altbody').replaceChildren();openKeys.clear();selection=[];
 }
 function invalidateSource(){
+ stopCareer();
  ++searchEpoch;
  cancelMatchStage();
  cloudRequest?.abort();cloudRequest=null;cloudRows.clear();
@@ -2611,6 +2671,7 @@ $('li-file').onchange=async()=>{
  $('li-file').value='';
  const url=validLinkedInUrl();
  liReader?.abort();
+ stopCareer();
  const ctrl=liReader=new AbortController();
  $('li-upload-pdf').disabled=true;setIntakeError('',false);
  try{
@@ -3513,6 +3574,8 @@ function paint(){
  $('match-mode').hidden=!query;
 
  const liHead=baseProfile.linkedinHeadline||'';
+ $('career-source').hidden=!(query&&careerSource);
+ if(query&&careerSource)$('career-source').href=careerSource;else $('career-source').removeAttribute('href');
  $('linkmatch').hidden=!liHead;
  msg('linkmatch-txt',liHead);
  const roleLabel=prefs.role||baseProfile.role||'';

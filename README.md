@@ -16,7 +16,8 @@ Choose a PDF, DOCX, Markdown, TXT or LinkedIn ZIP file, or paste text. Check the
 
 ## How to submit work history
 
-Use your own LinkedIn profile URL to open the profile and export it as a PDF, paste experience, or upload the ZIP export. Files and text can be combined. Direct retrieval requires a separately approved service. A URL alone is never evidence of work experience.
+Paste your own LinkedIn profile URL and choose **دریافت و تحلیل سوابق**. Karchin sends only the profile ID to [Wikidata](https://www.wikidata.org/wiki/Property:P6634). With a unique matching public record and usable employment history, it submits those records for cloud analysis and links back to the source. Coverage is limited and records may be incomplete or outdated. With other inputs present, review the combined text before sending. You can also paste your experience or use a personal export. Karchin does not read LinkedIn pages.
+
 For encrypted PDFs enter the document password locally. Review uncertain text before searching. The reader distinguishes a partly unreadable document from missing skill evidence.
 
 ## From the shortlist to a conversation
@@ -101,7 +102,7 @@ Coverage is partial. Karchin only indexes selected sources that its parsers can 
 These services require separate setup. No credentials are included.
 
 - Any future external writing assistance would require explicit consent for a reviewed, de-identified summary. Writing assistance is separate from semantic ranking.
-- A [LinkedIn provider](docs/linkedin.md) requires licensing, trusted bindings and separate consent. The current import uses local files.
+- A [LinkedIn provider](docs/linkedin.md) requires licensing, trusted bindings and separate consent. The separate Wikidata lookup uses public CC0 statements.
 - [Gmail OAuth](docs/gmail.md) would require a separate authorization flow. The current handoff only opens a composer.
 - The [Sites package](sites/README.md) is prepared and tested. Publication is a separate step for the owner of the destination project.
 

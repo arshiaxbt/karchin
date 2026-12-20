@@ -1131,6 +1131,7 @@ async function handle(req,env,ctx){
   return respond(head?null:manifest,200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'public, max-age=86400'});
  }
  if(pathname==='/api/cloud')return handleCloud(req,env);
+ if(pathname==='/api/public-career')return handlePublicCareer(req,env);
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
  if(pathname==='/api/linkedin-public')return kcApiJson(head?null:{ok:false,error:'not_found'},404,{'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer'});
  if(pathname==='/api/semantic/status')return corpusStatus(req,env,ctx);

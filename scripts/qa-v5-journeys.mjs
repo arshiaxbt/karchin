@@ -4,6 +4,51 @@ import assert from 'node:assert/strict'
 import site from '../dist/worker.js'
 import { mapCoreEmployee } from '../workers/linkedin-gateway.js'
 
+async function checkPublicCareer(browser,origin){
+  const page=await browser.newPage({viewport:{width:360,height:800}})
+  page.setDefaultTimeout(7500)
+  const queries=[],cloud=[],errors=[]
+  const el=id=>page.locator('#kc-'+id)
+  try{
+    page.on('pageerror',err=>errors.push(err.message))
+    await page.route('**/api/public-career',async route=>{
+      const body=route.request().postDataJSON()
+      queries.push(body)
+      if(body.id==='missing')return route.fulfill({status:404,json:{}})
+      return route.fulfill({json:{qid:'Q1234',text:'سمت SQL Developer | از 2021'}})
+    })
+    page.on('request',req=>{if(req.url().endsWith('/api/cloud'))cloud.push(req.postDataJSON())})
+    await page.goto(origin)
+    await el('li-toggle').click()
+    await el('li-url').fill('https://linkedin.com/in/missing')
+    await el('li-lookup').waitFor()
+    assert.deepEqual(queries,[])
+    await el('li-lookup').click()
+    await page.getByText('سابقهٔ قابل تطبیق پیدا نشد',{exact:false}).waitFor()
+    assert.deepEqual(cloud,[])
+    await el('li-url').fill('https://ir.linkedin.com/in/kc-public-test/?trk=remove')
+    assert.equal(await el('li-status').textContent(),'')
+    await el('li-lookup').click()
+    await el('results').waitFor()
+    assert.deepEqual(queries[1],{id:'kc-public-test',consent:'self-wikidata-v1'})
+    assert.equal(cloud.length,1)
+    assert.equal(cloud[0].text,'سمت SQL Developer | از 2021')
+    assert.equal(await el('career-source').getAttribute('href'),'https://www.wikidata.org/wiki/Q1234')
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
+    await el('edit').click()
+    await el('li-clear').click()
+    assert.ok(await el('li-pill').isHidden())
+    await el('tab-text').click()
+    await el('text').fill('Python')
+    await el('li-url').fill('linkedin.com/in/kc-other')
+    await el('li-lookup').click()
+    await el('li-pill').waitFor()
+    assert.match(await el('merged-text').inputValue(),/SQL Developer[\s\S]+Python/)
+    assert.equal(cloud.length,1,'Combining sources requires separate confirmation')
+    assert.deepEqual(errors,[])
+  }finally{await page.close()}
+}
+
 async function checkCloudConsent(browser,origin){
   const page=await browser.newPage({viewport:{width:390,height:844}})
   page.setDefaultTimeout(6000)
@@ -513,6 +558,7 @@ async function checkViewportMatrixMotionAndVitals(browser) {
 }
 
 export async function checkV5Journeys(browser, _origin) {
+  await checkPublicCareer(browser,_origin)
   await checkCloudConsent(browser,_origin)
   await checkAssistantMcpAndSanctionedLinkedIn(browser)
   await checkViewportMatrixMotionAndVitals(browser)
