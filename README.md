@@ -4,13 +4,13 @@
 
 Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher and optional Cloudflare BGE-M3 role suggestions and full-index search with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
 
-**Try the sample.** Choose **رزومهٔ نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
+**Try the sample.** Choose **امتحان با نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
 
-| Guest search on desktop | Mobile shortlist |
-| --- | --- |
-| ![Persian role search, file upload and sample résumé](docs/preview/desktop.webp) | ![Mobile result cards for a fabricated analyst search](docs/preview/mobile.webp) |
+[Watch the 10-second demo](docs/preview/folio.mp4) · [Desktop](docs/preview/folio-desktop.jpg) · [Mobile](docs/preview/folio-mobile.jpg)
 
-Chromium previews use synthetic openings served on loopback. Run the [workflow checks](scripts/qa-workflows.mjs) through the browser suite to regenerate the previews in `dist/`.
+![Résumé upload and sample search on the Persian home page](docs/preview/folio-desktop.jpg)
+
+Choose a file, expand **متن رزومه** to paste text or add a LinkedIn profile. Scroll to see a worked example. Switch between Android, analytics and product design to see a matching phrase and a missing skill. Motion follows native scrolling and respects reduced motion. The recording uses synthetic jobs.
 
 ## Explore the workflow
 
