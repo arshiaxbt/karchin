@@ -4,7 +4,8 @@
 
 const rstEngine = (() => {
   const MAX_INPUT_CHARS = 100000;
-  const RING_CIRCUMFERENCE = 226.195;
+  const RADIAL_R = 26;
+  const RING_CIRCUMFERENCE = 163.36;
   const MISSING_LABEL_FA = 'در متن رزومه دیده نشد';
 
   const WEIGHTS = {
@@ -939,6 +940,7 @@ const rstEngine = (() => {
     if (!hasJob) {
       return {
         level: 'none',
+        pct: 0,
         hasJob: false,
         skillCount: 0,
         descLength: 0,
@@ -973,6 +975,7 @@ const rstEngine = (() => {
     if ((skillCount >= 2 && descLength >= 45) || (skillCount >= 1 && descLength >= 80)) {
       return {
         level: 'full',
+        pct: 100,
         hasJob: true,
         skillCount,
         descLength,
@@ -988,6 +991,7 @@ const rstEngine = (() => {
           : 'فقط شرح کوتاه بدون فهرست مهارت';
       return {
         level: 'medium',
+        pct: 60,
         hasJob: true,
         skillCount,
         descLength,
@@ -997,6 +1001,7 @@ const rstEngine = (() => {
     }
     return {
       level: 'thin',
+      pct: 25,
       hasJob: true,
       skillCount: 0,
       descLength,
@@ -2056,15 +2061,150 @@ const rstEngine = (() => {
   };
 
   const toneAttr = tone => {
-    if (tone === 'strong' || tone === 'good') return 'ok';
+    if (tone === 'strong') return 'ok';
+    if (tone === 'good') return 'cobalt';
     if (tone === 'warn') return 'warn';
     return 'err';
   };
 
   const toneVar = tone => {
-    if (tone === 'strong' || tone === 'good') return 'var(--ok-fg)';
-    if (tone === 'warn') return 'var(--warn-fg)';
-    return 'var(--err)';
+    if (tone === 'strong') return 'var(--match-ink, var(--ok-fg, #073B20))';
+    if (tone === 'good') return 'var(--accent, var(--ok-fg, #0044E8))';
+    if (tone === 'warn') return 'var(--gap-ink, var(--warn-fg, #692205))';
+    return 'var(--gap-ink, var(--err, #692205))';
+  };
+
+  const radialOffsetFor = pct => {
+    const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+    return (RING_CIRCUMFERENCE * (1 - clamped / 100)).toFixed(2);
+  };
+
+  const isBrowserReducedMotion = () => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    } catch {
+      return false;
+    }
+  };
+
+  const hydrateRoastSection = section => {
+    if (!section || section.getAttribute('data-v6-hydrated') === '1') return;
+    section.setAttribute('data-v6-hydrated', '1');
+    const circles = section.querySelectorAll('circle.kc-ring-fill[data-roast-radial]');
+    const reduced = isBrowserReducedMotion();
+    circles.forEach((circle, i) => {
+      const attrIdx = Number(circle.getAttribute('data-roast-radial'));
+      const idx = Number.isFinite(attrIdx) ? attrIdx : i;
+      const rawOffset = Number(circle.getAttribute('data-radial-offset'));
+      const targetOffset = Number.isFinite(rawOffset) ? rawOffset.toFixed(2) : String(RING_CIRCUMFERENCE);
+      circle.style.strokeDasharray = String(RING_CIRCUMFERENCE);
+      circle.style.strokeDashoffset = targetOffset;
+      if (reduced || typeof circle.animate !== 'function') return;
+      try {
+        circle.animate(
+          [
+            { strokeDashoffset: String(RING_CIRCUMFERENCE) },
+            { strokeDashoffset: targetOffset }
+          ],
+          {
+            duration: 420,
+            delay: idx * 70,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'backwards'
+          }
+        );
+      } catch {}
+    });
+  };
+
+  const hydratePendingRoastRoots = () => {
+    if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+    const sections = document.querySelectorAll('.kc-roast-v6:not([data-v6-hydrated="1"])');
+    sections.forEach(hydrateRoastSection);
+  };
+
+  let browserListenersBound = false;
+  const ensureBrowserRoastWiring = () => {
+    if (browserListenersBound) return;
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (typeof document.addEventListener !== 'function') return;
+    browserListenersBound = true;
+
+    document.addEventListener('click', e => {
+      const target = e.target;
+      const chip = target && typeof target.closest === 'function'
+        ? target.closest('[data-roast-insert-skill]')
+        : null;
+      if (!chip) return;
+      const skill = String(chip.getAttribute('data-roast-insert-skill') || '').trim();
+      if (!skill) return;
+      const scope = (typeof chip.closest === 'function' && (chip.closest('.kc-roast-before-after') || chip.closest('.kc-roast'))) || document;
+      const ta = scope && typeof scope.querySelector === 'function'
+        ? scope.querySelector('.kc-roast-edit-after')
+        : null;
+      if (!ta) return;
+
+      const snippet = `\n• استفاده از ${skill} برای [...] با نتیجهٔ قابل اندازه‌گیری [...]`;
+      ta.value = String(ta.value ?? '') + snippet;
+      chip.setAttribute('data-inserted', 'true');
+
+      try {
+        ta.focus({ preventScroll: true });
+        if (typeof ta.setSelectionRange === 'function') {
+          ta.setSelectionRange(ta.value.length, ta.value.length);
+        }
+      } catch {}
+      try {
+        if (typeof Event === 'function') {
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      } catch {}
+
+      if (!isBrowserReducedMotion() && typeof ta.animate === 'function') {
+        try {
+          ta.animate(
+            [
+              { transform: 'scale(1)', boxShadow: '0 0 0 0px transparent' },
+              { transform: 'scale(1.007)', boxShadow: '0 0 0 3px var(--accent, #0044E8)' },
+              { transform: 'scale(1)', boxShadow: '0 0 0 0px transparent' }
+            ],
+            { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+        } catch {}
+      }
+    });
+
+    if (typeof MutationObserver === 'function') {
+      const attachObserver = () => {
+        const host = typeof document.getElementById === 'function' ? document.getElementById('kc-roast-body') : null;
+        if (!host) return;
+        try {
+          const obs = new MutationObserver(() => hydratePendingRoastRoots());
+          obs.observe(host, { childList: true, subtree: false });
+        } catch {}
+      };
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', attachObserver, { once: true });
+      } else {
+        attachObserver();
+      }
+    }
+  };
+
+  ensureBrowserRoastWiring();
+
+  const scheduleBrowserRoastHydration = () => {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    ensureBrowserRoastWiring();
+    if (typeof queueMicrotask === 'function') {
+      queueMicrotask(hydratePendingRoastRoots);
+    } else {
+      Promise.resolve().then(hydratePendingRoastRoots);
+    }
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(hydratePendingRoastRoots);
+    }
   };
 
   const formatBdiText = s => escHtml(s).replace(/&(?:amp|lt|gt|quot|#39);|(?<![A-Za-z0-9&])((?:\.NET|[A-Za-z][A-Za-z0-9+#.\-/]*)(?:\s+[A-Za-z0-9+#.\-/]+)*)/gi, (m, lat) => {
@@ -2076,6 +2216,54 @@ const rstEngine = (() => {
   });
 
   const PURPOSE_BANNER_FA = 'هدف این بخش: کمک به شفاف‌تر نوشتن سوابق واقعی رزومه برای خوانندهٔ انسانی و سیستم‌های غربالگری — نه پیش‌بینی شانس استخدام.';
+
+  const ROAST_V6_STYLE = `<style class="kc-roast-v6-style">
+#karchin .kc-roast-v6,.kc-roast-v6{display:grid;gap:14px;color:var(--ink,#0B1219);font-variant-numeric:tabular-nums}
+#karchin .kc-roast-v6 .kc-roast-purpose,.kc-roast-v6 .kc-roast-purpose{margin:0;padding:10px 13px;border-radius:6px;background:var(--surface-2,#F4F6F9);color:var(--ink,#0B1219);border:1.5px solid var(--line,#CFD7E2);border-inline-start:3.5px solid var(--accent,var(--brand,#0044E8));font-weight:700;line-height:1.7}
+#karchin .kc-roast-v6 .kc-roast-triad,.kc-roast-v6 .kc-roast-triad{display:grid;grid-template-columns:repeat(auto-fit,minmax(204px,1fr));gap:10px;align-items:stretch}
+#karchin .kc-roast-v6 .kc-roast-card,.kc-roast-v6 .kc-roast-card{padding:13px;border-radius:8px;background:var(--surface,#FFFFFF);border:1.5px solid var(--line,#CFD7E2);display:grid;gap:10px;align-content:start}
+#karchin .kc-roast-v6 .kc-roast-card-top,.kc-roast-v6 .kc-roast-card-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#karchin .kc-roast-v6 .kc-roast-card-top h3,.kc-roast-v6 .kc-roast-card-top h3{margin:0;font-size:0.875rem;font-weight:800;color:var(--ink,#0B1219);line-height:1.45}
+#karchin .kc-roast-v6 .kc-roast-kicker,.kc-roast-v6 .kc-roast-kicker{font-size:0.75rem;font-weight:700;padding:2px 7px;border-radius:4px;background:var(--surface-2,#F4F6F9);color:var(--ink-2,var(--muted,#425062));border:1px solid var(--line,#CFD7E2)}
+#karchin .kc-roast-v6 .kc-roast-card-ringrow,.kc-roast-v6 .kc-roast-card-ringrow{display:flex;align-items:center;gap:11px;min-width:0}
+#karchin .kc-roast-v6 .kc-ring.kc-ring--compact,.kc-roast-v6 .kc-ring.kc-ring--compact{position:relative;width:64px;height:64px;flex-shrink:0;display:grid;place-items:center}
+#karchin .kc-roast-v6 .kc-ring-svg,.kc-roast-v6 .kc-ring-svg{width:64px;height:64px;transform:rotate(-90deg);overflow:visible}
+#karchin .kc-roast-v6 .kc-ring-track,.kc-roast-v6 .kc-ring-track{fill:none;stroke:var(--line,#CFD7E2);stroke-width:5.5}
+#karchin .kc-roast-v6 .kc-ring-fill,.kc-roast-v6 .kc-ring-fill{fill:none;stroke:var(--accent,var(--brand,#0044E8));stroke-width:5.5;stroke-linecap:round;stroke-dasharray:163.36}
+#karchin .kc-roast-v6 .kc-ring[data-tone="ok"] .kc-ring-fill,.kc-roast-v6 .kc-ring[data-tone="ok"] .kc-ring-fill{stroke:var(--match-ink,var(--ok,#073B20))}
+#karchin .kc-roast-v6 .kc-ring[data-tone="cobalt"] .kc-ring-fill,.kc-roast-v6 .kc-ring[data-tone="cobalt"] .kc-ring-fill{stroke:var(--accent,var(--brand,#0044E8))}
+#karchin .kc-roast-v6 .kc-ring[data-tone="warn"] .kc-ring-fill,#karchin .kc-roast-v6 .kc-ring[data-tone="err"] .kc-ring-fill,.kc-roast-v6 .kc-ring[data-tone="warn"] .kc-ring-fill,.kc-roast-v6 .kc-ring[data-tone="err"] .kc-ring-fill{stroke:var(--gap-ink,var(--warn-fg,#692205))}
+#karchin .kc-roast-v6 .kc-ring[data-tone="muted"] .kc-ring-fill,.kc-roast-v6 .kc-ring[data-tone="muted"] .kc-ring-fill{stroke:var(--ink-2,var(--muted,#425062))}
+#karchin .kc-roast-v6 .kc-ring-score,.kc-roast-v6 .kc-ring-score{position:absolute;font-size:0.88rem;font-weight:900;color:var(--ink,#0B1219);font-variant-numeric:tabular-nums;line-height:1}
+#karchin .kc-roast-v6 .kc-roast-card-meta,.kc-roast-v6 .kc-roast-card-meta{display:grid;gap:2px;min-width:0;font-size:0.875rem;color:var(--ink,#0B1219)}
+#karchin .kc-roast-v6 .kc-roast-card-val,.kc-roast-v6 .kc-roast-card-val{font-size:0.96rem;font-weight:800;color:var(--ink,#0B1219);line-height:1.45}
+#karchin .kc-roast-v6 .kc-roast-card-sub,.kc-roast-v6 .kc-roast-card-sub{margin:0;font-size:0.8125rem;font-weight:700;color:var(--ink-2,var(--muted,#425062));line-height:1.5}
+#karchin .kc-roast-v6 .kc-roast-dim-note,#karchin .kc-roast-v6 .kc-roast-muted,#karchin .kc-roast-v6 .kc-roast-quip,#karchin .kc-roast-v6 .kc-roast-reason,.kc-roast-v6 .kc-roast-dim-note,.kc-roast-v6 .kc-roast-muted,.kc-roast-v6 .kc-roast-quip,.kc-roast-v6 .kc-roast-reason{color:var(--ink-2,var(--muted,#425062));font-size:0.875rem;line-height:1.65;margin:0}
+#karchin .kc-roast-v6 .kc-roast-dim,.kc-roast-v6 .kc-roast-dim{padding:10px 12px;border-radius:6px;background:var(--surface-2,#F4F6F9);border:1px solid var(--line,#CFD7E2);display:grid;gap:6px}
+#karchin .kc-roast-v6 .kc-roast-bar,.kc-roast-v6 .kc-roast-bar{height:6px;border-radius:99px;background:var(--line,#CFD7E2);overflow:hidden}
+#karchin .kc-roast-v6 .kc-roast-ba-before,.kc-roast-v6 .kc-roast-ba-before{background:var(--surface-2,#F4F6F9);border:1.5px solid var(--line,#CFD7E2);border-radius:8px;padding:12px}
+#karchin .kc-roast-v6 .kc-roast-ba-after,.kc-roast-v6 .kc-roast-ba-after{background:var(--surface,#FFFFFF);border:1.5px solid var(--line,#CFD7E2);border-radius:8px;padding:12px;display:grid;gap:10px}
+#karchin .kc-roast-v6 .kc-roast-ba-label,.kc-roast-v6 .kc-roast-ba-label{font-size:0.8125rem;font-weight:800;color:var(--ink-2,var(--muted,#425062))}
+#karchin .kc-roast-v6 .kc-roast-edit-after,.kc-roast-v6 .kc-roast-edit-after{width:100%;min-height:92px;padding:10px 12px;border-radius:6px;border:1.5px solid var(--line,#CFD7E2);background:var(--surface-2,#F4F6F9);color:var(--ink,#0B1219);font-weight:600;line-height:1.75;resize:vertical}
+#karchin .kc-roast-v6 .kc-roast-edit-after:focus,.kc-roast-v6 .kc-roast-edit-after:focus{outline:2px solid var(--accent,var(--brand,#0044E8));outline-offset:1px;border-color:var(--accent,var(--brand,#0044E8));background:var(--surface,#FFFFFF)}
+#karchin .kc-roast-v6 .kc-roast-quick-insert,.kc-roast-v6 .kc-roast-quick-insert{display:grid;gap:6px;padding:9px 10px;border-radius:6px;background:var(--surface-2,#F4F6F9);border:1px dashed var(--line,#CFD7E2)}
+#karchin .kc-roast-v6 .kc-roast-quick-label,.kc-roast-v6 .kc-roast-quick-label{font-size:0.8125rem;font-weight:700;color:var(--ink-2,var(--muted,#425062));line-height:1.5}
+#karchin .kc-roast-v6 .kc-roast-quick-chips,.kc-roast-v6 .kc-roast-quick-chips{display:flex;flex-wrap:wrap;gap:6px}
+#karchin .kc-roast-v6 .kc-roast-insert-chip,.kc-roast-v6 .kc-roast-insert-chip{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:5px 11px;border-radius:6px;border:1.5px solid var(--line,#CFD7E2);background:var(--gap-bg,var(--amber-bg,#FDE5D7));color:var(--gap-ink,var(--amber-ink,#692205));font:700 0.8125rem/1.4 inherit;cursor:pointer}
+#karchin .kc-roast-v6 .kc-roast-insert-chip:hover,.kc-roast-v6 .kc-roast-insert-chip:hover{border-color:var(--accent,var(--brand,#0044E8))}
+#karchin .kc-roast-v6 .kc-roast-insert-chip[data-inserted="true"],.kc-roast-v6 .kc-roast-insert-chip[data-inserted="true"]{background:var(--match-bg,var(--trace-bg,#D6F5E3));color:var(--match-ink,var(--trace-ink,#073B20))}
+#karchin .kc-roast-v6 .kc-roast-insert-chip:focus-visible,.kc-roast-v6 .kc-roast-insert-chip:focus-visible{outline:2px solid var(--accent,var(--brand,#0044E8));outline-offset:2px}
+#karchin .kc-roast-v6 .kc-roast-copy-btn,.kc-roast-v6 .kc-roast-copy-btn{min-height:42px;padding:6px 14px;border-radius:6px;border:1.5px solid var(--ink,#0B1219);background:var(--surface-2,#F4F6F9);color:var(--ink,#0B1219);font-size:0.875rem;font-weight:800;cursor:pointer}
+#karchin .kc-roast-v6 .kc-roast-copy-btn:hover,.kc-roast-v6 .kc-roast-copy-btn:hover{border-color:var(--accent,var(--brand,#0044E8));color:var(--accent,var(--brand,#0044E8))}
+#karchin .kc-roast-v6 .kc-roast-prompt,.kc-roast-v6 .kc-roast-prompt{font-size:0.85rem;color:var(--accent,var(--brand,#0044E8));font-weight:700;margin:0;line-height:1.65}
+#karchin .kc-roast-v6 .kc-roast-chip-hit,#karchin .kc-roast-v6 .kc-roast-badge-strong,.kc-roast-v6 .kc-roast-chip-hit,.kc-roast-v6 .kc-roast-badge-strong{background:var(--match-bg,var(--trace-bg,#D6F5E3));color:var(--match-ink,var(--trace-ink,#073B20))}
+#karchin .kc-roast-v6 .kc-roast-chip-miss,#karchin .kc-roast-v6 .kc-roast-badge-improve,#karchin .kc-roast-v6 .kc-roast-badge-weak,.kc-roast-v6 .kc-roast-chip-miss,.kc-roast-v6 .kc-roast-badge-improve,.kc-roast-v6 .kc-roast-badge-weak{background:var(--gap-bg,var(--amber-bg,#FDE5D7));color:var(--gap-ink,var(--amber-ink,#692205))}
+#karchin .kc-roast-v6 .kc-roast-chip-adj,.kc-roast-v6 .kc-roast-chip-adj{background:var(--surface-2,#F4F6F9);color:var(--ink,#0B1219);border:1px solid var(--line,#CFD7E2)}
+#karchin .kc-roast-v6 .kc-roast-win,#karchin .kc-roast-v6 .kc-roast-line,.kc-roast-v6 .kc-roast-win,.kc-roast-v6 .kc-roast-line{background:var(--surface,#FFFFFF);border:1px solid var(--line,#CFD7E2);border-radius:6px}
+#karchin .kc-roast-v6 .kc-roast-win,.kc-roast-v6 .kc-roast-win{border-inline-start:3.5px solid var(--accent,var(--brand,#0044E8))}
+#karchin .kc-roast-v6 .kc-roast-win-critical,#karchin .kc-roast-v6 .kc-roast-win-high,.kc-roast-v6 .kc-roast-win-critical,.kc-roast-v6 .kc-roast-win-high{background:var(--gap-bg,var(--amber-bg,#FDE5D7));color:var(--gap-ink,var(--amber-ink,#692205));border-inline-start-color:var(--gap-ink,var(--amber-ink,#692205))}
+#karchin .kc-roast-v6 .kc-roast-truth,.kc-roast-v6 .kc-roast-truth{padding:10px 12px;border-radius:6px;background:var(--surface-2,#F4F6F9);color:var(--ink-2,var(--muted,#425062));border:1px solid var(--line,#CFD7E2);font-size:0.85rem;line-height:1.7;margin:0}
+</style>`;
 
   const resolveCvReadiness = report => {
     if (Number.isFinite(Number(report?.cvReadinessScore))) {
@@ -2099,24 +2287,40 @@ const rstEngine = (() => {
     return Math.max(0, Math.min(100, Math.round(Number(report?.score) || 0)));
   };
 
+  const renderRadialGaugeSvg = (idx, pct, tone, ariaLabel) => {
+    const safePct = Math.max(0, Math.min(100, Math.round(Number(pct) || 0)));
+    const offset = radialOffsetFor(safePct);
+    return `<div class="kc-ring-wrap kc-ring kc-ring--compact" data-tone="${escHtml(tone)}" role="img" aria-label="${escHtml(ariaLabel)}">
+          <svg class="kc-ring-svg" width="64" height="64" viewBox="0 0 64 64" aria-hidden="true">
+            <circle class="kc-ring-track" cx="32" cy="32" r="${RADIAL_R}" fill="none" stroke-width="5.5"></circle>
+            <circle class="kc-ring-fill" data-roast-radial="${idx}" data-radial-offset="${offset}" cx="32" cy="32" r="${RADIAL_R}" fill="none" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="${offset}" style="stroke-dasharray:${RING_CIRCUMFERENCE};stroke-dashoffset:${offset};--pct:${safePct}"></circle>
+          </svg>
+          <span class="kc-ring-score kc-roast-num">${toFaDigits(safePct)}٪</span>
+        </div>`;
+  };
+
   function renderRoastHtml(report, options = {}) {
     if (!report || typeof report !== 'object') {
-      return '<section class="kc-roast" dir="rtl" aria-label="گزارش بررسی رزومه"><p class="kc-roast-empty">گزارشی برای نمایش موجود نیست.</p></section>';
+      return '<section class="kc-roast kc-roast-v6" dir="rtl" aria-label="گزارش بررسی رزومه"><p class="kc-roast-empty">گزارشی برای نمایش موجود نیست.</p></section>';
     }
 
     const cvScore = resolveCvReadiness(report);
-    const cvOffset = (RING_CIRCUMFERENCE * (1 - cvScore / 100)).toFixed(2);
     const cvGradeInfo = gradeFor(cvScore);
-    const ringTone = toneAttr(cvGradeInfo.tone);
+    const cvTone = toneAttr(cvGradeInfo.tone);
     const cvStatusLabel = escHtml(cvGradeInfo.gradeLabel || '');
     const title = escHtml(report.title || 'برآورد آمادگی رزومه');
     const roastLine = formatBdiText(report.roastLine || '');
-    const ariaSummary = `شاخص نگارش متن رزومه: ${toFaDigits(cvScore)} از ۱۰۰ (${cvStatusLabel})`;
+    const ariaSummary = `شاخص نگارش متن رزومه: ${toFaDigits(cvScore)} از ۱۰۰ (${cvGradeInfo.gradeLabel || ''})`;
 
     const jobDim = report.dimensions?.jobAlignment;
     const jobAlignAvailable = Boolean(jobDim?.available && jobDim.score !== null && jobDim.score !== undefined);
     const jobAlignScore = jobAlignAvailable ? Math.max(0, Math.min(100, Math.round(Number(jobDim.score) || 0))) : null;
-    const jobAlignDisplay = jobAlignAvailable ? `${toFaDigits(jobAlignScore)}٪` : 'شغل هدف انتخاب نشده';
+    const jobRingPct = jobAlignAvailable ? jobAlignScore : 0;
+    const jobTone = jobAlignAvailable ? toneAttr(gradeFor(jobAlignScore).tone) : 'muted';
+    const jobAlignDisplay = jobAlignAvailable ? `${toFaDigits(jobAlignScore)}٪ هم‌پوشانی` : 'شغل هدف انتخاب نشده';
+    const jobAriaSummary = jobAlignAvailable
+      ? `هم‌پوشانی کلیدواژه با شغل هدف: ${toFaDigits(jobAlignScore)} درصد`
+      : 'هم‌پوشانی کلیدواژه با شغل هدف: شغل هدف انتخاب نشده';
 
     const dm = Array.isArray(report.jobMatch?.directMatches) ? report.jobMatch.directMatches : [];
     const am = Array.isArray(report.jobMatch?.adjacentMatches) ? report.jobMatch.adjacentMatches : [];
@@ -2140,6 +2344,20 @@ const rstEngine = (() => {
     const adCov = report.adCoverage && typeof report.adCoverage === 'object'
       ? report.adCoverage
       : computeAdCoverage(options?.job, extractJobProfile(options?.job), report.jobMatch);
+    const adCovPct = Number.isFinite(Number(adCov?.pct))
+      ? Math.max(0, Math.min(100, Math.round(Number(adCov.pct))))
+      : adCov?.level === 'full' ? 100
+      : adCov?.level === 'medium' ? 60
+      : adCov?.level === 'thin' ? 25
+      : 0;
+    const adCovTone = adCov?.level === 'full'
+      ? 'ok'
+      : adCov?.level === 'medium'
+        ? 'cobalt'
+        : adCov?.level === 'thin'
+          ? 'warn'
+          : 'muted';
+    const adCovAria = `پوشش دادهٔ آگهی: ${toFaDigits(adCovPct)} درصد (${adCov?.label || ''})`;
 
     const tailor = options?.tailor;
     const tb0 = tailor && Array.isArray(tailor.tailoredBullets) && tailor.tailoredBullets.length
@@ -2151,6 +2369,45 @@ const rstEngine = (() => {
     const baBefore = String(tb0?.sourceLine || report.beforeAfter?.before || fallbackFeedbackLine || '').trim();
     const baAfter = String(tb0?.scaffold || report.beforeAfter?.after || '').trim();
     const baPrompt = String(tb0?.metricPrompt || report.beforeAfter?.metricPrompt || '').trim();
+
+    const quickSkillCandidates = [];
+    const pushQuickSkill = rawSkill => {
+      const s = String(rawSkill ?? '').trim();
+      if (!s || s.length > 48) return;
+      const k = compactKey(s);
+      if (!k) return;
+      if (!quickSkillCandidates.some(existing => compactKey(existing) === k)) {
+        quickSkillCandidates.push(s);
+      }
+    };
+    for (const item of mk) pushQuickSkill(item?.skill ?? item);
+    if (Array.isArray(tailor?.missingKeywords)) {
+      for (const item of tailor.missingKeywords) pushQuickSkill(item?.skill ?? item);
+    }
+    for (const item of am) pushQuickSkill(item?.skill ?? item);
+    if (Array.isArray(tailor?.adjacentMatches)) {
+      for (const item of tailor.adjacentMatches) pushQuickSkill(item?.skill ?? item);
+    }
+    if (quickSkillCandidates.length === 0 && options?.job && typeof options.job === 'object') {
+      for (const s of [
+        ...(Array.isArray(options.job.requiredSkills) ? options.job.requiredSkills : []),
+        ...(Array.isArray(options.job.skills) ? options.job.skills : []),
+        ...(Array.isArray(options.job.preferredSkills) ? options.job.preferredSkills : [])
+      ]) pushQuickSkill(s);
+    }
+    if (quickSkillCandidates.length === 0) {
+      for (const item of dm) pushQuickSkill(item?.skill ?? item);
+    }
+    const quickInsertSkills = quickSkillCandidates.slice(0, 5);
+
+    const quickInsertHtml = quickInsertSkills.length
+      ? `<div class="kc-roast-quick-insert" role="group" aria-label="افزودن سریع مهارت‌های کسرشده یا هدف با جای خالی">
+                <span class="kc-roast-quick-label">افزودن سریع قالب مهارت به متن بالا (فقط در صورت تجربهٔ واقعی؛ جای خالی [...] را خودتان پر کنید):</span>
+                <div class="kc-roast-quick-chips">
+                  ${quickInsertSkills.map(sk => `<button type="button" class="kc-roast-insert-chip" data-roast-insert-skill="${escHtml(sk)}"><span aria-hidden="true">+</span> <bdi>${escHtml(sk)}</bdi></button>`).join('')}
+                </div>
+              </div>`
+      : '';
 
     const beforeAfterHtml = baBefore && baAfter
       ? `<div class="kc-roast-block kc-roast-before-after">
@@ -2165,6 +2422,7 @@ const rstEngine = (() => {
                 <span class="kc-roast-ba-label">بعد (قالب قابل ویرایش بدون جعل عدد)</span>
                 <textarea class="kc-roast-edit-after" rows="3" dir="auto">${escHtml(baAfter)}</textarea>
               </label>
+              ${quickInsertHtml}
               ${baPrompt ? `<p class="kc-roast-prompt">راهنمای جای‌گذاری عدد واقعی: ${formatBdiText(baPrompt)}</p>` : ''}
               <div class="kc-roast-ba-actions">
                 <button type="button" class="kc-roast-copy-btn" data-roast-copy-after>کپی جملهٔ ویرایش‌شده</button>
@@ -2272,7 +2530,10 @@ const rstEngine = (() => {
         </div>`
       : '';
 
-    return `<section class="kc-roast" dir="rtl" aria-label="${title}">
+    scheduleBrowserRoastHydration();
+
+    return `<section class="kc-roast kc-roast-v6" dir="rtl" aria-label="${title}">
+  ${ROAST_V6_STYLE}
   <p class="kc-roast-purpose" role="note">${PURPOSE_BANNER_FA}</p>
   <div class="kc-roast-triad" role="region" aria-label="سه شاخص تفکیک‌شده بررسی رزومه">
     <article class="kc-roast-card kc-roast-card--cv">
@@ -2281,15 +2542,9 @@ const rstEngine = (() => {
         <span class="kc-roast-kicker">شاخص نگارش متن</span>
       </div>
       <div class="kc-roast-card-ringrow">
-        <div class="kc-ring-wrap kc-ring kc-ring--compact" data-tone="${ringTone}" role="img" aria-label="${ariaSummary}">
-          <svg class="kc-ring-svg" width="68" height="68" viewBox="0 0 88 88" aria-hidden="true">
-            <circle class="kc-ring-track" cx="44" cy="44" r="36" fill="none" stroke-width="7"></circle>
-            <circle class="kc-ring-fill" cx="44" cy="44" r="36" fill="none" stroke-width="7" stroke-linecap="round" stroke-dasharray="${RING_CIRCUMFERENCE}" stroke-dashoffset="${cvOffset}" style="--pct:${cvScore}"></circle>
-          </svg>
-          <span class="kc-ring-score">${toFaDigits(cvScore)}٪</span>
-        </div>
+        ${renderRadialGaugeSvg(0, cvScore, cvTone, ariaSummary)}
         <div class="kc-roast-card-meta">
-          <strong>${cvStatusLabel}</strong>
+          <strong class="kc-roast-card-val">${cvStatusLabel}</strong>
           <span class="kc-roast-muted"><span class="kc-roast-num">${toFaDigits(report.wordCount || 0)}</span> واژه در متن</span>
         </div>
       </div>
@@ -2298,16 +2553,28 @@ const rstEngine = (() => {
     <article class="kc-roast-card kc-roast-card--overlap">
       <div class="kc-roast-card-top">
         <h3>۲. هم‌پوشانی کلیدواژه با شغل هدف</h3>
+        <span class="kc-roast-kicker">تطبیق واژگان</span>
       </div>
-      <strong class="kc-roast-card-val kc-roast-num">${escHtml(jobAlignDisplay)}</strong>
-      ${jobTargetSub}
+      <div class="kc-roast-card-ringrow">
+        ${renderRadialGaugeSvg(1, jobRingPct, jobTone, jobAriaSummary)}
+        <div class="kc-roast-card-meta">
+          <strong class="kc-roast-card-val kc-roast-num">${escHtml(jobAlignDisplay)}</strong>
+          ${jobTargetSub}
+        </div>
+      </div>
       <p class="kc-roast-dim-note">${formatBdiText(jobOverlapNote)}</p>
     </article>
     <article class="kc-roast-card kc-roast-card--coverage">
       <div class="kc-roast-card-top">
         <h3>۳. پوشش دادهٔ آگهی</h3>
+        <span class="kc-roast-kicker">شفافیت منبع</span>
       </div>
-      <strong class="kc-roast-card-val">${escHtml(adCov.label || '')}</strong>
+      <div class="kc-roast-card-ringrow">
+        ${renderRadialGaugeSvg(2, adCovPct, adCovTone, adCovAria)}
+        <div class="kc-roast-card-meta">
+          <strong class="kc-roast-card-val">${escHtml(adCov.label || '')}</strong>
+        </div>
+      </div>
       <p class="kc-roast-dim-note">${escHtml(adCov.note || '')}</p>
     </article>
   </div>

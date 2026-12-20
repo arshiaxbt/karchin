@@ -8,8 +8,8 @@ async function inline(path) {
   if (!/\nexport \{[^}]+\}\s*$/.test(source)) throw new Error('Expected final named exports in ' + path)
   return source.replace(/\nexport \{[^}]+\}\s*$/, '')
 }
-const coreModules = new Set(['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'linkedin', 'roast', 'share-card'])
-for (const module of ['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach', 'roast', 'share-card']) {
+const coreModules = new Set(['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'linkedin', 'roast', 'share-card', 'motion-engine'])
+for (const module of ['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach', 'roast', 'share-card', 'motion-engine']) {
   const label = 'KARCHIN_' + module.toUpperCase().replace(/[^A-Z0-9]+/g, '_')
   const marker = '/* ' + label + ' */'
   const occurrences = app.split(marker).length - 1

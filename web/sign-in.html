@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#F6F4ED">
+<meta name="theme-color" content="#EEF1F5">
 <title>ورود خصوصی | کارچین</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231649CE'/%3E%3Cpath d='M10 15.5L20 10L30 15.5L20 21Z' fill='%23FFFFFF'/%3E%3Cpath d='M10 21.5L20 27L30 21.5' stroke='%23FFFFFF' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.9'/%3E%3Cpath d='M10 27L20 32.5L30 27' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.55'/%3E%3C/svg%3E">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230044E8'/%3E%3Cpath d='M10 15.5L20 10L30 15.5L20 21Z' fill='%23FFFFFF'/%3E%3Cpath d='M10 21.5L20 27L30 21.5' stroke='%23FFFFFF' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.92'/%3E%3Cpath d='M10 27L20 32.5L30 27' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.58'/%3E%3C/svg%3E">
 <link rel="preload" href="/assets/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
 <script>(()=>{try{const t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch{}})();</script>
 <style>
@@ -18,35 +18,36 @@
 }
 :root{
  color-scheme:light;
- --bg:#F6F4ED;
- --paper:#FCFBF7;
- --surface:#EDEAE0;
- --surface-2:#E3DFD3;
- --surface-glass:rgba(246, 244, 237, 0.92);
- --ink:#142B2C;
- --muted:#465B5C;
- --line:#DCD8CC;
- --line-input:#7B827E;
- --brand:#1649CE;
- --brand-hover:#1038A3;
- --brand-fill:#1649CE;
- --brand-fill-hover:#1038A3;
+ --bg:#EEF1F5;
+ --paper:#FFFFFF;
+ --surface:#F4F6F9;
+ --surface-2:#E7ECF3;
+ --ink:#0B1219;
+ --muted:#425062;
+ --line:#C7D2E0;
+ --line-input:#5E6E82;
+ --sheet-border:#0B1219;
+ --brand:#0044E8;
+ --brand-hover:#0035B8;
+ --brand-fill:#0044E8;
+ --brand-fill-hover:#0035B8;
  --brand-fg:#FFFFFF;
- --brand-soft:#E8EEF9;
- --brand-soft-hover:#D8E3F8;
- --brand-soft-ink:#1038A3;
- --ok:#0F6A48;
- --ok-bg:#BDE9C9;
- --warn-fg:#5C3409;
- --warn-bg:#F3E2BE;
- --err:#B42318;
- --err-bg:#FDECEB;
- --code-bg:#142B2C;
- --code-fg:#F6F4ED;
- --shadow-sm:0 4px 16px -4px rgba(20,43,44,0.10),0 1px 3px -1px rgba(20,43,44,0.05);
+ --brand-soft:#E5EDFF;
+ --brand-soft-hover:#D2E1FF;
+ --brand-soft-ink:#0035B8;
+ --ok:#073B20;
+ --ok-bg:#D6F5E3;
+ --warn-fg:#692205;
+ --warn-bg:#FDE5D7;
+ --err:#9E1C1C;
+ --err-bg:#FCE8E8;
+ --code-bg:#0B1219;
+ --code-fg:#EEF3F8;
+ --cross-color:rgba(11,18,25,0.14);
+ --shadow-sm:6px 6px 0 #0B1219;
  --r-sm:8px;
- --r-md:12px;
- --r-lg:16px;
+ --r-md:10px;
+ --r-lg:12px;
  --font-ui:'Vazirmatn',system-ui,-apple-system,'Segoe UI',Tahoma,sans-serif;
  --ease-standard:cubic-bezier(0.2,0,0,1);
  --dur-quick:160ms;
@@ -54,112 +55,126 @@
 @media (prefers-color-scheme:dark){
  :root:not([data-theme="light"]){
   color-scheme:dark;
-  --bg:#0E1718;
-  --paper:#152224;
-  --surface:#1B2A2C;
-  --surface-2:#223538;
-  --surface-glass:rgba(14, 23, 24, 0.92);
-  --ink:#F1EFE7;
-  --muted:#A3B7B5;
-  --line:#283C3F;
-  --line-input:#637E81;
-  --brand:#7EA9FF;
-  --brand-hover:#A3C2FF;
-  --brand-fill:#1F57DF;
-  --brand-fill-hover:#2C65EE;
+  --bg:#090E14;
+  --paper:#101822;
+  --surface:#16212E;
+  --surface-2:#1D2B3B;
+  --ink:#EEF3F8;
+  --muted:#9AA9BC;
+  --line:#243346;
+  --line-input:#627792;
+  --sheet-border:#3B4F69;
+  --brand:#7CA8FF;
+  --brand-hover:#A6C4FF;
+  --brand-fill:#1D5BFF;
+  --brand-fill-hover:#366EFF;
   --brand-fg:#FFFFFF;
-  --brand-soft:#15294A;
-  --brand-soft-hover:#1C3662;
-  --brand-soft-ink:#BFD5FF;
-  --ok:#BDE9C9;
-  --ok-bg:#153929;
-  --warn-fg:#F6D593;
-  --warn-bg:#33240E;
-  --err:#FDA29B;
-  --err-bg:#341618;
-  --code-bg:#0A1112;
-  --code-fg:#F1EFE7;
-  --shadow-sm:0 8px 24px -8px rgba(0,0,0,0.55);
+  --brand-soft:#132546;
+  --brand-soft-hover:#1A325E;
+  --brand-soft-ink:#C9DCFF;
+  --ok:#A6F4C8;
+  --ok-bg:#0F3122;
+  --warn-fg:#FDD2B9;
+  --warn-bg:#351C11;
+  --err:#FEB2B2;
+  --err-bg:#361518;
+  --code-bg:#060A0F;
+  --code-fg:#EEF3F8;
+  --cross-color:rgba(238,243,248,0.11);
+  --shadow-sm:6px 6px 0 #03060A;
  }
 }
 :root[data-theme="dark"]{
  color-scheme:dark;
- --bg:#0E1718;
- --paper:#152224;
- --surface:#1B2A2C;
- --surface-2:#223538;
- --surface-glass:rgba(14, 23, 24, 0.92);
- --ink:#F1EFE7;
- --muted:#A3B7B5;
- --line:#283C3F;
- --line-input:#637E81;
- --brand:#7EA9FF;
- --brand-hover:#A3C2FF;
- --brand-fill:#1F57DF;
- --brand-fill-hover:#2C65EE;
+ --bg:#090E14;
+ --paper:#101822;
+ --surface:#16212E;
+ --surface-2:#1D2B3B;
+ --ink:#EEF3F8;
+ --muted:#9AA9BC;
+ --line:#243346;
+ --line-input:#627792;
+ --sheet-border:#3B4F69;
+ --brand:#7CA8FF;
+ --brand-hover:#A6C4FF;
+ --brand-fill:#1D5BFF;
+ --brand-fill-hover:#366EFF;
  --brand-fg:#FFFFFF;
- --brand-soft:#15294A;
- --brand-soft-hover:#1C3662;
- --brand-soft-ink:#BFD5FF;
- --ok:#BDE9C9;
- --ok-bg:#153929;
- --warn-fg:#F6D593;
- --warn-bg:#33240E;
- --err:#FDA29B;
- --err-bg:#341618;
- --code-bg:#0A1112;
- --code-fg:#F1EFE7;
- --shadow-sm:0 8px 24px -8px rgba(0,0,0,0.55);
+ --brand-soft:#132546;
+ --brand-soft-hover:#1A325E;
+ --brand-soft-ink:#C9DCFF;
+ --ok:#A6F4C8;
+ --ok-bg:#0F3122;
+ --warn-fg:#FDD2B9;
+ --warn-bg:#351C11;
+ --err:#FEB2B2;
+ --err-bg:#361518;
+ --code-bg:#060A0F;
+ --code-fg:#EEF3F8;
+ --cross-color:rgba(238,243,248,0.11);
+ --shadow-sm:6px 6px 0 #03060A;
 }
 :root[data-theme="light"]{
  color-scheme:light;
- --bg:#F6F4ED;
- --paper:#FCFBF7;
- --surface:#EDEAE0;
- --surface-2:#E3DFD3;
- --surface-glass:rgba(246, 244, 237, 0.92);
- --ink:#142B2C;
- --muted:#465B5C;
- --line:#DCD8CC;
- --line-input:#7B827E;
- --brand:#1649CE;
- --brand-hover:#1038A3;
- --brand-fill:#1649CE;
- --brand-fill-hover:#1038A3;
+ --bg:#EEF1F5;
+ --paper:#FFFFFF;
+ --surface:#F4F6F9;
+ --surface-2:#E7ECF3;
+ --ink:#0B1219;
+ --muted:#425062;
+ --line:#C7D2E0;
+ --line-input:#5E6E82;
+ --sheet-border:#0B1219;
+ --brand:#0044E8;
+ --brand-hover:#0035B8;
+ --brand-fill:#0044E8;
+ --brand-fill-hover:#0035B8;
  --brand-fg:#FFFFFF;
- --brand-soft:#E8EEF9;
- --brand-soft-hover:#D8E3F8;
- --brand-soft-ink:#1038A3;
- --ok:#0F6A48;
- --ok-bg:#BDE9C9;
- --warn-fg:#5C3409;
- --warn-bg:#F3E2BE;
- --err:#B42318;
- --err-bg:#FDECEB;
- --code-bg:#142B2C;
- --code-fg:#F6F4ED;
- --shadow-sm:0 4px 16px -4px rgba(20,43,44,0.10),0 1px 3px -1px rgba(20,43,44,0.05);
+ --brand-soft:#E5EDFF;
+ --brand-soft-hover:#D2E1FF;
+ --brand-soft-ink:#0035B8;
+ --ok:#073B20;
+ --ok-bg:#D6F5E3;
+ --warn-fg:#692205;
+ --warn-bg:#FDE5D7;
+ --err:#9E1C1C;
+ --err-bg:#FCE8E8;
+ --code-bg:#0B1219;
+ --code-fg:#EEF3F8;
+ --cross-color:rgba(11,18,25,0.14);
+ --shadow-sm:6px 6px 0 #0B1219;
 }
 *{box-sizing:border-box}
 body{
+ position:relative;
  margin:0;
  min-height:100svh;
  padding:20px 14px;
  display:grid;
  place-items:center;
- background:var(--bg);
+ background-color:var(--bg);
  color:var(--ink);
  font:400 0.9375rem/1.7 var(--font-ui);
  overflow-wrap:anywhere;
  overflow-x:clip;
  -webkit-font-smoothing:antialiased;
 }
+.kc-board-grid{
+ position:fixed;
+ inset:0;
+ z-index:0;
+ pointer-events:none;
+ color:var(--cross-color);
+}
+.kc-board-grid svg{width:100%;height:100%;display:block}
 main{
+ position:relative;
+ z-index:1;
  width:min(100%,410px);
  padding:clamp(20px,5vw,28px) clamp(16px,5vw,26px) 22px;
  border-radius:var(--r-lg);
- background:var(--paper);
- border:1px solid var(--line);
+ background-color:var(--paper);
+ border:1.5px solid var(--sheet-border);
  box-shadow:var(--shadow-sm);
 }
 .card-head{
@@ -173,7 +188,7 @@ main{
  align-items:center;
  gap:9px;
  font-size:1.125rem;
- font-weight:800;
+ font-weight:900;
  letter-spacing:-0.025em;
  color:var(--ink);
 }
@@ -187,17 +202,16 @@ main{
  min-height:44px;
  padding:0;
  border-radius:var(--r-sm);
- border:1px solid var(--line);
- background:var(--paper);
+ border:1.5px solid var(--sheet-border);
+ background-color:var(--paper);
  color:var(--ink);
  cursor:pointer;
  flex-shrink:0;
- transition:background-color var(--dur-quick) var(--ease-standard),border-color var(--dur-quick) var(--ease-standard),color var(--dur-quick) var(--ease-standard);
 }
 #kc-theme:hover{
- background:var(--surface);
+ background-color:var(--brand-soft);
  border-color:var(--brand);
- color:var(--brand);
+ color:var(--brand-soft-ink);
 }
 h1{
  margin:20px 0 6px;
@@ -226,17 +240,16 @@ input{
  margin-top:6px;
  padding:10px 14px;
  border-radius:var(--r-sm);
- border:1px solid var(--line-input);
- background:var(--surface);
+ border:1.5px solid var(--line-input);
+ background-color:var(--surface);
  color:var(--ink);
  font:inherit;
- transition:border-color var(--dur-quick) var(--ease-standard),background-color var(--dur-quick) var(--ease-standard);
 }
 input:focus-visible{
  outline:2px solid var(--brand);
  outline-offset:2px;
  border-color:var(--brand);
- background:var(--paper);
+ background-color:var(--paper);
 }
 #submit-btn{
  width:100%;
@@ -245,11 +258,10 @@ input:focus-visible{
  padding:12px 16px;
  border:0;
  border-radius:var(--r-md);
- background:var(--brand-fill);
+ background-color:var(--brand-fill);
  color:var(--brand-fg);
  font:700 0.9375rem/1.4 var(--font-ui);
  cursor:pointer;
- transition:background-color var(--dur-quick) var(--ease-standard);
 }
 #submit-btn:hover:not(:disabled){
  background:var(--brand-fill-hover);
@@ -312,14 +324,24 @@ noscript{
 </style>
 </head>
 <body>
+<div class="kc-board-grid" aria-hidden="true">
+ <svg xmlns="http://www.w3.org/2000/svg">
+  <defs>
+   <pattern id="kc-cross-48" width="48" height="48" patternUnits="userSpaceOnUse">
+    <path d="M24 20.5v7M20.5 24h7" stroke="currentColor" stroke-width="1.15" stroke-linecap="square"/>
+   </pattern>
+  </defs>
+  <rect width="100%" height="100%" fill="url(#kc-cross-48)"/>
+ </svg>
+</div>
 <main>
  <div class="card-head">
   <span class="brand">
    <svg width="32" height="32" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-    <rect width="40" height="40" rx="10" fill="#1649CE"/>
+    <rect width="40" height="40" rx="8" fill="#0044E8"/>
     <path d="M10 15.5L20 10L30 15.5L20 21L10 15.5Z" fill="#FFFFFF"/>
-    <path d="M10 21.5L20 27L30 21.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
-    <path d="M10 27L20 32.5L30 27" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+    <path d="M10 21.5L20 27L30 21.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+    <path d="M10 27L20 32.5L30 27" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.58"/>
    </svg>
    <span>کارچین</span>
   </span>
@@ -358,7 +380,7 @@ noscript{
    }
    const darkActive=cur==='dark'||(cur==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);
    const meta=document.querySelector('meta[name="theme-color"]');
-   if(meta)meta.content=darkActive?'#0E1718':'#F6F4ED';
+   if(meta)meta.content=darkActive?'#090E14':'#EEF1F5';
    if(save){
     try{if(cur==='system')localStorage.removeItem(key);else localStorage.setItem(key,cur)}catch{}
    }
