@@ -16,7 +16,8 @@ export async function checkSites(browser) {
   try {
     globalThis.fetch = async (target, options = {}) => {
       const url = new URL(target)
-      if (url.origin !== 'https://karchin.arshiaxbt.workers.dev' || url.search ||
+      if (url.origin !== 'https://karchin.arshiaxbt.workers.dev' ||
+          (url.search && (url.pathname !== '/api/jobs' || url.search !== '?compact=1')) ||
           options.credentials !== 'omit' || options.method !== 'GET' || options.redirect !== 'error') {
         errors.push('Unexpected upstream request: ' + String(target))
         throw Error('unexpected upstream request')
@@ -76,7 +77,7 @@ export async function checkSites(browser) {
       'Sites horizontal overflow at 390x844 (' + stage + ')'
     )
 
-    const ready = page.waitForResponse(r => r.url() === origin + '/api/jobs' && r.status() === 200)
+    const ready = page.waitForResponse(r => r.url() === origin + '/api/jobs?compact=1' && r.status() === 200)
     await page.goto(origin)
     await ready
     await page.waitForFunction(() => document.querySelector('#kc-city')?.options.length > 1)
@@ -133,7 +134,7 @@ export async function checkSites(browser) {
     await fits('offline-banner')
 
     offline = false
-    const retryReady = page.waitForResponse(r => r.url() === origin + '/api/jobs' && r.status() === 200)
+    const retryReady = page.waitForResponse(r => r.url() === origin + '/api/jobs?compact=1' && r.status() === 200)
     await el('retry').click()
     await retryReady
     await el('offline').waitFor({ state: 'hidden' })

@@ -1,6 +1,3 @@
-// Karchin V6 Kinetic Motion Graphics Engine
-// Zero-CDN, CSP-safe SVG + Web Animations API (WAAPI) choreography with instant prefers-reduced-motion fallback.
-
 const MOTION_FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹'
 function motionFaInt(value) {
   const n = Math.max(0, Math.round(Number(value) || 0))
@@ -198,354 +195,116 @@ function computeEvidenceTelemetry(job = {}) {
   ]
 }
 
-function createMotionEngine(options = {}) {
-  const doc = options.document || (typeof document !== 'undefined' ? document : null)
-  const win = options.window || (typeof window !== 'undefined' ? window : null)
-  let activeAnims = []
-  let activeRaf = 0
-  let traceTimer = 0
-  let currentScenarioIndex = 0
-  let liveScenario = null
-  let paused = false
-
-  function isReducedMotion() {
-    if (!win || typeof win.matchMedia !== 'function') return true
-    try {
-      return win.matchMedia('(prefers-reduced-motion: reduce)').matches
-    } catch {
-      return false
-    }
+/** Flight, example and result choreography. No timer owns application state. */
+function createMotionEngine({document:doc,window:win}={}) {
+  const media=win?.matchMedia?.('(prefers-reduced-motion: reduce)')
+  const isReducedMotion=()=>!!media?.matches
+  const get=id=>doc?.getElementById(id)
+  const running=new Set()
+  const ease='cubic-bezier(.16,.76,.26,1)'
+  function play(el,frames,duration,delay=0,easing=ease) {
+    if(!el?.animate || isReducedMotion())return
+    const a=el.animate(frames,{duration,easing,delay,fill:'backwards'})
+    running.add(a)
+    a.oncancel=a.onfinish=()=>running.delete(a)
+    return a
   }
-
-  function clearActiveAnimations() {
-    for (const anim of activeAnims) {
-      try { anim.cancel() } catch {}
-    }
-    activeAnims = []
-    if (activeRaf && win && win.cancelAnimationFrame) {
-      win.cancelAnimationFrame(activeRaf)
-      activeRaf = 0
-    }
-    if (traceTimer) {
-      clearTimeout(traceTimer)
-      traceTimer = 0
-    }
+  function stop(){
+    for(const a of running)a.cancel()
+    running.clear()
   }
+  media?.addEventListener?.('change',e=>{if(e.matches)stop()})
+  doc?.addEventListener('visibilitychange',()=>{if(doc.hidden)stop()})
 
-  function getActiveScenario() {
-    if (liveScenario && currentScenarioIndex === -1) return liveScenario
-    return MOTION_SCENARIOS[currentScenarioIndex] || MOTION_SCENARIOS[0]
-  }
-
-  function renderScenarioDom(scenario) {
-    if (!doc || !scenario) return
-    const setText = (id, text, dir) => {
-      const node = doc.getElementById(id)
-      if (!node) return
-      node.textContent = text
-      if (dir) node.setAttribute('dir', dir)
-    }
-    setText('kc-spec-cv-title', scenario.cvTitle)
-    setText('kc-spec-cv-sub', scenario.cvSub)
-    setText('kc-spec-phrase', `«${scenario.cvLine1}»`)
-    setText('kc-spec-cv-line2', scenario.cvLine2)
-
-    scenario.nodes.forEach((n, idx) => {
-      const badge = doc.getElementById(`kc-spec-node-${idx + 1}`)
-      if (badge) {
-        badge.textContent = n.label
-        badge.setAttribute('dir', n.dir || 'auto')
-        badge.dataset.status = n.status
-      }
-    })
-
-    setText('kc-spec-win-title', scenario.winner.title)
-    setText('kc-spec-win-meta', scenario.winner.meta)
-    setText('kc-spec-match-req', scenario.winner.matchBadge)
-    setText('kc-spec-gap-req', scenario.winner.gapBadge)
-    setText('kc-spec-run-title', scenario.runnerUp.title)
-    setText('kc-spec-run-meta', scenario.runnerUp.meta)
-    setText('kc-spec-run-pct', motionFaInt(scenario.runnerUp.pct) + '٪')
-
-    const ring = doc.getElementById('kc-stage-ring')
-    const circumference = 113.1 // 2 * PI * 18
-    const targetOffset = circumference * (1 - Math.min(100, Math.max(0, scenario.winner.pct)) / 100)
-    if (ring) {
-      ring.style.strokeDasharray = String(circumference)
-      ring.style.strokeDashoffset = String(targetOffset.toFixed(2))
-    }
-    setText('kc-stage-pct', motionFaInt(scenario.winner.pct) + '٪')
-
-    const tabs = doc.querySelectorAll('[data-kc-scenario]')
-    tabs.forEach(btn => {
-      const key = btn.getAttribute('data-kc-scenario')
-      const selected = (currentScenarioIndex === -1 && key === 'live') ||
-        (currentScenarioIndex >= 0 && MOTION_SCENARIOS[currentScenarioIndex]?.id === key)
-      btn.setAttribute('aria-pressed', selected ? 'true' : 'false')
-      btn.classList.toggle('is-active', selected)
-    })
-    const liveTab = doc.getElementById('kc-scenario-live')
-    if (liveTab) liveTab.hidden = !liveScenario
-  }
-
-  function settleSpecimenImmediate() {
-    clearActiveAnimations()
-    if (!doc) return
-    const spec = doc.getElementById('kc-evidence-specimen')
-    if (spec) spec.classList.remove('is-tracing')
-    renderScenarioDom(getActiveScenario())
-    for (const id of ['kc-trace-path', 'kc-trace-path-2', 'kc-trace-gap-path']) {
-      const p = doc.getElementById(id)
-      if (p) p.style.strokeDashoffset = '0'
-    }
-    for (const id of ['kc-packet-1', 'kc-packet-2', 'kc-scan-beam']) {
-      const el = doc.getElementById(id)
-      if (el) el.style.opacity = '0'
-    }
-  }
-
-  function playSpecimenTrace() {
-    if (!doc) return
-    const scenario = getActiveScenario()
-    renderScenarioDom(scenario)
-    const spec = doc.getElementById('kc-evidence-specimen')
-    if (!spec) return
-
-    if (isReducedMotion() || paused) {
-      settleSpecimenImmediate()
-      return
-    }
-
-    clearActiveAnimations()
-    spec.classList.remove('is-tracing')
-    void spec.offsetWidth
-    spec.classList.add('is-tracing')
-
-    const scanBeam = doc.getElementById('kc-scan-beam')
-    if (scanBeam && typeof scanBeam.animate === 'function') {
-      activeAnims.push(scanBeam.animate([
-        { transform: 'translateY(0px)', opacity: 0 },
-        { transform: 'translateY(10px)', opacity: 0.92, offset: 0.2 },
-        { transform: 'translateY(62px)', opacity: 0.92, offset: 0.82 },
-        { transform: 'translateY(74px)', opacity: 0 }
-      ], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' }))
-    }
-
-    // Bezier conduits in RTL coordinate space (viewBox 0 0 520 220): Right CV (x=378) -> Center Nodes (x=260) -> Left Winner Card (x=142)
-    const conduits = [
-      { id: 'kc-trace-path', delay: 140, dur: 300 },
-      { id: 'kc-trace-path-2', delay: 185, dur: 300 },
-      { id: 'kc-trace-gap-path', delay: 240, dur: 280 }
-    ]
-    for (const c of conduits) {
-      const path = doc.getElementById(c.id)
-      if (path && typeof path.animate === 'function') {
-        const len = typeof path.getTotalLength === 'function' ? Math.ceil(path.getTotalLength()) : 260
-        path.style.strokeDasharray = String(len)
-        activeAnims.push(path.animate([
-          { strokeDashoffset: len },
-          { strokeDashoffset: 0 }
-        ], { duration: c.dur, delay: c.delay, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }))
-      }
-    }
-
-    // Traveling vector data packets along upper & middle cubic-bezier tracks
-    const pkt1 = doc.getElementById('kc-packet-1')
-    if (pkt1 && typeof pkt1.animate === 'function') {
-      const frames1 = sampleCubicBezier([382, 62], [312, 62], [206, 56], [142, 56], 14)
-      activeAnims.push(pkt1.animate(frames1, {
-        duration: 360,
-        delay: 150,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        fill: 'forwards'
-      }))
-    }
-    const pkt2 = doc.getElementById('kc-packet-2')
-    if (pkt2 && typeof pkt2.animate === 'function') {
-      const frames2 = sampleCubicBezier([382, 108], [312, 108], [206, 78], [142, 78], 14)
-      activeAnims.push(pkt2.animate(frames2, {
-        duration: 370,
-        delay: 195,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-        fill: 'forwards'
-      }))
-    }
-
-    // Center skill capsules sequential lock-in (< 200ms stagger)
-    ;['kc-spec-node-1', 'kc-spec-node-2', 'kc-spec-node-3'].forEach((id, i) => {
-      const node = doc.getElementById(id)
-      if (node && typeof node.animate === 'function') {
-        activeAnims.push(node.animate([
-          { transform: 'scale(0.92)', opacity: 0.55 },
-          { transform: 'scale(1.03)', opacity: 1, offset: 0.7 },
-          { transform: 'scale(1)', opacity: 1 }
-        ], { duration: 220, delay: 170 + i * 50, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }))
-      }
-    })
-
-    // Winner job card physical settle + radial gauge + tabular Persian counter (total sequence <= 670ms < 700ms)
-    const winCard = doc.getElementById('kc-spec-winner-card')
-    if (winCard && typeof winCard.animate === 'function') {
-      activeAnims.push(winCard.animate([
-        { transform: 'translateY(4px) scale(0.988)' },
-        { transform: 'translateY(-2px) scale(1.008)', offset: 0.65 },
-        { transform: 'translateY(0px) scale(1)' }
-      ], { duration: 240, delay: 410, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }))
-    }
-
-    const ring = doc.getElementById('kc-stage-ring')
-    const circumference = 113.1
-    const targetOffset = circumference * (1 - scenario.winner.pct / 100)
-    if (ring && typeof ring.animate === 'function') {
-      activeAnims.push(ring.animate([
-        { strokeDashoffset: circumference },
-        { strokeDashoffset: targetOffset }
-      ], { duration: 260, delay: 400, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'both' }))
-    }
-
-    const pctEl = doc.getElementById('kc-stage-pct')
-    if (pctEl && win && win.requestAnimationFrame) {
-      const target = scenario.winner.pct
-      const startTs = (win.performance ? win.performance.now() : Date.now()) + 390
-      const dur = 260
-      const step = now => {
-        const t = now || (win.performance ? win.performance.now() : Date.now())
-        if (t < startTs) {
-          activeRaf = win.requestAnimationFrame(step)
-          return
-        }
-        const p = Math.min(1, (t - startTs) / dur)
-        const eased = 1 - Math.pow(1 - p, 3)
-        pctEl.textContent = motionFaInt(Math.round(target * eased)) + '٪'
-        if (p < 1) activeRaf = win.requestAnimationFrame(step)
-        else activeRaf = 0
-      }
-      activeRaf = win.requestAnimationFrame(step)
-    }
-
-    traceTimer = setTimeout(() => {
-      spec.classList.remove('is-tracing')
-      traceTimer = 0
-    }, 670)
-  }
-
-  function selectScenario(keyOrIndex, shouldAnimate = true) {
-    if (keyOrIndex === 'live' && liveScenario) {
-      currentScenarioIndex = -1
-    } else if (typeof keyOrIndex === 'number') {
-      currentScenarioIndex = Math.max(0, Math.min(MOTION_SCENARIOS.length - 1, keyOrIndex))
-    } else {
-      const found = MOTION_SCENARIOS.findIndex(s => s.id === keyOrIndex)
-      currentScenarioIndex = found >= 0 ? found : 0
-    }
-    if (shouldAnimate && !isReducedMotion()) playSpecimenTrace()
-    else settleSpecimenImmediate()
-  }
-
-  function syncLiveSkills(payload = {}, shouldAnimate = false) {
-    const built = buildLiveMotionScenario(payload)
-    liveScenario = built
-    const liveTab = doc && doc.getElementById('kc-scenario-live')
-    if (liveTab) liveTab.hidden = !built
-    if (built) {
-      currentScenarioIndex = -1
-      if (shouldAnimate && !isReducedMotion()) playSpecimenTrace()
-      else renderScenarioDom(built)
-    } else if (currentScenarioIndex === -1) {
-      currentScenarioIndex = 0
-      renderScenarioDom(MOTION_SCENARIOS[0])
-    }
-  }
-
-  function animateStageTransition(container) {
-    if (!container || isReducedMotion() || typeof container.animate !== 'function') return
-    try {
-      container.animate([
-        { opacity: 0.01, transform: 'translateY(10px)' },
-        { opacity: 1, transform: 'translateY(0px)' }
-      ], { duration: 230, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
-    } catch {}
-  }
-
-  function animateCardCascade(listEl, maxItems = 8) {
-    if (!listEl || isReducedMotion()) return
-    const items = listEl.querySelectorAll('article')
-    const count = Math.min(items.length, maxItems)
-    for (let i = 0; i < count; i++) {
-      const card = items[i]
-      if (typeof card.animate !== 'function') continue
-      try {
-        card.animate([
-          { opacity: 0.01, transform: 'translateY(10px)' },
-          { opacity: 1, transform: 'translateY(0px)' }
-        ], {
-          duration: 210,
-          delay: i * 32,
-          easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-          fill: 'backwards'
-        })
-      } catch {}
-    }
-  }
-
-  function animateDetailSwitch(paneEl) {
-    if (!paneEl || isReducedMotion()) return
-    if (typeof paneEl.animate === 'function') {
-      try {
-        paneEl.animate([
-          { opacity: 0.45, transform: 'translateX(-6px)' },
-          { opacity: 1, transform: 'translateX(0px)' }
-        ], { duration: 180, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
-      } catch {}
-    }
-    const fills = paneEl.querySelectorAll('.kc-tele-fill')
-    fills.forEach((bar, i) => {
-      if (typeof bar.animate !== 'function') return
-      const targetScale = Number(bar.dataset.scale || '0')
-      try {
-        bar.animate([
-          { transform: 'scaleX(0)' },
-          { transform: `scaleX(${targetScale})` }
-        ], {
-          duration: 260,
-          delay: 30 + i * 35,
-          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-          fill: 'both'
-        })
-      } catch {}
-    })
-  }
-
-  function bindSpecimenControls() {
-    if (!doc) return
-    renderScenarioDom(getActiveScenario())
-    doc.querySelectorAll('[data-kc-scenario]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        paused = false
-        selectScenario(btn.getAttribute('data-kc-scenario'), true)
+  let flightFrames
+  function fly(){
+    const plane=get('plane'), arc=get('arc')
+    if(!plane || !arc || isReducedMotion() || !arc.getTotalLength)return
+    stop()
+    // Sample by arc length. Banking depends on local heading, not screen size.
+    if(!flightFrames){
+      const length=arc.getTotalLength()
+      flightFrames=Array.from({length:121},(_,i)=>{
+        const t=i/120,s=t*length,p=arc.getPointAtLength(s)
+        const a=arc.getPointAtLength(Math.max(0,s-2)),b=arc.getPointAtLength(Math.min(length,s+2))
+        const angle=Math.atan2(a.y-b.y,a.x-b.x)*180/Math.PI-32
+        const scale=.22+.78*t*t
+        const bank=1-.66*Math.sin(Math.PI*t)**4
+        return {transform:'translate('+p.x+'px,'+p.y+'px) rotate('+angle+'deg) scale('+scale+','+scale*bank+')',opacity:Math.min(1,t*5)}
       })
-    })
-    if (win && typeof win.matchMedia === 'function') {
-      try {
-        const mq = win.matchMedia('(prefers-reduced-motion: reduce)')
-        const listener = e => { if (e.matches) settleSpecimenImmediate() }
-        if (mq.addEventListener) mq.addEventListener('change', listener)
-      } catch {}
+      // Unwrap the angle over the loop to prevent a spurious full turn.
+      for(let i=1;i<flightFrames.length;i++){
+        const angle=f=>Number(f.transform.split('rotate(')[1].split('deg')[0])
+        const frame=flightFrames[i],rot=angle(frame)
+        const nearest=rot+360*Math.round((angle(flightFrames[i-1])-rot)/360)
+        frame.transform=frame.transform.replace('rotate('+rot,'rotate('+nearest)
+      }
     }
+    play(plane,flightFrames,2650,90,'cubic-bezier(.32,.08,.19,1)')
+    play(arc,[{opacity:0},{opacity:0,offset:.21},{opacity:.95}],2450)
+    play(get('bank'),[{transform:'translateY(0)'},{transform:'translateY(-8px) rotate(2deg)'},{transform:'translateY(0)'}],1850,2730,'ease-in-out')
   }
-
-  return {
-    isReducedMotion,
-    playSpecimenTrace,
-    settleSpecimenImmediate,
-    selectScenario,
-    syncLiveSkills,
-    animateStageTransition,
-    animateCardCascade,
-    animateDetailSwitch,
-    bindSpecimenControls,
-    getActiveScenario
+  let live=null,selected=0
+  function showExample(){
+    const scenario=selected===-1&&live?live:MOTION_SCENARIOS[selected]||MOTION_SCENARIOS[0]
+    for(const [id,value] of Object.entries({
+      'phrase':'«'+scenario.cvLine1+'»','win-title':scenario.winner.title,
+      'match-req':scenario.winner.matchBadge,'gap-req':scenario.winner.gapBadge
+    }))get('kc-spec-'+id).textContent=value
+    doc.querySelectorAll('[data-kc-scenario]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.kcScenario===scenario.id)))
+    get('kc-scenario-live').hidden=!live
+    const cells=get('kc-evidence-specimen').children
+    Array.from(cells).forEach((el,i)=>reveal(el,12,i*100))
   }
+  function bindSpecimenControls(){
+    doc.querySelectorAll('[data-kc-scenario]').forEach(btn=>btn.addEventListener('click',()=>{
+      selected=MOTION_SCENARIOS.findIndex(x=>x.id===btn.dataset.kcScenario)
+      showExample()
+    }))
+    get('kc-how').addEventListener('click',()=>{
+      get('kc-tour').showModal()
+      showExample()
+    })
+    get('kc-tourclose').addEventListener('click',()=>get('kc-tour').close())
+    get('kc-replay-trace').addEventListener('click',fly)
+    const toggle=get('kc-menu'),links=get('kc-links')
+    get('kc-tour').addEventListener('close',()=>{if(toggle.offsetWidth)toggle.focus()})
+    const menu=open=>{
+      toggle.setAttribute('aria-expanded',String(open))
+      links.classList.toggle('open',open)
+    }
+    toggle.onclick=()=>{const open=!links.classList.contains('open'); menu(open); if(open)get('kc-how').focus()}
+    doc.addEventListener('click',e=>{if(!toggle.contains(e.target))menu(false)})
+    doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&links.classList.contains('open')){menu(false);toggle.focus()}})
+    const lights=doc.querySelector('.lights')
+    if(!isReducedMotion())for(let i=0;i<24;i++){
+      const dot=doc.createElement('i')
+      dot.style.left=(7+(i*19.7)%46)+'%'
+      dot.style.top=(i%2?70+(i*31.7)%24:4+(i*13.7)%18)+'%'
+      dot.style.opacity='0'
+      lights.append(dot)
+      play(dot,[{opacity:0},{opacity:.96},{opacity:0}],1900,i*109)
+    }
+    fly()
+  }
+  function syncLiveSkills(input={},animate=false){
+    live=buildLiveMotionScenario(input)
+    if(selected===-1&&!live)selected=0
+    if(animate&&live)play(get('bank'),[{transform:'translate(0)'},{transform:'translate(-28px,-18px) rotate(4deg)'},{transform:'translate(0)'}],780)
+  }
+  function reveal(el,y,delay=0){
+    play(el,[{opacity:0,transform:'translateY('+y+'px)'},{opacity:1,transform:'none'}],410,delay)
+  }
+  function animateStageTransition(el){reveal(el,12)}
+  function animateCardCascade(list){
+    Array.from(list.querySelectorAll('article')).slice(0,6).forEach((el,i)=>reveal(el,22,32+i*48))
+  }
+  function animateDetailSwitch(el){
+    reveal(el.firstElementChild,10)
+    el.querySelectorAll('.kc-tele-fill,.kc-verdict-fill').forEach((bar,i)=>{
+      play(bar,[{transform:'scaleX(0)'},{transform:bar.style.transform||'none'}],520,i*65)
+    })
+  }
+  return {isReducedMotion,bindSpecimenControls,syncLiveSkills,animateStageTransition,animateCardCascade,animateDetailSwitch,stop,fly}
 }
-
 export { MOTION_SCENARIOS, buildLiveMotionScenario, sampleCubicBezier, computeEvidenceTelemetry, createMotionEngine }

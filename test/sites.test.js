@@ -58,6 +58,18 @@ test('Sites uses fixed upstream reads with no browser headers or arbitrary desti
   assert.equal(options.body, undefined)
 })
 
+test('Compact feed accepts only the fixed public route and keeps compact hydration', async t => {
+  const spy = t.mock.method(globalThis, 'fetch', async url => {
+    assert.equal(url, 'https://karchin.arshiaxbt.workers.dev/api/jobs?compact=1')
+    return Response.json({ jobs: [], ignored: 'untrusted' })
+  })
+  for (const path of ['/api/jobs?compact=1&x=1', '/api/jobs?compact=0', '/assets/vazirmatn.woff2?compact=1']) {
+    assert.equal((await request(path)).status, 404)
+  }
+  assert.deepEqual(await (await request('/api/jobs?compact=1')).json(), {jobs:[],compact:true})
+  assert.equal(spy.mock.calls.length, 1)
+})
+
 test('Sites rejects a redirect, malformed feed, network outage and a substituted PDF reader', async t => {
   const spy = t.mock.method(globalThis, 'fetch', async () => Response.redirect('https://example.org/'))
   assert.equal((await request('/api/jobs')).status, 503)

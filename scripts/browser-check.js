@@ -91,12 +91,19 @@ async function check(width, height) {
   }
   assert.equal(await page.locator('#kc-preview').getAttribute('aria-hidden'), 'true')
   assert.ok(await page.locator('#kc-preview').isHidden())
-  assert.ok(await page.locator('#kc-foot-mcp').isVisible())
+  assert.ok(await page.locator('#kc-mcp-open').isVisible())
   assert.equal(await page.locator('#kc-go').count(), 1)
   assert.ok(await page.locator('#kc-go').isVisible())
   assert.equal(await page.locator('#kc-tab-file').getAttribute('aria-selected'), 'true')
   assert.ok(await page.locator('#kc-pane-file').isVisible())
+  assert.ok(await page.locator('#kc-pane-text').isHidden())
+  await page.locator('#kc-tab-file').press('ArrowLeft')
   assert.ok(await page.locator('#kc-pane-text').isVisible())
+  assert.ok(await page.locator('#kc-pane-file').isHidden())
+  assert.ok(await page.locator('#kc-li-url').isVisible())
+  await page.locator('#kc-tab-text').press('ArrowRight')
+  assert.ok(await page.locator('#kc-pane-file').isVisible())
+  assert.ok(await page.locator('#kc-li-url').isVisible())
 
   // Sample entry -> first action must fit above the fold at every viewport
   await page.locator('#kc-sample').press('Enter')
@@ -104,6 +111,7 @@ async function check(width, height) {
   const action = card.locator('a').first()
   await action.waitFor()
   assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-heading')
+  assert.ok(await page.locator('#kc-foot-mcp').isVisible())
   const title = await card.locator('h3').innerText()
   const name = await action.getAttribute('aria-label')
   assert.ok(name.includes(title) && name.includes('jobs.example.org'), 'Action aria-label must identify job and destination host')

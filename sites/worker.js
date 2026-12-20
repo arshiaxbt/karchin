@@ -53,10 +53,10 @@ async function resource(path, isJSON) {
     if (upstream.status !== 200 || upstream.redirected) throw Error()
     if (isJSON) {
       if (!/^application\/json\b/i.test(upstream.headers.get('content-type') || '')) throw Error()
-      const bytes = await bounded(upstream, 6 * 1024 * 1024)
+      const bytes = await bounded(upstream, 12 * 1024 * 1024)
       const { jobs } = JSON.parse(new TextDecoder().decode(bytes))
       if (!Array.isArray(jobs)) throw Error()
-      return JSON.stringify({ jobs })
+      return JSON.stringify(path === '/api/jobs?compact=1' ? { jobs, compact: true } : { jobs })
     }
     const bytes = await bounded(upstream, 2 * 1024 * 1024)
     const hash = await crypto.subtle.digest('SHA-256', bytes)
@@ -76,7 +76,8 @@ export default {
     }
     if (!head && request.method !== 'GET') return reply('', 405, 'text/plain', { Allow: 'GET, HEAD' })
     if (pathname === '/') return reply(page, 200, 'text/html')
-    if (search) return reply('', 404)
+    const compact = pathname === '/api/jobs' && search === '?compact=1'
+    if (search && !compact) return reply('', 404)
     if (pathname === '/assets/pdfjs-license.txt') return reply(pdfLicense)
     if (pathname === '/assets/vazirmatn-license.txt') return reply(fontLicense)
     if (pathname === '/assets/vazirmatn.woff2') {
@@ -88,7 +89,7 @@ export default {
     const jobs = pathname === '/api/jobs'
     if (!jobs && !files.has(pathname)) return reply('', 404)
     try {
-      const bytes = await resource(jobs ? '/api/jobs' : pathname, jobs)
+      const bytes = await resource(compact ? '/api/jobs?compact=1' : jobs ? '/api/jobs' : pathname, jobs)
       return jobs ? reply(bytes, 200, 'application/json') :
         reply(bytes, 200, 'text/javascript', { 'Cache-Control': 'public, max-age=3600' })
     } catch {

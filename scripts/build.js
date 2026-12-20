@@ -1,7 +1,10 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const read = path => readFile(path, 'utf8')
-let app = await read('web/index.html')
+const lalezar = (await readFile('web/assets/lalezar.woff2')).toString('base64')
+const artwork = (await readFile('web/assets/tehran.webp')).toString('base64')
+const embed = html => html.replaceAll('__LALEZAR__', lalezar).replaceAll('__TEHRAN__', artwork)
+let app = embed(await read('web/index.html'))
 // Keep module exports for native tests. Remove them only from inline copies.
 async function inline(path) {
   const source = await read(path)
@@ -32,8 +35,8 @@ if (app.split(slot).length !== 2 || /<\/script/i.test(matcher)) {
 
 const templates = {
   APP: app.replace(slot, () => ranking).replace(boundary, () => ingestion),
-  GATE: await read('web/sign-in.html'),
-  ADMIN: await read('web/admin.html')
+  GATE: embed(await read('web/sign-in.html')),
+  ADMIN: embed(await read('web/admin.html'))
 }
 const declarations = Object.entries(templates).map(
   ([key, html]) => 'const ' + key + '=' + JSON.stringify(html) + ';'
@@ -82,8 +85,8 @@ if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !=
 }
 const bilingual = await inline('web/bilingual.js')
 const tools = mcp.replace(shared, () => bilingual + '\n' + ranking.slice(0, end) + '\n' + ingestion)
-const guide = await read('web/mcp-guide.html')
-const pricingPage = await read('web/pricing.html')
+const guide = embed(await read('web/mcp-guide.html'))
+const pricingPage = embed(await read('web/pricing.html'))
 const pdfLicense = await read('docs/licenses/pdfjs.txt')
 const vazirmatnLicense = await read('docs/licenses/vazirmatn-ofl.txt')
 const vazirmatnB64 = (await readFile('web/assets/vazirmatn.woff2')).toString('base64')
