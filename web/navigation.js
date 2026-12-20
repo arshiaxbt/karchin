@@ -35,7 +35,9 @@ function writeRoute(view,j=null,replace=false){
  if(routing)return;
  const url=view==='job'?jobPath(j):pagePaths[view];
  if(!url)return;
- const same=location.pathname===url;
+ // A dialog may hand off to another (review → share). Closing the
+ // second one should lead to the page, without reopening the first.
+ const same=location.pathname===url||Object.hasOwn(dialogs,routeName());
  const next={kcView:view,from:replace||same?history.state?.from:location.pathname,
   base:showing,sample:isSample,compare:compareIds()};
  if(view==='review'&&j)next.target=publicKey(j);

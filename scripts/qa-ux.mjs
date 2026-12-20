@@ -270,8 +270,12 @@ export async function checkUX(browser, origin) {
     await enter('share-close')
     await q('#kc-share-modal').waitFor({ state: 'hidden' })
 
+    await page.waitForURL(url => url.pathname === '/results')
+    assert.ok(await q('#kc-roast-modal').isHidden())
+
     // Offline outage recovery on reload (index.html retries once after 1200ms before surfacing #kc-offline)
     await enter('home')
+    await page.waitForURL(url => url.pathname === '/')
     outage = true
     await page.reload()
     await q('#kc-offline').waitFor({ state: 'visible', timeout: 6000 })
