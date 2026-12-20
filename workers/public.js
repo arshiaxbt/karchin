@@ -913,6 +913,7 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
   ? 'میانه حقوق: <strong class="num">'+kcEscHtml(fmtMil(salStats.p50))+'</strong> (<span class="num">'+kcEscHtml(fmtMil(salStats.p25))+'</span> تا <span class="num">'+kcEscHtml(fmtMil(salStats.p75))+'</span>) · <span class="num">'+salStats.count.toLocaleString('fa-IR')+'</span> آگهی'
   : '<span class="num">'+matched.length.toLocaleString('fa-IR')+'</span> فرصت فعال';
 
+ /* KARCHIN_PUBLIC_HEADER */
  return `<!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -933,9 +934,9 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
 <script type="application/ld+json">${ldJson}</script>
 <style>
 @font-face{font-family:'Vazirmatn';src:url('/assets/vazirmatn.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
-:root,:root[data-theme="light"]{color-scheme:light;--bg:#F8F7F2;--paper:#fff;--surface:#f1f0e9;--ink:#1B1B18;--muted:#595950;--line:#d7d6cd;--accent:#9c3213;--hot:#ff5727;--pay:#29533f}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151513;--paper:#21211e;--surface:#30302b;--ink:#f6f4eb;--muted:#c2c0b6;--line:#45453e;--accent:#ff9976;--pay:#a1dfbd}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#151513;--paper:#21211e;--surface:#30302b;--ink:#f6f4eb;--muted:#c2c0b6;--line:#45453e;--accent:#ff9976;--pay:#a1dfbd}
+:root,:root[data-theme="light"]{color-scheme:light;--bg:#F8F7F2;--paper:#fff;--surface:#f1f0e9;--ink:#1B1B18;--muted:#595950;--line:#d7d6cd;--accent:#9c3213;--hot:#ff5727;--pay:#29533f;--surface-2:#f6f5ef;--brand-soft:#ffe4d5;--brand-soft-ink:#6b260b}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#151513;--paper:#21211e;--surface:#30302b;--ink:#f6f4eb;--muted:#c2c0b6;--line:#45453e;--accent:#ff9976;--pay:#a1dfbd;--surface-2:#292925;--brand-soft:#442719;--brand-soft-ink:#ffc8b2}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#151513;--paper:#21211e;--surface:#30302b;--ink:#f6f4eb;--muted:#c2c0b6;--line:#45453e;--accent:#ff9976;--pay:#a1dfbd;--surface-2:#292925;--brand-soft:#442719;--brand-soft-ink:#ffc8b2}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.8 'Vazirmatn',system-ui,Tahoma,sans-serif;overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
 .wrap{width:min(90%,1180px);margin:auto;padding-bottom:32px}
@@ -943,16 +944,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.8 'Vazirmatn
 .num{font-variant-numeric:tabular-nums}
 a{text-decoration:none;color:inherit}
 a:hover{color:var(--accent)}
-.mast,.brand,.nav,.foot,.foot-links,.actions,.tags,.chips,.card-top{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.mast,.foot,.card-top{justify-content:space-between}
-.mast{min-height:82px;padding:10px 0}
-.brand{gap:7px;min-height:44px;font-size:29px;font-weight:900;letter-spacing:-1.4px}
-.brand svg{width:36px;height:36px}
-.nav a,.foot a,.theme-btn,.chip,.btn-primary,.btn-minor{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font-size:.9rem;font-weight:650}
-.nav a{padding:0 9px}
-.theme-btn{border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:0;width:44px;height:44px;cursor:pointer}
-.theme-btn:before{content:"";width:17px;height:17px;border:2px solid;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 50%)}
-.theme-btn:hover,.chip:hover{border-color:var(--accent);color:var(--accent)}
+.foot,.foot-links,.actions,.tags,.chips,.card-top{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.foot,.card-top{justify-content:space-between}
+${mastStyle}
+.foot a,.chip,.btn-primary,.btn-minor{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;font-size:.9rem;font-weight:650}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,32%);align-items:center;gap:6%;padding:clamp(32px,5vw,72px) 0}
 h1{margin:0;font-size:clamp(2rem,4vw,3.75rem);font-weight:900;line-height:1.42;letter-spacing:-.045em;text-wrap:balance}
 h1 span{position:relative;display:inline-block}
@@ -1003,31 +999,17 @@ h1 svg{position:absolute;bottom:-5%;right:-3%;width:105%;height:18%;color:var(--
  .lead{margin-top:16px}
 }
 @media(max-width:570px){
- .brand{font-size:22px;gap:4px}
- .brand svg{width:28px;height:28px}
- .mast{gap:3px;min-height:66px}
- .nav{gap:4px}
- .nav a{font-size:.8rem;padding:0 4px}
  .hero-bar .actions{flex:1 1 100%}
  .card .actions{gap:6px}
  .card .actions a{padding-inline:10px;flex:1 1 auto;font-size:.85rem;gap:5px}
  .chips{gap:6px}
  .chip{font-size:.8rem;padding:6px 10px}
 }
-@media(max-width:380px){.nav{width:100%;justify-content:space-between}.mast{border-bottom:1px solid var(--line)}}
 </style>
 </head>
 <body>
+${publicMast}
 <div class="wrap">
- <header class="mast">
-  <a class="brand" href="/" aria-label="کارچین، صفحه اصلی"><svg viewBox="0 0 44 44" fill="currentColor" aria-hidden="true">${karchinMark}</svg><span>کارچین</span></a>
-  <nav class="nav" aria-label="ناوبری اصلی">
-   <a href="/">جست‌وجو</a>
-   <a href="/mcp-guide">اتصال AI</a>
-   <a href="/pricing">تعرفه‌ها</a>
-   <button type="button" id="kc-theme" class="theme-btn" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم">پوسته: سیستم</button>
-  </nav>
- </header>
  <main>
   <section class="hero">
    <div>
@@ -1051,10 +1033,60 @@ h1 svg{position:absolute;bottom:-5%;right:-3%;width:105%;height:18%;color:var(--
  </main>
  <footer class="foot">
   <span>کارچین</span>
-  <div class="foot-links"><a href="/">جست‌وجو</a><span aria-hidden="true">·</span><a href="/mcp-guide">اتصال AI</a><span aria-hidden="true">·</span><a href="/pricing">تعرفه‌ها</a></div>
+  <div class="foot-links"><a href="/">جست‌وجو</a><span aria-hidden="true">·</span><a href="/mcp-guide">راهنمای MCP</a><span aria-hidden="true">·</span><a href="/pricing">تعرفه‌ها</a></div>
  </footer>
 </div>
-<script>(function(){var k='kc-theme-v1',b=document.getElementById('kc-theme'),m=['system','dark','light'],mc=document.querySelector('meta[name="theme-color"]');function apply(t){cur=m.indexOf(t)>=0?t:'system';if(cur==='system')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=cur;var dk=cur==='dark'||(cur==='system'&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(mc)mc.content=dk?'#151513':'#F8F7F2';if(b){var lbl=cur==='dark'?'تیره':cur==='light'?'روشن':'سیستم';b.textContent='پوسته: '+lbl;b.setAttribute('aria-label','تغییر پوسته: '+lbl);b.title='تغییر پوسته: '+lbl;}}var cur='system';try{var s=localStorage.getItem(k);if(s==='dark'||s==='light')cur=s;}catch(e){}apply(cur);if(b)b.onclick=function(){apply(m[(m.indexOf(cur)+1)%m.length]);try{if(cur==='system')localStorage.removeItem(k);else localStorage.setItem(k,cur);}catch(e){}};try{window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){if(cur==='system')apply('system');});}catch(e){}})();</script>
+<script>(function(){
+  const mast = document.getElementById('kc-mast');
+  function syncHeaderScroll() { mast.classList.toggle('is-scrolled', window.scrollY > 8); }
+  syncHeaderScroll();
+  window.addEventListener('scroll', syncHeaderScroll, {passive:true});
+
+  const root = document.documentElement;
+  const themeKey = 'kc-theme-v1';
+  const themeCycle = ['system', 'dark', 'light'];
+  const themeLabels = { system: 'سیستم', dark: 'تیره', light: 'روشن' };
+  const themeIcons = {
+    system: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+    dark: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>',
+    light: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+  };
+  const themeBtn = document.getElementById('kc-theme');
+  let currentTheme = 'system';
+
+  function applyTheme(mode, save) {
+    currentTheme = themeCycle.includes(mode) ? mode : 'system';
+    if (currentTheme === 'system') delete root.dataset.theme;
+    else root.dataset.theme = currentTheme;
+    if (themeBtn) {
+      const label = themeLabels[currentTheme];
+      themeBtn.innerHTML = themeIcons[currentTheme];
+      themeBtn.setAttribute('aria-label', 'تغییر پوسته: ' + label);
+      themeBtn.title = 'تغییر پوسته: ' + label;
+    }
+    const darkActive = currentTheme === 'dark' || (currentTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = darkActive ? '#151513' : '#f8f7f2';
+    if (save) {
+      try {
+        if (currentTheme === 'system') localStorage.removeItem(themeKey);
+        else localStorage.setItem(themeKey, currentTheme);
+      } catch {}
+    }
+  }
+
+  try { applyTheme(localStorage.getItem(themeKey) || 'system', false); } catch { applyTheme('system', false); }
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      applyTheme(themeCycle[(themeCycle.indexOf(currentTheme) + 1) % themeCycle.length], true);
+    });
+  }
+  try {
+    window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (currentTheme === 'system') applyTheme('system', false);
+    });
+  } catch {}
+})();</script>
 </body>
 </html>`;
 }
@@ -1130,14 +1162,15 @@ async function handle(req,env,ctx){
   if(cache&&ctx&&!head&&feed.jobs?.length)ctx.waitUntil(cache.put(cKey,res.clone()).catch(()=>{}));
   return res;
  }
- if(pathname==='/'||pathname==='/api/jobs'){
+ const appRoute=pathname==='/'||/^\/(?:(?:results|saved|compare|history|review|share|connect)|job\/[A-Za-z0-9_-]{1,100})\/?$/.test(pathname);
+ if(appRoute||pathname==='/api/jobs'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
-  if(pathname==='/'){
+  if(appRoute){
    const licensed=env.KC_LINKEDIN_APPROVAL==='licensed-ir-v1'&&env.KC_LINKEDIN_PROVIDER&&env.KC_LINKEDIN_KEY&&typeof env.KC_LINKEDIN_SERVICE?.fetch==='function'&&typeof env.KC_LINKEDIN_LIMIT?.limit==='function';
    const semantic=corpusAvailable(env);
    let page=licensed?APP.replace('<html ', '<html data-kc-linkedin="enabled" '):APP;
    if(semantic)page=page.replace('<html ', '<html data-kc-semantic="enabled" data-kc-discover="enabled" ');
-   return respond(head?null:page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':'index, follow'})
+   return respond(head?null:page,200,{'Cache-Control':'private, no-store, max-age=0','X-Robots-Tag':pathname==='/'?'index, follow':'noindex, follow'})
   }
   const isCompact=reqUrl.searchParams.get('compact')==='1';
   const cache=typeof caches==='undefined'?null:caches.default;
