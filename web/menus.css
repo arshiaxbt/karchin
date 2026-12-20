@@ -1,0 +1,54 @@
+/* Native closed fields, with a matching top-layer paper menu. */
+#karchin select[aria-expanded=true]{
+ border-color:var(--hot);box-shadow:0 0 0 3px var(--accent-soft)
+}
+#karchin #kc-choice-menu{
+ position:fixed;inset:auto;margin:0;padding:6px;max-width:none;min-height:0;
+ background:var(--surface);color:var(--ink);border:1px solid var(--edge);
+ border-radius:15px;overflow:hidden;text-align:start;
+ box-shadow:0 17px 38px -13px rgb(26 22 17 / .24),0 2px 6px rgb(26 22 17 / .07);
+ font:550 14px/1.55 var(--font-ui);transform-origin:top right
+}
+#karchin #kc-choice-menu[data-side=above]{transform-origin:bottom right}
+#karchin #kc-choice-menu:popover-open{display:flex;flex-direction:column}
+#karchin #kc-choice-menu .kc-choice-search{
+ display:flex;align-items:center;gap:8px;flex-shrink:0;
+ padding-inline:12px;background:var(--bg);border:1px solid var(--edge);
+ border-radius:10px;color:var(--ink-2);margin-bottom:5px
+}
+#karchin #kc-choice-menu .kc-choice-search:focus-within{border-color:var(--accent)}
+#karchin #kc-choice-menu svg{flex:none;width:18px;height:18px}
+#karchin #kc-choice-query{
+ padding:0;min-width:0;width:100%;min-height:42px;border:0;background:none;color:var(--ink);
+ font-size:16px;box-shadow:none;outline:0;caret-color:var(--accent)
+}
+#karchin #kc-choice-list{
+ position:relative;min-height:0;overflow:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;scrollbar-color:var(--edge) transparent;outline:none;
+}
+#karchin #kc-choice-list [role=option]{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+ min-height:44px;padding:8px 13px;border-radius:9px;cursor:pointer;user-select:none
+}
+#karchin #kc-choice-list [data-current]{background:var(--tint)}
+#karchin #kc-choice-list [aria-selected=true]{
+ background:var(--selected);color:var(--accent-soft-ink);font-weight:780
+}
+#karchin #kc-choice-list [aria-selected=true]::after{
+ content:"";flex:none;width:11px;height:6px;border:solid var(--accent);
+ border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)
+}
+#karchin #kc-choice-list:focus-visible [data-current],
+#karchin #kc-choice-menu:has(input:focus-visible) [data-current]{
+ box-shadow:inset 0 0 0 1.5px var(--accent)
+}
+#karchin #kc-choice-menu .kc-choice-empty{
+ color:var(--ink-2);padding:16px 8px;text-align:center
+}
+@media(hover:hover){
+ #karchin #kc-choice-list [role=option]:hover{background:var(--accent-soft);color:var(--accent-soft-ink)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #karchin #kc-choice-menu:popover-open{animation:kc-unfold .14s cubic-bezier(.2,.8,.2,1)}
+ @keyframes kc-unfold{from{opacity:0;transform:scale(.986)}to{opacity:1;transform:scale(1)}}
+}

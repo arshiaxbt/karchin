@@ -1,0 +1,46 @@
+/* Brief first, evidence on demand. */
+#karchin #kc-roast-modal{width:min(640px,calc(100vw - 24px))}
+#karchin #kc-roast-modal .kc-dlg-body{gap:12px}
+#karchin #kc-roast-target-label{min-width:0;overflow-wrap:anywhere;flex:1 1 170px}
+#karchin .cv-report{min-width:0;overflow-wrap:anywhere;line-height:1.75}
+#karchin .cv-top{display:flex;gap:15px;align-items:center;padding:15px;background:var(--tint);border-radius:16px}
+#karchin .cv-top span,#karchin .cv-report p,#karchin .cv-row span{color:var(--ink-2);font-size:14px}
+#karchin .cv-top h3{font-size:18px;line-height:1.65;margin:0;font-weight:800;letter-spacing:-.02em}
+#karchin .cv-ring{position:relative;display:grid;place-items:center;flex:none;width:66px;aspect-ratio:1}
+#karchin .cv-ring strong{position:absolute;font-size:23px;font-weight:900}
+#karchin .cv-tips{display:grid;gap:13px;margin:18px 0;padding:0;list-style:none}
+#karchin .cv-tips li{display:flex;align-items:flex-start;gap:12px}
+#karchin .cv-tips li>span{display:grid;place-items:center;border:1px solid var(--edge);border-radius:50%;width:26px;height:26px;flex:none;font-size:14px;font-weight:700}
+#karchin .cv-tips strong{font-size:16px;font-weight:800}
+#karchin .cv-report p{line-height:1.8;margin:2px 0 0}
+#karchin .cv-fold{border-block-start:1px solid var(--edge);padding:0;margin:0}
+#karchin .cv-fold summary{display:flex;align-items:center;justify-content:space-between;font-size:15px;cursor:pointer;font-weight:700;min-height:48px;list-style:none}
+#karchin .cv-fold summary::-webkit-details-marker{display:none}
+#karchin .cv-fold summary::after{content:"";width:8px;height:8px;border:solid var(--ink-2);border-width:0 0 1.6px 1.6px;transform:rotate(-45deg);margin:0 6px}
+#karchin .cv-fold[open] summary::after{transform:rotate(135deg)}
+#karchin .cv-fold[open]{padding-bottom:14px}
+#karchin .cv-row{display:flex;justify-content:space-between;align-items:baseline;gap:14px;font-size:14px;padding-block:5px}
+#karchin .cv-row span{flex:none;max-width:45%}
+#karchin .cv-row bdi{font-weight:600;white-space:pre-line}
+#karchin .cv-fold .kc-roast-ba-box{display:grid;gap:8px;padding:14px}
+#karchin .cv-fold blockquote{margin:0;font-size:15px}
+#karchin .cv-fold label{font-size:14px;font-weight:700}
+#karchin .cv-fold textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400}
+#karchin .cv-fold button{justify-self:start}
+#karchin [data-roast-copy-status]{color:var(--ink-2);font-size:14px}
+@media(max-width:600px){
+ #karchin .cv-top{gap:10px;padding:12px}
+ #karchin .cv-ring{width:53px}
+ #karchin .cv-top h3,#karchin .cv-tips strong{font-size:15px}
+ #karchin .cv-tips{gap:12px;margin:15px 0}
+ #karchin .cv-tips li{gap:9px}
+}
+@media(max-width:959px){
+ #karchin .kc-ribbon-controls #kc-include-remote-unknown-wrap{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:no-preference){
+ #karchin .folio-slip{animation:kc-file-slip .55s var(--ease-enter) both}
+ #karchin .folio-tick{stroke-dasharray:30;animation:kc-file-tick .34s .4s ease-out both}
+}
+@keyframes kc-file-slip{from{transform:translate(6px,-16px) rotate(4deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes kc-file-tick{from{stroke-dashoffset:30}to{stroke-dashoffset:0}}

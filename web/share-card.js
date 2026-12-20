@@ -457,26 +457,16 @@ function drawEmblem(ctx, x, y, size, palette) {
   ctx.translate(x, y);
   ctx.scale(size / 44, size / 44);
 
-  // Match the K and orange dot in the site masthead.
-  ctx.beginPath();
-  ctx.moveTo(3, 3);
-  ctx.lineTo(13, 3);
-  ctx.lineTo(13, 18);
-  ctx.lineTo(28, 3);
-  ctx.lineTo(41, 3);
-  ctx.lineTo(22, 22);
-  ctx.lineTo(41, 41);
-  ctx.lineTo(27, 41);
-  ctx.lineTo(13, 27);
-  ctx.lineTo(13, 41);
-  ctx.lineTo(3, 41);
-  ctx.closePath();
-  ctx.fillStyle = palette.ink;
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(35, 22, 5.4, 0, Math.PI * 2);
-  ctx.fillStyle = HOT;
-  ctx.fill();
+  // The K stem and the separate check in the masthead.
+  function polygon(fill, points) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+  polygon(palette.ink, [[4,4],[14,4],[14,15],[40,41],[26,41],[14,29],[14,41],[4,41]]);
+  polygon(HOT, [[16,11],[22,5],[27,10],[36,1],[42,7],[27,22]]);
   ctx.restore();
 }
 

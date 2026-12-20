@@ -548,7 +548,7 @@ async function readFeed(env,path){
 }
 const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':publicRead?'public, max-age=60, s-maxage=120':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
 const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",'Referrer-Policy':'same-origin'};
-const karchinMark='<path d="M3 3h10v15L28 3h13L22 22l19 19H27L13 27v14H3z"/><circle cx="35" cy="22" r="5.4" fill="#ff5727"/>';
+const karchinMark='<path d="M4 4h10v11l26 26H26L14 29v12H4Z"/><path fill="#ff5727" d="M16 11l6-6 5 5 9-9 6 6-15 15Z"/>';
 const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="#1B1B18"><rect width="44" height="44" rx="7" fill="#F8F7F2"/>'+karchinMark+'</svg>';
 /* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
@@ -804,7 +804,10 @@ function kcMcpGuideMarkdown(origin){
 claude mcp add --transport http karchin ${mcpUrl}
 \`\`\`
 
-### Manual JSON Config (Claude Desktop / Windsurf / Zed / ChatGPT)
+### ChatGPT
+On the web, choose Plugins → + → Add custom MCP server and paste the server URL if your plan and workspace allow it.
+
+### Manual config for clients accepting mcpServers and url
 \`\`\`json
 {
   "mcpServers": {

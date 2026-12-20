@@ -11,1339 +11,127 @@
 <link rel="preload" href="/assets/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
 <script>(()=>{try{const t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch{}})();</script>
 <style>
-*, *::before, *::after { box-sizing: border-box; }
-[hidden] { display: none !important; }
-
-body {
-  margin: 0;
-  background-color: var(--bg);
-  color: var(--ink);
-  font: 400 var(--text-body)/1.68 var(--font-ui);
-  overflow-wrap: anywhere;
-  -webkit-font-smoothing: antialiased;
-}
-
-.kc-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
-}
-
-#karchin {
-  position: relative;
-  min-height: 100vh;
-  background: transparent;
-  color: var(--ink);
-  display: flex;
-  flex-direction: column;
-  overflow-x: clip;
-  isolation: isolate;
-}
-
-
-
-:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-  scroll-margin-top: 84px;
-}
-
-button, a, summary {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.num { font-variant-numeric: tabular-nums; }
-
-#karchin .endpoint-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px;
-  border-radius: var(--r-md);
-  background-color: var(--surface-2);
-  border: 1.5px solid var(--sheet-border);
-  margin-top: 4px;
-}
-
-#karchin .endpoint-tag {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 800;
-  padding: 5px 9px;
-  border-radius: var(--r-xs);
-  background-color: var(--code-bg);
-  color: var(--code-fg);
-  direction: ltr;
-  unicode-bidi: isolate;
-  flex-shrink: 0;
-}
-
-#karchin .endpoint-url {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding: 8px 10px;
-  direction: ltr;
-  unicode-bidi: isolate;
-  text-align: left;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  font-weight: 700;
-  color: var(--ink);
-  overflow-x: auto;
-  white-space: nowrap;
-  user-select: all;
-}
-
-/* ==========================================================================
-   BESPOKE SVG MCP PROTOCOL PACKET CINEMA (#mcp-motion-stage)
-   ========================================================================== */
-#karchin .cinema-box {
-  background-color: var(--surface-2);
-  border: 1.5px solid var(--sheet-border);
-  border-radius: var(--r-lg);
-  overflow: hidden;
-}
-
-#karchin .cinema-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 16px;
-  background-color: var(--surface);
-  border-bottom: 1px solid var(--line);
-}
-
-#karchin .cinema-title-group {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-#karchin .cinema-title {
-  margin: 0;
-  font-size: 0.94rem;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-#karchin .client-rail {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-#karchin .client-tab {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 12px;
-  border-radius: var(--r-sm);
-  border: 1px solid var(--line);
-  background-color: var(--surface-2);
-  color: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  direction: ltr;
-  unicode-bidi: isolate;
-  transition: transform var(--dur-quick) var(--ease-enter);
-}
-
-#karchin .client-tab:hover {
-  background-color: var(--surface);
-  color: var(--ink);
-  border-color: var(--sheet-border);
-}
-
-#karchin .client-tab[aria-pressed="true"] {
-  background-color: var(--brand-fill);
-  color: var(--brand-fg);
-  border-color: var(--brand-fill);
-}
-
-#karchin #mcp-motion-stage {
-  position: relative;
-  padding: 12px 14px 8px;
-  background-color: var(--surface-2);
-}
-
-#karchin .mcp-schematic-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-  overflow: visible;
-}
-
-#karchin .mcp-conduit-base {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 1.5;
-  stroke-dasharray: 4 4;
-}
-
-#karchin .mcp-conduit-flow {
-  fill: none;
-  stroke: var(--brand);
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-dasharray: 18 82;
-  stroke-dashoffset: 100;
-  opacity: 0.34;
-  animation: kcConduitPulse 3.2s var(--ease-vector) infinite;
-}
-
-#karchin .mcp-conduit-flow.flow-b { animation-delay: -1.1s; }
-#karchin .mcp-conduit-flow.flow-c { animation-delay: -2.2s; }
-
-/* Active highlighted conduit in Signal Cobalt */
-#karchin #mcp-motion-stage[data-active-client="claude"] .conduit-claude .mcp-conduit-base,
-#karchin #mcp-motion-stage[data-active-client="chatgpt"] .conduit-chatgpt .mcp-conduit-base,
-#karchin #mcp-motion-stage[data-active-client="cursor"] .conduit-cursor .mcp-conduit-base,
-#karchin #mcp-motion-stage[data-active-client="vscode"] .conduit-vscode .mcp-conduit-base,
-#karchin #mcp-motion-stage[data-active-client="gemini"] .conduit-gemini .mcp-conduit-base {
-  stroke: var(--brand);
-  stroke-width: 2.35;
-  stroke-dasharray: none;
-}
-
-#karchin #mcp-motion-stage[data-active-client="claude"] .conduit-claude .mcp-conduit-flow,
-#karchin #mcp-motion-stage[data-active-client="chatgpt"] .conduit-chatgpt .mcp-conduit-flow,
-#karchin #mcp-motion-stage[data-active-client="cursor"] .conduit-cursor .mcp-conduit-flow,
-#karchin #mcp-motion-stage[data-active-client="vscode"] .conduit-vscode .mcp-conduit-flow,
-#karchin #mcp-motion-stage[data-active-client="gemini"] .conduit-gemini .mcp-conduit-flow {
-  opacity: 1;
-  stroke-width: 3;
-}
-
-#karchin .mcp-node-box {
-  fill: var(--surface);
-  stroke: var(--line);
-  stroke-width: 1.4;
-  transition: stroke var(--dur-quick) var(--ease-standard), fill var(--dur-quick) var(--ease-standard);
-}
-
-#karchin .mcp-node-port {
-  fill: var(--surface);
-  stroke: var(--line-input);
-  stroke-width: 1.6;
-}
-
-#karchin #mcp-motion-stage[data-active-client="claude"] .node-claude .mcp-node-box,
-#karchin #mcp-motion-stage[data-active-client="chatgpt"] .node-chatgpt .mcp-node-box,
-#karchin #mcp-motion-stage[data-active-client="cursor"] .node-cursor .mcp-node-box,
-#karchin #mcp-motion-stage[data-active-client="vscode"] .node-vscode .mcp-node-box,
-#karchin #mcp-motion-stage[data-active-client="gemini"] .node-gemini .mcp-node-box {
-  stroke: var(--brand);
-  stroke-width: 2.2;
-  fill: var(--brand-soft);
-}
-
-#karchin #mcp-motion-stage[data-active-client="claude"] .node-claude .mcp-node-port,
-#karchin #mcp-motion-stage[data-active-client="chatgpt"] .node-chatgpt .mcp-node-port,
-#karchin #mcp-motion-stage[data-active-client="cursor"] .node-cursor .mcp-node-port,
-#karchin #mcp-motion-stage[data-active-client="vscode"] .node-vscode .mcp-node-port,
-#karchin #mcp-motion-stage[data-active-client="gemini"] .node-gemini .mcp-node-port {
-  fill: var(--brand);
-  stroke: var(--brand);
-}
-
-#karchin .mcp-node-label {
-  fill: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 11.5px;
-  font-weight: 800;
-}
-
-#karchin .mcp-node-tag {
-  fill: var(--muted);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 700;
-}
-
-#karchin .mcp-hub-shadow {
-  fill: var(--sheet-border);
-}
-
-#karchin .mcp-hub-box {
-  fill: var(--surface);
-  stroke: var(--sheet-border);
-  stroke-width: 1.8;
-}
-
-#karchin .mcp-hub-title {
-  fill: var(--ink);
-  font-family: var(--font-ui);
-  font-size: 13px;
-  font-weight: 900;
-}
-
-#karchin .mcp-hub-proto {
-  fill: var(--brand);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 800;
-}
-
-#karchin .mcp-tool-slot {
-  fill: var(--surface-2);
-  stroke: var(--line);
-  stroke-width: 1.1;
-}
-
-#karchin .mcp-tool-name {
-  fill: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 700;
-}
-
-#karchin .mcp-tool-ro {
-  fill: var(--match-ink);
-  font-family: var(--font-ui);
-  font-size: 9.5px;
-  font-weight: 800;
-}
-
-#karchin .mcp-tool-ro-bg {
-  fill: var(--match-bg);
-}
-
-/* Traveling JSON-RPC Read-Only Tool Call Packets */
-#karchin .mcp-packet {
-  offset-rotate: 0deg;
-  offset-distance: 50%;
-  will-change: offset-distance, opacity;
-}
-
-#karchin .mcp-packet-primary {
-  offset-path: path('M 186 105 C 330 105, 400 105, 530 105');
-  animation: kcPacketTravel 2.7s var(--ease-vector) infinite;
-}
-
-#karchin #mcp-motion-stage[data-active-client="claude"] .mcp-packet-primary {
-  offset-path: path('M 186 27 C 325 27, 395 58, 530 58');
-}
-#karchin #mcp-motion-stage[data-active-client="chatgpt"] .mcp-packet-primary {
-  offset-path: path('M 186 66 C 320 66, 400 81, 530 81');
-}
-#karchin #mcp-motion-stage[data-active-client="cursor"] .mcp-packet-primary {
-  offset-path: path('M 186 105 C 330 105, 400 105, 530 105');
-}
-#karchin #mcp-motion-stage[data-active-client="vscode"] .mcp-packet-primary {
-  offset-path: path('M 186 144 C 320 144, 400 129, 530 129');
-}
-#karchin #mcp-motion-stage[data-active-client="gemini"] .mcp-packet-primary {
-  offset-path: path('M 186 183 C 325 183, 395 152, 530 152');
-}
-
-#karchin .mcp-packet-secondary {
-  offset-path: path('M 186 27 C 325 27, 395 58, 530 58');
-  offset-distance: 30%;
-  animation: kcPacketTravel 3.4s var(--ease-vector) -1.3s infinite;
-}
-
-#karchin .mcp-packet-tertiary {
-  offset-path: path('M 186 183 C 325 183, 395 152, 530 152');
-  offset-distance: 72%;
-  animation: kcPacketTravel 3.8s var(--ease-vector) -2.4s infinite;
-}
-
-#karchin .mcp-pkt-halo {
-  fill: var(--packet-glow);
-}
-
-#karchin .mcp-pkt-pill {
-  fill: var(--code-bg);
-  stroke: var(--brand);
-  stroke-width: 1.5;
-}
-
-#karchin .mcp-pkt-text {
-  fill: var(--code-fg);
-  font-family: var(--font-mono);
-  font-size: 9.5px;
-  font-weight: 800;
-}
-
-#karchin .mcp-pkt-dot {
-  fill: var(--hot);
-}
-
-@keyframes kcConduitPulse {
-  0% { stroke-dashoffset: 100; }
-  100% { stroke-dashoffset: 0; }
-}
-
-@keyframes kcPacketTravel {
-  0% { offset-distance: 6%; opacity: 0; }
-  12% { opacity: 1; }
-  88% { opacity: 1; }
-  100% { offset-distance: 94%; opacity: 0; }
-}
-
-/* Synchronized 1-Click Active Setup Dock */
-#karchin .setup-dock {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-  background-color: var(--surface);
-  border-top: 1.5px solid var(--line);
-}
-
-#karchin .setup-dock-info {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-  flex: 1 1 260px;
-}
-
-#karchin .setup-dock-title {
-  font-size: var(--text-sm);
-  font-weight: 800;
-  color: var(--ink);
-}
-
-#karchin .setup-dock-hint {
-  font-size: 0.78rem;
-  color: var(--muted);
-}
-
-#karchin .setup-dock-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-/* Privacy Guardrail Callout */
-#karchin .privacy-strip {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border-radius: var(--r-md);
-  background-color: var(--match-bg);
-  color: var(--match-ink);
-  border: 1.5px solid currentColor;
-  font-size: var(--text-sm);
-  line-height: 1.65;
-}
-
-#karchin .privacy-strip svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-#karchin .privacy-strip strong {
-  font-weight: 800;
-}
-
-/* 5 AI Assistant Architectural Grid */
-#karchin .section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-#karchin .section-head h2 {
-  margin: 0;
-  font-size: 1.08rem;
-  font-weight: 900;
-  letter-spacing: -0.02em;
-  color: var(--ink);
-}
-
-#karchin .mcp-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
-}
-
-#karchin .kc-mcp-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 18px;
-  border-radius: var(--r-md);
-  background-color: var(--surface);
-  border: 1.5px solid var(--line);
-  transition: border-color var(--dur-quick) var(--ease-standard), box-shadow var(--dur-quick) var(--ease-standard), transform var(--dur-quick) var(--ease-enter);
-}
-
-#karchin .kc-mcp-tile:hover {
-  border-color: var(--sheet-border);
-  box-shadow: var(--shadow-hard-sm);
-}
-
-#karchin .kc-mcp-tile.is-selected {
-  border-color: var(--brand);
-  box-shadow: var(--shadow-hard-accent);
-  background-color: var(--surface);
-}
-
-#karchin .kc-mcp-tile.tile-wide {
-  grid-column: span 2;
-}
-
-#karchin .tile-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-#karchin .brand-badge {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-sm);
-  display: inline-grid;
-  place-items: center;
-  background-color: var(--surface-2);
-  border: 1.5px solid var(--line);
-  color: var(--ink);
-  flex-shrink: 0;
-}
-
-#karchin .kc-mcp-tile.is-selected .brand-badge {
-  border-color: var(--brand);
-  background-color: var(--brand-soft);
-}
-
-#karchin .kc-brand-ic,
-#karchin .kc-gemini-mark {
-  width: 24px;
-  height: 24px;
-  display: block;
-}
-
-#karchin .tile-meta {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-#karchin .tile-title {
-  display: block;
-  font-size: var(--text-heading);
-  font-weight: 800;
-  color: var(--ink);
-  line-height: 1.3;
-  text-align: start;
-}
-
-#karchin .tile-sub {
-  display: block;
-  font-size: var(--text-sm);
-  color: var(--muted);
-  margin-top: 2px;
-}
-
-#karchin .gemini-cmd-box {
-  padding: 7px 10px;
-  border-radius: var(--r-xs);
-  background-color: var(--code-bg);
-  color: var(--code-fg);
-  font-family: var(--font-mono);
-  font-size: 0.77rem;
-  direction: ltr;
-  unicode-bidi: isolate;
-  text-align: left;
-  overflow-x: auto;
-  white-space: nowrap;
-  user-select: all;
-}
-
-#karchin .tile-actions {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-/* Buttons & Animated Checkmark Copy Feedback */
-#karchin .btn-primary,
-#karchin .btn-secondary,
-#karchin .btn-ghost {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 44px;
-  padding: 0 15px;
-  border-radius: var(--r-sm);
-  font-size: var(--text-sm);
-  font-weight: 800;
-  text-decoration: none;
-  border: 1.5px solid transparent;
-  transition: transform var(--dur-quick) var(--ease-enter);
-}
-
-#karchin .btn-primary {
-  flex: 1 1 auto;
-  background-color: var(--brand-fill);
-  color: var(--brand-fg);
-  border-color: var(--brand-fill);
-}
-
-#karchin .btn-primary:hover {
-  background-color: var(--brand-fill-hover);
-  border-color: var(--brand-fill-hover);
-}
-
-#karchin .btn-secondary {
-  background-color: var(--brand-soft);
-  color: var(--brand-soft-ink);
-  border-color: var(--brand);
-}
-
-#karchin .btn-secondary:hover {
-  background-color: var(--brand-soft-hover);
-}
-
-#karchin .btn-ghost {
-  background-color: var(--surface);
-  color: var(--ink);
-  border-color: var(--sheet-border);
-}
-
-#karchin .btn-ghost:hover {
-  background-color: var(--surface-2);
-}
-
-#karchin .btn-compact {
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-#karchin .is-copied {
-  background-color: var(--match-bg) !important;
-  color: var(--match-ink) !important;
-  border-color: var(--match-ink) !important;
-}
-
-#karchin .copy-check-svg {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-  stroke-dasharray: 24;
-  stroke-dashoffset: 0;
-  animation: kcCheckDraw 240ms var(--ease-enter);
-}
-
-@keyframes kcCheckDraw {
-  from { stroke-dashoffset: 24; transform: scale(0.82); }
-  to { stroke-dashoffset: 0; transform: scale(1); }
-}
-
-#karchin .btn-primary:disabled,
-#karchin .btn-secondary:disabled,
-#karchin .btn-ghost:disabled {
-  opacity: 0.58;
-  cursor: wait;
-}
-
-#karchin .minor-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 44px;
-  padding-inline: 10px;
-  font-size: var(--text-sm);
-  font-weight: 800;
-  color: var(--brand);
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-#karchin .minor-link:hover {
-  text-decoration: underline;
-  color: var(--brand-hover);
-}
-
-/* Horizontal Claude Code CLI Bar */
-#karchin .cli-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background-color: var(--code-bg);
-  color: var(--code-fg);
-  border: 1.5px solid var(--sheet-border);
-}
-
-#karchin .cli-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-  font-size: var(--text-sm);
-  font-weight: 800;
-  color: var(--code-fg);
-}
-
-#karchin .cli-badge .kc-brand-ic {
-  width: 20px;
-  height: 20px;
-}
-
-#karchin .cli-bar code {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow-x: auto;
-  white-space: nowrap;
-  direction: ltr;
-  unicode-bidi: isolate;
-  text-align: left;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  color: var(--code-fg);
-  user-select: all;
-}
-
-#karchin .btn-cli-copy {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 14px;
-  border-radius: var(--r-sm);
-  border: 1.5px solid var(--brand-fill);
-  background-color: var(--brand-fill);
-  color: var(--brand-fg);
-  font-size: var(--text-sm);
-  font-weight: 800;
-  flex-shrink: 0;
-  transition: transform var(--dur-quick) var(--ease-enter);
-}
-
-#karchin .btn-cli-copy:hover {
-  background-color: var(--brand-fill-hover);
-  border-color: var(--brand-fill-hover);
-}
-
-/* Live MCP Developer Console Card */
-#karchin .console-card {
-  background-color: var(--surface-2);
-  border: 1.5px solid var(--sheet-border);
-  border-radius: var(--r-md);
-  overflow: hidden;
-}
-
-#karchin .console-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 12px 16px;
-  background-color: var(--surface);
-  border-bottom: 1px solid var(--line);
-}
-
-#karchin .console-meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-#karchin .console-title {
-  font-size: var(--text-sm);
-  font-weight: 800;
-  color: var(--ink);
-}
-
-#karchin .method-tag {
-  direction: ltr;
-  unicode-bidi: isolate;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: var(--r-xs);
-  background-color: var(--brand-soft);
-  color: var(--brand-soft-ink);
-  border: 1px solid var(--brand);
-}
-
-#karchin .console-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-#karchin .console-actions .btn-ghost,
-#karchin .console-actions .btn-secondary {
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 0.8rem;
-}
-
-#karchin .console-actions code {
-  font-family: var(--font-mono);
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-
-#karchin .console-body {
-  padding: 14px 16px;
-  display: grid;
-  gap: 12px;
-}
-
-#karchin .console-status-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-#karchin .status-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 11px;
-  border-radius: var(--r-pill);
-  font-size: var(--text-sm);
-  font-weight: 800;
-}
-
-#karchin .status-pill.ok {
-  background-color: var(--ok-bg);
-  color: var(--ok);
-}
-
-#karchin .status-pill.err {
-  background-color: var(--err-bg);
-  color: var(--err);
-}
-
-#karchin .status-pill.pending {
-  background-color: var(--brand-soft);
-  color: var(--brand-soft-ink);
-}
-
-#karchin .tool-chips {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  direction: ltr;
-}
-
-#karchin .tool-chip {
-  padding: 3px 9px;
-  border-radius: var(--r-xs);
-  background-color: var(--surface);
-  border: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--ink);
-}
-
-#karchin .console-pre {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--r-sm);
-  background-color: var(--code-bg);
-  color: var(--code-fg);
-  direction: ltr;
-  unicode-bidi: isolate;
-  text-align: left;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  line-height: 1.55;
-  overflow-x: auto;
-  max-height: 220px;
-}
-
-/* Collapsible Manual JSON */
-#karchin details.panel {
-  background-color: var(--surface-2);
-  border: 1.5px solid var(--line);
-  border-radius: var(--r-md);
-  padding: 2px 16px;
-}
-
-#karchin details.panel[open] {
-  border-color: var(--sheet-border);
-}
-
-#karchin details.panel summary {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: var(--text-sm);
-  font-weight: 800;
-  color: var(--ink);
-  list-style: none;
-  padding: 6px 0;
-}
-
-#karchin details.panel summary::-webkit-details-marker { display: none; }
-
-#karchin details.panel summary::after {
-  content: "+";
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: var(--brand);
-  flex-shrink: 0;
-}
-
-#karchin details.panel[open] summary::after { content: "−"; }
-
-#karchin .panel-body {
-  padding: 12px 0 14px;
-  border-top: 1px solid var(--line);
-  display: grid;
-  gap: 10px;
-}
-
-#karchin .json-box {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--r-sm);
-  background-color: var(--code-bg);
-  color: var(--code-fg);
-  direction: ltr;
-  unicode-bidi: isolate;
-  text-align: left;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  line-height: 1.55;
-  overflow-x: auto;
-  user-select: all;
-}
-
-/* Minimal 1-Line Footer */
-#karchin .kc-foot {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 12px clamp(14px, 3vw, 24px) 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  font-size: var(--text-sm);
-  color: var(--muted);
-}
-
-#karchin .kc-foot a {
-  color: var(--muted);
-  text-decoration: none;
-  font-weight: 700;
-  min-height: 44px;
-  min-width: 44px;
-  padding-inline: 6px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-#karchin .kc-foot a:hover {
-  color: var(--brand);
-  text-decoration: underline;
-}
-
-#karchin .kc-foot .dot {
-  color: var(--line-input);
-  user-select: none;
-}
-
-/* Toast */
-#karchin .kc-toast {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 60;
-  padding: 9px 16px;
-  border-radius: var(--r-pill);
-  background-color: var(--ink);
-  color: var(--bg);
-  font-size: var(--text-sm);
-  font-weight: 800;
-  border: 1.5px solid var(--brand);
-  max-width: calc(100vw - 24px);
-  text-align: center;
-}
-
-@media (max-width: 780px) {
-  #karchin .mcp-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  #karchin .kc-mcp-tile.tile-wide {
-    grid-column: 1 / -1;
-  }
-}
-
-@media (max-width: 600px) {
-  #karchin .mcp-grid { grid-template-columns: 1fr; }
-  #karchin .kc-mcp-tile { padding: 16px; }
-  #karchin .endpoint-bar { flex-wrap: wrap; }
-  #karchin .endpoint-bar .btn-compact { width: 100%; min-height: 44px; }
-  #karchin .cli-bar { flex-wrap: wrap; }
-  #karchin .cli-bar code { flex-basis: 100%; order: 3; }
-  #karchin .btn-cli-copy { margin-inline-start: auto; }
-  #karchin .setup-dock-actions { width: 100%; }
-  #karchin .setup-dock-actions .btn-primary,
-  #karchin .setup-dock-actions .btn-secondary { flex: 1 1 auto; }
-}
-
-@media (max-width: 420px) {
-  #karchin { overflow-x: clip; }
-  #karchin .client-tab { padding: 0 8px; font-size: 0.72rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #karchin *, #karchin *::before, #karchin *::after {
-    animation: none !important;
-    transition: none !important;
-    scroll-behavior: auto !important;
-  }
-  #karchin .mcp-packet-primary { offset-distance: 50% !important; opacity: 1 !important; }
-  #karchin .mcp-packet-secondary { offset-distance: 32% !important; opacity: 1 !important; }
-  #karchin .mcp-packet-tertiary { offset-distance: 68% !important; opacity: 1 !important; }
-}
-
 /* KARCHIN_FOLIO_PAGES */
-
-/* Make the connection address a single copyable line on desktop. */
-#karchin .endpoint-bar {
-  grid-column:1/-1; margin-top:14px; padding:8px 14px;
-  border:1px solid var(--line); background:var(--surface); gap:12px; box-shadow:var(--shadow-xs)
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--bg);font:400 1rem/1.72 var(--font-ui);overflow-wrap:anywhere;-webkit-font-smoothing:antialiased}
+#karchin{display:flex;flex-direction:column;min-height:100svh}
+button,a,summary{font:inherit;color:inherit;cursor:pointer}
+button{border:none;background:none;padding:0}
+a{text-underline-offset:4px}
+:is(button,a,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#main{width:min(854px,calc(100% - var(--gutter)*2));margin:0 auto;padding:clamp(20px,4vw,48px) 0}
+.intro{display:flex;align-items:center;gap:16px}
+.intro svg{width:clamp(54px,7vw,74px);flex:none}
+#main h1{font-size:clamp(1.7rem,4vw,2.9rem);line-height:1.35;letter-spacing:-.04em}
+p{margin:0}
+.intro p,.hint,.kc-foot{color:var(--muted)}
+.intro p{font-size:clamp(.875rem,1.5vw,1.03rem);margin-top:5px}
+.client-rail{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:26px 0 0}
+.client-tab{display:flex;gap:8px;align-items:center;justify-content:center;min-height:64px;position:relative;font-size:.95rem;font-weight:700;line-height:1.3;border-radius:10px 10px 0 0;padding:8px 0}
+.client-tab svg{flex:none}
+.client-tab:hover{background:var(--surface-2)}
+.client-tab::after{position:absolute;content:"";height:3px;inset:auto 10% -1px;background:var(--hot);border-radius:3px;transform:scaleX(0)}
+.client-tab[aria-pressed=true]::after{transform:scaleX(1)}
+.client-tab[aria-pressed=true]{color:var(--ink);font-weight:850}
+.paper{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:clamp(16px,3vw,26px);box-shadow:var(--shadow-xs)}
+.endpoint-bar,.actions,.console-head,.kc-foot,.console-status-row,.tool-chips{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.endpoint-bar{justify-content:space-between;border-bottom:1px dashed var(--line);padding-bottom:18px;margin-bottom:18px}
+#main h2{font-size:1.03rem;margin-bottom:2px}
+.endpoint-bar code,.snippet{font:500 clamp(.83rem,2vw,1rem)/1.7 var(--font-mono);overflow-wrap:anywhere;user-select:all;white-space:pre-wrap}
+.endpoint-bar code{display:block;color:var(--muted);max-width:100%}
+.actions{margin-top:14px}
+#main :is(.primary,.secondary,.plain){display:inline-flex;min-height:44px;align-items:center;justify-content:center;gap:7px;text-decoration:none;padding:8px 16px;font-weight:700;font-size:.91rem;border-radius:10px}
+.primary{background:var(--ink);color:var(--bg)}
+.primary:hover{background:var(--brand-fill-hover)}
+.secondary{background:var(--surface);border:1px solid var(--line)}
+.secondary:hover{border-color:var(--line-input);background:var(--surface-2)}
+#main .plain{padding:7px 4px;color:var(--muted)}
+#main .plain:hover{color:var(--accent)}
+#main button:disabled{opacity:.55;cursor:progress}
+.copy-check-svg{width:16px;height:16px}
+#main ol{padding:0;margin:0;list-style:none;display:grid;gap:8px;counter-reset:guide}
+#main ol li{counter-increment:guide;position:relative;padding-inline-start:34px}
+#main ol li::before{content:counter(guide,persian);position:absolute;inset-inline-start:0;top:.08em;background:var(--surface-2);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:.83rem;font-weight:800}
+#main ol bdi{font-weight:650}
+.snippet,.console-pre{display:block;margin:10px 0 0;border-radius:10px;padding:12px 14px;background:var(--surface-2);color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap}
+.hint{margin:14px 0 0;font-size:.86rem}
+.console-head{padding:13px 0;border-block:1px solid var(--line);margin-top:22px}
+.console-head>button:first-child{margin-inline-end:auto}
+.console-head summary{display:flex;align-items:center;font-weight:600;list-style:none;min-height:44px;gap:9px}
+.console-head summary::-webkit-details-marker{display:none}
+.console-head summary:after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 0 1.5px 1.5px;transform:translateY(-2px) rotate(-45deg)}
+.console-head details[open] summary:after{transform:rotate(135deg)}
+.console-head details[open]{width:100%}
+.console-head details .actions{margin-top:7px}
+#tester-output{margin-top:12px}
+.status-pill{font-weight:700}
+.status-pill.ok{color:var(--ok)}
+.status-pill.err{color:var(--err)}
+.tool-chips{direction:ltr}
+.tool-chip{font:500 .84rem/1.6 var(--font-mono);padding:3px 7px;background:var(--surface-2);border-radius:5px}
+.kc-foot{justify-content:center;font-size:.87rem;margin-top:auto;padding:16px}
+.kc-foot a{display:inline-flex;align-items:center;min-height:44px;padding-inline:8px;text-decoration:none}
+.kc-foot a:hover{color:var(--accent)}
+.kc-toast{position:fixed;inset:auto 50% 24px auto;transform:translateX(50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;box-shadow:var(--shadow-sm);pointer-events:none;max-width:90%;width:max-content}
+@media(max-width:850px){
+ .client-tab{flex-direction:column;font-size:.81rem;min-height:78px}
 }
-#karchin .endpoint-tag { background:none; color:var(--accent); font-size:.85rem }
-#karchin .endpoint-url {
-  white-space:normal; overflow-wrap:anywhere; overflow:visible; font-size:clamp(.86rem,1.5vw,1.06rem)
+@media(max-width:620px){
+ .client-rail{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:18px 0 10px}
+ .client-tab{flex-direction:row;gap:6px;min-height:46px;border-radius:10px;border:1px solid var(--line)}
+ .client-tab svg{width:18px;height:18px}
+ .client-tab[aria-pressed=true]{background:var(--surface);border-color:var(--hot)}
+ .client-tab:after{display:none}
+ .intro{gap:9px}
+ .paper{font-size:.92rem}
+ .endpoint-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;margin-bottom:14px;padding-bottom:14px}
+ .endpoint-bar>div{display:contents}
+ .endpoint-bar code{grid-area:2/1/3/3;font-size:.82rem}
+ #main .actions .primary{flex:auto}
+ #main :is(.secondary,.plain,.primary){font-size:.88rem;padding-inline:12px}
+ #main .console-head{gap:2px 10px;padding:8px 0;margin-top:12px}
+ #main .console-head :is(summary,button){font-size:.85rem;padding-inline:2px}
 }
-#karchin .cinema-box { border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow-sm) }
-#karchin .cinema-head,#karchin .setup-dock { padding:clamp(16px,2vw,24px); gap:18px }
-#karchin .cinema-title { font-size:1.05rem }
-#karchin .client-tab { background:transparent; border:1px solid transparent; font-size:.86rem }
-#karchin .client-tab:hover { background:var(--surface-2); color:var(--ink) }
-#karchin .client-tab[aria-pressed="true"] { background:var(--ink); color:var(--bg) }
-#karchin #mcp-motion-stage { background:var(--surface-2); padding:14px 0 }
-#karchin .mcp-schematic-svg { max-width:900px; margin:auto }
-#karchin .setup-dock-info { gap:5px }
-#karchin .setup-dock-title { font-size:1.12rem }
-#karchin .setup-dock-hint { font-size:.92rem }
-#karchin .privacy-strip {
-  background:none; color:var(--ink-2); padding:0; border:none;
-  font-size:.97rem; line-height:1.9; max-width:940px;
+@media(max-width:380px){
+ .client-tab{flex-direction:column;font-size:.77rem;gap:4px}
+ .intro svg{width:43px}
+ #main h1{font-size:1.5rem}
+ .intro p{font-size:.81rem}
+ .endpoint-bar code{font-size:.77rem}
 }
-#karchin .privacy-strip strong { color:var(--ink) }
-#karchin .privacy-strip svg { color:var(--accent); margin-top:5px }
-#karchin .section-head { margin:18px 0 }
-#karchin .section-head h2 { font-size:clamp(1.3rem,2.2vw,1.7rem); letter-spacing:-.03em }
-#karchin .kc-mcp-tile { gap:20px; padding:clamp(18px,2vw,26px); border-width:1px; border-radius:var(--r-lg) }
-#karchin .kc-mcp-tile.is-selected { border-color:var(--hot); box-shadow:inset 0 3px var(--hot) }
-#karchin .kc-mcp-tile .brand-badge { background:none; border:none }
-#karchin .brand-badge :is(.kc-brand-ic,.kc-gemini-mark) { width:32px; height:32px }
-#karchin .gemini-cmd-box,#karchin .cli-bar code { white-space:normal; overflow-wrap:anywhere; line-height:1.7 }
-#karchin .cli-bar { padding:16px 20px }
-#karchin .btn-cli-copy { background:var(--code-fg); color:var(--code-bg); border:none }
-#karchin .btn-cli-copy:hover { background:#ffd5bc }
-#karchin .console-title { font-size:1.08rem }
-#karchin :is(.panel-body,.console-body) { grid-template-columns:minmax(0,1fr) }
-@media(max-width:700px) {
-  #karchin .endpoint-bar { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:12px; gap:8px }
-  #karchin .endpoint-url { grid-area:2/1/3/3; padding:8px; border-top:1px dashed var(--line) }
-  #karchin .endpoint-tag { text-align:left }
-  #karchin .client-rail { gap:4px; justify-content:center; width:100% }
-  #karchin .client-tab { padding:0 10px; font-size:.8rem; border-color:var(--line); flex:auto }
-  #karchin .setup-dock-actions { width:100% }
-  #karchin .setup-dock-actions > * { white-space:normal; width:100% }
-  #karchin .console-actions > * { flex:auto }
+@media(prefers-reduced-motion:no-preference){
+ .client-tab::after{transition:transform .18s var(--ease-enter)}
+ [data-client-card]:not([hidden]){animation:mcp-enter .18s var(--ease-enter)}
+ @keyframes mcp-enter{from{opacity:.3;transform:translateY(4px)}}
 }
 </style>
 </head>
 <body>
 <div id="karchin">
-  <div class="kc-board-grid" aria-hidden="true">
-    <svg xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <pattern id="kc-cross-48" width="48" height="48" patternUnits="userSpaceOnUse">
-          <path d="M24 20.5v7M20.5 24h7" stroke="currentColor" stroke-width="1.15" stroke-linecap="square"/>
-        </pattern>
-      </defs>
-      <rect width="100%" height="100%" fill="url(#kc-cross-48)"/>
-    </svg>
-  </div>
-
   <!-- KARCHIN_PUBLIC_MAST -->
-
-  <main id="main" class="container">
-    <div class="arch-sheet">
-      <section class="hero">
-        <div class="hero-top">
-          <span class="proto-pill"><span class="proto-dot" aria-hidden="true"></span>فقط‌خواندنی · بدون احراز هویت</span>
-        </div>
-        <h1>اتصال کارچین به دستیارهای هوش مصنوعی</h1>
-        <p class="lead">جست‌وجو، رتبه‌بندی مستند مهارت و بررسی حقوق تومانی آگهی‌های شغلی ایران مستقیم در <bdi>Claude</bdi>، <bdi>ChatGPT</bdi>، <bdi>Cursor</bdi>، <bdi>VS Code</bdi> و <bdi>Gemini</bdi> از طریق پروتکل استاندارد <bdi>MCP</bdi>.</p>
-        <div class="endpoint-bar" aria-label="نشانی سرور MCP">
-          <span class="endpoint-tag" dir="ltr">POST /mcp</span>
-          <code id="mcp-url" class="endpoint-url" dir="ltr">https://karchin.arshiaxbt.workers.dev/mcp</code>
-          <button type="button" id="copy-mcp" class="btn-primary btn-compact">کپی نشانی</button>
-        </div>
-      </section>
-
-      <section class="cinema-box" aria-labelledby="mcp-cinema-heading" aria-describedby="mcp-stage-summary">
-        <div class="cinema-head">
-          <div class="cinema-title-group">
-            <h2 id="mcp-cinema-heading" class="cinema-title">مسیریابی زنده فراخوانی‌های JSON-RPC</h2>
-          </div>
-          <div class="client-rail" role="group" aria-label="انتخاب دستیار هوش مصنوعی برای مشاهده مسیر اتصال">
-            <button type="button" class="client-tab" data-select-client="claude" aria-pressed="false">Claude</button>
-            <button type="button" class="client-tab" data-select-client="chatgpt" aria-pressed="false">ChatGPT</button>
-            <button type="button" class="client-tab" data-select-client="cursor" aria-pressed="true">Cursor</button>
-            <button type="button" class="client-tab" data-select-client="vscode" aria-pressed="false">VS Code</button>
-            <button type="button" class="client-tab" data-select-client="gemini" aria-pressed="false">Gemini</button>
-          </div>
-        </div>
-
-        <p id="mcp-stage-summary" class="kc-sr">شماتیک معماری سرور کارچین (/mcp): پنج دستیار هوش مصنوعی Claude، ChatGPT، Cursor، VS Code و Gemini از طریق مسیرهای پروتکل JSON-RPC ابزارهای فقط‌خواندنی search_jobs، match_jobs و get_job را بدون ارسال متن خام رزومه یا اطلاعات تماس کارجو فراخوانی می‌کنند.</p>
-
-        <div id="mcp-motion-stage" data-active-client="cursor">
-          <svg class="mcp-schematic-svg" style="direction:ltr" direction="ltr" viewBox="0 0 760 210" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- Architectural corner registration marks -->
-            <g stroke="currentColor" stroke-opacity="0.22" stroke-width="1">
-              <path d="M8 14h8M12 10v8M744 14h8M748 10v8M8 196h8M12 192v8M744 196h8M748 192v8"/>
-            </g>
-
-            <!-- 5 Cubic-Bezier Conduits from AI Assistants (left) to سرور کارچین (/mcp) (right) -->
-            <g class="conduit-claude">
-              <path id="mcp-path-claude" class="mcp-conduit-base" pathLength="100" d="M 186 27 C 325 27, 395 58, 530 58"/>
-              <path class="mcp-conduit-flow flow-a" pathLength="100" d="M 186 27 C 325 27, 395 58, 530 58"/>
-            </g>
-            <g class="conduit-chatgpt">
-              <path id="mcp-path-chatgpt" class="mcp-conduit-base" pathLength="100" d="M 186 66 C 320 66, 400 81, 530 81"/>
-              <path class="mcp-conduit-flow flow-b" pathLength="100" d="M 186 66 C 320 66, 400 81, 530 81"/>
-            </g>
-            <g class="conduit-cursor">
-              <path id="mcp-path-cursor" class="mcp-conduit-base" pathLength="100" d="M 186 105 C 330 105, 400 105, 530 105"/>
-              <path class="mcp-conduit-flow flow-c" pathLength="100" d="M 186 105 C 330 105, 400 105, 530 105"/>
-            </g>
-            <g class="conduit-vscode">
-              <path id="mcp-path-vscode" class="mcp-conduit-base" pathLength="100" d="M 186 144 C 320 144, 400 129, 530 129"/>
-              <path class="mcp-conduit-flow flow-a" pathLength="100" d="M 186 144 C 320 144, 400 129, 530 129"/>
-            </g>
-            <g class="conduit-gemini">
-              <path id="mcp-path-gemini" class="mcp-conduit-base" pathLength="100" d="M 186 183 C 325 183, 395 152, 530 152"/>
-              <path class="mcp-conduit-flow flow-b" pathLength="100" d="M 186 183 C 325 183, 395 152, 530 152"/>
-            </g>
-
-            <!-- 5 AI Assistant Nodes -->
-            <g class="node-claude">
-              <rect class="mcp-node-box" x="18" y="12" width="168" height="30" rx="6"/>
-              <circle cx="33" cy="27" r="4.5" fill="#D97757"/>
-              <text class="mcp-node-label" x="45" y="31">Claude</text>
-              <text class="mcp-node-tag" x="174" y="30" text-anchor="end">HTTP</text>
-              <circle class="mcp-node-port" cx="186" cy="27" r="4"/>
-            </g>
-            <g class="node-chatgpt">
-              <rect class="mcp-node-box" x="18" y="51" width="168" height="30" rx="6"/>
-              <circle cx="33" cy="66" r="4.5" fill="#10A37F"/>
-              <text class="mcp-node-label" x="45" y="70">ChatGPT</text>
-              <text class="mcp-node-tag" x="174" y="69" text-anchor="end">HTTP</text>
-              <circle class="mcp-node-port" cx="186" cy="66" r="4"/>
-            </g>
-            <g class="node-cursor">
-              <rect class="mcp-node-box" x="18" y="90" width="168" height="30" rx="6"/>
-              <circle cx="33" cy="105" r="4.5" fill="#0044E8"/>
-              <text class="mcp-node-label" x="45" y="109">Cursor</text>
-              <text class="mcp-node-tag" x="174" y="108" text-anchor="end">1-CLICK</text>
-              <circle class="mcp-node-port" cx="186" cy="105" r="4"/>
-            </g>
-            <g class="node-vscode">
-              <rect class="mcp-node-box" x="18" y="129" width="168" height="30" rx="6"/>
-              <circle cx="33" cy="144" r="4.5" fill="#007ACC"/>
-              <text class="mcp-node-label" x="45" y="148">VS Code</text>
-              <text class="mcp-node-tag" x="174" y="147" text-anchor="end">1-CLICK</text>
-              <circle class="mcp-node-port" cx="186" cy="144" r="4"/>
-            </g>
-            <g class="node-gemini">
-              <rect class="mcp-node-box" x="18" y="168" width="168" height="30" rx="6"/>
-              <circle cx="33" cy="183" r="4.5" fill="#3186FF"/>
-              <text class="mcp-node-label" x="45" y="187">Gemini</text>
-              <text class="mcp-node-tag" x="174" y="186" text-anchor="end">CLI/JSON</text>
-              <circle class="mcp-node-port" cx="186" cy="183" r="4"/>
-            </g>
-
-            <!-- Traveling JSON-RPC Read-Only Packets -->
-            <g id="mcp-primary-packet" class="mcp-packet mcp-packet-primary">
-              <rect class="mcp-pkt-halo" x="-52" y="-14" width="104" height="28" rx="14"/>
-              <rect class="mcp-pkt-pill" x="-46" y="-10" width="92" height="20" rx="10"/>
-              <circle class="mcp-pkt-dot" cx="-35" cy="0" r="3"/>
-              <text id="mcp-primary-pkt-label" class="mcp-pkt-text" x="4" y="3.5" text-anchor="middle">match_jobs</text>
-            </g>
-            <g class="mcp-packet mcp-packet-secondary">
-              <rect class="mcp-pkt-halo" x="-52" y="-13" width="104" height="26" rx="13"/>
-              <rect class="mcp-pkt-pill" x="-46" y="-9.5" width="92" height="19" rx="9.5"/>
-              <circle class="mcp-pkt-dot" cx="-35" cy="0" r="2.6"/>
-              <text class="mcp-pkt-text" x="4" y="3.5" text-anchor="middle">search_jobs</text>
-            </g>
-            <g class="mcp-packet mcp-packet-tertiary">
-              <rect class="mcp-pkt-halo" x="-42" y="-13" width="84" height="26" rx="13"/>
-              <rect class="mcp-pkt-pill" x="-37" y="-9.5" width="74" height="19" rx="9.5"/>
-              <circle class="mcp-pkt-dot" cx="-26" cy="0" r="2.6"/>
-              <text class="mcp-pkt-text" x="5" y="3.5" text-anchor="middle">get_job</text>
-            </g>
-
-            <!-- Right Architectural Server Hub: سرور کارچین (/mcp) -->
-            <g class="mcp-hub">
-              <rect class="mcp-hub-shadow" x="534" y="26" width="210" height="162" rx="10"/>
-              <rect class="mcp-hub-box" x="530" y="22" width="210" height="162" rx="10"/>
-              <circle class="mcp-node-port" cx="530" cy="58" r="4"/>
-              <circle class="mcp-node-port" cx="530" cy="81" r="4"/>
-              <circle class="mcp-node-port" cx="530" cy="105" r="4"/>
-              <circle class="mcp-node-port" cx="530" cy="129" r="4"/>
-              <circle class="mcp-node-port" cx="530" cy="152" r="4"/>
-
-              <circle cx="724" cy="42" r="4.5" fill="#16A34A"/>
-              <text class="mcp-hub-title" x="712" y="46" text-anchor="end">سرور رسمی کارچین · MCP</text>
-              <text class="mcp-hub-proto" x="635" y="65" text-anchor="middle">JSON-RPC 2.0 · READ-ONLY</text>
-
-              <rect class="mcp-tool-slot" x="543" y="75" width="184" height="28" rx="5"/>
-              <text class="mcp-tool-name" x="552" y="93">search_jobs</text>
-              <rect class="mcp-tool-ro-bg" x="668" y="80" width="53" height="18" rx="4"/>
-              <text class="mcp-tool-ro" x="694.5" y="92.5" text-anchor="middle">خواندنی</text>
-
-              <rect class="mcp-tool-slot" x="543" y="109" width="184" height="28" rx="5"/>
-              <text class="mcp-tool-name" x="552" y="127">match_jobs</text>
-              <rect class="mcp-tool-ro-bg" x="656" y="114" width="65" height="18" rx="4"/>
-              <text class="mcp-tool-ro" x="688.5" y="126.5" text-anchor="middle">بدون رزومه</text>
-
-              <rect class="mcp-tool-slot" x="543" y="143" width="184" height="28" rx="5"/>
-              <text class="mcp-tool-name" x="552" y="161">get_job</text>
-              <rect class="mcp-tool-ro-bg" x="656" y="148" width="65" height="18" rx="4"/>
-              <text class="mcp-tool-ro" x="688.5" y="160.5" text-anchor="middle">شاهد مهارت</text>
-            </g>
-          </svg>
-        </div>
-
-        <div id="mcp-active-setup" class="setup-dock" role="region" aria-live="polite" aria-label="راهنمای سریع اتصال دستیار انتخاب‌شده">
-          <div class="setup-dock-info">
-            <strong id="setup-dock-title" class="setup-dock-title">اتصال یک‌کلیکی در Cursor</strong>
-            <span id="setup-dock-hint" class="setup-dock-hint">روی دکمهٔ نصب کلیک کن تا سرور فقط‌خواندنی کارچین مستقیم در تنظیمات MCP اضافه شود.</span>
-          </div>
-          <div class="setup-dock-actions">
-            <a id="setup-dock-link" class="btn-primary btn-compact" href="cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&amp;config=eyJ0eXBlIjoiaHR0cCIsInVybCI6Imh0dHBzOi8va2FyY2hpbi5hcnNoaWF4YnQud29ya2Vycy5kZXYvbWNwIn0=">نصب مستقیم در Cursor</a>
-            <button type="button" id="setup-dock-copy" class="btn-secondary btn-compact" hidden>کپی دستور اتصال</button>
-          </div>
-        </div>
-      </section>
-
-      <div class="privacy-strip" role="note" aria-label="حریم خصوصی در اتصال MCP">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-        <div><strong>اصل محرمانگی کارچین:</strong> سرور عمومی <bdi dir="ltr">/mcp</bdi> صرفاً خواندنی است و هیچ پروفایلی ذخیره نمی‌کند. هنگام گفتگو با دستیارهای هوش مصنوعی فقط عنوان شغلی، سال سابقه و کلیدواژهٔ مهارت‌ها را بفرست و از ارسال فایل کامل رزومه، شماره تماس یا ایمیل شخصی خودداری کن.</div>
+  <main id="main">
+    <div class="intro">
+      <svg viewBox="0 0 72 72" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g transform="rotate(-18 36 36)">
+          <path d="M7 36h9m40 0h9" stroke="currentColor" stroke-width="5"/>
+          <path d="M16 23h12a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H16z" fill="#ff5727"/>
+          <path d="M34 31h9m-9 10h9" stroke="currentColor" stroke-width="3"/>
+          <path d="M47 24h9v24h-9a4 4 0 0 1-4-4V28a4 4 0 0 1 4-4" fill="currentColor"/>
+          <path d="M36 8v7m-12-4 3 6m20-6-3 6" stroke="#ff5727" stroke-width="3"/>
+        </g>
+      </svg>
+      <div>
+        <h1>اتصال به هوش مصنوعی</h1>
+        <p>با دستیار خودت در آگهی‌های کارچین جست‌وجو کن.</p>
       </div>
-
-      <section aria-labelledby="clients-heading">
-        <div class="section-head">
-          <h2 id="clients-heading">کلاینت‌ها و دستیارهای رسمی سازگار با <bdi>MCP</bdi></h2>
-        </div>
-
-        <div class="mcp-grid">
-          <article class="kc-mcp-tile" data-client-card="claude">
-            <div class="tile-head">
-              <span class="brand-badge" aria-hidden="true">
-                <svg class="kc-brand-ic" width="24" height="24" fill="#D97757" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
-              </span>
-              <div class="tile-meta">
-                <strong class="tile-title" dir="ltr">Claude</strong>
-                <span class="tile-sub">نسخه وب و دسکتاپ</span>
-              </div>
-            </div>
-            <div class="tile-actions">
-              <button type="button" id="btn-claude-web" class="btn-primary">کپی و باز کردن <bdi>Claude</bdi></button>
-            </div>
-          </article>
-
-          <article class="kc-mcp-tile" data-client-card="chatgpt">
-            <div class="tile-head">
-              <span class="brand-badge" aria-hidden="true">
-                <svg class="kc-brand-ic" width="24" height="24" viewBox="180.5 180.5 354.674 354.674" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M508.749 317.399c8.028-30.085.242-63.515-23.36-87.117-23.601-23.601-57.029-31.387-87.116-23.359-22.042-21.995-54.883-31.967-87.125-23.327-32.242 8.638-55.698 33.696-63.788 63.765-30.069 8.09-55.127 31.549-63.765 63.788-8.638 32.242 1.332 65.083 23.329 87.125-8.028 30.085-.241 63.515 23.36 87.117 23.601 23.601 57.029 31.388 87.117 23.359 22.041 21.995 54.885 31.967 87.124 23.329 32.242-8.638 55.698-33.695 63.788-63.764 30.07-8.091 55.127-31.549 63.765-63.789s-1.331-65.083-23.329-87.124zm-37.85-72.623c15.993 15.994 22.589 37.825 19.788 58.636l-75.11-43.366a10.23 10.23 0 0 0-10.232 0l-87.944 50.774v-33.294a6.59 6.59 0 0 1 3.275-5.689l66.968-38.663c26.534-14.821 60.702-10.951 83.257 11.602zm-113.062 66.368 40.438 23.347v46.694l-40.438 23.347-40.439-23.347v-46.694zm-93.061-41.451c.431-30.388 20.868-58.044 51.677-66.3 21.847-5.853 44.052-.649 60.674 12.18l-75.113 43.364a10.23 10.23 0 0 0-5.116 8.861v101.548l-28.833-16.647a6.59 6.59 0 0 1-3.289-5.682v-77.326zm-61.385 46.761c5.853-21.846 21.463-38.476 40.885-46.455v86.731c0 3.654 1.95 7.033 5.116 8.861l87.945 50.774-28.834 16.648a6.59 6.59 0 0 1-6.564.007l-66.968-38.663c-26.103-15.568-39.833-47.096-31.58-77.903M244.775 470.9c-15.994-15.994-22.589-37.825-19.789-58.636l75.11 43.366a10.24 10.24 0 0 0 10.232 0l87.945-50.774v33.293a6.59 6.59 0 0 1-3.276 5.69l-66.968 38.663c-26.534 14.82-60.702 10.95-83.257-11.602zm206.122-24.918c-.431 30.389-20.868 58.045-51.677 66.301-21.847 5.853-44.052.649-60.673-12.181l75.112-43.364a10.23 10.23 0 0 0 5.116-8.861V346.329l28.834 16.648a6.59 6.59 0 0 1 3.288 5.682v77.326zm61.385-46.761c-5.853 21.847-21.463 38.476-40.885 46.455v-86.73a10.23 10.23 0 0 0-5.116-8.861l-87.945-50.774 28.834-16.648a6.59 6.59 0 0 1 6.564-.008l66.968 38.663c26.103 15.569 39.834 47.097 31.58 77.903"/></svg>
-              </span>
-              <div class="tile-meta">
-                <strong class="tile-title" dir="ltr">ChatGPT</strong>
-                <span class="tile-sub">تنظیمات <bdi>Connectors</bdi></span>
-              </div>
-            </div>
-            <div class="tile-actions">
-              <button type="button" id="btn-chatgpt-web" class="btn-primary">کپی و باز کردن <bdi>ChatGPT</bdi></button>
-            </div>
-          </article>
-
-          <article class="kc-mcp-tile is-selected" data-client-card="cursor">
-            <div class="tile-head">
-              <span class="brand-badge" aria-hidden="true">
-                <svg class="kc-brand-ic" width="24" height="24" viewBox="0 0 466.73 532.09" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M457.43 125.94 244.42 2.96a22.13 22.13 0 0 0-22.12 0L9.3 125.94C3.55 129.26 0 135.4 0 142.05v247.99c0 6.65 3.55 12.79 9.3 16.11l213.01 122.98a22.13 22.13 0 0 0 22.12 0l213.01-122.98c5.75-3.32 9.3-9.46 9.3-16.11V142.05c0-6.65-3.55-12.79-9.3-16.11zm-13.38 26.05L238.42 508.15c-1.39 2.4-5.06 1.42-5.06-1.36V273.58c0-4.66-2.49-8.97-6.53-11.31L24.87 145.67c-2.4-1.39-1.42-5.06 1.36-5.06h411.26c5.84 0 9.49 6.33 6.57 11.39h-.01Z"/></svg>
-              </span>
-              <div class="tile-meta">
-                <strong class="tile-title" dir="ltr">Cursor</strong>
-                <span class="tile-sub">نصب مستقیم با یک کلیک</span>
-              </div>
-            </div>
-            <div class="tile-actions">
-              <a id="btn-cursor" class="btn-primary" href="cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&amp;config=eyJ0eXBlIjoiaHR0cCIsInVybCI6Imh0dHBzOi8va2FyY2hpbi5hcnNoaWF4YnQud29ya2Vycy5kZXYvbWNwIn0=">نصب در <bdi>Cursor</bdi></a>
-            </div>
-          </article>
-
-          <article class="kc-mcp-tile" data-client-card="vscode">
-            <div class="tile-head">
-              <span class="brand-badge" aria-hidden="true">
-                <svg class="kc-brand-ic" width="24" height="24" fill="none" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><mask id="kc-vsc-mask" width="100" height="100" x="0" y="0" mask-type="alpha" maskUnits="userSpaceOnUse"><path fill="#fff" fill-rule="evenodd" d="M70.912 99.317a6.223 6.223 0 0 0 4.96-.19l20.589-9.907A6.25 6.25 0 0 0 100 83.587V16.413a6.25 6.25 0 0 0-3.54-5.632L75.874.874a6.226 6.226 0 0 0-7.104 1.21L29.355 38.04 12.187 25.01a4.162 4.162 0 0 0-5.318.236l-5.506 5.009a4.168 4.168 0 0 0-.004 6.162L16.247 50 1.36 63.583a4.168 4.168 0 0 0 .004 6.162l5.506 5.01a4.162 4.162 0 0 0 5.318.236l17.168-13.032L68.77 97.917a6.217 6.217 0 0 0 2.143 1.4ZM75.015 27.3 45.11 50l29.906 22.701V27.3Z" clip-rule="evenodd"/></mask><g mask="url(#kc-vsc-mask)"><path fill="#0065A9" d="M96.461 10.796 75.857.876a6.23 6.23 0 0 0-7.107 1.207l-67.451 61.5a4.167 4.167 0 0 0 .004 6.162l5.51 5.009a4.167 4.167 0 0 0 5.32.236l81.228-61.62c2.725-2.067 6.639-.124 6.639 3.297v-.24a6.25 6.25 0 0 0-3.539-5.63Z"/><g filter="url(#kc-vsc-f1)"><path fill="#007ACC" d="m96.461 89.204-20.604 9.92a6.229 6.229 0 0 1-7.107-1.207l-67.451-61.5a4.167 4.167 0 0 1 .004-6.162l5.51-5.009a4.167 4.167 0 0 1 5.32-.236l81.228 61.62c2.725 2.067 6.639.124 6.639-3.297v.24a6.25 6.25 0 0 1-3.539 5.63Z"/></g><g filter="url(#kc-vsc-f2)"><path fill="#1F9CF0" d="M75.858 99.126a6.232 6.232 0 0 1-7.108-1.21c2.306 2.307 6.25.674 6.25-2.588V4.672c0-3.262-3.944-4.895-6.25-2.589a6.232 6.232 0 0 1 7.108-1.21l20.6 9.908A6.25 6.25 0 0 1 100 16.413v67.174a6.25 6.25 0 0 1-3.541 5.633l-20.601 9.906Z"/></g><path fill="url(#kc-vsc-grad)" fill-rule="evenodd" d="M70.851 99.317a6.224 6.224 0 0 0 4.96-.19L96.4 89.22a6.25 6.25 0 0 0 3.54-5.633V16.413a6.25 6.25 0 0 0-3.54-5.632L75.812.874a6.226 6.226 0 0 0-7.104 1.21L29.294 38.04 12.126 25.01a4.162 4.162 0 0 0-5.317.236l-5.507 5.009a4.168 4.168 0 0 0-.004 6.162L16.186 50 1.298 63.583a4.168 4.168 0 0 0 .004 6.162l5.507 5.009a4.162 4.162 0 0 0 5.317.236L29.294 61.96l39.414 35.958a6.218 6.218 0 0 0 2.143 1.4ZM74.954 27.3 45.048 50l29.906 22.701V27.3Z" clip-rule="evenodd" opacity=".25" style="mix-blend-mode:overlay"/></g><defs><filter id="kc-vsc-f1" width="116.727" height="92.246" x="-8.394" y="15.829" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"/><feOffset/><feGaussianBlur stdDeviation="4.167"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/><feBlend in2="BackgroundImageFix" mode="overlay" result="effect1_dropShadow"/><feBlend in="SourceGraphic" in2="effect1_dropShadow" result="shape"/></filter><filter id="kc-vsc-f2" width="47.917" height="116.151" x="60.417" y="-8.076" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"/><feOffset/><feGaussianBlur stdDeviation="4.167"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/><feBlend in2="BackgroundImageFix" mode="overlay" result="effect1_dropShadow"/><feBlend in="SourceGraphic" in2="effect1_dropShadow" result="shape"/></filter><linearGradient id="kc-vsc-grad" x1="49.939" x2="49.939" y1=".258" y2="99.742" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg>
-              </span>
-              <div class="tile-meta">
-                <strong class="tile-title" dir="ltr">VS Code</strong>
-                <span class="tile-sub">نصب خودکار در <bdi>Copilot</bdi></span>
-              </div>
-            </div>
-            <div class="tile-actions">
-              <a id="btn-vscode" class="btn-primary" href="vscode:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D">نصب در <bdi>VS Code</bdi></a>
-              <a id="btn-vscode-insiders" class="minor-link" href="vscode-insiders:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D">Insiders</a>
-            </div>
-          </article>
-
-          <article class="kc-mcp-tile tile-wide" data-client-card="gemini">
-            <div class="tile-head">
-              <span class="brand-badge" aria-hidden="true">
-                <svg class="kc-gemini-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    </div>
+    <div class="client-rail" role="group" aria-label="انتخاب دستیار">
+      <button type="button" class="client-tab" dir="ltr" data-select-client="chatgpt" aria-pressed="true" aria-controls="setup-chatgpt"><svg class="kc-brand-ic" width="24" height="24" viewBox="180.5 180.5 354.674 354.674" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M508.749 317.399c8.028-30.085.242-63.515-23.36-87.117-23.601-23.601-57.029-31.387-87.116-23.359-22.042-21.995-54.883-31.967-87.125-23.327-32.242 8.638-55.698 33.696-63.788 63.765-30.069 8.09-55.127 31.549-63.765 63.788-8.638 32.242 1.332 65.083 23.329 87.125-8.028 30.085-.241 63.515 23.36 87.117 23.601 23.601 57.029 31.388 87.117 23.359 22.041 21.995 54.885 31.967 87.124 23.329 32.242-8.638 55.698-33.695 63.788-63.764 30.07-8.091 55.127-31.549 63.765-63.789s-1.331-65.083-23.329-87.124zm-37.85-72.623c15.993 15.994 22.589 37.825 19.788 58.636l-75.11-43.366a10.23 10.23 0 0 0-10.232 0l-87.944 50.774v-33.294a6.59 6.59 0 0 1 3.275-5.689l66.968-38.663c26.534-14.821 60.702-10.951 83.257 11.602zm-113.062 66.368 40.438 23.347v46.694l-40.438 23.347-40.439-23.347v-46.694zm-93.061-41.451c.431-30.388 20.868-58.044 51.677-66.3 21.847-5.853 44.052-.649 60.674 12.18l-75.113 43.364a10.23 10.23 0 0 0-5.116 8.861v101.548l-28.833-16.647a6.59 6.59 0 0 1-3.289-5.682v-77.326zm-61.385 46.761c5.853-21.846 21.463-38.476 40.885-46.455v86.731c0 3.654 1.95 7.033 5.116 8.861l87.945 50.774-28.834 16.648a6.59 6.59 0 0 1-6.564.007l-66.968-38.663c-26.103-15.568-39.833-47.096-31.58-77.903M244.775 470.9c-15.994-15.994-22.589-37.825-19.789-58.636l75.11 43.366a10.24 10.24 0 0 0 10.232 0l87.945-50.774v33.293a6.59 6.59 0 0 1-3.276 5.69l-66.968 38.663c-26.534 14.82-60.702 10.95-83.257-11.602zm206.122-24.918c-.431 30.389-20.868 58.045-51.677 66.301-21.847 5.853-44.052.649-60.673-12.181l75.112-43.364a10.23 10.23 0 0 0 5.116-8.861V346.329l28.834 16.648a6.59 6.59 0 0 1 3.288 5.682v77.326zm61.385-46.761c-5.853 21.847-21.463 38.476-40.885 46.455v-86.73a10.23 10.23 0 0 0-5.116-8.861l-87.945-50.774 28.834-16.648a6.59 6.59 0 0 1 6.564-.008l66.968 38.663c26.103 15.569 39.834 47.097 31.58 77.903"/></svg><span>ChatGPT</span></button>
+      <button type="button" class="client-tab" dir="ltr" data-select-client="claude" aria-pressed="false" aria-controls="setup-claude"><svg class="kc-brand-ic" width="24" height="24" fill="#D97757" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg><span>Claude</span></button>
+      <button type="button" class="client-tab" dir="ltr" data-select-client="cursor" aria-pressed="false" aria-controls="setup-cursor"><svg class="kc-brand-ic" width="24" height="24" viewBox="0 0 466.73 532.09" fill="currentColor" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M457.43 125.94 244.42 2.96a22.13 22.13 0 0 0-22.12 0L9.3 125.94C3.55 129.26 0 135.4 0 142.05v247.99c0 6.65 3.55 12.79 9.3 16.11l213.01 122.98a22.13 22.13 0 0 0 22.12 0l213.01-122.98c5.75-3.32 9.3-9.46 9.3-16.11V142.05c0-6.65-3.55-12.79-9.3-16.11zm-13.38 26.05L238.42 508.15c-1.39 2.4-5.06 1.42-5.06-1.36V273.58c0-4.66-2.49-8.97-6.53-11.31L24.87 145.67c-2.4-1.39-1.42-5.06 1.36-5.06h411.26c5.84 0 9.49 6.33 6.57 11.39h-.01Z"/></svg><span>Cursor</span></button>
+      <button type="button" class="client-tab" dir="ltr" data-select-client="vscode" aria-pressed="false" aria-controls="setup-vscode"><svg class="kc-brand-ic" width="24" height="24" fill="none" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><mask id="kc-vsc-mask" width="100" height="100" x="0" y="0" mask-type="alpha" maskUnits="userSpaceOnUse"><path fill="#fff" fill-rule="evenodd" d="M70.912 99.317a6.223 6.223 0 0 0 4.96-.19l20.589-9.907A6.25 6.25 0 0 0 100 83.587V16.413a6.25 6.25 0 0 0-3.54-5.632L75.874.874a6.226 6.226 0 0 0-7.104 1.21L29.355 38.04 12.187 25.01a4.162 4.162 0 0 0-5.318.236l-5.506 5.009a4.168 4.168 0 0 0-.004 6.162L16.247 50 1.36 63.583a4.168 4.168 0 0 0 .004 6.162l5.506 5.01a4.162 4.162 0 0 0 5.318.236l17.168-13.032L68.77 97.917a6.217 6.217 0 0 0 2.143 1.4ZM75.015 27.3 45.11 50l29.906 22.701V27.3Z" clip-rule="evenodd"/></mask><g mask="url(#kc-vsc-mask)"><path fill="#0065A9" d="M96.461 10.796 75.857.876a6.23 6.23 0 0 0-7.107 1.207l-67.451 61.5a4.167 4.167 0 0 0 .004 6.162l5.51 5.009a4.167 4.167 0 0 0 5.32.236l81.228-61.62c2.725-2.067 6.639-.124 6.639 3.297v-.24a6.25 6.25 0 0 0-3.539-5.63Z"/><g filter="url(#kc-vsc-f1)"><path fill="#007ACC" d="m96.461 89.204-20.604 9.92a6.229 6.229 0 0 1-7.107-1.207l-67.451-61.5a4.167 4.167 0 0 1 .004-6.162l5.51-5.009a4.167 4.167 0 0 1 5.32-.236l81.228 61.62c2.725 2.067 6.639.124 6.639-3.297v.24a6.25 6.25 0 0 1-3.539 5.63Z"/></g><g filter="url(#kc-vsc-f2)"><path fill="#1F9CF0" d="M75.858 99.126a6.232 6.232 0 0 1-7.108-1.21c2.306 2.307 6.25.674 6.25-2.588V4.672c0-3.262-3.944-4.895-6.25-2.589a6.232 6.232 0 0 1 7.108-1.21l20.6 9.908A6.25 6.25 0 0 1 100 16.413v67.174a6.25 6.25 0 0 1-3.541 5.633l-20.601 9.906Z"/></g><path fill="url(#kc-vsc-grad)" fill-rule="evenodd" d="M70.851 99.317a6.224 6.224 0 0 0 4.96-.19L96.4 89.22a6.25 6.25 0 0 0 3.54-5.633V16.413a6.25 6.25 0 0 0-3.54-5.632L75.812.874a6.226 6.226 0 0 0-7.104 1.21L29.294 38.04 12.126 25.01a4.162 4.162 0 0 0-5.317.236l-5.507 5.009a4.168 4.168 0 0 0-.004 6.162L16.186 50 1.298 63.583a4.168 4.168 0 0 0 .004 6.162l5.507 5.009a4.162 4.162 0 0 0 5.317.236L29.294 61.96l39.414 35.958a6.218 6.218 0 0 0 2.143 1.4ZM74.954 27.3 45.048 50l29.906 22.701V27.3Z" clip-rule="evenodd" opacity=".25" style="mix-blend-mode:overlay"/></g><defs><filter id="kc-vsc-f1" width="116.727" height="92.246" x="-8.394" y="15.829" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"/><feOffset/><feGaussianBlur stdDeviation="4.167"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/><feBlend in2="BackgroundImageFix" mode="overlay" result="effect1_dropShadow"/><feBlend in="SourceGraphic" in2="effect1_dropShadow" result="shape"/></filter><filter id="kc-vsc-f2" width="47.917" height="116.151" x="60.417" y="-8.076" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feColorMatrix in="SourceAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"/><feOffset/><feGaussianBlur stdDeviation="4.167"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.25 0"/><feBlend in2="BackgroundImageFix" mode="overlay" result="effect1_dropShadow"/><feBlend in="SourceGraphic" in2="effect1_dropShadow" result="shape"/></filter><linearGradient id="kc-vsc-grad" x1="49.939" x2="49.939" y1=".258" y2="99.742" gradientUnits="userSpaceOnUse"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs></svg><span>VS Code</span></button>
+      <button type="button" class="client-tab" dir="ltr" data-select-client="gemini" aria-pressed="false" aria-controls="setup-gemini"><svg class="kc-gemini-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <defs>
                     <linearGradient id="kc-gem-g" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
                       <stop offset="0" stop-color="#1C7EFF"/>
@@ -1352,75 +140,86 @@ button, a, summary {
                     </linearGradient>
                   </defs>
                   <path fill="url(#kc-gem-g)" d="M12 1.75c.46 5.34 4.91 9.79 10.25 10.25-5.34.46-9.79 4.91-10.25 10.25-.46-5.34-4.91-9.79-10.25-10.25C7.09 11.54 11.54 7.09 12 1.75Z"/>
-                </svg>
-              </span>
-              <div class="tile-meta">
-                <strong class="tile-title" dir="ltr">Gemini</strong>
-                <span class="tile-sub">اتصال در <bdi>Gemini CLI</bdi> و <bdi>Gemini Code Assist</bdi></span>
-              </div>
-            </div>
-            <code id="gemini-cli-cmd" class="gemini-cmd-box" dir="ltr">gemini mcp add --transport http karchin https://karchin.arshiaxbt.workers.dev/mcp</code>
-            <div class="tile-actions">
-              <button type="button" id="btn-gemini-copy" class="btn-primary">کپی دستور <bdi>Gemini</bdi></button>
-              <button type="button" id="btn-gemini-json" class="btn-ghost btn-compact">نمایش <bdi>JSON</bdi></button>
-            </div>
-          </article>
+                </svg><span>Gemini CLI</span></button>
+      <button type="button" class="client-tab" dir="ltr" data-select-client="claude-code" aria-pressed="false" aria-controls="setup-claude-code"><svg class="kc-brand-ic" width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path clip-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z" fill="#D97757" fill-rule="evenodd"/></svg><span>Claude Code</span></button>
+    </div>
+    <section class="paper" aria-labelledby="endpoint-title">
+      <div class="endpoint-bar">
+        <div>
+          <h2 id="endpoint-title">نشانی <bdi>MCP</bdi></h2>
+          <code id="mcp-url" dir="ltr">https://karchin.arshiaxbt.workers.dev/mcp</code>
         </div>
-      </section>
-
-      <div class="cli-bar" aria-label="نصب در ترمینال Claude Code">
-        <span class="cli-badge">
-          <svg class="kc-brand-ic" width="20" height="20" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true"><path clip-rule="evenodd" d="M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z" fill="#D97757" fill-rule="evenodd"/></svg>
-          <span dir="ltr">Claude Code</span>
-        </span>
-        <code id="claude-cli-cmd" dir="ltr">claude mcp add --transport http karchin https://karchin.arshiaxbt.workers.dev/mcp</code>
-        <button type="button" id="copy-cli" class="btn-cli-copy">کپی</button>
+        <button type="button" class="secondary" id="copy-mcp">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16a3 3 0 0 1-2-3V6a3 3 0 0 1 3-3h7a3 3 0 0 1 3 2"/></svg>
+          کپی نشانی
+        </button>
       </div>
-
-      <section class="console-card" aria-label="تست زنده سرور MCP">
-        <div class="console-head">
-          <div class="console-meta">
-            <span class="console-title">تست زنده سرور</span>
-            <span class="method-tag" dir="ltr">POST /mcp</span>
-          </div>
-          <div class="console-actions">
-            <button type="button" id="btn-test-mcp" class="btn-secondary">اجرای <code dir="ltr">tools/list</code></button>
-            <button type="button" id="btn-test-search" class="btn-ghost">نمونه <code dir="ltr">search_jobs</code></button>
-          </div>
-        </div>
-        <div id="tester-output" class="console-body" hidden></div>
-      </section>
-
-      <details id="manual-json-panel" class="panel">
-        <summary><span>تنظیم دستی <bdi>JSON</bdi> (<bdi>Gemini</bdi>، <bdi>Windsurf</bdi>، <bdi>Zed</bdi> و سایر کلاینت‌ها)</span></summary>
-        <div class="panel-body">
-          <pre id="manual-json" class="json-box" dir="ltr">{
-  "mcpServers": {
-    "karchin": {
-      "httpUrl": "https://karchin.arshiaxbt.workers.dev/mcp",
-      "url": "https://karchin.arshiaxbt.workers.dev/mcp"
-    }
-  }
-}</pre>
-          <div>
-            <button type="button" id="copy-json" class="btn-secondary btn-compact">کپی <bdi>JSON</bdi></button>
+      <div id="mcp-active-setup" aria-live="polite">
+        <div id="setup-chatgpt" data-client-card="chatgpt">
+          <ol>
+            <li>در نسخهٔ وب <bdi>ChatGPT</bdi>، از منوی <bdi dir="ltr">Plugins → +</bdi> گزینهٔ <bdi>Add custom MCP server</bdi> را انتخاب کن.</li>
+            <li>نام <bdi>Karchin</bdi> و نشانی بالا را وارد کن. احراز هویت را روی <bdi>None</bdi> بگذار.</li>
+            <li>مجوزها را بررسی کن و <bdi>Create as a plugin</bdi> را بزن.</li>
+          </ol>
+          <div class="actions">
+            <button type="button" id="btn-chatgpt-web" class="primary">کپی و باز کردن <bdi>ChatGPT</bdi> ↗</button>
+            <a class="plain" href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt" target="_blank" rel="noopener noreferrer">گزینه را نمی‌بینی؟</a>
           </div>
         </div>
+        <div id="setup-claude" data-client-card="claude" hidden>
+          <ol>
+            <li>در بخش <bdi>Connectors</bdi> روی <bdi dir="ltr">+ Add → Add custom connector</bdi> بزن.</li>
+            <li>نشانی بالا را وارد کن و پس از بررسی، اتصال را تأیید کن.</li>
+          </ol>
+          <div class="actions">
+            <button type="button" id="btn-claude-web" class="primary">کپی و باز کردن <bdi>Claude</bdi> ↗</button>
+            <a class="plain" href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer">راهنمای حساب تیمی</a>
+          </div>
+        </div>
+        <div id="setup-cursor" data-client-card="cursor" hidden>
+          <p>لینک نصب را باز کن و در <bdi>Cursor</bdi> نشانی کارچین را تأیید کن.</p>
+          <div class="actions"><a class="primary" id="btn-cursor" href="cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&amp;config=eyJ0eXBlIjoiaHR0cCIsInVybCI6Imh0dHBzOi8va2FyY2hpbi5hcnNoaWF4YnQud29ya2Vycy5kZXYvbWNwIn0=">نصب در <bdi>Cursor</bdi> ↗</a></div>
+        </div>
+        <div id="setup-vscode" data-client-card="vscode" hidden>
+          <p>نسخهٔ ویرایشگرت را انتخاب کن و افزودن سرور <bdi>Karchin</bdi> را تأیید کن.</p>
+          <div class="actions">
+            <a class="primary" id="btn-vscode" href="vscode:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D">نصب در <bdi>VS Code</bdi> ↗</a>
+            <a class="plain" id="btn-vscode-insiders" href="vscode-insiders:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D">نسخهٔ <bdi>Insiders</bdi> ↗</a>
+          </div>
+        </div>
+        <div id="setup-gemini" data-client-card="gemini" hidden>
+          <p>این دستور را در ترمینال اجرا کن.</p>
+          <code id="gemini-cli-cmd" class="snippet" dir="ltr"></code>
+          <div class="actions">
+            <button type="button" id="btn-gemini-copy" class="primary">کپی دستور <bdi>Gemini CLI</bdi></button>
+            <button type="button" id="btn-gemini-json" class="plain">نمایش <bdi>JSON</bdi></button>
+          </div>
+        </div>
+        <div id="setup-claude-code" data-client-card="claude-code" hidden>
+          <p>این دستور را در ترمینال اجرا کن.</p>
+          <code id="claude-cli-cmd" class="snippet" dir="ltr"></code>
+          <div class="actions"><button type="button" class="primary" id="copy-cli">کپی دستور <bdi>Claude Code</bdi></button></div>
+        </div>
+      </div>
+    </section>
+    <p class="hint">برای جست‌وجو، عنوان شغل و مهارت‌ها کافی‌اند. رزومهٔ کامل و اطلاعات تماس را نفرست.</p>
+    <div class="console-head">
+      <button type="button" id="btn-test-mcp" class="plain">تست سرور</button>
+      <button type="button" id="btn-test-search" class="plain">جست‌وجوی نمونه</button>
+      <details id="manual-json-panel">
+        <summary>تنظیم دستی</summary>
+        <pre id="manual-json" class="snippet" dir="ltr"></pre>
+        <div class="actions"><button type="button" id="copy-json" class="secondary">کپی <bdi>JSON</bdi></button></div>
       </details>
     </div>
+    <div id="tester-output" hidden></div>
   </main>
-
   <footer class="kc-foot">
-    <span>کارچین</span>
-    <span class="dot" aria-hidden="true">·</span>
-    <a href="/">صفحه اصلی</a>
-    <span class="dot" aria-hidden="true">·</span>
+    <a href="/">خانه</a>
     <a href="/pricing">تعرفه‌ها</a>
   </footer>
-
   <div id="kc-toast" class="kc-toast" role="status" aria-live="polite" hidden></div>
 </div>
-
 <script>
 'use strict';
 (function(){
@@ -1491,7 +290,6 @@ button, a, summary {
 
   const claudeCmd = 'claude mcp add --transport http karchin ' + mcpUrl;
   const geminiCmd = 'gemini mcp add --transport http karchin ' + mcpUrl;
-  const manualJsonStr = JSON.stringify({ mcpServers: { karchin: { url: mcpUrl } } }, null, 2);
 
   let cursorHref = 'cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&config=eyJ0eXBlIjoiaHR0cCIsInVybCI6Imh0dHBzOi8va2FyY2hpbi5hcnNoaWF4YnQud29ya2Vycy5kZXYvbWNwIn0=';
   let vscodeHref = 'vscode:mcp/install?%7B%22name%22%3A%22karchin%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fkarchin.arshiaxbt.workers.dev%2Fmcp%22%7D';
@@ -1499,10 +297,9 @@ button, a, summary {
   if (urlEl) urlEl.textContent = mcpUrl;
   if (cliEl) cliEl.textContent = claudeCmd;
   if (geminiCliEl) geminiCliEl.textContent = geminiCmd;
-  if (jsonEl) jsonEl.textContent = manualJsonStr;
   try {
     const cursorCfg = btoa(JSON.stringify({ type: 'http', url: mcpUrl }));
-    cursorHref = 'cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&config=' + cursorCfg;
+    cursorHref = 'cursor://anysphere.cursor-deeplink/mcp/install?name=karchin&config=' + encodeURIComponent(cursorCfg);
     if (cursorBtn) cursorBtn.href = cursorHref;
     const vsPayload = encodeURIComponent(JSON.stringify({ name: 'karchin', type: 'http', url: mcpUrl }));
     vscodeHref = 'vscode:mcp/install?' + vsPayload;
@@ -1554,155 +351,39 @@ button, a, summary {
       flashCopiedButton(triggerBtn, btnLabel || 'کپی شد');
       showToast(okMsg);
     } catch {
-      showToast('کپی خودکار ممکن نشد؛ دستی کپی کن.');
+      showToast('کپی نشد. متن را دستی کپی کن.');
     }
   }
 
-  // Interactive MCP Protocol Packet Cinema & Synchronized 1-Click Setup Dock
-  const motionStage = document.getElementById('mcp-motion-stage');
-  const primaryPacket = document.getElementById('mcp-primary-packet');
-  const primaryPktLabel = document.getElementById('mcp-primary-pkt-label');
-  const dockTitle = document.getElementById('setup-dock-title');
-  const dockHint = document.getElementById('setup-dock-hint');
-  const dockLink = document.getElementById('setup-dock-link');
-  const dockCopyBtn = document.getElementById('setup-dock-copy');
-  const clientTabs = Array.from(document.querySelectorAll('[data-select-client]'));
-  const clientCards = Array.from(document.querySelectorAll('[data-client-card]'));
-
-  const clientSpecs = {
-    claude: {
-      packet: 'search_jobs',
-      title: 'اتصال در Claude (وب و دسکتاپ)',
-      hint: 'نشانی سرور MCP کارچین را کپی کن و در بخش Settings → Connectors جای‌گذاری کن.',
-      mode: 'copy_open',
-      actionText: 'کپی نشانی و باز کردن Claude',
-      copyPayload: () => mcpUrl,
-      toast: 'نشانی کپی شد؛ در تنظیمات Claude جای‌گذاری کن',
-      extUrl: 'https://claude.ai/settings/connectors'
-    },
-    chatgpt: {
-      packet: 'search_jobs',
-      title: 'اتصال در ChatGPT Connectors',
-      hint: 'نشانی فقط‌خواندنی /mcp را کپی کن و در Settings → Connectors اضافه کن.',
-      mode: 'copy_open',
-      actionText: 'کپی نشانی و باز کردن ChatGPT',
-      copyPayload: () => mcpUrl,
-      toast: 'نشانی کپی شد؛ در تنظیمات ChatGPT جای‌گذاری کن',
-      extUrl: 'https://chatgpt.com/#settings/Connectors'
-    },
-    cursor: {
-      packet: 'match_jobs',
-      title: 'اتصال یک‌کلیکی در Cursor',
-      hint: 'روی دکمهٔ نصب کلیک کن تا سرور فقط‌خواندنی کارچین مستقیم در تنظیمات MCP اضافه شود.',
-      mode: 'deeplink',
-      actionText: 'نصب مستقیم در Cursor',
-      href: () => cursorHref
-    },
-    vscode: {
-      packet: 'get_job',
-      title: 'نصب خودکار در VS Code و Copilot',
-      hint: 'با یک کلیک سرور HTTP کارچین را به فهرست MCP در VS Code اضافه کن.',
-      mode: 'deeplink',
-      actionText: 'نصب مستقیم در VS Code',
-      href: () => vscodeHref
-    },
-    gemini: {
-      packet: 'match_jobs',
-      title: 'اتصال در Gemini CLI و Code Assist',
-      hint: 'دستور رسمی ترمینال Gemini را کپی کن یا فایل تنظیمات JSON پایین صفحه را بردار.',
-      mode: 'copy_only',
-      actionText: 'کپی دستور Gemini CLI',
-      copyPayload: () => geminiCmd,
-      toast: 'دستور Gemini CLI کپی شد'
-    }
-  };
-
-  let activeClient = 'cursor';
-
-  function selectClient(key, focusAction) {
-    if (!Object.hasOwn(clientSpecs, key)) return;
-    activeClient = key;
-    const spec = clientSpecs[key];
-    if (motionStage) motionStage.dataset.activeClient = key;
-    if (primaryPktLabel) primaryPktLabel.textContent = spec.packet;
-
-    for (const tab of clientTabs) {
-      tab.setAttribute('aria-pressed', tab.dataset.selectClient === key ? 'true' : 'false');
-    }
-    for (const card of clientCards) {
-      card.classList.toggle('is-selected', card.dataset.clientCard === key);
-    }
-
-    if (dockTitle) dockTitle.textContent = spec.title;
-    if (dockHint) dockHint.textContent = spec.hint;
-
-    if (spec.mode === 'deeplink') {
-      if (dockLink) {
-        dockLink.hidden = false;
-        dockLink.href = spec.href();
-        dockLink.textContent = spec.actionText;
-        delete dockLink.dataset.origHtml;
-      }
-      if (dockCopyBtn) dockCopyBtn.hidden = true;
-    } else {
-      if (dockLink) dockLink.hidden = true;
-      if (dockCopyBtn) {
-        dockCopyBtn.hidden = false;
-        dockCopyBtn.classList.remove('is-copied');
-        dockCopyBtn.textContent = spec.actionText;
-        delete dockCopyBtn.dataset.origHtml;
-      }
-    }
-
-    if (key === 'gemini' && jsonPanel && focusAction) {
-      jsonPanel.open = true;
-    }
-
-    // WAAPI burst along active conduit (strictly skipped under prefers-reduced-motion)
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduced && primaryPacket && typeof primaryPacket.animate === 'function') {
-      try {
-        primaryPacket.animate(
-          [
-            { offsetDistance: '8%', opacity: 0.25 },
-            { offsetDistance: '52%', opacity: 1, offset: 0.45 },
-            { offsetDistance: '92%', opacity: 0.95 }
-          ],
-          { duration: 680, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }
-        );
-      } catch {}
-    }
-
-    if (focusAction) {
-      const target = spec.mode === 'deeplink' ? dockLink : dockCopyBtn;
-      if (target && !target.hidden) target.focus({ preventScroll: true });
-    }
+  const tabs = [...document.querySelectorAll('[data-select-client]')];
+  const panels = [...document.querySelectorAll('[data-client-card]')];
+  function selectClient(key) {
+    for (const tab of tabs) tab.setAttribute('aria-pressed', String(tab.dataset.selectClient === key));
+    for (const panel of panels) panel.hidden = panel.dataset.clientCard !== key;
+    // Gemini treats "url" as SSE, while Karchin uses Streamable HTTP.
+    const remote = key === 'gemini' ? {httpUrl:mcpUrl} : {url:mcpUrl};
+    const config = key === 'vscode' ? {servers:{karchin:{type:'http',url:mcpUrl}}}
+      : key === 'claude-code' ? {mcpServers:{karchin:{type:'http',url:mcpUrl}}}
+      : {mcpServers:{karchin:remote}};
+    clearTimeout(btnTimers.get(copyJsonBtn));
+    copyJsonBtn.textContent='کپی JSON';
+    copyJsonBtn.classList.remove('is-copied');
+    jsonEl.textContent=JSON.stringify(config,null,2);
+    jsonPanel.hidden = key === 'chatgpt' || key === 'claude';
+    jsonPanel.open = false;
   }
-
-  for (const tab of clientTabs) {
-    tab.addEventListener('click', () => selectClient(tab.dataset.selectClient, false));
-  }
-  for (const card of clientCards) {
-    card.addEventListener('click', e => {
-      const key = card.dataset.clientCard;
-      const hitControl = e.target.closest('a, button');
-      selectClient(key, !hitControl);
+  for (const [index,tab] of tabs.entries()) {
+    tab.addEventListener('click',()=>selectClient(tab.dataset.selectClient));
+    tab.addEventListener('keydown',event=>{
+      const columns=window.matchMedia('(max-width:620px)').matches ? 3 : 6;
+      const step={ArrowLeft:1,ArrowRight:-1,ArrowUp:-columns,ArrowDown:columns}[event.key];
+      if (!step || (Math.abs(step)===6)) return;
+      event.preventDefault();
+      const next=tabs[(index+step+tabs.length)%tabs.length];
+      next.focus();
+      selectClient(next.dataset.selectClient);
     });
   }
-
-  if (dockCopyBtn) {
-    dockCopyBtn.addEventListener('click', () => {
-      const spec = clientSpecs[activeClient];
-      if (!spec || !spec.copyPayload) return;
-      copyValue(spec.copyPayload(), spec.toast, dockCopyBtn, 'کپی شد');
-      if (spec.extUrl) {
-        window.open(spec.extUrl, '_blank', 'noopener,noreferrer');
-      }
-    });
-  }
-
-  selectClient('cursor', false);
-
   const copyMcpBtn = document.getElementById('copy-mcp');
   const copyCliBtn = document.getElementById('copy-cli');
   const copyJsonBtn = document.getElementById('copy-json');
@@ -1711,21 +392,22 @@ button, a, summary {
   const geminiCopyBtn = document.getElementById('btn-gemini-copy');
   const geminiJsonBtn = document.getElementById('btn-gemini-json');
 
+  selectClient('chatgpt');
   if (copyMcpBtn) copyMcpBtn.addEventListener('click', () => copyValue(mcpUrl, 'نشانی MCP کپی شد', copyMcpBtn, 'کپی شد'));
   if (copyCliBtn && cliEl) copyCliBtn.addEventListener('click', () => copyValue(cliEl.textContent.trim(), 'دستور Claude Code کپی شد', copyCliBtn, 'کپی شد'));
   if (copyJsonBtn && jsonEl) copyJsonBtn.addEventListener('click', () => copyValue(jsonEl.textContent.trim(), 'تنظیم JSON کپی شد', copyJsonBtn, 'کپی شد'));
   if (claudeWebBtn) {
     claudeWebBtn.addEventListener('click', () => {
       selectClient('claude', false);
-      copyValue(mcpUrl, 'نشانی کپی شد؛ در تنظیمات Claude جای‌گذاری کن', claudeWebBtn, 'کپی شد');
+      copyValue(mcpUrl, 'نشانی کارچین کپی شد.', claudeWebBtn, 'کپی شد');
       window.open('https://claude.ai/settings/connectors', '_blank', 'noopener,noreferrer');
     });
   }
   if (chatgptWebBtn) {
     chatgptWebBtn.addEventListener('click', () => {
       selectClient('chatgpt', false);
-      copyValue(mcpUrl, 'نشانی کپی شد؛ در تنظیمات ChatGPT جای‌گذاری کن', chatgptWebBtn, 'کپی شد');
-      window.open('https://chatgpt.com/#settings/Connectors', '_blank', 'noopener,noreferrer');
+      copyValue(mcpUrl, 'نشانی کارچین کپی شد.', chatgptWebBtn, 'کپی شد');
+      window.open('https://chatgpt.com/', '_blank', 'noopener,noreferrer');
     });
   }
   if (geminiCopyBtn) {
@@ -1738,7 +420,7 @@ button, a, summary {
     geminiJsonBtn.addEventListener('click', () => {
       selectClient('gemini', false);
       jsonPanel.open = true;
-      jsonPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      jsonPanel.scrollIntoView({ behavior: 'auto', block: 'nearest' });
       if (copyJsonBtn) copyJsonBtn.focus({ preventScroll: true });
     });
   }
@@ -1770,6 +452,7 @@ button, a, summary {
     const started = performance.now();
     const res = await fetch(mcpUrl, {
       method: 'POST',
+      signal: AbortSignal.timeout(12000),
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json, text/event-stream',
@@ -1809,7 +492,7 @@ button, a, summary {
   if (testListBtn && testOut) {
     testListBtn.addEventListener('click', async () => {
       setBusy(true);
-      renderPending('در حال ارسال tools/list…');
+      renderPending('در حال بررسی سرور…');
       try {
         const { data, elapsed } = await runMcpRequest({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} });
         const tools = data.result && Array.isArray(data.result.tools) ? data.result.tools : null;
@@ -1845,7 +528,7 @@ button, a, summary {
   if (testSearchBtn && testOut) {
     testSearchBtn.addEventListener('click', async () => {
       setBusy(true);
-      renderPending('در حال اجرای search_jobs…');
+      renderPending('جست‌وجوی فرانت‌اند…');
       try {
         const { data, elapsed } = await runMcpRequest({
           jsonrpc: '2.0',
@@ -1854,6 +537,7 @@ button, a, summary {
           params: { name: 'search_jobs', arguments: { query: 'فرانت‌اند', limit: 3 } }
         });
         const result = data.result || {};
+        if (result.isError) throw new Error('جست‌وجو انجام نشد');
         let parsed = result.structuredContent || null;
         if (!parsed && Array.isArray(result.content)) {
           const txt = result.content.find(c => c && typeof c.text === 'string');
@@ -1872,14 +556,12 @@ button, a, summary {
         row.appendChild(pill);
         testOut.appendChild(row);
 
-        const pre = document.createElement('pre');
-        pre.className = 'console-pre';
-        pre.setAttribute('dir', 'ltr');
-        const previewObj = jobs.length
-          ? jobs.slice(0, 3).map(j => ({ title: j.title, company: j.company, city: j.city || null, workMode: j.workMode || null }))
-          : parsed || result;
-        pre.textContent = JSON.stringify(previewObj, null, 2);
-        testOut.appendChild(pre);
+        for (const job of jobs.slice(0, 3)) {
+          const line = document.createElement('p');
+          line.textContent = [job.title, job.company, job.city].filter(Boolean).join(' · ');
+          line.dir = 'auto';
+          testOut.appendChild(line);
+        }
       } catch (err) {
         renderError(err);
       } finally {

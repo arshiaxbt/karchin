@@ -6,6 +6,9 @@ const page = async name => (await read('web/' + name + '.html')).replace('/* KAR
 let app = (await read('web/index.html'))
   .replace('/* KARCHIN_FOLIO_CSS */', await read('web/folio.css'))
   .replace('/* KARCHIN_SUITE_CSS */', await read('web/folio-suite.css'))
+  .replace('/* KARCHIN_MENU_CSS */', await read('web/menus.css'))
+  .replace('/* KARCHIN_CHECKUP_CSS */', await read('web/checkup.css'))
+  .replace('/* KARCHIN_MENUS */', await read('web/menus.js'))
   .replace('/* KARCHIN_NAVIGATION */', await read('web/navigation.js'))
 // Reuse the app's header artwork and labels on public documents. The app opens
 // views in place, while standalone pages need real links into those views.
