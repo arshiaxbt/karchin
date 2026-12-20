@@ -5,28 +5,28 @@ const FONT_STACK = 'Vazirmatn, Tahoma, Arial, sans-serif';
 
 const THEMES = {
   light: {
-    bg: '#EEF1F5',
+    bg: '#f5f4ef',
     crossGrid: 'rgba(11, 18, 25, 0.13)',
     sheetBg: '#FFFFFF',
     sheetBorder: '#0B1219',
     sheetShadow: 'rgba(11, 18, 25, 0.10)',
-    headerBlockBg: '#0044E8',
+    headerBlockBg: '#234dcc',
     panelBg: '#FFFFFF',
     subPanelBg: '#F4F6F9',
     panelBorder: '#CBD5E1',
-    emblemBg: '#0044E8',
+    emblemBg: '#234dcc',
     emblemBorder: '#0B1219',
     emblemTop: '#FFFFFF',
     emblemMid: 'rgba(255, 255, 255, 0.92)',
     emblemBot: 'rgba(255, 255, 255, 0.62)',
     ink: '#0B1219',
     dim: '#425062',
-    accent: '#0044E8',
+    accent: '#234dcc',
     accentStrong: '#0036BD',
     mint: '#073B20',
     nextAccent: '#692205',
     ringTrack: '#DCE3EC',
-    ringStroke: '#0044E8',
+    ringStroke: '#234dcc',
     statBg: '#F4F6F9',
     statBorder: '#CBD5E1',
     statText: '#0B1219',
@@ -42,20 +42,20 @@ const THEMES = {
     gapMarkInk: '#FDE5D7',
     badgeBg: '#EEF3FF',
     badgeBorder: 'rgba(0, 68, 232, 0.26)',
-    badgeText: '#0044E8',
-    badgeDot: '#0044E8',
+    badgeText: '#234dcc',
+    badgeDot: '#234dcc',
     divider: '#CFD7E2',
     originBg: '#F4F6F9',
     originBorder: '#0B1219'
   },
   dark: {
-    bg: '#090E14',
+    bg: '#0c1327',
     crossGrid: 'rgba(238, 243, 248, 0.10)',
-    sheetBg: '#101822',
+    sheetBg: '#17233d',
     sheetBorder: '#33475E',
     sheetShadow: 'rgba(0, 0, 0, 0.42)',
     headerBlockBg: '#1D5BFF',
-    panelBg: '#101822',
+    panelBg: '#17233d',
     subPanelBg: '#16212E',
     panelBorder: '#263649',
     emblemBg: '#1D5BFF',
@@ -507,45 +507,23 @@ function wrapTextLines(ctx, text, maxWidth, maxLines = 2) {
   return lines.slice(0, maxLines);
 }
 
-function drawEmblem(ctx, x, y, size, palette) {
-  fillRoundRect(ctx, x, y, size, size, 6, palette.emblemBg, palette.emblemBorder, 1.5);
-  const scale = size / 40;
+function drawEmblem(ctx,x,y,size) {
   ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(scale, scale);
-
-  // Top crisp white architectural layer
-  ctx.beginPath();
-  ctx.moveTo(10, 15.5);
-  ctx.lineTo(20, 10);
-  ctx.lineTo(30, 15.5);
-  ctx.lineTo(20, 21);
-  ctx.closePath();
-  ctx.fillStyle = palette.emblemTop;
-  ctx.fill();
-
-  // Middle elevation chevron
-  ctx.beginPath();
-  ctx.moveTo(10, 21.5);
-  ctx.lineTo(20, 27);
-  ctx.lineTo(30, 21.5);
-  ctx.strokeStyle = palette.emblemMid;
-  ctx.lineWidth = 2.75;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
-  // Lower elevation chevron
-  ctx.beginPath();
-  ctx.moveTo(10, 27);
-  ctx.lineTo(20, 32.5);
-  ctx.lineTo(30, 27);
-  ctx.strokeStyle = palette.emblemBot;
-  ctx.lineWidth = 2.5;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
+  ctx.translate(x,y);
+  ctx.scale(size / 54,size / 54);
+  for(const [color,points] of [
+    ['#ffd875',[[1,3],[53,12],[33,21]]],
+    ['#ef762a',[[1,3],[33,21],[32,40]]],
+    ['#ffb634',[[1,3],[47,29],[32,40]]]
+  ]) {
+    ctx.fillStyle=color;
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    ctx.lineTo(...points[1]);
+    ctx.lineTo(...points[2]);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -688,26 +666,7 @@ function drawSkillWrap(ctx, items, config) {
   }
 }
 
-function drawSwissMicroCrossGround(ctx, palette) {
-  ctx.fillStyle = palette.bg;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
-  const step = 48;
-  ctx.save();
-  ctx.beginPath();
-  for (let gx = 24; gx < CARD_WIDTH; gx += step) {
-    for (let gy = 24; gy < CARD_HEIGHT; gy += step) {
-      ctx.moveTo(gx - 4, gy + 0.5);
-      ctx.lineTo(gx + 5, gy + 0.5);
-      ctx.moveTo(gx + 0.5, gy - 4);
-      ctx.lineTo(gx + 0.5, gy + 5);
-    }
-  }
-  ctx.strokeStyle = palette.crossGrid;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
-}
 
 function isSharePreviewReducedMotion() {
   if (typeof window === 'undefined') return true;
@@ -756,20 +715,17 @@ function renderShareCard(canvas, summary, theme = 'light') {
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
 
-  // 1. V6 Architectural Stone / Deep Marine Obsidian Ground with 48px Swiss micro-crosses
-  drawSwissMicroCrossGround(ctx, palette);
-
-  // 2. Primary Framed Architectural Sheet (#FFFFFF / #101822) with 2px ink border & 10px 10px 0 hard offset shadow
+  ctx.fillStyle=palette.bg;
+  ctx.fillRect(0,0,CARD_WIDTH,CARD_HEIGHT);
   const sheetX = 32;
   const sheetY = 26;
   const sheetW = 1132;
   const sheetH = 572;
-  const sheetR = 6;
+  const sheetR = 32;
 
-  fillRoundRect(ctx, sheetX + 10, sheetY + 10, sheetW, sheetH, sheetR, palette.sheetShadow, null, 0);
-  fillRoundRect(ctx, sheetX, sheetY, sheetW, sheetH, sheetR, palette.sheetBg, palette.sheetBorder, 2);
+  fillRoundRect(ctx, sheetX, sheetY, sheetW, sheetH, sheetR, palette.sheetBg, null, 0);
 
-  // Signal Cobalt architectural header rule across top of sheet
+
   ctx.save();
   roundRectPath(ctx, sheetX + 1, sheetY + 1, sheetW - 2, sheetH - 2, Math.max(0, sheetR - 1));
   ctx.clip();
@@ -777,7 +733,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
   ctx.fillRect(sheetX, sheetY, sheetW, 6);
   ctx.restore();
 
-  // 3. Swiss Monograph Masthead
+
   const rightMargin = 1128;
   const leftMargin = 68;
   drawEmblem(ctx, rightMargin - 46, 46, 46, palette);
@@ -820,7 +776,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // 4. Left Telemetry Column: Signal Cobalt Radial Coverage Ring + Market Salary / Remote Panel
+
   const leftColX = leftMargin;
   const leftColW = 286;
   const ringCardY = 122;
@@ -832,7 +788,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
   const radius = 63;
   const pct = Math.max(0, Math.min(100, Number(data.coveragePct) || 0));
 
-  // Swiss precision cardinal ticks around outer radial gauge
+
   ctx.save();
   ctx.beginPath();
   for (let a = 0; a < 4; a++) {
@@ -856,7 +812,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
   ctx.lineWidth = 12.5;
   ctx.stroke();
 
-  // Signal Cobalt progress arc
+
   if (pct > 0) {
     const startAngle = -Math.PI / 2;
     const endAngle = startAngle + (pct / 100) * Math.PI * 2;
@@ -1078,7 +1034,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
     ctx.fillText('پوشش کامل مهارت‌های کلیدی پرتقاضا در این فرصت‌ها ✓', rightMargin - 20, nextBoxY + 56);
   }
 
-  // 6. Architectural Colophon Footer Bar
+
   ctx.beginPath();
   ctx.moveTo(leftMargin, 545.5);
   ctx.lineTo(rightMargin, 545.5);

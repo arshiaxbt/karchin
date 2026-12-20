@@ -887,8 +887,8 @@ test('5c. dist/worker.js: v3 security hardening (/telegram/webhook 405/503, /api
   const manifestRes = await site.fetch(new Request('https://example.org/manifest.json'), env)
   assert.equal(manifestRes.status, 200)
   const manifest = await manifestRes.json()
-  assert.equal(manifest.theme_color, '#0044E8')
-  assert.equal(manifest.background_color, '#EEF1F5')
+  assert.equal(manifest.theme_color, '#234dcc')
+  assert.equal(manifest.background_color, '#f5f4ef')
   assert.equal(manifest.dir, 'rtl')
   assert.equal(manifest.lang, 'fa')
 })
@@ -946,7 +946,7 @@ test('5d. dist/worker.js: /pricing (Karchin Plus early-access honesty, zero /sal
   assert.equal((await okWaitlist.json()).ok, true)
 })
 
-test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (V6 Signal Cobalt #0044E8 + Architectural Stone #EEF1F5 + local Vazirmatn, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
+test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (Parvaz action blue #234dcc + Architectural Stone #f5f4ef + local Vazirmatn, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
 
   const seoRes = await site.fetch(new Request('https://example.org/jobs/frontend/tehran'), env)
@@ -954,8 +954,8 @@ test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (V6 Signal Coba
   const seoHtml = await seoRes.text()
   assert.ok(seoHtml.includes('lang="fa" dir="rtl"'))
   assert.ok(seoHtml.includes('<link rel="canonical" href="https://example.org/jobs/frontend/tehran">'))
-  assert.ok(seoHtml.includes('#0044E8'), 'Expected V6 Signal Cobalt accent #0044E8 on SEO page')
-  assert.ok(seoHtml.includes('#EEF1F5'), 'Expected V6 Architectural Stone #EEF1F5 on SEO page')
+  assert.ok(seoHtml.includes('#234dcc'), 'Expected Parvaz action blue accent #234dcc on SEO page')
+  assert.ok(seoHtml.includes('#f5f4ef'), 'Expected Parvaz paper #f5f4ef on SEO page')
   assert.ok(seoHtml.includes('/assets/vazirmatn.woff2'), 'Expected self-hosted Vazirmatn on SEO page')
   assert.equal(seoHtml.includes('fonts.googleapis.com'), false, 'SEO page must not load Google Fonts')
   assert.equal(seoHtml.includes('fonts.gstatic.com'), false, 'SEO page must not preconnect to gstatic')
@@ -1119,7 +1119,7 @@ test('6c. dist/worker.js: GET /api/jobs?compact=1 returns smaller payload with n
   assert.equal(await headRes.text(), '')
 })
 
-test('6d. web/*.html & web/share-card.js: :root-only V6 Architectural theme CSS invariant, local Vazirmatn, zero Google Fonts & Signal Cobalt #0044E8', () => {
+test('6d. web/*.html & web/share-card.js: :root-only Parvaz theme CSS invariant, local Vazirmatn, zero Google Fonts & action blue #234dcc', () => {
   const htmlFiles = [
     'web/index.html',
     'web/mcp-guide.html',
@@ -1135,8 +1135,8 @@ test('6d. web/*.html & web/share-card.js: :root-only V6 Architectural theme CSS 
     assert.ok(src.includes(':root:not([data-theme="light"])'), `${path} must define dark media query on :root:not([data-theme="light"])`)
     assert.ok(src.includes(':root[data-theme="dark"]'), `${path} must define :root[data-theme="dark"]`)
     assert.ok(src.includes(':root[data-theme="light"]'), `${path} must define :root[data-theme="light"]`)
-    assert.ok(src.includes('#0044E8'), `${path} must use V6 Signal Cobalt #0044E8`)
-    assert.ok(src.includes('#EEF1F5'), `${path} must use V6 Architectural Stone #EEF1F5`)
+    assert.ok(src.includes('#234dcc'), `${path} must use Parvaz action blue #234dcc`)
+    assert.ok(src.includes('#f5f4ef'), `${path} must use Parvaz paper #f5f4ef`)
     assert.ok(src.includes('/assets/vazirmatn.woff2'), `${path} must use self-hosted /assets/vazirmatn.woff2`)
     assert.equal(src.includes('fonts.googleapis.com'), false, `${path} must not reference fonts.googleapis.com`)
     assert.equal(src.includes('fonts.gstatic.com'), false, `${path} must not reference fonts.gstatic.com`)
@@ -1145,8 +1145,8 @@ test('6d. web/*.html & web/share-card.js: :root-only V6 Architectural theme CSS 
   }
 
   const shareCardSrc = readFileSync('web/share-card.js', 'utf8')
-  assert.ok(shareCardSrc.includes('#0044E8'), 'web/share-card.js must use V6 Signal Cobalt #0044E8')
-  assert.ok(shareCardSrc.includes('#EEF1F5'), 'web/share-card.js must use V6 Architectural Stone #EEF1F5')
+  assert.ok(shareCardSrc.includes('#234dcc'), 'web/share-card.js must use Parvaz action blue #234dcc')
+  assert.ok(shareCardSrc.includes('#f5f4ef'), 'web/share-card.js must use Parvaz paper #f5f4ef')
   assert.equal(shareCardSrc.includes('#0F52BA'), false, 'web/share-card.js must not contain legacy v4 #0F52BA')
   assert.equal(shareCardSrc.includes('#4F46E5'), false, 'web/share-card.js must not contain legacy #4F46E5')
 

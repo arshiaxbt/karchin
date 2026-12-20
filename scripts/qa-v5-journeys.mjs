@@ -1073,12 +1073,12 @@ async function checkViewportMatrixMotionAndVitals(browser) {
       }
 
       const motionCheck = await page.evaluate(() => {
-        const trace = document.querySelector('#kc-trace-path')
+        const trace = document.querySelector('#plane')
         const go = document.querySelector('#kc-go')
-        const spec = document.querySelector('#kc-evidence-specimen')
+        const sky = document.querySelector('.sky')
         return {
-          isTracing: spec?.classList.contains('is-tracing') || false,
-          traceAnimDur: trace ? getComputedStyle(trace).animationDuration : '0s',
+          isTracing: sky.getAnimations({subtree:true}).length > 0,
+          traceAnimDur: getComputedStyle(trace).animationDuration,
           goTransDur: go ? getComputedStyle(go).transitionDuration : '0s'
         }
       })
