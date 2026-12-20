@@ -7,7 +7,7 @@ const age=12*60*60;
 const common={
  'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow, noarchive',
  'X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Permissions-Policy':'camera=(), microphone=(), geolocation=()',
- 'Content-Security-Policy':"default-src 'none';base-uri 'none';frame-ancestors 'none';form-action 'self';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;script-src 'self' 'unsafe-inline';worker-src 'self' blob:;connect-src 'self';img-src 'self' data: blob:"
+ 'Content-Security-Policy':"default-src 'none';base-uri 'none';frame-ancestors 'none';form-action 'self';style-src 'unsafe-inline' https://fonts.googleapis.com;font-src 'self' data: https://fonts.gstatic.com;script-src 'self' 'unsafe-inline';worker-src 'self' blob:;connect-src 'self';img-src 'self' data: blob:"
 };
 const respond=(body,status=200,extra={})=>new Response(body,{status,headers:{...common,'Content-Type':'text/html; charset=utf-8',...extra}});
 const redirect=(value,seconds)=>respond(null,303,{Location:'/admin','Set-Cookie':cookieName+'='+value+'; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age='+seconds});
@@ -91,6 +91,15 @@ async function readBoundedBytes(msg,max,requireBody=false){
  return out;
 }
 /* KARCHIN_PDF_LICENSE */
+/* KARCHIN_FONT_ASSETS */
+let kcFontBytes=null;
+function getVazirmatnBytes(){
+ if(kcFontBytes)return kcFontBytes;
+ if(typeof Uint8Array.fromBase64==='function'){kcFontBytes=Uint8Array.fromBase64(vazirmatnB64);return kcFontBytes}
+ const bin=atob(vazirmatnB64),out=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);
+ kcFontBytes=out;return out;
+}
 // Read only the two compile-time pins. Every cold read is rechecked before execution.
 async function pdfModule(origin,pathname,ctx,method,db){
  const key=new Request(origin+pathname+'?v=4.10.38.d1');
@@ -1018,6 +1027,8 @@ async function handle(req,env,ctx){
  const get=req.method==='GET'||req.method==='HEAD';
  const head=req.method==='HEAD';
  if(pathname==='/assets/pdfjs-license.txt')return get?respond(head?null:pdfLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/assets/vazirmatn-license.txt')return get?respond(head?null:vazirmatnLicense,200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=86400'}):respond(null,405,{Allow:'GET, HEAD'});
+ if(pathname==='/assets/vazirmatn.woff2')return get?respond(head?null:getVazirmatnBytes(),200,{'Content-Type':'font/woff2','Cache-Control':'public, max-age=31536000, immutable','Cross-Origin-Resource-Policy':'same-origin'}):respond(null,405,{Allow:'GET, HEAD'});
  if(Object.hasOwn(pdfHashes,pathname))return get?pdfModule(origin,pathname,ctx,req.method,env.OWNER_DB):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/favicon.ico')return get?respond(head?null:karchinLogoSvg,200,{'Content-Type':'image/svg+xml','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}):respond(null,405,{Allow:'GET, HEAD'});
  if(pathname==='/llms.txt')return get?respond(head?null:kcLlmsTxt(origin),200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=3600','X-Robots-Tag':'index, follow'}):respond(null,405,{Allow:'GET, HEAD'});

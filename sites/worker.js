@@ -1,8 +1,18 @@
 // Karchin reader · deploy this Worker by itself. No secrets or bindings.
 const page = /* KARCHIN_PAGE */ ''
 const pdfLicense = /* KARCHIN_LICENSE */ ''
+const fontLicense = /* KARCHIN_FONT_LICENSE */ ''
+const fontB64 = /* KARCHIN_FONT_B64 */ ''
 const files = new Map(/* KARCHIN_DIGESTS */ [])
 const origin = 'https://karchin.arshiaxbt.workers.dev'
+let fontBytes = null
+function getFontBytes() {
+  if (fontBytes) return fontBytes
+  if (typeof Uint8Array.fromBase64 === 'function') { fontBytes = Uint8Array.fromBase64(fontB64); return fontBytes }
+  const bin = atob(fontB64), out = new Uint8Array(bin.length)
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+  fontBytes = out; return out
+}
 
 const common = {
   'Cache-Control': 'private, no-store',
@@ -11,7 +21,7 @@ const common = {
   'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
   'Content-Security-Policy': [
     "default-src 'none'", "base-uri 'none'", "form-action 'none'",
-    "style-src 'unsafe-inline'", "script-src 'self' 'unsafe-inline'",
+    "style-src 'unsafe-inline'", "font-src 'self' data:", "script-src 'self' 'unsafe-inline'",
     "worker-src 'self' blob:", "connect-src 'self'", "img-src 'self' data:"
   ].join('; ')
 }
@@ -68,6 +78,13 @@ export default {
     if (pathname === '/') return reply(page, 200, 'text/html')
     if (search) return reply('', 404)
     if (pathname === '/assets/pdfjs-license.txt') return reply(pdfLicense)
+    if (pathname === '/assets/vazirmatn-license.txt') return reply(fontLicense)
+    if (pathname === '/assets/vazirmatn.woff2') {
+      return new Response(head ? null : getFontBytes(), {
+        status: 200,
+        headers: { ...common, 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=31536000, immutable' }
+      })
+    }
     const jobs = pathname === '/api/jobs'
     if (!jobs && !files.has(pathname)) return reply('', 404)
     try {

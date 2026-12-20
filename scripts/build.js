@@ -85,11 +85,14 @@ const tools = mcp.replace(shared, () => bilingual + '\n' + ranking.slice(0, end)
 const guide = await read('web/mcp-guide.html')
 const pricingPage = await read('web/pricing.html')
 const pdfLicense = await read('docs/licenses/pdfjs.txt')
-for (const pageMarker of ['/* KARCHIN_PDF_LICENSE */', '/* KARCHIN_GUIDE */', '/* KARCHIN_PRICING_PAGE */']) {
+const vazirmatnLicense = await read('docs/licenses/vazirmatn-ofl.txt')
+const vazirmatnB64 = (await readFile('web/assets/vazirmatn.woff2')).toString('base64')
+for (const pageMarker of ['/* KARCHIN_PDF_LICENSE */', '/* KARCHIN_FONT_ASSETS */', '/* KARCHIN_GUIDE */', '/* KARCHIN_PRICING_PAGE */']) {
   if (worker.split(pageMarker).length !== 2) throw new Error('Missing or repeated page marker ' + pageMarker)
 }
 const routes = worker.replace(service, () => tools)
   .replace('/* KARCHIN_PDF_LICENSE */', () => 'const pdfLicense=' + JSON.stringify(pdfLicense) + ';')
+  .replace('/* KARCHIN_FONT_ASSETS */', () => 'const vazirmatnLicense=' + JSON.stringify(vazirmatnLicense) + ';const vazirmatnB64=' + JSON.stringify(vazirmatnB64) + ';')
   .replace('/* KARCHIN_GUIDE */', () => 'const mcpGuide=' + JSON.stringify(guide) + ';')
   .replace('/* KARCHIN_PRICING_PAGE */', () => 'const pricingPage=' + JSON.stringify(pricingPage) + ';')
 

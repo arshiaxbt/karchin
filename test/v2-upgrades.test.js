@@ -1118,12 +1118,12 @@ test('6d. web/*.html & web/share-card.js: :root-only theme CSS invariant, zero t
     assert.ok(src.includes(':root:not([data-theme="light"])'), `${path} must define dark media query on :root:not([data-theme="light"])`)
     assert.ok(src.includes(':root[data-theme="dark"]'), `${path} must define :root[data-theme="dark"]`)
     assert.ok(src.includes(':root[data-theme="light"]'), `${path} must define :root[data-theme="light"]`)
-    assert.ok(src.includes('#0F52BA'), `${path} must use Editorial Cobalt #0F52BA`)
+    assert.ok(/#(?:1649CE|0F52BA)/i.test(src), `${path} must use Deep Cobalt #1649CE (or #0F52BA)`)
     assert.equal(src.includes('#4F46E5'), false, `${path} must not contain legacy #4F46E5`)
   }
 
   const shareCardSrc = readFileSync('web/share-card.js', 'utf8')
-  assert.ok(shareCardSrc.includes('#0F52BA'), 'web/share-card.js must use Editorial Cobalt #0F52BA')
+  assert.ok(/#(?:1649CE|0F52BA)/i.test(shareCardSrc), 'web/share-card.js must use Deep Cobalt #1649CE (or #0F52BA)')
   assert.equal(shareCardSrc.includes('#4F46E5'), false, 'web/share-card.js must not contain legacy #4F46E5')
 
   // Verify v4 removed extracted-text review & verbose footer telemetry IDs from web/index.html

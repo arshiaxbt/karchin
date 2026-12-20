@@ -99,7 +99,7 @@ async function check(width, height) {
   assert.ok(await page.locator('#kc-go').isVisible())
   assert.equal(await page.locator('#kc-tab-file').getAttribute('aria-selected'), 'true')
   assert.ok(await page.locator('#kc-pane-file').isVisible())
-  assert.ok(await page.locator('#kc-pane-text').isHidden())
+  assert.ok(await page.locator('#kc-pane-text').isVisible())
 
   // Sample entry -> first action must fit above the fold at every viewport
   await page.locator('#kc-sample').press('Enter')

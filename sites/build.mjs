@@ -29,10 +29,14 @@ if (!page.includes('data-kc-sites="true"') || !page.includes('id="kc-start"') ||
   throw Error('Expected a standalone public page with the profile and cloud matching gateways disabled')
 }
 const license = await read('docs/licenses/pdfjs.txt')
+const fontLicense = await read('docs/licenses/vazirmatn-ofl.txt')
+const fontB64 = (await readFile(join(root, 'web/assets/vazirmatn.woff2'))).toString('base64')
 const digests = manifest.map(([name, hash]) => ['/assets/' + name, hash])
 let code = await read('sites/worker.js')
 for (const [marker, value] of [
-  ["/* KARCHIN_PAGE */ ''", page], ["/* KARCHIN_LICENSE */ ''", license], ['/* KARCHIN_DIGESTS */ []', digests]
+  ["/* KARCHIN_PAGE */ ''", page], ["/* KARCHIN_LICENSE */ ''", license],
+  ["/* KARCHIN_FONT_LICENSE */ ''", fontLicense], ["/* KARCHIN_FONT_B64 */ ''", fontB64],
+  ['/* KARCHIN_DIGESTS */ []', digests]
 ]) {
   if (code.split(marker).length !== 2) throw Error('Missing or duplicate reader slot')
   code = code.replace(marker, () => JSON.stringify(value))
