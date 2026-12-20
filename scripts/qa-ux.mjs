@@ -247,7 +247,16 @@ export async function checkUX(browser, origin) {
     await q('#kc-mcp-modal').waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-mcp-open')
 
-    await enter('roast-open')
+    // Closing a dialog queues a close event. An immediate move to the next
+    // control must survive that event, including when keyboard input is fast.
+    await page.evaluate(() => {
+      document.querySelector('#kc-mcp-open').click()
+      document.querySelector('#kc-mcp-modal').close()
+      document.querySelector('#kc-roast-open').focus()
+    })
+    await settle()
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-roast-open')
+    await page.keyboard.press('Enter')
     await q('#kc-roast-modal').waitFor({ state: 'visible' })
     assert.ok((await q('#kc-roast-body').innerText()).trim().length > 20)
     await enter('roast-to-share')

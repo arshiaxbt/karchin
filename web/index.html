@@ -3957,7 +3957,14 @@ on('more',()=>{const old=max;max+=5;paint();const h=$('list').children[old]?.que
 function wireDialog(dlg,closeBtn,getReturn){
  closeBtn.onclick=()=>dlg.close();
  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
- dlg.addEventListener('close',()=>{const ret=getReturn();if(ret&&typeof ret.focus==='function'&&ret.isConnected)ret.focus({preventScroll:true})});
+ // Native dialog focus restoration runs before the queued close event.
+ // Preserve any deliberate move to a different control in that interval.
+ dlg.addEventListener('close',()=>{
+  const ret=getReturn(),active=document.activeElement;
+  if(!ret?.isConnected||dlg.open||active===ret)return;
+  if(active&&active!==document.body&&!dlg.contains(active))return;
+  ret.focus({preventScroll:true});
+ });
 }
 
 // 1) MCP Modal
