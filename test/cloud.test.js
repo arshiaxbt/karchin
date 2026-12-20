@@ -29,7 +29,7 @@ test('Persian and English submissions get only active IDs and quoted evidence, w
     const res=await submit(cloudFixture(),{text})
     assert.equal(res.status,200)
     assert.match(res.headers.get('cache-control'),/no-store/)
-    const {profile,matches,analysis,matching}=await res.json()
+    const {profile,matches,analysis,matching,listings}=await res.json()
     assert.equal(analysis,'workers-ai')
     assert.equal(matching,'workers-ai')
     assert.ok(profile.evidence.every(v=>text.includes(v)))
@@ -37,6 +37,8 @@ test('Persian and English submissions get only active IDs and quoted evidence, w
     const feed=await (await site.fetch(new Request(origin+'/api/jobs'),{FEED:{fetch:async()=>Response.json(sampleFeed())}})).json()
     assert.equal(matches[0].id,feed.jobs.find(j=>j.title===role).id)
     assert.equal(matches[0].score,83)
+    assert.deepEqual(listings.map(j=>j.id),[matches[0].id])
+    assert.equal(listings[0].title,role)
   }
 })
 
@@ -77,9 +79,11 @@ test('Gemini receives dictionary-only terms after matching outage and never sees
   const r=await submit(env)
   assert.equal(r.status,200)
   assert.equal((await r.json()).matching,'gemini')
-  assert.equal(seen.length,1)
-  assert.match(seen[0][0],/generativelanguage.googleapis.com/)
-  assert.doesNotMatch(seen[0][1],/CV_PRIVATE_MARKER|شرکت نمونه|jobs.example.org/)
+  assert.equal(seen.length,2)
+  for(const [url,body] of seen){
+    assert.match(url,/generativelanguage.googleapis.com/)
+    assert.doesNotMatch(body,/CV_PRIVATE_MARKER|شرکت نمونه|jobs.example.org/)
+  }
 })
 
 test('all provider failures and hallucinated vacancy IDs return no fallback',async()=>{
@@ -113,4 +117,50 @@ test('a valid index with another vacancy title cannot produce a recommendation',
     return value
   }
   assert.equal((await submit(env)).status,503)
+})
+
+test('a late title beats generic mentions and an empty first batch expands once without re-reading the CV',async()=>{
+  const feed=sampleFeed(),example=feed.jobs[1]
+  feed.jobs=Array.from({length:65},(_,i)=>({...example,title:'پشتیبانی محصول '+i,description:'فروش تلفنی CRM',url:example.url+'-'+i}))
+  feed.jobs.push({...example,title:'کارشناس فروش تلفنی'})
+  const env=cloudFixture(),batches=[]
+  let reviews=0
+  env.FEED={fetch:async()=>Response.json(feed)}
+  env.AI.run=async(_,input)=>{
+    const {cv,jobs}=JSON.parse(input.messages[1].content)
+    if(cv){
+      reviews++
+      return {response:{role:'کارشناس فروش تلفنی',terms:['فروش تلفنی','پشتیبانی محصول'],summary:'فروش',skills:['CRM'],tips:['شرح پروژه']}}
+    }
+    batches.push(jobs)
+    if(batches.length===1)return {response:{matches:[]}}
+    const j=jobs.find(j=>j.title==='کارشناس فروش تلفنی')
+    return {response:{matches:[{i:j.i,title:j.title,score:71,why:'فروش تلفنی',hit:['CRM']}]}}
+  }
+  const r=await submit(env,{text:'کارشناس فروش تلفنی با CRM'})
+  const data=await r.json()
+  assert.equal(r.status,200)
+  assert.equal(reviews,1)
+  assert.equal(batches.length,2)
+  assert.equal(batches[0][0].title,'کارشناس فروش تلفنی')
+  assert.ok(batches[1].some(j=>!batches[0].some(prev=>prev.title===j.title)))
+  assert.equal(data.matches.length,1)
+  assert.equal(data.matches[0].score,71)
+})
+
+test('no supported job after both attempts stays empty, with remote-only eligibility enforced',async()=>{
+  const env=cloudFixture(),batches=[]
+  env.AI.run=async(_,input)=>{
+    const {cv,jobs}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{role:'Violinist',remoteOnly:true,summary:'موسیقی',skills:['violin'],tips:['اجراها']}}
+    batches.push(jobs)
+    return {response:{matches:[]}}
+  }
+  const r=await submit(env,{text:'Teaching violin. Remote only.'})
+  const data=await r.json()
+  assert.equal(r.status,200)
+  assert.equal(data.coverage,2)
+  assert.equal(batches.length,2)
+  for(const jobs of batches)assert.deepEqual(jobs.map(j=>j.title),['کارشناس فروش تلفنی','DevOps Engineer'])
+  assert.deepEqual(data.matches,[])
 })

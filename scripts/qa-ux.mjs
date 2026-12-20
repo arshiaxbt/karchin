@@ -198,6 +198,8 @@ export async function checkUX(browser, origin) {
     await q('#kc-heading').waitFor()
     assert.equal(await cards.count(),0)
     assert.match(await q('#kc-list').innerText(),/شواهد کافی/)
+    assert.equal(await q('#kc-list a').getAttribute('href'),'/results')
+    assert.ok(await q('#kc-list').getByRole('button',{name:'ویرایش رزومه'}).isVisible())
 
     // Unlisted required skills must not fabricate required-skill claims
     await enter('edit')

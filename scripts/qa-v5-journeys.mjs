@@ -4,6 +4,25 @@ import assert from 'node:assert/strict'
 import site from '../dist/worker.js'
 import { mapCoreEmployee } from '../workers/linkedin-gateway.js'
 
+async function checkUploadWithOlderFeed(browser,origin){
+  const page=await browser.newPage({viewport:{width:390,height:844}})
+  page.setDefaultTimeout(7500)
+  try{
+    await page.route('**/api/jobs*',async route=>{
+      const response=await route.fetch()
+      const feed=await response.json()
+      feed.jobs=feed.jobs.filter(j=>j.title!=='Data Analyst')
+      await route.fulfill({json:feed})
+    })
+    await page.goto(origin)
+    await page.waitForFunction(()=>document.querySelector('#kc-city')?.options.length>1)
+    await page.locator('#kc-file').setInputFiles({name:'resume.txt',mimeType:'text/plain',buffer:Buffer.from('Data analyst with SQL')})
+    await page.locator('#kc-go').click()
+    await page.locator('#kc-list article').filter({hasText:'Data Analyst'}).first().waitFor()
+    assert.equal(await page.locator('#kc-list article').count(),1)
+  }finally{await page.close()}
+}
+
 async function checkPublicCareer(browser,origin){
   const page=await browser.newPage({viewport:{width:360,height:800}})
   page.setDefaultTimeout(7500)
@@ -558,6 +577,7 @@ async function checkViewportMatrixMotionAndVitals(browser) {
 }
 
 export async function checkV5Journeys(browser, _origin) {
+  await checkUploadWithOlderFeed(browser,_origin)
   await checkPublicCareer(browser,_origin)
   await checkCloudConsent(browser,_origin)
   await checkAssistantMcpAndSanctionedLinkedIn(browser)

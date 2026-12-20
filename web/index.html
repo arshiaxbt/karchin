@@ -2693,6 +2693,10 @@ async function askCloud(text,mode,signal,target){
   response=await fetch('/api/cloud',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal,
    headers:{'Content-Type':'application/json'},body:JSON.stringify({text,mode,target,consent:'cloud-v1'})});
  }catch{throw Error('ارتباط قطع شد. دوباره تلاش کن.')}
+ if(response.status===503){
+  const failure=await response.json().catch(()=>null);
+  if(failure?.error==='feed')throw Error('فهرست آگهی‌ها دریافت نشد. کمی بعد دوباره تلاش کن.');
+ }
  if(!response.ok)throw Error(({429:'تعداد درخواست‌ها زیاد است. یک دقیقه دیگر تلاش کن.',413:'متن طولانی است. بخش‌های اصلی را وارد کن.',422:'عنوان شغلی یا بخشی از سابقهٔ کار را بنویس.'})[response.status]||slow);
  const result=await response.json();
  if(!result.profile?.summary||mode==='match'&&!Array.isArray(result.matches))throw Error(slow);
@@ -2743,7 +2747,7 @@ async function searchFromForm(){
  $('go').disabled=true;msg('caption','در حال بررسی…');setPipelineProgress(.65);
  msg('progress','تحلیل رزومه و بررسی آگهی‌ها…');
  try{
-  const {profile,matches}=await askCloud(finalText,'match',ctrl.signal);
+  const {profile,matches,listings}=await askCloud(finalText,'match',ctrl.signal);
   if(epoch!==searchEpoch||showing!=='start')return;
   clearReviewDrafts();restoredOrder=null;companyFilter='';selectedJobKey='';
   if(prefs.fromQuickCity&&lastPrimaryRoleKey&&lastPrimaryRoleKey!==profile.role){
@@ -2752,6 +2756,12 @@ async function searchFromForm(){
   lastPrimaryRoleKey=profile.role;
   query=finalText;baseProfile=profile;openKeys.clear();max=5;selection=[];
   cloudRows=new Map(matches.map((row,position)=>[row.id,{...row,position}]));
+  if(listings?.length){
+   const known=new Set(jobs.map(j=>j.publicId));
+   for(const job of hydrateFeed({jobs:listings,compact:true})){
+    if(cloudRows.has(job.publicId)&&!known.has(job.publicId)&&fresh(job))jobs.push(job);
+   }
+  }
   inferredCity=prefs.explicitCity?'':normCity(profile.city||'');
   prefs.remote=Boolean(profile.remoteOnly||prefs.explicitRemote);
   if(!jobs.length&&net==='loading'){waitingForFeed={epoch};openFeedWaitStage(profile.skills);return}
@@ -3629,6 +3639,14 @@ function paint(){
    if(!jobs.length){
     const why=net==='offline'?'ارتباط با فهرست فرصت‌ها قطع است.':'هنوز آگهی در دسترس نیست.';
     blank.append(node('p',why,'sub'),button('تلاش دوباره',()=>sync(true),'kc-toolbtn'));
+   }else if(query&&!cloudRows.size){
+    const why=baseProfile.remoteOnly?'برای شرط «فقط دورکاری» پیشنهاد مرتبطی پیدا نشد.':'برای پیشنهاد شغل از میان آگهی‌های فعلی شواهد کافی پیدا نشد.';
+    blank.append(node('p',why+' می‌توانی عنوان شغلی هدف یا تجربهٔ مرتبط را به متن اضافه کنی.','sub'));
+    const actions=node('div',null,'row');
+    const browse=node('a','مرور همهٔ آگهی‌ها ↗','kc-toolbtn');
+    browse.href='/results';browse.target='_blank';browse.rel='noopener noreferrer';
+    actions.append(button('ویرایش رزومه',home,'kc-toolbtn'),browse);
+    blank.append(actions);
    }else if(alt){
     const cityPart=alt.hasCityFilter?' در «'+prefs.city+'»':'';
     const why='با این فیلترها'+cityPart+' نتیجه‌ای پیدا نشد؛ اما '+fa(alt.excludedCount)+' فرصت مرتبط دیگر موجود است: '+alt.summary+'.';
@@ -3996,7 +4014,7 @@ function accept(list){
  initRoutes();
  if(first&&routeName()!=='start'&&!waitingForFeed)return;
  if(showing==='job'){standaloneJob(jobs.find(j=>publicKey(j)===location.pathname.split('/')[2]));return}
- if(waitingForFeed&&waitingForFeed.epoch===searchEpoch&&(jobs.length>0||net==='offline')){
+ if(waitingForFeed&&waitingForFeed.epoch===searchEpoch&&net!=='loading'){
   waitingForFeed=null;
   cancelMatchStage();
   setPipelineProgress(0.78);

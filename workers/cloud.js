@@ -72,7 +72,7 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null) {
 
 const analysisTask = `Read the CV, optionally reviewing it for the target vacancy. Return
 {"role":"job title or empty","terms":["Persian and English search synonyms"],"skills":["verbatim proven skill"],"evidence":["short EXACT substring of CV"],"city":"explicit city or empty","remoteOnly":false,"summary":"specific assessment in Persian","tips":["1-3 concrete, evidence-based improvements or rewrites in Persian"]}.
-Only demonstrated skills, never negated or learning-only items. For a target, identify missing evidence for requirements. Only set remoteOnly if explicitly required. For unrelated input return {"invalid":true}.`
+For terms supply 4-8 short search phrases covering both Persian and English job titles for each demonstrated function, including secondary occupations and common shorter titles used on job boards. Use the actual work, not just the headline. For skills copy individual tools and skills verbatim, not whole sentences. Only demonstrated skills, never negated or learning-only items. For a target, identify missing evidence for requirements. Only set remoteOnly if explicitly required. For unrelated input return {"invalid":true}.`
 
 async function cloudProfile(env,cv,target,signal){
   return cloudModel(env,analysisTask,{cv,target},v=>{
@@ -89,43 +89,76 @@ async function cloudProfile(env,cv,target,signal){
   },signal)
 }
 
-// Search the whole fresh feed. Include new postings before the next index
-// sweep. On index failure use the model's bilingual search queries for
-// retrieval only. No retrieved job is displayed without an LLM judgment.
+// Retrieve candidates from the entire active feed. Keep space for the AI's
+// job titles even if semantic results or generic skills dominate the feed.
+// Only a hosted model decides which vacancies to recommend and their scores.
+const cloudBatchSize=20
 async function cloudCandidates(env,records,p,signal){
-  const terms=[...new Set([p.role,...p.terms,...p.skills].filter(Boolean))]
-  if(records.length<=24)return records
+  if(records.length<=cloudBatchSize)return records
+  const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک')
+    .replace(/[\s‌_-]+/g,' ').trim()
+  const labels=[p.role,...p.terms,...p.skills].filter(Boolean)
+  const needles=[...new Set(labels.map(normalize).filter(t=>t.length>=2))]
   const byId=new Map(records.map(j=>[j.id,j]))
-  const candidates=new Set()
   let semantic=[]
-  if(corpusAvailable(env)&&terms.length)try{
-    semantic=await rankCorpus(env,records,terms.join(', ').slice(0,384),(_,body)=>body.scores,()=>[],()=>signal.aborted)
-    semantic.sort((a,b)=>b.similarity-a.similarity)
+  if(corpusAvailable(env)&&needles.length)try{
+    const scores=await rankCorpus(env,records,labels.join(', ').slice(0,384),(_,body)=>body.scores,()=>[],()=>signal.aborted)
+    semantic=scores.sort((a,b)=>b.similarity-a.similarity).map(r=>byId.get(r.id)).filter(Boolean)
   }catch{}
-  const indexed=new Set(semantic.map(r=>r.id))
-  const take=(list,n)=>{for(const r of list){if(candidates.size>=n)break;if(byId.has(r.id))candidates.add(byId.get(r.id))}}
-  take(semantic,14)
-  const normalize=s=>s.toLowerCase().replace(/[ي]/g,'ی').replace(/ك/g,'ک').replace(/[\s‌_-]+/g,' ')
-  const needles=terms.map(normalize).filter(t=>t.length>=2)
-  const buckets=needles.map(()=>[])
+  const limit=2*cloudBatchSize
+  const titles=needles.map(()=>[]),details=needles.map(()=>[])
   for(const j of records){
     const title=normalize(j.title)
-    const details=normalize([...(j.requiredSkills||[]),...(j.skills||[]),j.description||''].join(' '))
+    const body=normalize([...(j.requiredSkills||[]),...(j.skills||[]),j.description||''].join(' '))
     for(let i=0;i<needles.length;i++){
-      if(title.includes(needles[i])||details.includes(needles[i]))buckets[i].push(j)
+      const term=needles[i]
+      if(title.includes(term)){
+        if(titles[i].length<limit)titles[i].push(j)
+      }else if(details[i].length<limit&&body.includes(term))details[i].push(j)
     }
   }
-  for(const bucket of buckets)bucket.sort((a,b)=>Number(indexed.has(a.id))-Number(indexed.has(b.id)))
-  for(let i=0;i<24;i++)take(buckets.map(b=>b[i]).filter(Boolean),24)
-  take(semantic,24)
-  return [...candidates]
+  // Round-robin across search terms. An exact occupational title far down
+  // the feed must not be crowded out by descriptions mentioning the role.
+  function* across(groups){
+    for(let i=0;i<limit;i++){
+      for(const group of groups)if(group[i])yield group[i]
+    }
+  }
+  const sources=[across(titles),semantic.values(),across(details)]
+  const selected=new Set()
+  for(let n=0;n<limit&&selected.size<limit;n++){
+    const before=selected.size
+    for(const source of sources){
+      while(selected.size<limit){
+        const {value,done}=source.next()
+        if(done)break
+        if(!selected.has(value)){selected.add(value);break}
+      }
+    }
+    if(before===selected.size)break
+  }
+  return [...selected]
 }
 
-const matchingTask = `Select at most 10 relevant vacancies, strongest first. Prefer exact occupation and demonstrated required skills. Exclude unrelated roles even if tools overlap. Reserve scores above 80 for strong role fit with evidence for most requirements. Never infer leadership, seniority or experience. Return {"matches":[{"i":0,"title":"copy the exact vacancy title when supplied","score":86,"direct":true,"why":"one short specific Persian reason","hit":["exact skill from candidate also supported by this job"]}]}.
-Copy each zero-based i and its own title together. For dictionary-only input without titles, omit title. Include all overlapping candidate skills in hit, copying their spelling from the candidate. Cite only facts from that job and candidate in why. Score from 1 to 100. Empty array if none.`
+const matchingTask = `You are ranking job leads, not deciding whether to hire. Compare the candidate's actual role and duties to each vacancy, including Persian and English equivalents. Return up to 10 relevant openings, strongest first. A matching occupation is useful evidence even if the listing only has a title. Do not require every listed skill, or an exact title match. Include related jobs when demonstrated work transfers. Exclude unrelated roles and generic tool overlap. Never invent seniority, qualifications or missing details.
+Return JSON {"matches":[{"i":0,"title":"copy exact job title","score":86,"direct":true,"why":"one specific reason in Persian","hit":["shared skill copied from candidate"]}]}.
+Copy each zero-based job i and its own title together. For dictionary-only input without titles, omit title. Use direct=false for adjacent roles. Mention only skills supported on both sides in hit, or use []. Score 1 to 100. Reserve 80+ for strong evidence. Return {"matches":[]} only if no relevant role exists.`
+const secondPassTask = `Review these job leads for transferable experience. Check duties and equivalent titles across Persian and English. Identify the best direct or adjacent opportunities supported by specific candidate evidence. Missing details in a listing are unknown, not disqualifying. Exclude unrelated vacancies. For each recommendation give its exact input title and index, a Persian reason, a 1-100 score, direct=true for the same occupation or false for related work, and hit containing only skills evidenced in both inputs. Omit title for dictionary-only data. Return JSON {"matches":[{"i":0,"title":"exact title","score":72,"direct":false,"why":"دلیل مرتبط بودن","hit":[]}]}, up to 10 results, or {"matches":[]} if all jobs are unrelated.`
+
 async function cloudMatches(env,records,p,signal){
-  const jobs=await cloudCandidates(env,records,p,signal)
-  if(!jobs.length)return {provider:null,result:[]}
+  const pool=await cloudCandidates(env,records,p,signal)
+  if(!pool.length)return {provider:null,result:[]}
+  const first=pool.slice(0,cloudBatchSize)
+  const match=await judgeVacancies(env,first,p,signal,matchingTask)
+  if(match.result.length||signal.aborted)return match
+  // Check a different group, retaining a few leading candidates for a
+  // second opinion. A genuine no-match remains empty after this one retry.
+  const next=pool.slice(cloudBatchSize)
+  const review=[...first.slice(0,Math.max(4,cloudBatchSize-next.length)),...next].slice(0,cloudBatchSize)
+  return judgeVacancies(env,review,p,signal,secondPassTask)
+}
+
+async function judgeVacancies(env,jobs,p,signal,task){
   const data={candidate:{role:p.role,skills:p.skills,evidence:p.evidence},jobs:jobs.map((j,i)=>({
     i,title:j.title,required:j.requiredSkills?.slice(0,10),skills:j.skills?.slice(0,12),preferred:j.preferredSkills?.slice(0,6),
     description:cloudText(j.description,240),minimumYears:j.requirements?.minYears
@@ -133,7 +166,7 @@ async function cloudMatches(env,records,p,signal){
   const candidate=semanticDictionary.posting({title:p.role,skills:p.skills})
   const safeJobs=jobs.map((j,i)=>({i,terms:semanticDictionary.posting(j)})).filter(j=>j.terms)
   const anonymous=candidate&&safeJobs.length?{candidate,jobs:safeJobs}:null
-  return cloudModel(env,matchingTask,data,(v,provider)=>{
+  return cloudModel(env,task,data,(v,provider)=>{
     if(!Array.isArray(v?.matches))return
     const rows=[],seen=new Set()
     for(const m of v.matches.slice(0,10)){
@@ -186,10 +219,14 @@ async function handleCloud(req,env){
     const profile=review.result
     if(input.mode==='review')return reply(200,{profile,analysis:review.provider})
     const records=await loadPublicJobs(env)
-    if(!records.length)throw Error('feed')
+    if(!records.length)return reply(503,{error:'feed'})
     const eligible=records.filter(j=>!profile.remoteOnly||j.workMode==='remote'||(!j.workMode&&j.remote===true))
     const match=await cloudMatches(env,eligible,profile,req.signal)
-    return reply(200,{profile,matches:match.result,analysis:review.provider,matching:match.provider,coverage:eligible.length})
+    // The browser may have an older cached feed. Ship the same public
+    // listings that were judged so new IDs are usable immediately.
+    const ids=new Set(match.result.map(m=>m.id))
+    const listings=eligible.filter(j=>ids.has(j.id)).map(compactJob)
+    return reply(200,{profile,matches:match.result,listings,analysis:review.provider,matching:match.provider,coverage:eligible.length})
   }catch(e){
     // Diagnostic categories only. No upstream body, error message or input.
     return reply(503,{error:'unavailable'},{'Server-Timing':e.attempts?.join(', ')||'gateway'})
