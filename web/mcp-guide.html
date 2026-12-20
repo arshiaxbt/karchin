@@ -4,200 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#EEF1F5">
+<meta name="theme-color" content="#f8f7f2">
 <title>اتصال کارچین به دستیارهای هوش مصنوعی | MCP</title>
 <meta name="description" content="اتصال مستقیم کارچین به Claude، ChatGPT، Cursor، VS Code، Gemini و Claude Code از طریق سرور عمومی و فقط‌خواندنی MCP.">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230044E8'/%3E%3Cpath d='M10 15.5L20 10L30 15.5L20 21Z' fill='%23FFFFFF'/%3E%3Cpath d='M10 21.5L20 27L30 21.5' stroke='%23FFFFFF' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.92'/%3E%3Cpath d='M10 27L20 32.5L30 27' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.58'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCIgd2lkdGg9IjQyIiBoZWlnaHQ9IjQyIiBmaWxsPSIjZmY1NzI3IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHBhdGggZD0iTTMgM2gxMHYxNUwyOCAzaDEzTDIyIDIybDE5IDE5SDI3TDEzIDI3djE0SDN6Ii8+PGNpcmNsZSBjeD0iMzUiIGN5PSIyMiIgcj0iNS40IiBmaWxsPSIjZmY1NjI1Ii8+PC9zdmc+">
 <link rel="preload" href="/assets/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
 <script>(()=>{try{const t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch{}})();</script>
 <style>
-@font-face {
-  font-family: 'Vazirmatn';
-  src: url('/assets/vazirmatn.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* ==========================================================================
-   KARCHIN V6 — Architectural Stone & Deep Marine Obsidian (:root-only tokens)
-   ========================================================================== */
-:root {
-  color-scheme: light;
-  --bg: #EEF1F5;
-  --surface: #FFFFFF;
-  --paper: #FFFFFF;
-  --surface-2: #F4F6F9;
-  --ink: #0B1219;
-  --ink-2: #425062;
-  --muted: #425062;
-  --line: #C7D2E0;
-  --line-input: #5E6E82;
-  --sheet-border: #0B1219;
-  --accent: #0044E8;
-  --brand: #0044E8;
-  --brand-hover: #0035B8;
-  --brand-fill: #0044E8;
-  --brand-fill-hover: #0035B8;
-  --brand-fg: #FFFFFF;
-  --brand-soft: #E5EDFF;
-  --brand-soft-hover: #D2E1FF;
-  --brand-soft-ink: #0035B8;
-  --match-bg: #D6F5E3;
-  --match-ink: #073B20;
-  --ok: #073B20;
-  --ok-bg: #D6F5E3;
-  --gap-bg: #FDE5D7;
-  --gap-ink: #692205;
-  --warn-fg: #692205;
-  --warn-bg: #FDE5D7;
-  --err: #9E1C1C;
-  --err-bg: #FCE8E8;
-  --code-bg: #0B1219;
-  --code-fg: #EEF3F8;
-  --cross-color: rgba(11, 18, 25, 0.14);
-  --packet-glow: rgba(0, 68, 232, 0.18);
-  --shadow-hard: 6px 6px 0 #0B1219;
-  --shadow-hard-sm: 3px 3px 0 #0B1219;
-  --shadow-hard-accent: 5px 5px 0 #0044E8;
-  --r-xs: 6px;
-  --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 12px;
-  --r-pill: 999px;
-  --font-ui: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --text-heading: 1.0625rem;
-  --text-body: 0.9375rem;
-  --text-sm: 0.8125rem;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-vector: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-quick: 160ms;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #090E14;
-    --surface: #101822;
-    --paper: #101822;
-    --surface-2: #16212E;
-    --ink: #EEF3F8;
-    --ink-2: #9AA9BC;
-    --muted: #9AA9BC;
-    --line: #243346;
-    --line-input: #627792;
-    --sheet-border: #3B4F69;
-    --accent: #7CA8FF;
-    --brand: #7CA8FF;
-    --brand-hover: #A6C4FF;
-    --brand-fill: #1D5BFF;
-    --brand-fill-hover: #366EFF;
-    --brand-fg: #FFFFFF;
-    --brand-soft: #132546;
-    --brand-soft-hover: #1A325E;
-    --brand-soft-ink: #C9DCFF;
-    --match-bg: #0F3122;
-    --match-ink: #A6F4C8;
-    --ok: #A6F4C8;
-    --ok-bg: #0F3122;
-    --gap-bg: #351C11;
-    --gap-ink: #FDD2B9;
-    --warn-fg: #FDD2B9;
-    --warn-bg: #351C11;
-    --err: #FEB2B2;
-    --err-bg: #361518;
-    --code-bg: #060A0F;
-    --code-fg: #EEF3F8;
-    --cross-color: rgba(238, 243, 248, 0.11);
-    --packet-glow: rgba(124, 168, 255, 0.24);
-    --shadow-hard: 6px 6px 0 #03060A;
-    --shadow-hard-sm: 3px 3px 0 #03060A;
-    --shadow-hard-accent: 5px 5px 0 #1D5BFF;
-  }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #090E14;
-  --surface: #101822;
-  --paper: #101822;
-  --surface-2: #16212E;
-  --ink: #EEF3F8;
-  --ink-2: #9AA9BC;
-  --muted: #9AA9BC;
-  --line: #243346;
-  --line-input: #627792;
-  --sheet-border: #3B4F69;
-  --accent: #7CA8FF;
-  --brand: #7CA8FF;
-  --brand-hover: #A6C4FF;
-  --brand-fill: #1D5BFF;
-  --brand-fill-hover: #366EFF;
-  --brand-fg: #FFFFFF;
-  --brand-soft: #132546;
-  --brand-soft-hover: #1A325E;
-  --brand-soft-ink: #C9DCFF;
-  --match-bg: #0F3122;
-  --match-ink: #A6F4C8;
-  --ok: #A6F4C8;
-  --ok-bg: #0F3122;
-  --gap-bg: #351C11;
-  --gap-ink: #FDD2B9;
-  --warn-fg: #FDD2B9;
-  --warn-bg: #351C11;
-  --err: #FEB2B2;
-  --err-bg: #361518;
-  --code-bg: #060A0F;
-  --code-fg: #EEF3F8;
-  --cross-color: rgba(238, 243, 248, 0.11);
-  --packet-glow: rgba(124, 168, 255, 0.24);
-  --shadow-hard: 6px 6px 0 #03060A;
-  --shadow-hard-sm: 3px 3px 0 #03060A;
-  --shadow-hard-accent: 5px 5px 0 #1D5BFF;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #EEF1F5;
-  --surface: #FFFFFF;
-  --paper: #FFFFFF;
-  --surface-2: #F4F6F9;
-  --ink: #0B1219;
-  --ink-2: #425062;
-  --muted: #425062;
-  --line: #C7D2E0;
-  --line-input: #5E6E82;
-  --sheet-border: #0B1219;
-  --accent: #0044E8;
-  --brand: #0044E8;
-  --brand-hover: #0035B8;
-  --brand-fill: #0044E8;
-  --brand-fill-hover: #0035B8;
-  --brand-fg: #FFFFFF;
-  --brand-soft: #E5EDFF;
-  --brand-soft-hover: #D2E1FF;
-  --brand-soft-ink: #0035B8;
-  --match-bg: #D6F5E3;
-  --match-ink: #073B20;
-  --ok: #073B20;
-  --ok-bg: #D6F5E3;
-  --gap-bg: #FDE5D7;
-  --gap-ink: #692205;
-  --warn-fg: #692205;
-  --warn-bg: #FDE5D7;
-  --err: #9E1C1C;
-  --err-bg: #FCE8E8;
-  --code-bg: #0B1219;
-  --code-fg: #EEF3F8;
-  --cross-color: rgba(11, 18, 25, 0.14);
-  --packet-glow: rgba(0, 68, 232, 0.18);
-  --shadow-hard: 6px 6px 0 #0B1219;
-  --shadow-hard-sm: 3px 3px 0 #0B1219;
-  --shadow-hard-accent: 5px 5px 0 #0044E8;
-}
-
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -233,20 +46,7 @@ body {
   isolation: isolate;
 }
 
-/* 48px Micro-Cross Swiss Drawing-Board Ground */
-#karchin .kc-board-grid {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  color: var(--cross-color);
-}
 
-#karchin .kc-board-grid svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
 
 :focus-visible {
   outline: 2px solid var(--brand);
@@ -263,184 +63,6 @@ button, a, summary {
 
 .num { font-variant-numeric: tabular-nums; }
 
-/* 60px Crisp Swiss Architectural Masthead */
-#karchin .mast {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  min-height: 60px;
-  padding: 6px clamp(12px, 3vw, 32px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  background-color: var(--surface);
-  border-bottom: 1.5px solid var(--sheet-border);
-}
-
-#karchin .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.1875rem;
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  text-decoration: none;
-  color: var(--ink);
-  min-height: 44px;
-  min-width: 44px;
-  white-space: nowrap;
-}
-
-#karchin .mast nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-#karchin .nav-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 12px;
-  border-radius: var(--r-sm);
-  border: 1px solid transparent;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-decoration: none;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-#karchin .nav-link:hover {
-  background-color: var(--surface-2);
-  color: var(--ink);
-}
-
-#karchin .nav-link[aria-current="page"] {
-  background-color: var(--brand-soft);
-  color: var(--brand-soft-ink);
-  border-color: var(--brand);
-  font-weight: 800;
-}
-
-#karchin #kc-theme {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  margin-inline-start: 2px;
-  border-radius: var(--r-sm);
-  border: 1.5px solid var(--sheet-border);
-  background-color: var(--surface);
-  color: var(--ink);
-  flex-shrink: 0;
-  transition: transform var(--dur-quick) var(--ease-enter);
-}
-
-#karchin #kc-theme:hover {
-  background-color: var(--brand-soft);
-  border-color: var(--brand);
-  color: var(--brand-soft-ink);
-}
-
-/* Main Container & Primary Architectural Sheet */
-#karchin .container {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 920px;
-  margin-inline: auto;
-  padding: clamp(22px, 4vw, 40px) clamp(14px, 3vw, 24px) 44px;
-  flex: 1 0 auto;
-}
-
-#karchin .arch-sheet {
-  background-color: var(--surface);
-  border: 1.5px solid var(--sheet-border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-hard);
-  padding: clamp(18px, 3.5vw, 32px);
-  display: grid;
-  gap: 24px;
-}
-
-/* Swiss Monograph Section Kicker */
-#karchin .sec-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--brand);
-  background-color: var(--brand-soft);
-  border: 1px solid var(--brand);
-  border-radius: var(--r-xs);
-  padding: 3px 9px;
-}
-
-/* Architectural Hero Header */
-#karchin .hero {
-  display: grid;
-  gap: 12px;
-  padding-bottom: 20px;
-  border-bottom: 1.5px solid var(--line);
-}
-
-#karchin .hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-#karchin .proto-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  background-color: var(--match-bg);
-  color: var(--match-ink);
-  font-size: 0.76rem;
-  font-weight: 800;
-}
-
-#karchin .proto-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: currentColor;
-}
-
-#karchin h1 {
-  margin: 0;
-  font-size: clamp(1.55rem, 3.3vw, 2.2rem);
-  font-weight: 900;
-  line-height: 1.28;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-#karchin .lead {
-  margin: 0;
-  max-width: 68ch;
-  color: var(--muted);
-  font-size: var(--text-body);
-  line-height: 1.7;
-}
-
-/* Endpoint Copy Bar */
 #karchin .endpoint-bar {
   display: flex;
   align-items: center;
@@ -757,7 +379,7 @@ button, a, summary {
 }
 
 #karchin .mcp-pkt-dot {
-  fill: #38BDF8;
+  fill: var(--hot);
 }
 
 @keyframes kcConduitPulse {
@@ -1390,7 +1012,6 @@ button, a, summary {
 }
 
 @media (max-width: 600px) {
-  #karchin .arch-sheet { padding: 16px; gap: 18px; }
   #karchin .mcp-grid { grid-template-columns: 1fr; }
   #karchin .kc-mcp-tile { padding: 16px; }
   #karchin .endpoint-bar { flex-wrap: wrap; }
@@ -1405,12 +1026,6 @@ button, a, summary {
 
 @media (max-width: 420px) {
   #karchin { overflow-x: clip; }
-  #karchin .mast { padding: 6px 8px; gap: 4px; }
-  #karchin .mast nav { gap: 2px; }
-  #karchin .nav-link { padding: 0 6px; font-size: 0.75rem; min-height: 44px; min-width: 44px; }
-  #karchin #kc-theme { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
-  #karchin .brand { font-size: 0.95rem; gap: 5px; }
-  #karchin .brand svg { width: 22px; height: 22px; }
   #karchin .client-tab { padding: 0 8px; font-size: 0.72rem; }
 }
 
@@ -1423,6 +1038,57 @@ button, a, summary {
   #karchin .mcp-packet-primary { offset-distance: 50% !important; opacity: 1 !important; }
   #karchin .mcp-packet-secondary { offset-distance: 32% !important; opacity: 1 !important; }
   #karchin .mcp-packet-tertiary { offset-distance: 68% !important; opacity: 1 !important; }
+}
+
+/* KARCHIN_FOLIO_PAGES */
+
+/* Make the connection address a single copyable line on desktop. */
+#karchin .endpoint-bar {
+  grid-column:1/-1; margin-top:14px; padding:8px 14px;
+  border:1px solid var(--line); background:var(--surface); gap:12px; box-shadow:var(--shadow-xs)
+}
+#karchin .endpoint-tag { background:none; color:var(--accent); font-size:.85rem }
+#karchin .endpoint-url {
+  white-space:normal; overflow-wrap:anywhere; overflow:visible; font-size:clamp(.86rem,1.5vw,1.06rem)
+}
+#karchin .cinema-box { border:1px solid var(--line); background:var(--surface); box-shadow:var(--shadow-sm) }
+#karchin .cinema-head,#karchin .setup-dock { padding:clamp(16px,2vw,24px); gap:18px }
+#karchin .cinema-title { font-size:1.05rem }
+#karchin .client-tab { background:transparent; border:1px solid transparent; font-size:.86rem }
+#karchin .client-tab:hover { background:var(--surface-2); color:var(--ink) }
+#karchin .client-tab[aria-pressed="true"] { background:var(--ink); color:var(--bg) }
+#karchin #mcp-motion-stage { background:var(--surface-2); padding:14px 0 }
+#karchin .mcp-schematic-svg { max-width:900px; margin:auto }
+#karchin .setup-dock-info { gap:5px }
+#karchin .setup-dock-title { font-size:1.12rem }
+#karchin .setup-dock-hint { font-size:.92rem }
+#karchin .privacy-strip {
+  background:none; color:var(--ink-2); padding:0; border:none;
+  font-size:.97rem; line-height:1.9; max-width:940px;
+}
+#karchin .privacy-strip strong { color:var(--ink) }
+#karchin .privacy-strip svg { color:var(--accent); margin-top:5px }
+#karchin .section-head { margin:18px 0 }
+#karchin .section-head h2 { font-size:clamp(1.3rem,2.2vw,1.7rem); letter-spacing:-.03em }
+#karchin .kc-mcp-tile { gap:20px; padding:clamp(18px,2vw,26px); border-width:1px; border-radius:var(--r-lg) }
+#karchin .kc-mcp-tile.is-selected { border-color:var(--hot); box-shadow:inset 0 3px var(--hot) }
+#karchin .kc-mcp-tile .brand-badge { background:none; border:none }
+#karchin .brand-badge :is(.kc-brand-ic,.kc-gemini-mark) { width:32px; height:32px }
+#karchin .gemini-cmd-box,#karchin .cli-bar code { white-space:normal; overflow-wrap:anywhere; line-height:1.7 }
+#karchin .cli-bar { padding:16px 20px }
+#karchin .btn-cli-copy { background:var(--code-fg); color:var(--code-bg); border:none }
+#karchin .btn-cli-copy:hover { background:#ffd5bc }
+#karchin .console-title { font-size:1.08rem }
+#karchin :is(.panel-body,.console-body) { grid-template-columns:minmax(0,1fr) }
+@media(max-width:700px) {
+  #karchin .endpoint-bar { display:grid; grid-template-columns:minmax(0,1fr) auto; padding:12px; gap:8px }
+  #karchin .endpoint-url { grid-area:2/1/3/3; padding:8px; border-top:1px dashed var(--line) }
+  #karchin .endpoint-tag { text-align:left }
+  #karchin .client-rail { gap:4px; justify-content:center; width:100% }
+  #karchin .client-tab { padding:0 10px; font-size:.8rem; border-color:var(--line); flex:auto }
+  #karchin .setup-dock-actions { width:100% }
+  #karchin .setup-dock-actions > * { white-space:normal; width:100% }
+  #karchin .console-actions > * { flex:auto }
 }
 </style>
 </head>
@@ -1441,12 +1107,7 @@ button, a, summary {
 
   <header class="mast">
     <a class="brand" href="/" aria-label="کارچین، صفحه اصلی">
-      <svg width="30" height="30" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="8" fill="#0044E8"/>
-        <path d="M10 15.5L20 10L30 15.5L20 21L10 15.5Z" fill="#FFFFFF"/>
-        <path d="M10 21.5L20 27L30 21.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
-        <path d="M10 27L20 32.5L30 27" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.58"/>
-      </svg>
+      <svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor" aria-hidden="true"><path d="M3 3h10v15L28 3h13L22 22l19 19H27L13 27v14H3z"/><circle cx="35" cy="22" r="5.4" fill="#ff5625"/></svg>
       <span>کارچین</span>
     </a>
     <nav aria-label="ناوبری اصلی">
@@ -1800,7 +1461,7 @@ button, a, summary {
     }
     const darkActive = currentTheme === 'dark' || (currentTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = darkActive ? '#090E14' : '#EEF1F5';
+    if (meta) meta.content = darkActive ? '#151513' : '#f8f7f2';
     if (save) {
       try {
         if (currentTheme === 'system') localStorage.removeItem(themeKey);

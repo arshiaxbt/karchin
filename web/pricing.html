@@ -4,204 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#EEF1F5">
+<meta name="theme-color" content="#f8f7f2">
 <title>تعرفه‌های شفاف کارچین | رایگان و کارچین پلاس</title>
 <meta name="description" content="تعرفه‌های شفاف کارچین: جست‌وجو و تطبیق محلی رزومه همیشه رایگان است؛ کارچین پلاس و طرح‌های کارفرما در مرحلهٔ دسترسی زودهنگام (لیست انتظار، بدون پرداخت آنلاین فعال).">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230044E8'/%3E%3Cpath d='M10 15.5L20 10L30 15.5L20 21Z' fill='%23FFFFFF'/%3E%3Cpath d='M10 21.5L20 27L30 21.5' stroke='%23FFFFFF' stroke-width='2.75' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.92'/%3E%3Cpath d='M10 27L20 32.5L30 27' stroke='%23FFFFFF' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round' fill='none' opacity='.58'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NCA0NCIgd2lkdGg9IjQyIiBoZWlnaHQ9IjQyIiBmaWxsPSIjZmY1NzI3IiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHBhdGggZD0iTTMgM2gxMHYxNUwyOCAzaDEzTDIyIDIybDE5IDE5SDI3TDEzIDI3djE0SDN6Ii8+PGNpcmNsZSBjeD0iMzUiIGN5PSIyMiIgcj0iNS40IiBmaWxsPSIjZmY1NjI1Ii8+PC9zdmc+">
 <link rel="preload" href="/assets/vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
 <script>(()=>{try{const t=localStorage.getItem('kc-theme-v1');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;}catch{}})();</script>
 <style>
-@font-face {
-  font-family: 'Vazirmatn';
-  src: url('/assets/vazirmatn.woff2') format('woff2');
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
-
-/* ==========================================================================
-   KARCHIN V6 — Architectural Stone & Deep Marine Obsidian (:root-only tokens)
-   ========================================================================== */
-:root {
-  color-scheme: light;
-  --bg: #EEF1F5;
-  --surface: #FFFFFF;
-  --paper: #FFFFFF;
-  --surface-2: #F4F6F9;
-  --ink: #0B1219;
-  --ink-2: #425062;
-  --muted: #425062;
-  --line: #C7D2E0;
-  --line-input: #5E6E82;
-  --sheet-border: #0B1219;
-  --accent: #0044E8;
-  --brand: #0044E8;
-  --brand-hover: #0035B8;
-  --brand-fill: #0044E8;
-  --brand-fill-hover: #0035B8;
-  --brand-fg: #FFFFFF;
-  --brand-soft: #E5EDFF;
-  --brand-soft-hover: #D2E1FF;
-  --brand-soft-ink: #0035B8;
-  --match-bg: #D6F5E3;
-  --match-ink: #073B20;
-  --ok: #073B20;
-  --ok-bg: #D6F5E3;
-  --gap-bg: #FDE5D7;
-  --gap-ink: #692205;
-  --warn-fg: #692205;
-  --warn-bg: #FDE5D7;
-  --err: #9E1C1C;
-  --err-bg: #FCE8E8;
-  --code-bg: #0B1219;
-  --code-fg: #EEF3F8;
-  --cross-color: rgba(11, 18, 25, 0.14);
-  --radar-ring: rgba(0, 68, 232, 0.22);
-  --radar-glow: rgba(0, 68, 232, 0.16);
-  --shadow-hard: 6px 6px 0 #0B1219;
-  --shadow-hard-sm: 3px 3px 0 #0B1219;
-  --shadow-hard-accent: 6px 6px 0 #0044E8;
-  --r-xs: 6px;
-  --r-sm: 8px;
-  --r-md: 10px;
-  --r-lg: 12px;
-  --r-pill: 999px;
-  --font-ui: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --text-heading: 1.125rem;
-  --text-body: 0.9375rem;
-  --text-sm: 0.8125rem;
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
-  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-vector: cubic-bezier(0.16, 1, 0.3, 1);
-  --dur-quick: 160ms;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --bg: #090E14;
-    --surface: #101822;
-    --paper: #101822;
-    --surface-2: #16212E;
-    --ink: #EEF3F8;
-    --ink-2: #9AA9BC;
-    --muted: #9AA9BC;
-    --line: #243346;
-    --line-input: #627792;
-    --sheet-border: #3B4F69;
-    --accent: #7CA8FF;
-    --brand: #7CA8FF;
-    --brand-hover: #A6C4FF;
-    --brand-fill: #1D5BFF;
-    --brand-fill-hover: #366EFF;
-    --brand-fg: #FFFFFF;
-    --brand-soft: #132546;
-    --brand-soft-hover: #1A325E;
-    --brand-soft-ink: #C9DCFF;
-    --match-bg: #0F3122;
-    --match-ink: #A6F4C8;
-    --ok: #A6F4C8;
-    --ok-bg: #0F3122;
-    --gap-bg: #351C11;
-    --gap-ink: #FDD2B9;
-    --warn-fg: #FDD2B9;
-    --warn-bg: #351C11;
-    --err: #FEB2B2;
-    --err-bg: #361518;
-    --code-bg: #060A0F;
-    --code-fg: #EEF3F8;
-    --cross-color: rgba(238, 243, 248, 0.11);
-    --radar-ring: rgba(124, 168, 255, 0.28);
-    --radar-glow: rgba(124, 168, 255, 0.2);
-    --shadow-hard: 6px 6px 0 #03060A;
-    --shadow-hard-sm: 3px 3px 0 #03060A;
-    --shadow-hard-accent: 6px 6px 0 #1D5BFF;
-  }
-}
-
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #090E14;
-  --surface: #101822;
-  --paper: #101822;
-  --surface-2: #16212E;
-  --ink: #EEF3F8;
-  --ink-2: #9AA9BC;
-  --muted: #9AA9BC;
-  --line: #243346;
-  --line-input: #627792;
-  --sheet-border: #3B4F69;
-  --accent: #7CA8FF;
-  --brand: #7CA8FF;
-  --brand-hover: #A6C4FF;
-  --brand-fill: #1D5BFF;
-  --brand-fill-hover: #366EFF;
-  --brand-fg: #FFFFFF;
-  --brand-soft: #132546;
-  --brand-soft-hover: #1A325E;
-  --brand-soft-ink: #C9DCFF;
-  --match-bg: #0F3122;
-  --match-ink: #A6F4C8;
-  --ok: #A6F4C8;
-  --ok-bg: #0F3122;
-  --gap-bg: #351C11;
-  --gap-ink: #FDD2B9;
-  --warn-fg: #FDD2B9;
-  --warn-bg: #351C11;
-  --err: #FEB2B2;
-  --err-bg: #361518;
-  --code-bg: #060A0F;
-  --code-fg: #EEF3F8;
-  --cross-color: rgba(238, 243, 248, 0.11);
-  --radar-ring: rgba(124, 168, 255, 0.28);
-  --radar-glow: rgba(124, 168, 255, 0.2);
-  --shadow-hard: 6px 6px 0 #03060A;
-  --shadow-hard-sm: 3px 3px 0 #03060A;
-  --shadow-hard-accent: 6px 6px 0 #1D5BFF;
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #EEF1F5;
-  --surface: #FFFFFF;
-  --paper: #FFFFFF;
-  --surface-2: #F4F6F9;
-  --ink: #0B1219;
-  --ink-2: #425062;
-  --muted: #425062;
-  --line: #C7D2E0;
-  --line-input: #5E6E82;
-  --sheet-border: #0B1219;
-  --accent: #0044E8;
-  --brand: #0044E8;
-  --brand-hover: #0035B8;
-  --brand-fill: #0044E8;
-  --brand-fill-hover: #0035B8;
-  --brand-fg: #FFFFFF;
-  --brand-soft: #E5EDFF;
-  --brand-soft-hover: #D2E1FF;
-  --brand-soft-ink: #0035B8;
-  --match-bg: #D6F5E3;
-  --match-ink: #073B20;
-  --ok: #073B20;
-  --ok-bg: #D6F5E3;
-  --gap-bg: #FDE5D7;
-  --gap-ink: #692205;
-  --warn-fg: #692205;
-  --warn-bg: #FDE5D7;
-  --err: #9E1C1C;
-  --err-bg: #FCE8E8;
-  --code-bg: #0B1219;
-  --code-fg: #EEF3F8;
-  --cross-color: rgba(11, 18, 25, 0.14);
-  --radar-ring: rgba(0, 68, 232, 0.22);
-  --radar-glow: rgba(0, 68, 232, 0.16);
-  --shadow-hard: 6px 6px 0 #0B1219;
-  --shadow-hard-sm: 3px 3px 0 #0B1219;
-  --shadow-hard-accent: 6px 6px 0 #0044E8;
-}
-
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
@@ -237,20 +46,7 @@ body {
   isolation: isolate;
 }
 
-/* 48px Micro-Cross Swiss Drawing-Board Ground */
-#karchin .kc-board-grid {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  color: var(--cross-color);
-}
 
-#karchin .kc-board-grid svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
 
 :focus-visible {
   outline: 2px solid var(--brand);
@@ -270,183 +66,6 @@ button, a, select, summary {
 
 .num { font-variant-numeric: tabular-nums; }
 
-/* 60px Crisp Swiss Architectural Masthead */
-#karchin .mast {
-  position: sticky;
-  top: 0;
-  z-index: 40;
-  min-height: 60px;
-  padding: 6px clamp(12px, 3vw, 32px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  background-color: var(--surface);
-  border-bottom: 1.5px solid var(--sheet-border);
-}
-
-#karchin .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.1875rem;
-  font-weight: 900;
-  letter-spacing: -0.035em;
-  text-decoration: none;
-  color: var(--ink);
-  min-height: 44px;
-  min-width: 44px;
-  white-space: nowrap;
-}
-
-#karchin .mast nav {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-#karchin .nav-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  min-width: 44px;
-  padding: 0 12px;
-  border-radius: var(--r-sm);
-  border: 1px solid transparent;
-  font-size: var(--text-sm);
-  font-weight: 700;
-  text-decoration: none;
-  color: var(--muted);
-  white-space: nowrap;
-}
-
-#karchin .nav-link:hover {
-  background-color: var(--surface-2);
-  color: var(--ink);
-}
-
-#karchin .nav-link[aria-current="page"] {
-  background-color: var(--brand-soft);
-  color: var(--brand-soft-ink);
-  border-color: var(--brand);
-  font-weight: 800;
-}
-
-#karchin #kc-theme {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  margin-inline-start: 2px;
-  border-radius: var(--r-sm);
-  border: 1.5px solid var(--sheet-border);
-  background-color: var(--surface);
-  color: var(--ink);
-  flex-shrink: 0;
-  transition: transform var(--dur-quick) var(--ease-enter);
-}
-
-#karchin #kc-theme:hover {
-  background-color: var(--brand-soft);
-  border-color: var(--brand);
-  color: var(--brand-soft-ink);
-}
-
-/* Main Container & Architectural Sheet */
-#karchin .container {
-  position: relative;
-  z-index: 1;
-  width: 100%;
-  max-width: 940px;
-  margin-inline: auto;
-  padding: clamp(22px, 4vw, 40px) clamp(14px, 3vw, 24px) 44px;
-  flex: 1 0 auto;
-}
-
-#karchin .arch-sheet {
-  background-color: var(--surface);
-  border: 1.5px solid var(--sheet-border);
-  border-radius: var(--r-lg);
-  box-shadow: var(--shadow-hard);
-  padding: clamp(18px, 3.5vw, 32px);
-  display: grid;
-  gap: 22px;
-}
-
-#karchin .sec-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  color: var(--brand);
-  background-color: var(--brand-soft);
-  border: 1px solid var(--brand);
-  border-radius: var(--r-xs);
-  padding: 3px 9px;
-}
-
-/* Editorial Hero */
-#karchin .hero {
-  display: grid;
-  gap: 12px;
-  padding-bottom: 18px;
-  border-bottom: 1.5px solid var(--line);
-}
-
-#karchin .hero-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-#karchin .early-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  background-color: var(--warn-bg);
-  color: var(--warn-fg);
-  font-size: 0.76rem;
-  font-weight: 800;
-}
-
-#karchin h1 {
-  margin: 0;
-  font-size: clamp(1.58rem, 3.4vw, 2.25rem);
-  font-weight: 900;
-  line-height: 1.28;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-}
-
-#karchin .lead {
-  margin: 0;
-  max-width: 70ch;
-  color: var(--muted);
-  font-size: var(--text-body);
-  line-height: 1.7;
-}
-
-#karchin h2 {
-  margin: 0;
-  font-size: var(--text-heading);
-  font-weight: 800;
-  line-height: 1.4;
-}
-
-/* Backend-Verified Billing State Banner */
 #karchin .billing-note {
   display: flex;
   align-items: flex-start;
@@ -727,7 +346,7 @@ button, a, select, summary {
   color: var(--ink);
 }
 
-/* Swiss-Architectural Plan Grids */
+/* Plan comparison */
 #karchin .tier-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1084,7 +703,6 @@ button, a, select, summary {
 }
 
 @media (max-width: 660px) {
-  #karchin .arch-sheet { padding: 16px; gap: 18px; }
   #karchin .tier-grid {
     grid-template-columns: 1fr;
   }
@@ -1111,12 +729,6 @@ button, a, select, summary {
 
 @media (max-width: 420px) {
   #karchin { overflow-x: clip; }
-  #karchin .mast { padding: 6px 8px; gap: 4px; }
-  #karchin .mast nav { gap: 2px; }
-  #karchin .nav-link { padding: 0 6px; font-size: 0.75rem; min-height: 44px; min-width: 44px; }
-  #karchin #kc-theme { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
-  #karchin .brand { font-size: 0.95rem; gap: 5px; }
-  #karchin .brand svg { width: 22px; height: 22px; }
   #karchin .seg-btn,
   #karchin .aud-tab { padding: 4px 6px; font-size: 0.78rem; }
 }
@@ -1131,6 +743,71 @@ button, a, select, summary {
   #karchin .pr-pulse-2 {
     offset-distance: 50% !important;
     opacity: 1 !important;
+  }
+}
+
+/* KARCHIN_FOLIO_PAGES */
+
+/* Compare plans first. Fold the pricing detail into the same sheet as the features. */
+#karchin .billing-note {
+  align-items:center; padding:12px 16px; border:0; border-inline-start:3px solid var(--hot);
+  border-start-start-radius:0; border-end-start-radius:0; font-weight:600;
+}
+#karchin .billing-note.is-live { border-color:var(--ok) }
+#karchin .controls-bar { margin-bottom:-6px }
+#karchin .audience-tabs { padding:0; background:transparent; border:0 }
+#karchin .aud-tab { font-size:1rem; padding-inline:14px }
+#karchin .aud-tab[aria-selected="true"] {
+  background:none; color:var(--ink); border:0; border-radius:0; box-shadow:inset 0 -3px var(--hot)
+}
+#karchin .kc-seg-thumb { border:1px solid var(--line); box-shadow:0 2px 6px #0001 }
+#karchin .tier-card {
+  position:relative; padding:clamp(20px,2.8vw,36px); gap:22px;
+  border:1px solid var(--line); box-shadow:var(--shadow-xs)
+}
+#karchin .tier-card.is-popular { border-color:var(--ink); box-shadow:var(--shadow-sm) }
+#karchin .tier-card.is-popular::before {
+  content:""; position:absolute; top:-5px; inset-inline-end:26px; width:62px; height:10px;
+  background:var(--hot); transform:rotate(-4deg)
+}
+#karchin .tier-head { flex-direction:column }
+#karchin .tier-name { font-size:1.4rem; letter-spacing:-.03em }
+#karchin :is(.pop-tag,.active-tag) { border:none; font-size:.81rem; font-weight:650 }
+#karchin .tier-price { font-size:clamp(1.8rem,2.8vw,2.45rem); letter-spacing:-.04em }
+#karchin .tier-price-block { padding-bottom:22px; border-bottom:1px dashed var(--line) }
+#karchin .tier-period { margin-top:10px; font-weight:500 }
+#karchin .feat-list { gap:14px }
+#karchin .waitlist-card {
+  padding:clamp(18px,3vw,38px); display:grid; gap:24px;
+  background:var(--surface-2); border:0; scroll-margin-top:100px;
+}
+#karchin .wl-head { display:block; margin:0 }
+#karchin .wl-head h2 { font-size:1.5rem; letter-spacing:-.025em; margin-bottom:8px }
+#karchin .wl-sub { line-height:1.95 }
+#karchin .wl-grid { grid-template-columns:minmax(0,1fr); gap:16px }
+#karchin :is(.field input,.field select) { font-size:1rem; min-height:48px; border-width:1px; min-width:0 }
+#karchin .field select { text-overflow:ellipsis }
+#karchin .wl-submit-wrap { grid-column:auto }
+#karchin .wl-submit-wrap .btn-primary { min-height:48px }
+#karchin .radar-head { padding:18px }
+#karchin .radar-head-title { font-size:1rem }
+#karchin .faq-list { gap:0 }
+#karchin details.faq + details.faq { border-top:none }
+@media(min-width:660px) {
+  #karchin .wl-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media(min-width:970px) {
+  #karchin .waitlist-card { grid-template-columns:1fr 2fr; gap:5%; align-items:center }
+}
+@media(max-width:760px) {
+  #karchin .controls-bar { flex-direction:column; align-items:stretch }
+  #karchin .audience-tabs { justify-content:center }
+  #karchin .seg-wrap { width:100% }
+  #karchin .aud-tab { padding-inline:5px; font-size:.92rem }
+  #karchin #pricing-motion-stage { padding:8px 0 }
+  #karchin #pricing-stage-summary {
+    position:static; margin:0; width:auto; height:auto; clip:auto; white-space:normal;
+    font-size:var(--text-sm); line-height:1.9; padding:14px 18px 4px; color:var(--muted)
   }
 }
 </style>
@@ -1150,12 +827,7 @@ button, a, select, summary {
 
   <header class="mast">
     <a class="brand" href="/" aria-label="کارچین، صفحه اصلی">
-      <svg width="30" height="30" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-        <rect width="40" height="40" rx="8" fill="#0044E8"/>
-        <path d="M10 15.5L20 10L30 15.5L20 21L10 15.5Z" fill="#FFFFFF"/>
-        <path d="M10 21.5L20 27L30 21.5" stroke="#FFFFFF" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
-        <path d="M10 27L20 32.5L30 27" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.58"/>
-      </svg>
+      <svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor" aria-hidden="true"><path d="M3 3h10v15L28 3h13L22 22l19 19H27L13 27v14H3z"/><circle cx="35" cy="22" r="5.4" fill="#ff5625"/></svg>
       <span>کارچین</span>
     </a>
     <nav aria-label="ناوبری اصلی">
@@ -1182,103 +854,6 @@ button, a, select, summary {
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
         <span id="billing-state-text">وضعیت فعلی سرور: مرحلهٔ دسترسی زودهنگام — هیچ درگاه پرداخت آنلاینی فعال نیست و هزینه‌ای دریافت نمی‌شود.</span>
       </div>
-
-      <section class="radar-box" aria-labelledby="radar-heading" aria-describedby="pricing-stage-summary">
-        <div class="radar-head">
-          <h2 id="radar-heading" class="radar-head-title">معماری رادار تطبیق و خبررسانی کارچین پلاس (طرح هدف دسترسی زودهنگام)</h2>
-        </div>
-        <p id="pricing-stage-summary" class="kc-sr">مسیر سه‌مرحله‌ای کارچین پلاس: ۱. پایش منابع شغلی ایران، ۲. فیلتر محلی مهارت و شهر، ۳. خبررسانی تلگرام و نقد رزومه (در مرحلهٔ دسترسی زودهنگام و بدون درگاه پرداخت فعال).</p>
-        <div id="pricing-motion-stage">
-          <svg class="pricing-radar-svg" style="direction:ltr" direction="ltr" viewBox="0 0 720 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <!-- Stage 1 (Right): ۱. پایش منابع شغلی ایران -->
-            <g class="pr-stage-1">
-              <rect class="pr-card-shadow" x="507" y="23" width="196" height="126" rx="9"/>
-              <rect class="pr-card" x="504" y="20" width="196" height="126" rx="9"/>
-              <rect class="pr-step-badge" x="664" y="30" width="26" height="20" rx="4"/>
-              <text class="pr-step-num" x="677" y="44" text-anchor="middle">۰۱</text>
-              <text class="pr-stage-title" x="656" y="44" text-anchor="end">پایش منابع شغلی ایران</text>
-
-              <rect class="pr-sub-row" x="516" y="58" width="172" height="22" rx="5"/>
-              <circle cx="676" cy="69" r="3.5" fill="#16A34A"/>
-              <text class="pr-sub-label" x="666" y="73" text-anchor="end">صفحات استخدام مستقیم شرکت‌ها</text>
-
-              <rect class="pr-sub-row" x="516" y="85" width="172" height="22" rx="5"/>
-              <circle cx="676" cy="96" r="3.5" fill="#0044E8"/>
-              <text class="pr-sub-label" x="666" y="100" text-anchor="end">تأیید تازگی و حذف آگهی تکراری</text>
-
-              <rect class="pr-sub-row" x="516" y="112" width="172" height="22" rx="5"/>
-              <circle cx="676" cy="123" r="3.5" fill="#0044E8"/>
-              <text class="pr-sub-label" x="666" y="127" text-anchor="end">استخراج حقوق تومانی و مهارت</text>
-            </g>
-
-            <!-- Conduit 1 -> 2 (Right to Center) -->
-            <g class="pr-conduit-1">
-              <path class="pr-conduit-base" pathLength="100" d="M 504 85 C 484 85, 476 85, 456 85"/>
-              <path class="pr-conduit-flow" pathLength="100" d="M 504 85 C 484 85, 476 85, 456 85"/>
-              <g class="pr-pulse pr-pulse-1">
-                <circle r="7" fill="var(--radar-glow)"/>
-                <circle r="3.6" fill="var(--brand)"/>
-              </g>
-            </g>
-
-            <!-- Stage 2 (Center Radar): فیلتر محلی مهارت و شهر -->
-            <g class="pr-stage-2">
-              <rect class="pr-card-shadow" x="267" y="17" width="192" height="138" rx="11"/>
-              <rect class="pr-card-accent" x="264" y="14" width="192" height="138" rx="11"/>
-
-              <!-- Concentric Radar Rings around (360, 76) -->
-              <circle class="pr-ring" cx="360" cy="76" r="44"/>
-              <circle class="pr-ring" cx="360" cy="76" r="29"/>
-              <circle class="pr-ring" cx="360" cy="76" r="14"/>
-              <path d="M 312 76 H 408 M 360 28 V 124" stroke="var(--radar-ring)" stroke-width="1"/>
-
-              <circle class="pr-ring-scan" cx="360" cy="76" r="42"/>
-              <circle class="pr-ring-scan pr-ring-scan-delayed" cx="360" cy="76" r="42"/>
-
-              <g class="pr-sweep">
-                <line x1="360" y1="76" x2="396" y2="52" stroke="var(--brand)" stroke-width="1.8" stroke-linecap="round"/>
-              </g>
-
-              <!-- Locked Match Blips -->
-              <circle cx="342" cy="61" r="4" fill="#16A34A"/>
-              <circle cx="381" cy="67" r="3.8" fill="var(--brand)"/>
-              <circle cx="354" cy="94" r="3.5" fill="var(--brand)"/>
-              <circle cx="360" cy="76" r="3.5" fill="var(--ink)"/>
-
-              <text class="pr-stage-title" x="360" y="141" text-anchor="middle">فیلتر محلی مهارت و شهر</text>
-            </g>
-
-            <!-- Conduit 2 -> 3 (Center to Left) -->
-            <g class="pr-conduit-2">
-              <path class="pr-conduit-base" pathLength="100" d="M 264 85 C 244 85, 236 85, 216 85"/>
-              <path class="pr-conduit-flow pr-conduit-flow-2" pathLength="100" d="M 264 85 C 244 85, 236 85, 216 85"/>
-              <g class="pr-pulse pr-pulse-2">
-                <circle r="7" fill="var(--radar-glow)"/>
-                <circle r="3.6" fill="#16A34A"/>
-              </g>
-            </g>
-
-            <!-- Stage 3 (Left): خبررسانی تلگرام و نقد رزومه -->
-            <g class="pr-stage-3">
-              <rect class="pr-card-shadow" x="23" y="23" width="196" height="126" rx="9"/>
-              <rect class="pr-card" x="20" y="20" width="196" height="126" rx="9"/>
-              <rect class="pr-step-badge" x="180" y="30" width="26" height="20" rx="4"/>
-              <text class="pr-step-num" x="193" y="44" text-anchor="middle">۰۳</text>
-              <text class="pr-stage-title" x="173" y="44" text-anchor="end">خبررسانی تلگرام و نقد رزومه</text>
-
-              <rect class="pr-sub-row" x="32" y="58" width="172" height="26" rx="5"/>
-              <path d="M49 67l-9 3.6 3.2 1.2 1.3 3.7 2-2.2 2.8 2 1.7-8.3z" fill="var(--brand)"/>
-              <text class="pr-sub-label" x="194" y="75" text-anchor="end">خبررسانی اولویت‌دار تلگرام</text>
-
-              <rect class="pr-sub-row" x="32" y="90" width="172" height="26" rx="5"/>
-              <circle cx="44" cy="103" r="3.8" fill="#16A34A"/>
-              <text class="pr-sub-label" x="194" y="107" text-anchor="end">نقد بولت‌های رزومه و شکاف مهارت</text>
-
-              <text class="pr-sub-label" x="118" y="134" text-anchor="middle">در مرحلهٔ دسترسی زودهنگام (لیست انتظار)</text>
-            </g>
-          </svg>
-        </div>
-      </section>
 
       <div class="controls-bar">
         <div class="audience-tabs" role="tablist" aria-label="انتخاب بخش طرح‌ها">
@@ -1436,6 +1011,103 @@ button, a, select, summary {
         </form>
       </section>
 
+      <section class="radar-box" aria-labelledby="radar-heading" aria-describedby="pricing-stage-summary">
+        <div class="radar-head">
+          <h2 id="radar-heading" class="radar-head-title">معماری رادار تطبیق و خبررسانی کارچین پلاس (طرح هدف دسترسی زودهنگام)</h2>
+        </div>
+        <p id="pricing-stage-summary" class="kc-sr">مسیر سه‌مرحله‌ای کارچین پلاس: ۱. پایش منابع شغلی ایران، ۲. فیلتر محلی مهارت و شهر، ۳. خبررسانی تلگرام و نقد رزومه (در مرحلهٔ دسترسی زودهنگام و بدون درگاه پرداخت فعال).</p>
+        <div id="pricing-motion-stage">
+          <svg class="pricing-radar-svg" style="direction:ltr" direction="ltr" viewBox="0 0 720 170" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <!-- Stage 1 (Right): ۱. پایش منابع شغلی ایران -->
+            <g class="pr-stage-1">
+              <rect class="pr-card-shadow" x="507" y="23" width="196" height="126" rx="9"/>
+              <rect class="pr-card" x="504" y="20" width="196" height="126" rx="9"/>
+              <rect class="pr-step-badge" x="664" y="30" width="26" height="20" rx="4"/>
+              <text class="pr-step-num" x="677" y="44" text-anchor="middle">۰۱</text>
+              <text class="pr-stage-title" x="656" y="44" text-anchor="end">پایش منابع شغلی ایران</text>
+
+              <rect class="pr-sub-row" x="516" y="58" width="172" height="22" rx="5"/>
+              <circle cx="676" cy="69" r="3.5" fill="#16A34A"/>
+              <text class="pr-sub-label" x="666" y="73" text-anchor="end">صفحات استخدام مستقیم شرکت‌ها</text>
+
+              <rect class="pr-sub-row" x="516" y="85" width="172" height="22" rx="5"/>
+              <circle cx="676" cy="96" r="3.5" fill="var(--hot)"/>
+              <text class="pr-sub-label" x="666" y="100" text-anchor="end">تأیید تازگی و حذف آگهی تکراری</text>
+
+              <rect class="pr-sub-row" x="516" y="112" width="172" height="22" rx="5"/>
+              <circle cx="676" cy="123" r="3.5" fill="var(--hot)"/>
+              <text class="pr-sub-label" x="666" y="127" text-anchor="end">استخراج حقوق تومانی و مهارت</text>
+            </g>
+
+            <!-- Conduit 1 -> 2 (Right to Center) -->
+            <g class="pr-conduit-1">
+              <path class="pr-conduit-base" pathLength="100" d="M 504 85 C 484 85, 476 85, 456 85"/>
+              <path class="pr-conduit-flow" pathLength="100" d="M 504 85 C 484 85, 476 85, 456 85"/>
+              <g class="pr-pulse pr-pulse-1">
+                <circle r="7" fill="var(--radar-glow)"/>
+                <circle r="3.6" fill="var(--brand)"/>
+              </g>
+            </g>
+
+            <!-- Stage 2 (Center Radar): فیلتر محلی مهارت و شهر -->
+            <g class="pr-stage-2">
+              <rect class="pr-card-shadow" x="267" y="17" width="192" height="138" rx="11"/>
+              <rect class="pr-card-accent" x="264" y="14" width="192" height="138" rx="11"/>
+
+              <!-- Concentric Radar Rings around (360, 76) -->
+              <circle class="pr-ring" cx="360" cy="76" r="44"/>
+              <circle class="pr-ring" cx="360" cy="76" r="29"/>
+              <circle class="pr-ring" cx="360" cy="76" r="14"/>
+              <path d="M 312 76 H 408 M 360 28 V 124" stroke="var(--radar-ring)" stroke-width="1"/>
+
+              <circle class="pr-ring-scan" cx="360" cy="76" r="42"/>
+              <circle class="pr-ring-scan pr-ring-scan-delayed" cx="360" cy="76" r="42"/>
+
+              <g class="pr-sweep">
+                <line x1="360" y1="76" x2="396" y2="52" stroke="var(--brand)" stroke-width="1.8" stroke-linecap="round"/>
+              </g>
+
+              <!-- Locked Match Blips -->
+              <circle cx="342" cy="61" r="4" fill="#16A34A"/>
+              <circle cx="381" cy="67" r="3.8" fill="var(--brand)"/>
+              <circle cx="354" cy="94" r="3.5" fill="var(--brand)"/>
+              <circle cx="360" cy="76" r="3.5" fill="var(--ink)"/>
+
+              <text class="pr-stage-title" x="360" y="141" text-anchor="middle">فیلتر محلی مهارت و شهر</text>
+            </g>
+
+            <!-- Conduit 2 -> 3 (Center to Left) -->
+            <g class="pr-conduit-2">
+              <path class="pr-conduit-base" pathLength="100" d="M 264 85 C 244 85, 236 85, 216 85"/>
+              <path class="pr-conduit-flow pr-conduit-flow-2" pathLength="100" d="M 264 85 C 244 85, 236 85, 216 85"/>
+              <g class="pr-pulse pr-pulse-2">
+                <circle r="7" fill="var(--radar-glow)"/>
+                <circle r="3.6" fill="#16A34A"/>
+              </g>
+            </g>
+
+            <!-- Stage 3 (Left): خبررسانی تلگرام و نقد رزومه -->
+            <g class="pr-stage-3">
+              <rect class="pr-card-shadow" x="23" y="23" width="196" height="126" rx="9"/>
+              <rect class="pr-card" x="20" y="20" width="196" height="126" rx="9"/>
+              <rect class="pr-step-badge" x="180" y="30" width="26" height="20" rx="4"/>
+              <text class="pr-step-num" x="193" y="44" text-anchor="middle">۰۳</text>
+              <text class="pr-stage-title" x="173" y="44" text-anchor="end">خبررسانی تلگرام و نقد رزومه</text>
+
+              <rect class="pr-sub-row" x="32" y="58" width="172" height="26" rx="5"/>
+              <path d="M49 67l-9 3.6 3.2 1.2 1.3 3.7 2-2.2 2.8 2 1.7-8.3z" fill="var(--brand)"/>
+              <text class="pr-sub-label" x="194" y="75" text-anchor="end">خبررسانی اولویت‌دار تلگرام</text>
+
+              <rect class="pr-sub-row" x="32" y="90" width="172" height="26" rx="5"/>
+              <circle cx="44" cy="103" r="3.8" fill="#16A34A"/>
+              <text class="pr-sub-label" x="194" y="107" text-anchor="end">نقد بولت‌های رزومه و شکاف مهارت</text>
+
+              <text class="pr-sub-label" x="118" y="134" text-anchor="middle">در مرحلهٔ دسترسی زودهنگام (لیست انتظار)</text>
+            </g>
+          </svg>
+        </div>
+      </section>
+
       <section class="faq-list" aria-label="پرسش‌های متداول">
         <details class="faq">
           <summary>آیا هم‌اکنون درگاه پرداخت یا ربات تلگرام فعال است؟</summary>
@@ -1485,7 +1157,7 @@ button, a, select, summary {
     }
     const darkActive = currentTheme === 'dark' || (currentTheme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = darkActive ? '#090E14' : '#EEF1F5';
+    if (meta) meta.content = darkActive ? '#151513' : '#f8f7f2';
     if (save) {
       try {
         if (currentTheme === 'system') localStorage.removeItem(themeKey);

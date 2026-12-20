@@ -115,6 +115,18 @@ async function check(width, height) {
   const rect = await action.boundingBox()
   console.log('First action bottom at width', width, Math.ceil(rect.y + rect.height))
   assert.ok(rect.y >= 0 && rect.y + rect.height <= height, 'First action must fit on screen')
+  const jobTitle = card.locator('h3 .folio-position')
+  await jobTitle.press('Enter')
+  if (width >= 960) {
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-detail-pane')
+    assert.ok(await page.locator('#kc-detail-pane .folio-terms').isVisible())
+  } else {
+    await page.locator('#kc-detail-sheet[open] .folio-terms').waitFor({ state: 'visible' })
+    assert.equal(await page.locator('#kc-sheet-title').innerText(), title)
+    await page.keyboard.press('Escape')
+    await page.locator('#kc-detail-sheet').waitFor({ state: 'hidden' })
+    await page.waitForFunction(() => document.activeElement.matches('#kc-list h3 .folio-position'))
+  }
   await fits()
 
   // V3 modals from sample results (Roast + Share Card) and header MCP modal

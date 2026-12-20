@@ -887,8 +887,8 @@ test('5c. dist/worker.js: v3 security hardening (/telegram/webhook 405/503, /api
   const manifestRes = await site.fetch(new Request('https://example.org/manifest.json'), env)
   assert.equal(manifestRes.status, 200)
   const manifest = await manifestRes.json()
-  assert.equal(manifest.theme_color, '#0044E8')
-  assert.equal(manifest.background_color, '#EEF1F5')
+  assert.equal(manifest.theme_color, '#F8F7F2')
+  assert.equal(manifest.background_color, '#F8F7F2')
   assert.equal(manifest.dir, 'rtl')
   assert.equal(manifest.lang, 'fa')
 })
@@ -946,7 +946,7 @@ test('5d. dist/worker.js: /pricing (Karchin Plus early-access honesty, zero /sal
   assert.equal((await okWaitlist.json()).ok, true)
 })
 
-test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (V6 Signal Cobalt #0044E8 + Architectural Stone #EEF1F5 + local Vazirmatn, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
+test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (Folio accent #ff5727 + paper #F8F7F2 + local Vazirmatn, zero removed links), 404 unknown route, /robots.txt & /sitemap.xml', async () => {
   const env = { FEED: { fetch: () => Response.json(buildPublicFeedFixture()) } }
 
   const seoRes = await site.fetch(new Request('https://example.org/jobs/frontend/tehran'), env)
@@ -954,8 +954,8 @@ test('5e. dist/worker.js: programmatic SEO /jobs/frontend/tehran (V6 Signal Coba
   const seoHtml = await seoRes.text()
   assert.ok(seoHtml.includes('lang="fa" dir="rtl"'))
   assert.ok(seoHtml.includes('<link rel="canonical" href="https://example.org/jobs/frontend/tehran">'))
-  assert.ok(seoHtml.includes('#0044E8'), 'Expected V6 Signal Cobalt accent #0044E8 on SEO page')
-  assert.ok(seoHtml.includes('#EEF1F5'), 'Expected V6 Architectural Stone #EEF1F5 on SEO page')
+  assert.ok(seoHtml.includes('#ff5727'), 'Expected Folio accent #ff5727 on SEO page')
+  assert.ok(seoHtml.includes('#F8F7F2'), 'Expected V6 paper #F8F7F2 on SEO page')
   assert.ok(seoHtml.includes('/assets/vazirmatn.woff2'), 'Expected self-hosted Vazirmatn on SEO page')
   assert.equal(seoHtml.includes('fonts.googleapis.com'), false, 'SEO page must not load Google Fonts')
   assert.equal(seoHtml.includes('fonts.gstatic.com'), false, 'SEO page must not preconnect to gstatic')
@@ -1127,8 +1127,9 @@ test('6d. web/*.html & web/share-card.js: :root-only page theme tokens, local Va
     'web/admin.html',
     'web/sign-in.html'
   ]
+  const shared = readFileSync('web/folio-pages.css','utf8')
   for (const path of htmlFiles) {
-    const src = readFileSync(path, 'utf8')
+    const src = readFileSync(path, 'utf8').replace('/* KARCHIN_FOLIO_PAGES */', () => shared)
     assert.equal(src.includes('#karchin:not([data-theme'), false, `${path} must not scope theme tokens on #karchin:not([data-theme`)
     assert.equal(src.includes('#karchin[data-theme'), false, `${path} must not scope theme tokens on #karchin[data-theme`)
     assert.equal(/transition-duration\s*:\s*0\.01ms/i.test(src), false, `${path} must not contain transition-duration: 0.01ms`)
@@ -1139,8 +1140,8 @@ test('6d. web/*.html & web/share-card.js: :root-only page theme tokens, local Va
       assert.ok(src.includes('--bg:#F8F7F2') && src.includes('--ink:#1B1B18'))
       assert.ok(readFileSync('web/folio.css','utf8').includes('--hot:#ff5727'))
     } else {
-      assert.ok(src.includes('#0044E8'), `${path} must use V6 Signal Cobalt #0044E8`)
-      assert.ok(src.includes('#EEF1F5'), `${path} must use V6 Architectural Stone #EEF1F5`)
+      assert.match(src, /#ff5727/i)
+      assert.match(src, /#f8f7f2/i)
     }
     assert.ok(src.includes('/assets/vazirmatn.woff2'), `${path} must use self-hosted /assets/vazirmatn.woff2`)
     assert.equal(src.includes('fonts.googleapis.com'), false, `${path} must not reference fonts.googleapis.com`)
@@ -1150,8 +1151,8 @@ test('6d. web/*.html & web/share-card.js: :root-only page theme tokens, local Va
   }
 
   const shareCardSrc = readFileSync('web/share-card.js', 'utf8')
-  assert.ok(shareCardSrc.includes('#0044E8'), 'web/share-card.js must use V6 Signal Cobalt #0044E8')
-  assert.ok(shareCardSrc.includes('#EEF1F5'), 'web/share-card.js must use V6 Architectural Stone #EEF1F5')
+  assert.ok(shareCardSrc.includes('#ff5727'), 'web/share-card.js must use Folio accent #ff5727')
+  assert.ok(shareCardSrc.includes('#F8F7F2'), 'web/share-card.js must use V6 paper #F8F7F2')
   assert.equal(shareCardSrc.includes('#0F52BA'), false, 'web/share-card.js must not contain legacy v4 #0F52BA')
   assert.equal(shareCardSrc.includes('#4F46E5'), false, 'web/share-card.js must not contain legacy #4F46E5')
 

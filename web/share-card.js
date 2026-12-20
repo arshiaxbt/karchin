@@ -3,94 +3,39 @@ const CARD_WIDTH = 1200;
 const CARD_HEIGHT = 630;
 const FONT_STACK = 'Vazirmatn, Tahoma, Arial, sans-serif';
 
+const HOT = '#ff5727';
 const THEMES = {
   light: {
-    bg: '#EEF1F5',
-    crossGrid: 'rgba(11, 18, 25, 0.13)',
-    sheetBg: '#FFFFFF',
-    sheetBorder: '#0B1219',
-    sheetShadow: 'rgba(11, 18, 25, 0.10)',
-    headerBlockBg: '#0044E8',
-    panelBg: '#FFFFFF',
-    subPanelBg: '#F4F6F9',
-    panelBorder: '#CBD5E1',
-    emblemBg: '#0044E8',
-    emblemBorder: '#0B1219',
-    emblemTop: '#FFFFFF',
-    emblemMid: 'rgba(255, 255, 255, 0.92)',
-    emblemBot: 'rgba(255, 255, 255, 0.62)',
-    ink: '#0B1219',
-    dim: '#425062',
-    accent: '#0044E8',
-    accentStrong: '#0036BD',
-    mint: '#073B20',
-    nextAccent: '#692205',
-    ringTrack: '#DCE3EC',
-    ringStroke: '#0044E8',
-    statBg: '#F4F6F9',
-    statBorder: '#CBD5E1',
-    statText: '#0B1219',
-    hitBg: '#D6F5E3',
-    hitBorder: 'rgba(7, 59, 32, 0.28)',
-    hitText: '#073B20',
-    hitMarkBg: '#073B20',
-    hitMarkInk: '#D6F5E3',
-    gapBg: '#FDE5D7',
-    gapBorder: 'rgba(105, 34, 5, 0.26)',
-    gapText: '#692205',
-    gapMarkBg: '#692205',
-    gapMarkInk: '#FDE5D7',
-    badgeBg: '#EEF3FF',
-    badgeBorder: 'rgba(0, 68, 232, 0.26)',
-    badgeText: '#0044E8',
-    badgeDot: '#0044E8',
-    divider: '#CFD7E2',
-    originBg: '#F4F6F9',
-    originBorder: '#0B1219'
+    bg: '#F8F7F2',
+    paper: '#FFFFFF',
+    surface: '#F6F5EF',
+    line: '#D7D6CD',
+    ink: '#1B1B18',
+    dim: '#595950',
+    accent: '#9C3213',
+    ringTrack: '#E3E2DB',
+    hitBg: '#E3F2E6',
+    hitBorder: '#BFDAC6',
+    hitText: '#205434',
+    gapBg: '#FFE4D5',
+    gapBorder: '#F6C6AA',
+    gapText: '#782B0D'
   },
   dark: {
-    bg: '#090E14',
-    crossGrid: 'rgba(238, 243, 248, 0.10)',
-    sheetBg: '#101822',
-    sheetBorder: '#33475E',
-    sheetShadow: 'rgba(0, 0, 0, 0.42)',
-    headerBlockBg: '#1D5BFF',
-    panelBg: '#101822',
-    subPanelBg: '#16212E',
-    panelBorder: '#263649',
-    emblemBg: '#1D5BFF',
-    emblemBorder: 'rgba(124, 168, 255, 0.42)',
-    emblemTop: '#FFFFFF',
-    emblemMid: 'rgba(255, 255, 255, 0.92)',
-    emblemBot: 'rgba(255, 255, 255, 0.62)',
-    ink: '#EEF3F8',
-    dim: '#9AA9BC',
-    accent: '#7CA8FF',
-    accentStrong: '#1D5BFF',
-    mint: '#A6F4C8',
-    nextAccent: '#FDD2B9',
-    ringTrack: '#223142',
-    ringStroke: '#7CA8FF',
-    statBg: '#16212E',
-    statBorder: '#293B4E',
-    statText: '#EEF3F8',
-    hitBg: '#0F3122',
-    hitBorder: 'rgba(166, 244, 200, 0.28)',
-    hitText: '#A6F4C8',
-    hitMarkBg: '#A6F4C8',
-    hitMarkInk: '#0F3122',
-    gapBg: '#351C11',
-    gapBorder: 'rgba(253, 210, 185, 0.26)',
-    gapText: '#FDD2B9',
-    gapMarkBg: '#FDD2B9',
-    gapMarkInk: '#351C11',
-    badgeBg: '#142644',
-    badgeBorder: 'rgba(124, 168, 255, 0.30)',
-    badgeText: '#7CA8FF',
-    badgeDot: '#7CA8FF',
-    divider: '#263649',
-    originBg: '#16212E',
-    originBorder: '#33475E'
+    bg: '#151513',
+    paper: '#21211E',
+    surface: '#30302B',
+    line: '#45453E',
+    ink: '#F6F4EB',
+    dim: '#C2C0B6',
+    accent: '#FF9976',
+    ringTrack: '#4C4C43',
+    hitBg: '#203E31',
+    hitBorder: '#41654C',
+    hitText: '#A1DFBD',
+    gapBg: '#4B2A20',
+    gapBorder: '#734431',
+    gapText: '#FFD6C0'
   }
 };
 
@@ -508,44 +453,30 @@ function wrapTextLines(ctx, text, maxWidth, maxLines = 2) {
 }
 
 function drawEmblem(ctx, x, y, size, palette) {
-  fillRoundRect(ctx, x, y, size, size, 6, palette.emblemBg, palette.emblemBorder, 1.5);
-  const scale = size / 40;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(scale, scale);
+  ctx.scale(size / 44, size / 44);
 
-  // Top crisp white architectural layer
+  // Match the K and orange dot in the site masthead.
   ctx.beginPath();
-  ctx.moveTo(10, 15.5);
-  ctx.lineTo(20, 10);
-  ctx.lineTo(30, 15.5);
-  ctx.lineTo(20, 21);
+  ctx.moveTo(3, 3);
+  ctx.lineTo(13, 3);
+  ctx.lineTo(13, 18);
+  ctx.lineTo(28, 3);
+  ctx.lineTo(41, 3);
+  ctx.lineTo(22, 22);
+  ctx.lineTo(41, 41);
+  ctx.lineTo(27, 41);
+  ctx.lineTo(13, 27);
+  ctx.lineTo(13, 41);
+  ctx.lineTo(3, 41);
   ctx.closePath();
-  ctx.fillStyle = palette.emblemTop;
+  ctx.fillStyle = palette.ink;
   ctx.fill();
-
-  // Middle elevation chevron
   ctx.beginPath();
-  ctx.moveTo(10, 21.5);
-  ctx.lineTo(20, 27);
-  ctx.lineTo(30, 21.5);
-  ctx.strokeStyle = palette.emblemMid;
-  ctx.lineWidth = 2.75;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
-  // Lower elevation chevron
-  ctx.beginPath();
-  ctx.moveTo(10, 27);
-  ctx.lineTo(20, 32.5);
-  ctx.lineTo(30, 27);
-  ctx.strokeStyle = palette.emblemBot;
-  ctx.lineWidth = 2.5;
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
+  ctx.arc(35, 22, 5.4, 0, Math.PI * 2);
+  ctx.fillStyle = HOT;
+  ctx.fill();
   ctx.restore();
 }
 
@@ -570,7 +501,7 @@ function drawPill(ctx, opts) {
   const {
     rightX, leftX, y, height, label, suffixText = '', badgeText = '',
     bg, border, textColor, badgeBg, badgeColor,
-    font, badgeFont, radius = 6
+    font, badgeFont, radius = 16
   } = opts;
 
   const m = measurePillLayout(ctx, opts);
@@ -688,27 +619,6 @@ function drawSkillWrap(ctx, items, config) {
   }
 }
 
-function drawSwissMicroCrossGround(ctx, palette) {
-  ctx.fillStyle = palette.bg;
-  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-
-  const step = 48;
-  ctx.save();
-  ctx.beginPath();
-  for (let gx = 24; gx < CARD_WIDTH; gx += step) {
-    for (let gy = 24; gy < CARD_HEIGHT; gy += step) {
-      ctx.moveTo(gx - 4, gy + 0.5);
-      ctx.lineTo(gx + 5, gy + 0.5);
-      ctx.moveTo(gx + 0.5, gy - 4);
-      ctx.lineTo(gx + 0.5, gy + 5);
-    }
-  }
-  ctx.strokeStyle = palette.crossGrid;
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.restore();
-}
-
 function isSharePreviewReducedMotion() {
   if (typeof window === 'undefined') return true;
   try {
@@ -756,98 +666,67 @@ function renderShareCard(canvas, summary, theme = 'light') {
   canvas.width = CARD_WIDTH;
   canvas.height = CARD_HEIGHT;
 
-  // 1. V6 Architectural Stone / Deep Marine Obsidian Ground with 48px Swiss micro-crosses
-  drawSwissMicroCrossGround(ctx, palette);
-
-  // 2. Primary Framed Architectural Sheet (#FFFFFF / #101822) with 2px ink border & 10px 10px 0 hard offset shadow
-  const sheetX = 32;
-  const sheetY = 26;
-  const sheetW = 1132;
-  const sheetH = 572;
-  const sheetR = 6;
-
-  fillRoundRect(ctx, sheetX + 10, sheetY + 10, sheetW, sheetH, sheetR, palette.sheetShadow, null, 0);
-  fillRoundRect(ctx, sheetX, sheetY, sheetW, sheetH, sheetR, palette.sheetBg, palette.sheetBorder, 2);
-
-  // Signal Cobalt architectural header rule across top of sheet
+  // A sheet of paper over an orange folder, as on the home page.
+  ctx.fillStyle = palette.bg;
+  ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
   ctx.save();
-  roundRectPath(ctx, sheetX + 1, sheetY + 1, sheetW - 2, sheetH - 2, Math.max(0, sheetR - 1));
-  ctx.clip();
-  ctx.fillStyle = palette.headerBlockBg;
-  ctx.fillRect(sheetX, sheetY, sheetW, 6);
+  ctx.translate(CARD_WIDTH / 2, CARD_HEIGHT / 2);
+  ctx.rotate(-0.029);
+  fillRoundRect(ctx, -566, -286, 1132, 572, 20, HOT);
   ctx.restore();
+  fillRoundRect(ctx, 34, 26, 1132, 572, 20, palette.paper, palette.line, 1, 'rgba(20, 17, 9, .14)');
 
-  // 3. Swiss Monograph Masthead
-  const rightMargin = 1128;
+  const rightMargin = 1132;
   const leftMargin = 68;
   drawEmblem(ctx, rightMargin - 46, 46, 46, palette);
 
   setCanvasDirection(ctx, 'rtl');
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
-  ctx.font = '900 25px ' + FONT_STACK;
+  ctx.font = '900 27px ' + FONT_STACK;
   ctx.fillStyle = palette.ink;
   ctx.fillText('کارچین', rightMargin - 60, 44);
 
   ctx.font = '600 13px ' + FONT_STACK;
   ctx.fillStyle = palette.dim;
-  ctx.fillText('استودیوی تطبیق مستند بازار کار ایران', rightMargin - 60, 74);
+  ctx.fillText('تطبیق رزومه با فرصت‌های شغلی', rightMargin - 60, 74);
 
   // Privacy-safe top-left specification badge
   drawPill(ctx, {
     leftX: leftMargin,
     y: 52,
     height: 34,
-    radius: 5,
+    radius: 16,
     label: 'آمار ناشناس بازار · بدون دادهٔ شخصی',
     badgeText: '●',
-    bg: palette.badgeBg,
-    border: palette.badgeBorder,
-    textColor: palette.badgeText,
+    bg: palette.paper,
+    border: palette.line,
+    textColor: palette.ink,
     badgeBg: 'transparent',
-    badgeColor: palette.badgeDot,
-    font: '700 13px ' + FONT_STACK,
+    badgeColor: HOT,
+    font: '700 14px ' + FONT_STACK,
     badgeFont: '700 10px ' + FONT_STACK
   });
 
-  // Crisp architectural masthead divider & vertical column rule
+  // Masthead divider
   ctx.beginPath();
   ctx.moveTo(leftMargin, 106.5);
   ctx.lineTo(rightMargin, 106.5);
-  ctx.moveTo(373.5, 122);
-  ctx.lineTo(373.5, 532);
-  ctx.strokeStyle = palette.divider;
+  ctx.strokeStyle = palette.line;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
-  // 4. Left Telemetry Column: Signal Cobalt Radial Coverage Ring + Market Salary / Remote Panel
+  // Skill coverage and salary or remote work statistics
   const leftColX = leftMargin;
   const leftColW = 286;
   const ringCardY = 122;
   const ringCardH = 266;
-  fillRoundRect(ctx, leftColX, ringCardY, leftColW, ringCardH, 6, palette.subPanelBg, palette.panelBorder, 1.5);
+  fillRoundRect(ctx, leftColX, ringCardY, leftColW, ringCardH, 14, palette.surface, palette.line, 1.5);
 
   const cx = leftColX + leftColW / 2;
   const cy = ringCardY + 104;
   const radius = 63;
   const pct = Math.max(0, Math.min(100, Number(data.coveragePct) || 0));
-
-  // Swiss precision cardinal ticks around outer radial gauge
-  ctx.save();
-  ctx.beginPath();
-  for (let a = 0; a < 4; a++) {
-    const rad = (a * Math.PI) / 2;
-    const ix = cx + Math.cos(rad) * (radius + 10);
-    const iy = cy + Math.sin(rad) * (radius + 10);
-    const ox = cx + Math.cos(rad) * (radius + 15);
-    const oy = cy + Math.sin(rad) * (radius + 15);
-    ctx.moveTo(ix, iy);
-    ctx.lineTo(ox, oy);
-  }
-  ctx.strokeStyle = palette.panelBorder;
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-  ctx.restore();
 
   // Track ring
   ctx.beginPath();
@@ -856,13 +735,13 @@ function renderShareCard(canvas, summary, theme = 'light') {
   ctx.lineWidth = 12.5;
   ctx.stroke();
 
-  // Signal Cobalt progress arc
+  // Coverage arc
   if (pct > 0) {
     const startAngle = -Math.PI / 2;
     const endAngle = startAngle + (pct / 100) * Math.PI * 2;
     ctx.beginPath();
     ctx.arc(cx, cy, radius, startAngle, endAngle);
-    ctx.strokeStyle = palette.ringStroke;
+    ctx.strokeStyle = HOT;
     ctx.lineWidth = 12.5;
     ctx.lineCap = 'round';
     ctx.stroke();
@@ -892,17 +771,10 @@ function renderShareCard(canvas, summary, theme = 'light') {
   ctx.fillStyle = palette.dim;
   ctx.fillText('نسبت تطابق با آگهی‌های فعال', cx, ringCardY + 234);
 
-  // Salary / Remote Telemetry Card below ring
+  // Market summary
   const payCardY = 402;
   const payCardH = 130;
-  fillRoundRect(ctx, leftColX, payCardY, leftColW, payCardH, 6, palette.panelBg, palette.panelBorder, 1.5);
-
-  ctx.save();
-  roundRectPath(ctx, leftColX + 1, payCardY + 1, leftColW - 2, payCardH - 2, 5);
-  ctx.clip();
-  ctx.fillStyle = data.medianSalaryLabel ? palette.mint : palette.accent;
-  ctx.fillRect(leftColX, payCardY, 4, payCardH);
-  ctx.restore();
+  fillRoundRect(ctx, leftColX, payCardY, leftColW, payCardH, 14, palette.paper, palette.line, 1.5);
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -913,7 +785,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
     ctx.fillText('میانهٔ حقوق ماهانه در بازار', cx, payCardY + 32);
 
     ctx.font = '800 23px ' + FONT_STACK;
-    ctx.fillStyle = palette.mint;
+    ctx.fillStyle = palette.hitText;
     ctx.fillText(fitTextSingleLine(ctx, data.medianSalaryLabel, leftColW - 30), cx, payCardY + 68);
 
     ctx.font = '500 12px ' + FONT_STACK;
@@ -933,20 +805,20 @@ function renderShareCard(canvas, summary, theme = 'light') {
     ctx.fillText('در میان ' + faNumber(data.matchedJobsCount) + ' آگهی هم‌راستا', cx, payCardY + 102);
   }
 
-  // 5. Right Evidence Column: Role Headline + Telemetry Capsules + Verified & Next Skills Panels
-  const rightColMinX = 392;
+  // Role and skills
+  const rightColMinX = 396;
   const rightColW = rightMargin - rightColMinX; // 736
 
   setCanvasDirection(ctx, 'rtl');
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
-  ctx.font = '700 14px ' + FONT_STACK;
+  ctx.font = '700 16px ' + FONT_STACK;
   ctx.fillStyle = palette.accent;
   ctx.fillText('نقش هدف در بازار کار ایران', rightMargin, 122);
 
   // Adaptive 1- or 2-line headline so long Persian / bilingual role titles never clip
   const rawRole = String(data.roleLabel || '').trim() || 'فرصت‌های شغلی ایران';
-  let titleSize = 35;
+  let titleSize = 39;
   let titleLines = [rawRole];
   ctx.font = '900 ' + titleSize + 'px ' + FONT_STACK;
   if (measureTextWidth(ctx, rawRole) > rightColW) {
@@ -960,7 +832,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
   }
 
   const isMultiLineTitle = titleLines.length > 1;
-  const titleStartY = isMultiLineTitle ? 143 : (titleSize === 35 ? 148 : 152);
+  const titleStartY = isMultiLineTitle ? 143 : (titleSize === 39 ? 148 : 152);
   const titleLineStep = 32;
   ctx.fillStyle = palette.ink;
   ctx.textAlign = 'right';
@@ -985,7 +857,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
 
   let snapRight = rightMargin;
   const snapY = isMultiLineTitle ? 212 : 202;
-  const snapFont = '700 13px ' + FONT_STACK;
+  const snapFont = '700 14px ' + FONT_STACK;
   for (const label of snapshotPills) {
     const snapLayout = measurePillLayout(ctx, { label, badgeText: '', font: snapFont });
     if (snapRight - snapLayout.pillW < rightColMinX) break;
@@ -993,26 +865,26 @@ function renderShareCard(canvas, summary, theme = 'light') {
       rightX: snapRight,
       y: snapY,
       height: 32,
-      radius: 5,
+      radius: 16,
       label,
       badgeText: '',
-      bg: palette.statBg,
-      border: palette.statBorder,
-      textColor: palette.statText,
+      bg: palette.surface,
+      border: palette.line,
+      textColor: palette.ink,
       font: snapFont
     }) - 10;
   }
 
-  // Skills Panel 1: Verified Market Skills (#D6F5E3 / #073B20 architectural capsules)
+  // Matching skills
   const matchedBoxY = 256;
   const matchedBoxH = 132;
-  fillRoundRect(ctx, rightColMinX, matchedBoxY, rightColW, matchedBoxH, 6, palette.panelBg, palette.panelBorder, 1.5);
+  fillRoundRect(ctx, rightColMinX, matchedBoxY, rightColW, matchedBoxH, 14, palette.paper, palette.line, 1.5);
 
   setCanvasDirection(ctx, 'rtl');
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
-  ctx.font = '700 14px ' + FONT_STACK;
-  ctx.fillStyle = palette.mint;
+  ctx.font = '700 16px ' + FONT_STACK;
+  ctx.fillStyle = palette.hitText;
   ctx.fillText('مهارت‌های منطبق با نیاز بازار', rightMargin - 20, matchedBoxY + 14);
 
   const matchedItems = (data.matchedSkills || []).slice(0, 8);
@@ -1028,10 +900,10 @@ function renderShareCard(canvas, summary, theme = 'light') {
       bg: palette.hitBg,
       border: palette.hitBorder,
       textColor: palette.hitText,
-      badgeBg: palette.hitMarkBg,
-      badgeColor: palette.hitMarkInk,
+      badgeBg: palette.hitText,
+      badgeColor: palette.hitBg,
       badgeText: '✓',
-      font: '700 13px ' + FONT_STACK
+      font: '700 14px ' + FONT_STACK
     });
   } else {
     ctx.font = '500 14px ' + FONT_STACK;
@@ -1039,16 +911,16 @@ function renderShareCard(canvas, summary, theme = 'light') {
     ctx.fillText('تطابق بر پایهٔ عنوان شغلی و دامنهٔ فعالیت ثبت شده است.', rightMargin - 20, matchedBoxY + 56);
   }
 
-  // Skills Panel 2: Highest-impact missing/next skills (#FDE5D7 / #692205 capsules)
+  // Recommended skills
   const nextBoxY = 402;
   const nextBoxH = 130;
-  fillRoundRect(ctx, rightColMinX, nextBoxY, rightColW, nextBoxH, 6, palette.subPanelBg, palette.panelBorder, 1.5);
+  fillRoundRect(ctx, rightColMinX, nextBoxY, rightColW, nextBoxH, 14, palette.surface, palette.line, 1.5);
 
   setCanvasDirection(ctx, 'rtl');
   ctx.textAlign = 'right';
   ctx.textBaseline = 'top';
-  ctx.font = '700 14px ' + FONT_STACK;
-  ctx.fillStyle = palette.nextAccent;
+  ctx.font = '700 16px ' + FONT_STACK;
+  ctx.fillStyle = palette.gapText;
   ctx.fillText('مهارت‌های پربازده بعدی در بازار ایران', rightMargin - 20, nextBoxY + 14);
 
   const nextItems = (data.nextSkills || []).slice(0, 3).map(item => ({
@@ -1067,22 +939,22 @@ function renderShareCard(canvas, summary, theme = 'light') {
       bg: palette.gapBg,
       border: palette.gapBorder,
       textColor: palette.gapText,
-      badgeBg: palette.gapMarkBg,
-      badgeColor: palette.gapMarkInk,
+      badgeBg: palette.gapText,
+      badgeColor: palette.gapBg,
       badgeText: '+',
-      font: '700 13px ' + FONT_STACK
+      font: '700 14px ' + FONT_STACK
     });
   } else {
     ctx.font = '500 14px ' + FONT_STACK;
-    ctx.fillStyle = palette.mint;
+    ctx.fillStyle = palette.hitText;
     ctx.fillText('پوشش کامل مهارت‌های کلیدی پرتقاضا در این فرصت‌ها ✓', rightMargin - 20, nextBoxY + 56);
   }
 
-  // 6. Architectural Colophon Footer Bar
+  // Footer
   ctx.beginPath();
   ctx.moveTo(leftMargin, 545.5);
   ctx.lineTo(rightMargin, 545.5);
-  ctx.strokeStyle = palette.divider;
+  ctx.strokeStyle = palette.line;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
@@ -1097,7 +969,7 @@ function renderShareCard(canvas, summary, theme = 'light') {
   ctx.font = '700 13.5px ' + FONT_STACK;
   const originLabel = data.origin || DEFAULT_ORIGIN;
   const originW = Math.min(360, measureTextWidth(ctx, originLabel) + 28);
-  fillRoundRect(ctx, leftMargin, 555.5, originW, 32, 5, palette.originBg, palette.originBorder, 1.4);
+  fillRoundRect(ctx, leftMargin, 555.5, originW, 32, 16, palette.surface, palette.line, 1.4);
   setCanvasDirection(ctx, 'ltr');
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';

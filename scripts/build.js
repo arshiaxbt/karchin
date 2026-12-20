@@ -1,7 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const read = path => readFile(path, 'utf8')
-let app = (await read('web/index.html')).replace('/* KARCHIN_FOLIO_CSS */', await read('web/folio.css'))
+const pageStyles = await read('web/folio-pages.css')
+const page = async name => (await read('web/' + name + '.html')).replace('/* KARCHIN_FOLIO_PAGES */', () => pageStyles)
+let app = (await read('web/index.html'))
+  .replace('/* KARCHIN_FOLIO_CSS */', await read('web/folio.css'))
+  .replace('/* KARCHIN_SUITE_CSS */', await read('web/folio-suite.css'))
 // Keep module exports for native tests. Remove them only from inline copies.
 async function inline(path) {
   const source = await read(path)
@@ -32,8 +36,8 @@ if (app.split(slot).length !== 2 || /<\/script/i.test(matcher)) {
 
 const templates = {
   APP: app.replace(slot, () => ranking).replace(boundary, () => ingestion),
-  GATE: await read('web/sign-in.html'),
-  ADMIN: await read('web/admin.html')
+  GATE: await page('sign-in'),
+  ADMIN: await page('admin')
 }
 const declarations = Object.entries(templates).map(
   ([key, html]) => 'const ' + key + '=' + JSON.stringify(html) + ';'
@@ -82,8 +86,8 @@ if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !=
 }
 const bilingual = await inline('web/bilingual.js')
 const tools = mcp.replace(shared, () => bilingual + '\n' + ranking.slice(0, end) + '\n' + ingestion)
-const guide = await read('web/mcp-guide.html')
-const pricingPage = await read('web/pricing.html')
+const guide = await page('mcp-guide')
+const pricingPage = await page('pricing')
 const pdfLicense = await read('docs/licenses/pdfjs.txt')
 const vazirmatnLicense = await read('docs/licenses/vazirmatn-ofl.txt')
 const vazirmatnB64 = (await readFile('web/assets/vazirmatn.woff2')).toString('base64')
