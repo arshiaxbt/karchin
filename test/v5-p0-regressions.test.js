@@ -324,7 +324,7 @@ test('V5 P0 Browser Journey (B, C, D, E, F): no auto-semantic POST without opt-i
     })
     await page.waitForFunction(() => !document.querySelector('#kc-go').disabled)
     const tabTextAgain = page.locator('#kc-tab-text')
-    if (await tabTextAgain.count()) await tabTextAgain.click()
+    if (!await page.locator('#kc-text').isVisible()) await tabTextAgain.click()
     await page.locator('#kc-text').fill('مهارت‌های تکمیلی: SQL و Power BI')
     await page.locator('#kc-go').click()
     await page.locator('#kc-list article').first().waitFor()

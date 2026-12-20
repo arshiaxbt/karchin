@@ -108,7 +108,7 @@ export async function checkUX(browser, origin) {
     }
 
     // Enter multi-role text via #kc-tab-text to populate 10 Tehran jobs (replaces #kc-all)
-    await enter('tab-text')
+    if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill('کارشناس فروش تلفنی و امور اداری و برنامه‌نویس رابط کاربری (Frontend React TypeScript) و QA')
     await enter('go')
     await cards.first().waitFor()
@@ -184,7 +184,7 @@ export async function checkUX(browser, origin) {
     await enter('reset')
     await hit.waitFor()
     await enter('edit')
-    await enter('tab-text')
+    if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill('تدریس ویولن کلاسیک و نوازندگی موسیقی برای هنرجویان کودک')
     await enter('go')
     assert.equal(await cards.count(),0)
@@ -192,7 +192,7 @@ export async function checkUX(browser, origin) {
 
     // Unlisted required skills must not fabricate required-skill claims
     await enter('edit')
-    await enter('tab-text')
+    if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill('Frontend Developer (React + TypeScript) — برنامه‌نویس رابط کاربری')
     await enter('go')
     await cards.first().waitFor()
@@ -205,6 +205,7 @@ export async function checkUX(browser, origin) {
     // V5 sanctioned LinkedIn URL flow (exclusive honest fallback, zero /api/linkedin-public calls), preference removal, contrast on filtered details, modals, and offline retry
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#kc-city').options.length>1)
+    if (!await q('#kc-li-url').isVisible()) await q('#kc-li-toggle').press('Enter')
     await q('#kc-li-url').fill('https://www.linkedin.com/in/kc-synthetic-fixture/')
     await q('#kc-li-fallback').waitFor({state:'visible'})
     assert.ok(await q('#kc-li-invalid').isHidden())
@@ -213,11 +214,12 @@ export async function checkUX(browser, origin) {
     assert.ok(await q('#kc-li-upload-pdf').isVisible())
     await enter('go')
     assert.equal(await cards.count(),0)
+    if (!await q('#kc-li-url').isVisible()) await q('#kc-li-toggle').press('Enter')
     await q('#kc-li-url').fill('')
     assert.ok(await q('#kc-li-fallback').isHidden())
-    await enter('tab-text')
 
     const cv = 'کارشناس فروش تلفنی مسلط به CRM و Excel\nKCPrivateMarker'
+    if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill(cv)
     await enter('go')
     await hit.waitFor()
@@ -261,7 +263,7 @@ export async function checkUX(browser, origin) {
     await q('#kc-retry').waitFor({ state: 'visible' })
     await page.waitForFunction(() => !document.querySelector('#kc-retry').disabled)
     assert.ok((await q('#kc-offlineinfo').innerText()).trim().length > 0)
-    await enter('tab-text')
+    if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill(cv)
     outage = false
     await enter('retry')
@@ -287,14 +289,14 @@ export async function checkUX(browser, origin) {
         await tp.reload()
         await tp.locator('#kc-theme').waitFor({ state: 'visible' })
         const darkBg = await tp.evaluate(() => getComputedStyle(document.body).backgroundColor)
-        assert.equal(darkBg, 'rgb(9, 14, 20)', path + ' initial dark mode body bg: ' + darkBg)
+        assert.equal(darkBg, path === '/' ? 'rgb(21, 21, 19)' : 'rgb(9, 14, 20)', path + ' initial dark mode body bg: ' + darkBg)
         // themeCycle is ['system', 'dark', 'light']: click 1 -> dark, click 2 -> light, click 3 -> system
         await tp.locator('#kc-theme').click()
         assert.equal(await tp.evaluate(() => document.documentElement.dataset.theme), 'dark', path + ' click 1 -> dark')
         await tp.locator('#kc-theme').click()
         assert.equal(await tp.evaluate(() => document.documentElement.dataset.theme), 'light', path + ' click 2 -> light')
         const lightBg = await tp.evaluate(() => getComputedStyle(document.body).backgroundColor)
-        assert.equal(lightBg, 'rgb(238, 241, 245)', path + ' dark -> light flip body bg: ' + lightBg)
+        assert.equal(lightBg, path === '/' ? 'rgb(248, 247, 242)' : 'rgb(238, 241, 245)', path + ' dark -> light flip body bg: ' + lightBg)
         await tp.locator('#kc-theme').click()
         assert.equal(await tp.evaluate(() => document.documentElement.dataset.theme || 'system'), 'system', path + ' click 3 -> system')
         const resetBg = await tp.evaluate(() => getComputedStyle(document.body).backgroundColor)

@@ -1,7 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 
 const read = path => readFile(path, 'utf8')
-let app = await read('web/index.html')
+let app = (await read('web/index.html')).replace('/* KARCHIN_FOLIO_CSS */', await read('web/folio.css'))
 // Keep module exports for native tests. Remove them only from inline copies.
 async function inline(path) {
   const source = await read(path)

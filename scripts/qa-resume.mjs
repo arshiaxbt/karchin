@@ -147,14 +147,12 @@ export async function checkResume(browser, origin) {
       }
     }
     async function clearAll() {
-      if (await el('tab-file').getAttribute('aria-selected') !== 'true') await click('tab-file')
       if (await el('file-pill-rm').isVisible()) await click('file-pill-rm')
-      if (await el('tab-text').getAttribute('aria-selected') !== 'true') await click('tab-text')
+      if (await el('tab-text').getAttribute('aria-expanded') !== 'true') await click('tab-text')
       await el('text').fill('')
-      await click('tab-file')
+      await click('tab-text')
     }
     async function upload(f, error) {
-      if (await el('tab-file').getAttribute('aria-selected') !== 'true') await click('tab-file')
       await el('file').setInputFiles(f)
       await page.waitForFunction(() => !document.querySelector('#kc-go').disabled &&
         (document.querySelector('#kc-preview').value || document.querySelector('#kc-error').textContent),
@@ -298,6 +296,7 @@ export async function checkResume(browser, origin) {
 
     // V5 Sanctioned LinkedIn URL validation, spoofing rejection, exclusive single-state fallback & ZIP privacy stripping
     await clearAll()
+    await click('li-toggle')
     await el('li-url').fill('https://www.linkedin.com.evil.example/in/karchin-qa-accountant')
     await el('li-invalid').waitFor({ state: 'visible' })
     assert.ok(await el('li-fallback').isHidden(), 'Invalid URL must not show fallback banner simultaneously')

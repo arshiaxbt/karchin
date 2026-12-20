@@ -1119,7 +1119,7 @@ test('6c. dist/worker.js: GET /api/jobs?compact=1 returns smaller payload with n
   assert.equal(await headRes.text(), '')
 })
 
-test('6d. web/*.html & web/share-card.js: :root-only V6 Architectural theme CSS invariant, local Vazirmatn, zero Google Fonts & Signal Cobalt #0044E8', () => {
+test('6d. web/*.html & web/share-card.js: :root-only page theme tokens, local Vazirmatn and zero Google Fonts', () => {
   const htmlFiles = [
     'web/index.html',
     'web/mcp-guide.html',
@@ -1135,8 +1135,13 @@ test('6d. web/*.html & web/share-card.js: :root-only V6 Architectural theme CSS 
     assert.ok(src.includes(':root:not([data-theme="light"])'), `${path} must define dark media query on :root:not([data-theme="light"])`)
     assert.ok(src.includes(':root[data-theme="dark"]'), `${path} must define :root[data-theme="dark"]`)
     assert.ok(src.includes(':root[data-theme="light"]'), `${path} must define :root[data-theme="light"]`)
-    assert.ok(src.includes('#0044E8'), `${path} must use V6 Signal Cobalt #0044E8`)
-    assert.ok(src.includes('#EEF1F5'), `${path} must use V6 Architectural Stone #EEF1F5`)
+    if (path === 'web/index.html') {
+      assert.ok(src.includes('--bg:#F8F7F2') && src.includes('--ink:#1B1B18'))
+      assert.ok(readFileSync('web/folio.css','utf8').includes('--hot:#ff5727'))
+    } else {
+      assert.ok(src.includes('#0044E8'), `${path} must use V6 Signal Cobalt #0044E8`)
+      assert.ok(src.includes('#EEF1F5'), `${path} must use V6 Architectural Stone #EEF1F5`)
+    }
     assert.ok(src.includes('/assets/vazirmatn.woff2'), `${path} must use self-hosted /assets/vazirmatn.woff2`)
     assert.equal(src.includes('fonts.googleapis.com'), false, `${path} must not reference fonts.googleapis.com`)
     assert.equal(src.includes('fonts.gstatic.com'), false, `${path} must not reference fonts.gstatic.com`)
