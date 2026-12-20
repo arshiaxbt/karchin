@@ -29,7 +29,7 @@ export async function checkUX(browser, origin) {
         const matches=all.filter(j=>!text.includes('ویولن')&&(text.includes('CRM')?j.title===sales.title:j.title!==rows[0].title)).map(j=>({
           id:j.id,score:84,why:'QA',role:{direct:true},hit:[],reqHit:j.title===sales.title?['CRM']:[],reqGap:j.title===sales.title?['SQL']:[],prefHit:j.title===sales.title?['Excel']:[],prefGap:j.title===sales.title?['Python']:[]}))
         const scan=text.includes('Frontend')?{semantic:{topics:['طراحی','حسابداری'],order:all.map((j,i)=>[j.id,i%2]).reverse()},
-          compared:all.length,coverage:all.length,reviewed:all.length}:{}
+          compared:all.length,coverage:all.length,reviewed:matches.length,reviewedIds:matches.map(m=>m.id)}:{}
         return route.fulfill({json:{profile,matches,...scan}})
       }
       const inspected = [req.url(), req.postData() || '', JSON.stringify(req.headers())].join(' ')
@@ -142,7 +142,18 @@ export async function checkUX(browser, origin) {
     await q('#kc-topic').selectOption({label:'طراحی'})
     assert.equal(await cards.count(),7)
     assert.ok(await q('#kc-rank-pages').isHidden())
+    await q('#kc-topic').selectOption('')
+    await q('#kc-unseen').check()
+    assert.equal(await cards.count(),1)
+    assert.equal(await cards.first().locator('h3').innerText(),rows[0].title)
+    await q('#kc-unseen').uncheck()
     await enter('picks')
+    const tier=q('.kc-tier').first()
+    await tier.click()
+    assert.equal(await tier.getAttribute('aria-pressed'),'true')
+    assert.ok(await q('.kc-tier').last().isDisabled())
+    await tier.click()
+    assert.equal(await tier.getAttribute('aria-pressed'),'false')
     await enter('openfilter')
     assert.equal(await page.evaluate(() => document.activeElement.id), 'kc-role')
     await q('#kc-city').selectOption({label:'تهران'})
@@ -196,7 +207,7 @@ export async function checkUX(browser, origin) {
     await cards.first().waitFor()
 
     // Sample evidence, strict filter recovery, no-match copy, and missing-skill honesty
-    await enter('edit')
+    await enter('home')
     await q('#kc-text').fill('CRM Excel');await enter('go');await cards.first().waitFor()
     const hit = cards.filter({hasText:sales.title}).first()
     await hit.locator('summary').first().press('Enter')
@@ -211,7 +222,7 @@ export async function checkUX(browser, origin) {
     await enter('openfilter')
     await enter('reset')
     await hit.waitFor()
-    await enter('edit')
+    await enter('home')
     if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill('تدریس ویولن کلاسیک و نوازندگی موسیقی برای هنرجویان کودک')
     await enter('go')
@@ -219,10 +230,10 @@ export async function checkUX(browser, origin) {
     assert.equal(await cards.count(),0)
     assert.match(await q('#kc-list').innerText(),/شواهد کافی/)
     assert.equal(await q('#kc-list a[href="/results"]').count(),0)
-    assert.ok(await q('#kc-list').getByRole('button',{name:'ویرایش رزومه'}).isVisible())
+    assert.ok(await q('#kc-list').getByRole('button',{name:'بازگشت به خانه'}).isVisible())
 
     // Unlisted required skills must not fabricate required-skill claims
-    await enter('edit')
+    await enter('home')
     if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill('Frontend Developer (React + TypeScript) — برنامه‌نویس رابط کاربری')
     await enter('go')
@@ -237,9 +248,9 @@ export async function checkUX(browser, origin) {
     await page.reload()
     await page.waitForFunction(()=>document.querySelector('#kc-city').options.length>1)
     assert.equal(new URL(page.url()).pathname, '/results')
-    await q('#kc-edit').waitFor({state:'visible'})
+    await q('#kc-heading').waitFor({state:'visible'})
     assert.equal(await q('#kc-text').inputValue(), '', 'Reload must not restore raw resume text')
-    await enter('edit')
+    await enter('home')
     assert.equal(new URL(page.url()).pathname, '/')
     assert.equal(await q('#kc-li-toggle,#kc-li-url,#kc-li-fallback').count(),0)
 

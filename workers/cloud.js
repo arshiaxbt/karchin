@@ -28,8 +28,12 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null) {
     return google ? json.candidates?.[0]?.content?.parts?.find(p=>p.text&&!p.thought)?.text : json.choices?.[0]?.message?.content
   }
   const opts={messages:messages(data),temperature:0.1,max_tokens:3000,response_format:{type:'json_object'}}
-  if(env.GROQ_API_KEY) providers.push(['groq',s=>chat('https://api.groq.com/openai/v1/chat/completions',env.GROQ_API_KEY,
-    {...opts,model:'openai/gpt-oss-120b',reasoning_effort:'low'},s)])
+  // The two free Groq models have separate throughput limits. Switch
+  // models on a rate limit only, without retrying an invalid key.
+  if(env.GROQ_API_KEY)for(const size of ['120b','20b']){
+    providers.push([size==='120b'?'groq':'groq-20b',s=>chat('https://api.groq.com/openai/v1/chat/completions',env.GROQ_API_KEY,
+      {...opts,model:'openai/gpt-oss-'+size,reasoning_effort:'low'},s)])
+  }
   if(env.KC_AI_FREE==='bge-m3-v1' && env.AI?.run) providers.push(['workers-ai',async()=>{
     const r=await env.AI.run('@cf/google/gemma-4-26b-a4b-it',{messages:opts.messages,max_tokens:3000,temperature:0.1,chat_template_kwargs:{enable_thinking:false}})
     return r?.response ?? r?.choices?.[0]?.message?.content
@@ -47,6 +51,7 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null) {
     {...opts,model:'openrouter/free',provider:{max_price:{prompt:0,completion:0,request:0}}},s)])
   for(const [provider,run] of providers){
     if(signal.aborted)break
+    if(provider==='groq-20b'&&!attempts.includes('groq-http429'))continue
     const ctrl=new AbortController()
     let interrupt
     const interrupted=new Promise((_,reject)=>{interrupt=reject})
@@ -65,7 +70,7 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null) {
       if(result)return {provider,result}
       attempts.push(provider+'-schema')
     }catch(e){
-      const reason=/^(http[0-9]{3}|timeout)$/.test(e?.message)?e.message:phase
+      const reason=/^(http[0-9]{3}|timeout|fields|evidence|tips)$/.test(e?.message)?e.message:phase
       attempts.push(provider+'-'+reason)
     }finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
   }
@@ -73,29 +78,48 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null) {
 }
 
 const analysisTask = `Read the entire CV from first to last position. Optionally review it for the target vacancy. For unrelated input return {"invalid":true}. Otherwise return one JSON object with these fields:
-- occupations: array of objects. Start with the primary profession. Add a SEPARATE entry for every distinct kind of work demonstrably done, even in older roles, contract work and projects. Split combined titles into separate functions. Up to 8. Prioritize covering different work over listing aliases. Each object has these fields:
+- occupations: array of objects. Start with the primary profession. Add a SEPARATE entry for every distinct kind of work demonstrably done, even in older roles, contract work and projects. Split combined titles into separate functions. Up to 8. Extract distinct specialties from substantive project work too. Prioritize covering different work over listing aliases. Each object has these fields:
   quote: a short exact, continuous excerpt from this CV demonstrating the function. Copy the original spelling, including broken typography.
   fa: a single common Persian job title for this function, in standard spelling. No compound titles.
   en: the corresponding short English job title as it appears in vacancy titles.
-  keywords: two distinctive short search strings, Persian and English, to find vacancies in this discipline even when titles differ. Use the specialty itself (e.g. payroll), not a whole job title, broad skill or action. Include technical specialties from projects.
+  keywords: REQUIRED array of 2-4 distinctive short terms actually used in vacancy titles. Include a short Persian specialty and its English keyword or abbreviation, even when titles differ. Use the specialty itself (e.g. payroll), not a whole job title, broad skill or action. Include technical specialties from projects.
 - skills: array of short tools and skills copied verbatim from CV. No negated or learning-only items.
 - city: explicitly named city or empty string. remoteOnly: boolean true only if explicitly required.
 - summary: specific assessment in Persian. tips: array of 1-3 concrete, evidence-based improvements or rewrites in Persian. For a target identify missing evidence for requirements.
-Never mistake a desired role or a tool for an occupation. Never infer seniority or expertise from mere exposure.`
+Never mistake a desired role or a tool for an occupation. Never infer seniority or expertise from mere exposure.
+Use exactly these top-level keys, always in English. Values are strings unless shown as arrays or booleans. Fill the fields with actual data:
+{"occupations":[{"quote":"","fa":"","en":"","keywords":[]}],"skills":[],"city":"","remoteOnly":false,"summary":"","tips":[""]}`
+
+// Recover the actual source span when a model repairs Persian PDF spacing.
+// Never return the model's rewrite as a quote or accept different words.
+function citedSpan(text,value){
+  const quote=cloudText(value,220)
+  if(!quote||text.includes(quote))return quote
+  const gap=/[\s\u200c]/u
+  const key=quote.replace(/[\s\u200c]/gu,'')
+  if(key.length<4||!/[آ-ی]/.test(key))return ''
+  let flat=''
+  const indexes=[]
+  for(let i=0;i<text.length;i++)if(!gap.test(text[i])){flat+=text[i];indexes.push(i)}
+  const start=flat.indexOf(key)
+  if(start<0)return ''
+  const span=text.slice(indexes[start],indexes[start+key.length-1]+1)
+  return span.length<=220?span:''
+}
 
 async function cloudProfile(env,cv,target,signal){
   return cloudModel(env,analysisTask,{cv,target},v=>{
     if(v?.invalid===true)return {invalid:true}
-    if(!cloudText(v?.summary)||!Array.isArray(v.skills)||!Array.isArray(v.tips))return
+    if(!cloudText(v?.summary)||!Array.isArray(v.skills)||!Array.isArray(v.tips))throw Error('fields')
     // Keep bilingual searches paired with their source excerpt. Also accept
     // the flat profile format from providers that return terms and evidence.
     const occupations=(Array.isArray(v.occupations)?v.occupations:[]).slice(0,8)
-      .filter(o=>cloudText(o?.quote)&&cv.includes(cloudText(o.quote,220)))
+      .map(o=>({...o,quote:citedSpan(cv,o?.quote)})).filter(o=>o.quote)
     const evidence=cloudList([...occupations.map(o=>o.quote),...cloudList(v.evidence,8,220)],8,220).filter(s=>cv.includes(s))
-    const skills=cloudList(v.skills,24).filter(s=>cloudCitation(cv,s))
-    if(!evidence.length&&!skills.length)return
+    const skills=cloudList(v.skills,24).map(s=>citedSpan(cv,s)).filter(s=>s&&cloudCitation(cv,s))
+    if(!evidence.length&&!skills.length)throw Error('evidence')
     const tips=v.tips.map(x=>cloudText(x,450)).filter(Boolean).slice(0,3)
-    if(!tips.length)return
+    if(!tips.length)throw Error('tips')
     const terms=occupations.length?cloudList([
       ...occupations.flatMap(o=>[o.fa,o.en]),
       ...occupations.flatMap(o=>cloudList(o.keywords,2,45))
@@ -124,7 +148,7 @@ async function cloudRanking(env,records,p,signal,wide){
 // This budget only applies to detailed reviews, never semantic comparison.
 const cloudBatchSize=20
 const resumeBatches=3
-function cloudCandidates(records,p,ranking,limit){
+function cloudCandidates(records,p,ranking,limit,wide){
   if(records.length<=cloudBatchSize)return records
   const normalize=s=>s.normalize('NFKC').toLowerCase().replace(/ي/g,'ی').replace(/ك/g,'ک')
     .replace(/[\u064b-\u065f]/g,'').replace(/[\s‌_-]+/g,' ').trim()
@@ -134,7 +158,14 @@ function cloudCandidates(records,p,ranking,limit){
   const labels=[...roles,...p.skills]
   const needles=[...new Set(labels.map(normalize).filter(t=>t.length>=2))]
   const byId=new Map(records.map(j=>[j.id,j]))
-  const semantic=ranking.rows.map(r=>byId.get(r.id)).filter(Boolean)
+  // Include each evidenced occupation before sampling another cluster of
+  // near-identical vacancies. Keep the unmodified global order for browsing.
+  const clusters=new Map()
+  for(const {id,topic} of ranking.rows){
+    if(!clusters.has(topic))clusters.set(topic,[])
+    const jobs=clusters.get(topic)
+    if(jobs.length<limit)jobs.push(byId.get(id))
+  }
   // Keep a separate cursor for each board within each search. Otherwise one
   // high-volume source can fill the shortlist before the next board is read.
   const titles=needles.map(()=>new Map()),details=needles.map(()=>new Map())
@@ -167,31 +198,42 @@ function cloudCandidates(records,p,ranking,limit){
   const byTerm=groups=>across(groups.map(group=>across(group.values())))
   const roleTitles=byTerm(titles.filter((_,i)=>occupations.has(needles[i])))
   const skillTitles=byTerm(titles.filter((_,i)=>!occupations.has(needles[i])))
-  const closest=semantic.values()
+  const closest=across(clusters.values())
   const sources=[closest,roleTitles,closest,skillTitles,roleTitles,byTerm(details)]
-  const selected=new Set()
+  // A repeated title from another employer stays in the full ranking.
+  // Reserve scarce detailed reviews for distinct titles first, then backfill.
+  const selected=new Set(),titlesSeen=new Set(),deferred=new Set()
   for(let n=0;n<limit&&selected.size<limit;n++){
     const before=selected.size
     for(const source of sources){
       while(selected.size<limit){
         const {value,done}=source.next()
         if(done)break
-        if(!selected.has(value)){selected.add(value);break}
+        if(!value||selected.has(value)||deferred.has(value))continue
+        const title=normalize(value.title)
+        if(wide&&titlesSeen.has(title)){deferred.add(value);continue}
+        titlesSeen.add(title)
+        selected.add(value)
+        break
       }
     }
     if(before===selected.size)break
   }
+  for(const job of deferred){
+    if(selected.size>=limit)break
+    selected.add(job)
+  }
   return [...selected]
 }
 
-const matchingTask = `You are ranking job leads, not deciding whether to hire. Compare every vacancy against ALL demonstrated functions in the evidence, including earlier jobs and Persian/English equivalents. A supported previous occupation is as valid as the current headline. Return up to 10 relevant openings, strongest first. A matching occupation is useful evidence even if the listing only has a title. Do not require every listed skill, or an exact title match. Include related jobs when demonstrated work transfers. Search terms are retrieval hints only, never evidence. Require a specific match in the actual work or occupation. A shared industry, interest or generic tool alone is insufficient. Verify the core profession. Do not equate collaborating with a specialist to performing their job. For senior roles without proven depth or leadership, downgrade to adjacent and explain the gap. Do not fill the quota. Exclude unrelated roles and work requiring an unrelated specialty. Never invent seniority, qualifications or missing details.
+const matchingTask = `You are ranking job leads, not deciding whether to hire. Compare every vacancy against ALL demonstrated functions in the evidence, including earlier jobs and Persian/English equivalents. A supported previous occupation is as valid as the current headline. Return up to 10 relevant openings, strongest first. A bare title may be ambiguous across industries. If the vacancy has no description and no specific skills, treat the role as unverified. Avoid confident statements and scores above 75 from a title alone. Do not require every listed skill, or an exact title match. Include related jobs when demonstrated work transfers. Search terms are retrieval hints only, never evidence. Require a specific match in the actual work or occupation. A shared industry, interest or generic tool alone is insufficient. Verify essential specialization using required skills and employer field if known. Verify the core profession. Do not equate collaborating with a specialist to performing their job. For senior roles without proven depth or leadership, downgrade to adjacent and explain the gap. Do not fill the quota. Exclude unrelated roles and work requiring an unrelated specialty. Never invent seniority, qualifications or missing details.
 Return JSON {"matches":[{"i":0,"title":"copy exact job title","score":86,"direct":true,"why":"one specific reason in Persian","hit":["shared skill copied from candidate"]}]}.
 Copy each zero-based job i and its own title together. For dictionary-only input without titles, omit title. Use direct=false for adjacent roles. Mention only skills supported on both sides in hit, or use []. Score 1 to 100. Reserve 80+ for strong evidence. Return {"matches":[]} only if no relevant role exists.`
 const secondPassTask = `Review these job leads for transferable experience. Check duties and equivalent titles across Persian and English. Identify the best direct or adjacent opportunities supported by specific candidate evidence. Missing details in a listing are unknown, not disqualifying. Exclude unrelated vacancies. For each recommendation give its exact input title and index, a Persian reason, a 1-100 score, direct=true for the same occupation or false for related work, and hit containing only skills evidenced in both inputs. Omit title for dictionary-only data. Return JSON {"matches":[{"i":0,"title":"exact title","score":72,"direct":false,"why":"دلیل مرتبط بودن","hit":[]}]}, up to 10 results, or {"matches":[]} if all jobs are unrelated.`
 
 async function cloudMatches(env,records,p,signal,wide=false){
   const ranking=await cloudRanking(env,records,p,signal,wide)
-  const pool=cloudCandidates(records,p,ranking,cloudBatchSize*(wide?resumeBatches:2))
+  const pool=cloudCandidates(records,p,ranking,cloudBatchSize*(wide?resumeBatches:2),wide)
   if(!pool.length)return {provider:null,result:[],reviewed:0}
   // The résumé path checks disjoint groups in parallel. MCP retains its
   // smaller first pass. All groups share one verified profile, never a new CV.
@@ -214,7 +256,8 @@ async function cloudMatches(env,records,p,signal,wide=false){
   }finally{clearTimeout(grace);signal.removeEventListener('abort',cancel)}
   const reviewed=new Set(),results=new Map(),providers=new Set()
   function collect(group,reply){
-    for(const job of group)reviewed.add(job.id)
+    // The dictionary-only fallback cannot review jobs it did not receive.
+    for(const job of group)if(reply.provider!=='gemini'||semanticDictionary.posting(job))reviewed.add(job.id)
     providers.add(reply.provider)
     for(const row of reply.result){
       if(!results.has(row.id)||results.get(row.id).score<row.score)results.set(row.id,row)
@@ -231,7 +274,7 @@ async function cloudMatches(env,records,p,signal,wide=false){
     try{collect(review,await judgeVacancies(env,review,p,signal,secondPassTask))}
     catch(error){if(!wide||!ranking.rows.length)throw error}
   }
-  return {provider:[...providers].join(',')||null,reviewed:reviewed.size,partial:wide&&reviewed.size<pool.length,
+  return {provider:[...providers].join(',')||null,reviewed:reviewed.size,reviewedIds:[...reviewed],partial:wide&&reviewed.size<pool.length,
     ranking,
     result:[...results.values()].sort((a,b)=>b.score-a.score)}
 }
@@ -239,6 +282,7 @@ async function cloudMatches(env,records,p,signal,wide=false){
 async function judgeVacancies(env,jobs,p,signal,task){
   const data={candidate:{role:p.role,searchTerms:p.terms,skills:p.skills,evidence:p.evidence},jobs:jobs.map((j,i)=>{
     const row={i,title:j.title}
+    if(j.occupation&&j.occupation!=='دسته‌بندی‌نشده')row.occupation=cloudText(j.occupation,80)
     if(j.requiredSkills?.length)row.required=j.requiredSkills.slice(0,10)
     if(j.skills?.length)row.skills=j.skills.slice(0,12)
     if(j.preferredSkills?.length)row.preferred=j.preferredSkills.slice(0,6)
@@ -321,7 +365,7 @@ async function handleCloud(req,env){
     // is not a percentage of fit. Only the detailed model supplies those.
     const semantic={topics:match.ranking?.topics||[],order:(match.ranking?.rows||[]).map(r=>[r.id,r.topic])}
     return reply(200,{profile,matches:match.result,listings,analysis:review.provider,matching:match.provider,
-      coverage:eligible.length,semantic,compared:semantic.order.length,reviewed:match.reviewed,partial:!!match.partial},{'Server-Timing':'jobs-'+source})
+      coverage:eligible.length,semantic,compared:semantic.order.length,reviewed:match.reviewed,reviewedIds:match.reviewedIds||[],partial:!!match.partial},{'Server-Timing':'jobs-'+source})
   }catch(e){
     // Diagnostic categories only. No upstream body, error message or input.
     return reply(503,{error:'unavailable'},{'Server-Timing':e.attempts?.join(', ')||phase})

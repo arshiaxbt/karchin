@@ -24,7 +24,6 @@
 #karchin .folio-sub{margin:22px 0 32px;font-weight:550;font-size:clamp(16px,1.55vw,22px);color:var(--ink-2);letter-spacing:-.02em}
 #karchin #kc-intake{display:grid;gap:16px;max-width:550px;grid-template-columns:minmax(0,1fr);padding:0;border:0;background:none;box-shadow:none}
 #karchin #kc-intake>div:empty,#karchin #kc-intake>div:has(>[hidden]):not(:has(>:not([hidden]))){display:none}
-#karchin #kc-intake-profile-slot:has(>[hidden]),#karchin #kc-intake-ai-slot:has(>[hidden]){display:none}
 #karchin .folio-actions,#karchin .folio-options{display:flex;align-items:center;gap:clamp(16px,2vw,34px);flex-wrap:wrap}
 #karchin #kc-pane-file{width:100%}
 #karchin #kc-drop{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0;width:100%;padding:24px 0;min-height:110px;border:1.5px dashed var(--ink-2);background:var(--surface);color:var(--ink);border-radius:18px}
@@ -42,18 +41,10 @@
 #karchin .folio-options button{color:var(--ink);background:transparent;font-size:16px;font-weight:650;gap:9px;border:1px solid color-mix(in srgb,var(--ink) 44%,transparent);border-radius:13px;min-height:52px;padding:6px}
 #karchin .folio-options button:is(:hover,[aria-expanded=true]){color:var(--accent-soft-ink);border-color:var(--hot);background:var(--selected)}
 #karchin .folio-options svg{width:21px;height:21px}
-#karchin #kc-intake .kc-merged-preview{padding:0;background:none;color:var(--ink-2);border:none}
-#karchin #kc-edit-merged,#karchin .privacy-link{font-size:14px;background:none;border:none;color:var(--ink-2);justify-self:center;padding:0 6px}
-#karchin #kc-edit-merged:hover,#karchin .privacy-link:hover{color:var(--accent);text-decoration:underline;text-underline-offset:5px}
-#karchin #kc-consent{margin-top:-6px;font-size:13px}
 #karchin #kc-go:disabled{cursor:progress}
 #karchin #kc-go:disabled::before{content:"";width:16px;height:16px;border:2px solid currentColor;border-left-color:transparent;border-radius:50%;animation:kc-loading 1s linear infinite}
 @keyframes kc-loading{to{transform:rotate(360deg)}}
-#karchin #kc-intake .kc-merged-preview{justify-content:space-between}
 #karchin #kc-merged-summary:empty{display:none}
-#karchin #kc-edit-merged{display:inline-flex;gap:8px;align-items:center}
-#karchin #kc-edit-merged::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:rotate(-45deg) translateY(-2px)}
-#karchin #kc-edit-merged[aria-expanded=true]::before{transform:rotate(135deg)}
 #karchin #kc-intake #kc-text{border-radius:14px;padding:14px 16px}
 #karchin #kc-intake #kc-text:focus{border-color:var(--ink)}
 @media(max-width:820px){
@@ -63,9 +54,6 @@
  #karchin .folio-lead:has(#kc-go:not([hidden]),#kc-pane-text:not([hidden])) h1 span{margin-inline-start:.25em}
  #karchin .folio-lead:has(#kc-go:not([hidden]),#kc-pane-text:not([hidden])) .folio-sub{display:none}
 }
-#karchin #kc-privacy{max-width:min(480px,95vw)}
-#karchin #kc-privacy h3{font-size:17px}
-#karchin #kc-privacy p{line-height:1.95;color:var(--ink-2)}
 #karchin #kc-intake:has(#kc-go:not([hidden])){gap:10px}
 #karchin #kc-intake :is(.kc-file-pill,.kc-src-pill){border-radius:14px;background:var(--surface);border-color:var(--edge);color:var(--ink);padding:10px}
 #karchin #kc-intake .kc-file-ic{color:var(--positive);background:var(--positive-bg);border:none;border-radius:50%}
@@ -171,3 +159,6 @@
 #karchin #kc-mcp-open{border:none;background:none}
 #karchin #kc-drop:focus-visible{outline-offset:5px}
 @media(min-width:821px) and (max-width:1070px){#karchin #kc-data-note{max-width:52%}}
+#karchin #kc-merged-preview{color:var(--ink-2);font-size:14px}
+#karchin #kc-merged-preview summary{display:list-item;cursor:pointer;padding:9px 0}
+#karchin #kc-merged-text{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--ink)}

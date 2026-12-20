@@ -189,7 +189,7 @@ async function check(width, height) {
   await shareModal.waitFor({ state: 'hidden' })
 
   // Multi-role text entry via #kc-tab-text + #kc-text (replaces removed #kc-all)
-  await page.locator('#kc-edit').click()
+  await page.locator('#kc-home').click()
   await page.locator('#kc-text').fill('کارشناس فروش تلفنی و حسابدار و Frontend Developer و DevOps Engineer و Data Analyst')
   await page.locator('#kc-go').click()
   const cards = page.locator('#kc-list article')
@@ -230,7 +230,7 @@ async function check(width, height) {
   await page.locator('#kc-openfilter').click()
   assert.equal(await page.locator('#kc-city').inputValue(), 'تهران')
   await page.locator('#kc-reset').click()
-  await page.locator('#kc-edit').click()
+  await page.locator('#kc-home').click()
   await page.locator('#kc-text').fill('')
   await page.locator('#kc-tab-text').click()
   assert.ok(await page.locator('#kc-drop').isVisible())
@@ -281,11 +281,11 @@ async function check(width, height) {
   }
   await upload('حسابدار با سه سال تجربه حسابداری و تسلط بر Excel در تهران')
   assert.match(await page.locator('#kc-list article h3').first().innerText(), /حسابدار/)
-  await page.locator('#kc-edit').click()
+  await page.locator('#kc-home').click()
   await upload('Data Analyst with three years of experience in SQL and Power BI ' + privateText)
   assert.doesNotMatch(await page.locator('#kc-preview').evaluate(el => el.value), /حسابدار/)
   assert.match(await page.locator('#kc-list article h3').first().innerText(), /Data Analyst/i)
-  await page.locator('#kc-edit').click()
+  await page.locator('#kc-home').click()
   assert.ok((await page.locator('#kc-preview').evaluate(el => el.value)).includes(privateText))
   assert.ok(await page.evaluate(marker =>
     !JSON.stringify(localStorage).includes(marker) && !JSON.stringify(sessionStorage).includes(marker), privateText))
@@ -297,7 +297,7 @@ async function check(width, height) {
   if (width === 1440) {
     await upload('DevOps Engineer with Docker and Kubernetes in Tehran', 'synthetic.md', 'text/markdown')
     assert.match(await page.locator('#kc-list article h3').first().innerText(), /DevOps/i)
-    await page.locator('#kc-edit').click()
+    await page.locator('#kc-home').click()
     await page.locator('#kc-file-pill-rm').click()
     console.log('Verified Markdown (.md) resume upload pill and matching')
   }

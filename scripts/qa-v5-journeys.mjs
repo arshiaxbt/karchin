@@ -46,7 +46,7 @@ async function checkProfileImportDisabled(browser,origin){
     await el('results').waitFor()
     assert.deepEqual(cloud.map(r=>r.text),['Data Analyst SQL'])
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false)
-    await el('edit').click()
+    await el('home').click()
     await el('text-pill-rm').click()
     assert.equal(await el('text').inputValue(),'')
     assert.ok(await el('go').isHidden())
@@ -315,7 +315,7 @@ async function checkAssistantMcpAndSanctionedLinkedIn(browser) {
     assert.match(await el('list').locator('article h3').first().innerText(), /Data Analyst/)
 
     // 5. Paired CSV (Positions.csv + Skills.csv) via #kc-linkpair
-    await el('edit').click()
+    await el('home').click()
     await el('li-pill-rm').click()
     await el('linktools').waitFor({ state: 'visible' })
     await el('linktools').locator('summary').first().click()

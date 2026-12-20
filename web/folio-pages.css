@@ -147,9 +147,10 @@
 @media(max-width:520px) {
   #kc-mast .kc-mcplabel { display:none }
 }
-footer .kc-social{display:flex;align-items:center;gap:15px}
+footer .kc-social{display:flex;align-items:center;gap:4px}
 footer .kc-social a{display:inline-flex;align-items:center;gap:7px;min-height:44px;text-decoration:none}
-footer .kc-social a+a:before{content:"";height:16px;width:1px;background:var(--line);margin-inline-end:9px}
+#karchin footer .kc-social a{width:44px;justify-content:center;border-radius:50%;color:var(--ink)}
+#karchin footer .kc-social a:hover{background:var(--surface-2);color:var(--accent)}
 footer.foot .kc-social{margin-inline-start:auto}
 @media(max-width:660px){footer .kc-social{flex-basis:100%;justify-content:center}}
 /* END KARCHIN_PUBLIC_MAST_STYLE */

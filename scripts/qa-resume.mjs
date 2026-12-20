@@ -205,7 +205,7 @@ export async function checkResume(browser, origin) {
       const city=(await el('inferred-city-txt').innerText()).includes('تهران')?'تهران':''
       console.log('Resume fixture', label, { role, city, titles })
       assert.ok(titles.length, 'No matches for ' + label)
-      await click('edit')
+      await click('home')
       return { role, city, titles }
     }
 
@@ -362,7 +362,7 @@ export async function checkResume(browser, origin) {
     await click('apply')
     const beforeRetry = await el('list').locator('article h3').allTextContents()
     assert.ok(beforeRetry.length && beforeRetry.length < expected.titles.length)
-    await click('edit')
+    await click('home')
     await upload(file('invalid.pdf', '%PDF-1.5\ntruncated'), /ساختار|خراب/)
     await upload(rtlPDF)
     assert.deepEqual((await result('retry with explicit city')).titles, beforeRetry)
@@ -386,10 +386,10 @@ export async function checkResume(browser, origin) {
     assert.match(partialText, /Data Engineer/)
     assert.doesNotMatch(partialText, /\bSQL\b/i)
     assert.match(await inspectFirst(), /الزامی بی‌شاهد.*SQL/)
-    await click('edit')
+    await click('home')
     await paste(partialText + '\nSQL')
     assert.match(await inspectFirst(), /الزامی با شاهد.*SQL/)
-    await click('edit')
+    await click('home')
     await clearAll()
     await upload(noSQL)
     assert.ok(await el('file-pill').isVisible())

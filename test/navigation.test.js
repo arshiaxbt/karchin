@@ -37,7 +37,11 @@ test('public documents reuse the same primary navigation in the same order', asy
     assert.deepEqual(header.match(/id="kc-(home|saved|mcp-open|theme)"/g), ['id="kc-home"', 'id="kc-saved"', 'id="kc-mcp-open"', 'id="kc-theme"'])
     assert.doesNotMatch(html, /href="\/results"|همهٔ آگهی‌ها|سازنده <|گیت‌هاب کارچین|تحلیل ابری/)
     assert.match(html, /href="https:\/\/x.com\/0xarshia"/)
-    assert.match(html, /dir="rtl">گیت‌هاب<\/span>/)
+    assert.match(html,/aria-label="گیت‌هاب"/)
+    assert.doesNotMatch(html,/ویرایش رزومه|ویرایش متن و جزئیات|حریم خصوصی|id="kc-edit"|id="kc-privacy"/)
+    const social=html.match(/<div class="kc-social"[^>]*>([\s\S]*?)<\/div>/)[1]
+    assert.equal(social.replace(/<[^>]+>/g,'').trim(),'')
+    assert.equal(social.match(/<svg /g).length,2)
     if(path==='/')assert.match(html,/id="kc-caption">تحلیل با AI</)
     if (path !== '/') {
       assert.match(header, /href="\/connect"/)

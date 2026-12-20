@@ -318,7 +318,7 @@ test('V5 P0 Browser Journey (B, C, D, E, F): no auto-semantic POST without opt-i
     assert.ok(await broadenBtn.isVisible(), 'Expected explicit 1-click broaden action (#kc-broaden-city) when strict city yields 0')
 
     // B1: File + pasted text coexistence (neither source is silently dropped!)
-    await page.locator('#kc-edit').click()
+    await page.locator('#kc-home').click()
     await page.locator('#kc-file').setInputFiles({
       name: 'base-role.txt',
       mimeType: 'text/plain',
@@ -339,7 +339,7 @@ test('V5 P0 Browser Journey (B, C, D, E, F): no auto-semantic POST without opt-i
     await page.locator('#kc-haspay').uncheck()
 
     // B2: Fast switch A (accounting) -> B (Kotlin) clears stale results and never shows A's accounting job
-    await page.locator('#kc-edit').click()
+    await page.locator('#kc-home').click()
     const clearFileBtn = page.locator('#kc-file-pill-rm')
     if (await clearFileBtn.isVisible()) await clearFileBtn.click()
     await page.locator('#kc-text').fill('حسابدار ارشد مسلط به Excel و اظهارنامه مالیاتی')
@@ -347,7 +347,7 @@ test('V5 P0 Browser Journey (B, C, D, E, F): no auto-semantic POST without opt-i
     await page.locator('#kc-list article').first().waitFor()
     assert.match(await page.locator('#kc-list article').first().innerText(), /حسابدار/)
 
-    await page.locator('#kc-edit').click()
+    await page.locator('#kc-home').click()
     await page.locator('#kc-text').fill('توسعه‌دهنده اندروید با تجربه Kotlin و Jetpack Compose')
     await page.locator('#kc-go').click()
     await page.locator('#kc-list article').first().waitFor()
@@ -356,7 +356,7 @@ test('V5 P0 Browser Journey (B, C, D, E, F): no auto-semantic POST without opt-i
     assert.doesNotMatch(switchedFirst, /حسابدار/)
 
     // B3: Bad/corrupt PDF produces actionable error feedback + paste fallback and keeps current text intact (never silent 0 jobs)
-    await page.locator('#kc-edit').click()
+    await page.locator('#kc-home').click()
     await page.locator('#kc-file').setInputFiles({
       name: 'corrupt.pdf',
       mimeType: 'application/pdf',

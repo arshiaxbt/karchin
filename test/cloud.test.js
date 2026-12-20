@@ -62,7 +62,7 @@ test('429, invalid generation and failed inference fall through to strictly free
   assert.equal(data.analysis,'openrouter')
   assert.deepEqual(data.profile.skills,['SQL'])
   assert.deepEqual(data.profile.evidence,['SQL'])
-  assert.equal(calls.length,2)
+  assert.equal(calls.length,3)
 })
 
 test('Gemini receives dictionary-only terms after matching outage and never sees CV or posting content',async t=>{
@@ -268,7 +268,9 @@ test('multi-role CV reaches later batches despite early hits, merges scores and 
       return {response:{matches:jobs.slice(0,10).map(j=>({i:j.i,title:j.title,score:j.title.endsWith('39')?97:76,why:'سابقهٔ مرتبط',hit:[]}))}}
     }
     const res=await submit(env,{text:'طراح محصول، توسعه کسب‌وکار با CRM'})
-    const {matches,listings,reviewed,partial}=await res.json()
+    const {matches,listings,reviewed,reviewedIds,partial}=await res.json()
+    assert.equal(new Set(reviewedIds).size,reviewed)
+    assert.ok(matches.every(m=>reviewedIds.includes(m.id)))
     assert.equal(partial,outage)
     assert.equal(res.status,200)
     assert.equal(reviews,1)
@@ -369,4 +371,38 @@ test('fresh postings are embedded on demand, outages retain real coverage and no
   assert.equal(partial.semantic.order.length,5)
   const {results}=await db.prepare('SELECT term FROM kc_bge_m3_v1').all()
   assert.doesNotMatch(JSON.stringify(results),/CV_PRIVATE_MARKER|Fresh title/)
+})
+
+test('model-specific free quota failover keeps original Persian PDF evidence',async t=>{
+  const models=[]
+  t.mock.method(globalThis,'fetch',async(url,init)=>{
+    assert.match(url,/^https:\/\/api\.groq\.com\//)
+    models.push(JSON.parse(init.body).model)
+    if(models.length===1)return new Response(null,{status:429})
+    return answer({occupations:[{quote:'توسعه‌دهنده محصول',fa:'توسعه‌دهنده محصول',en:'Product Developer'},
+      {quote:'مهندس داده',fa:'مهندس داده'}],summary:'خلاصه',skills:['نگارش فنی'],tips:['ویرایش']})
+  })
+  const r=await submit({...cloudFixture(),GROQ_API_KEY:'fake'},{mode:'review',text:'توسعهدهنده محصول با نگارش\nفنی'})
+  const result=await r.json()
+  assert.deepEqual(models,['openai/gpt-oss-120b','openai/gpt-oss-20b'])
+  assert.deepEqual(result.profile.evidence,['توسعهدهنده محصول'])
+  assert.deepEqual(result.profile.skills,['نگارش\nفنی'])
+  assert.ok(!result.profile.terms.includes('مهندس داده'))
+})
+
+test('distinct openings get detailed reviews before repeated titles and remaining slots are filled',async()=>{
+  const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
+  feed.jobs=Array.from({length:80},(_,i)=>({...base,company:'Company '+i,
+    title:i===57?'Accountant (cloud)':'Accountant',url:base.url+'-'+i}))
+  env.FEED={fetch:async()=>Response.json(feed)}
+  const seen=[]
+  env.AI.run=async(_,input)=>{
+    const {cv,jobs}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{role:'Accountant',skills:['CRM'],summary:'حسابدار',tips:['ویرایش']}}
+    seen.push(...jobs.map(j=>j.title))
+    return {response:{matches:[]}}
+  }
+  const data=await (await submit(env,{text:'Accountant CRM'})).json()
+  assert.equal(new Set(data.reviewedIds).size,60)
+  assert.ok(seen.slice(0,20).includes('Accountant (cloud)'))
 })
