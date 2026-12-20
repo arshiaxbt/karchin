@@ -1,3 +1,4 @@
+import { cloudFixture } from '../scripts/cloud-fixture.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -262,7 +263,7 @@ test('4. workers/mcp.js: dotted tech names, one-sided salaries, normalized Irani
       }
     ]
   }
-  const env = {
+  const env = { ...cloudFixture(),
     FEED: {
       fetch() {
         reads++

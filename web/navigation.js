@@ -39,15 +39,15 @@ function writeRoute(view,j=null,replace=false){
  // second one should lead to the page, without reopening the first.
  const same=location.pathname===url||Object.hasOwn(dialogs,routeName());
  const next={kcView:view,from:replace||same?history.state?.from:location.pathname,
-  base:showing,sample:isSample,compare:compareIds()};
+  base:showing,compare:compareIds()};
  if(view==='review'&&j)next.target=publicKey(j);
  try{history[replace||same?'replaceState':'pushState'](next,'',url)}catch{}
  routeTitle(view,j);
 }
 function rememberList(){
  if(showing!=='results'||routeName()!=='results'||!history.state)return;
- const state={...history.state,sample:isSample,compare:compareIds(),limit:max};
- if(query&&!isSample||restoredOrder)state.ids=rendered.map(r=>publicKey(r.j));
+ const state={...history.state,compare:compareIds(),limit:max};
+ if(query||restoredOrder)state.ids=rendered.map(r=>publicKey(r.j));
  else delete state.ids;
  // Only selections from public dropdowns go in the address. Free text stays private.
  const params=new URLSearchParams(location.search);
@@ -104,9 +104,7 @@ function standaloneJob(j){
 }
 function restoreList(state){
  if(!query){
-  if(state.sample){
-   isSample=true;query=sample;baseProfile=analyzeProfile(sample);intake.reset(sample);restoredOrder=null;
-  }else if(Array.isArray(state.ids))restoredOrder=new Map(state.ids.map((id,i)=>[id,i]));
+  if(Array.isArray(state.ids))restoredOrder=new Map(state.ids.map((id,i)=>[id,i]));
  }
  max=Math.max(max,Math.min(Number(state.limit)||5,jobs.length));
  const needsPaint=showing!=='results'||!$('list').children.length||initialRoute;
@@ -134,7 +132,7 @@ function routeToLocation(){
    }
    if(was!=='results')requestAnimationFrame(()=>{prevFocus?.focus?.({preventScroll:true});window.scrollTo(0,prevScroll)});
   }else if(view==='job'){
-   if(state.base==='results'&&(query||prefs.role||restoredOrder||rendered.length||state.sample)){
+   if(state.base==='results'&&(query||prefs.role||restoredOrder||rendered.length)){
     restoreList(state);
    }
    const row=showing==='results'&&j&&rendered.find(r=>r.j===j);

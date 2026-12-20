@@ -1,3 +1,4 @@
+import { cloudFixture } from '../scripts/cloud-fixture.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
@@ -236,7 +237,8 @@ test('V5 P0 Browser Journey (B, C, D, E, F): no auto-semantic POST without opt-i
     KC_AI_FREE: 'bge-m3-v1',
     KC_AI_LIMIT: { async limit() { return { success: true } } },
     AI: {
-      async run(_model, { text }) {
+      async run(_model, { text, messages }) {
+        if(messages)return cloudFixture().AI.run(_model,{messages})
         return { data: text.map(() => Array.from({ length: 1024 }, (_, i) => (i === 0 ? 1 : 0))) }
       }
     },
@@ -267,7 +269,7 @@ test('V5 P0 Browser Journey (B, C, D, E, F): no auto-semantic POST without opt-i
   })
   await new Promise(r => srv.listen(18821, '127.0.0.1', r))
 
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome' })
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome' })
   try {
     const ctx = await browser.newContext({
       viewport: { width: 1280, height: 860 },

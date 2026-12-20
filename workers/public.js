@@ -548,11 +548,12 @@ async function readFeed(env,path){
 }
 const json=(v,publicRead=false)=>respond(JSON.stringify(v),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':publicRead?'public, max-age=60, s-maxage=120':'private, no-store','Cross-Origin-Resource-Policy':'same-origin'});
 const restricted={'Content-Security-Policy':"default-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; style-src 'unsafe-inline'; font-src 'self' data:; script-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:",'Referrer-Policy':'same-origin'};
-const karchinMark='<path d="M4 4h10v11l26 26H26L14 29v12H4Z"/><path fill="#ff5727" d="M16 11l6-6 5 5 9-9 6 6-15 15Z"/>';
+const karchinMark='<path d="M39 2v8L24 18l12 6v7H3v-8l17 1-10-5v-2Z"/><path fill="#ff5727" d="M3 9 19 1v8L3 17ZM13 34h6v6h-6zm9 0h6v6h-6zm9 0h6v6h-6z"/>';
 const karchinLogoSvg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 44" fill="#1B1B18"><rect width="44" height="44" rx="7" fill="#F8F7F2"/>'+karchinMark+'</svg>';
 /* KARCHIN_LINKEDIN_GATEWAY */
 /* KARCHIN_MCP */
 /* KARCHIN_SEMANTIC_GATEWAY */
+/* KARCHIN_CLOUD */
 /* KARCHIN_DISCOVERY */
 /* KARCHIN_TELEGRAM_BOT */
 /* KARCHIN_BILLING */
@@ -737,12 +738,12 @@ function kcMatchCity(job,cityQuery){
 function kcLlmsTxt(origin){
  return `# Karchin (کارچین)
 
-> Evidence-first Iranian job search and local resume-to-vacancy matcher, with a public read-only Streamable HTTP MCP server.
+> Evidence-first Iranian job search and cloud AI resume-to-vacancy matcher, with a public read-only Streamable HTTP MCP server.
 
-Karchin helps job seekers and AI assistants discover Iranian tech and knowledge-worker listings with disclosed Toman salaries, Jalaali dates, and direct skill evidence. Resume matching in the web app runs locally in the browser; the public MCP server is read-only and stores no candidate profiles.
+Karchin helps job seekers and AI assistants discover Iranian tech and knowledge-worker listings with disclosed Toman salaries, Jalaali dates, and direct skill evidence. Resume analysis and matching require hosted AI. The public MCP server is read-only and stores no candidate profiles.
 
 ## Web App & Tools
-- [Karchin Web App](${origin}/): Bilingual-aware Persian job search, side-by-side role comparison, local CV matcher, and resume roast.
+- [Karchin Web App](${origin}/): Bilingual-aware Persian job search, side-by-side role comparison, cloud AI matching and resume review.
 - [Pricing & Plans](${origin}/pricing): Transparent free seeker tier and Karchin Plus early-access plans.
 - [MCP Connection Guide (FA)](${origin}/mcp-guide): Step-by-step Persian setup for Claude, ChatGPT, Cursor, VS Code, and Claude Code (supports \`Accept: text/markdown\`).
 
@@ -857,7 +858,7 @@ function kcRenderSeoPage(origin,roleObj,cityObj,hasCitySlug,allJobs){
   p75:samples.length?Math.round(kcPercentile(samples,0.75)):null
  };
  const pageTitle='استخدام '+roleObj.fa+' '+cityObj.inTitle+' | کارچین';
- const pageDesc='آگهی‌های استخدام '+roleObj.fa+' '+cityObj.inTitle+' با لینک مستقیم کارفرما و تطبیق محلی رزومه در کارچین.';
+ const pageDesc='آگهی‌های استخدام '+roleObj.fa+' '+cityObj.inTitle+' با لینک مستقیم کارفرما و تطبیق ابری رزومه در کارچین.';
  const appQueryUrl='/?role='+encodeURIComponent(roleObj.shortFa)+(cityObj.remote?'&remote=1':cityObj.all?'':'&city='+encodeURIComponent(cityObj.fa));
  const modeFa=j=>j.workMode==='remote'||j.remote===true?'دورکاری':j.workMode==='hybrid'?'هیبرید':j.workMode==='onsite'||j.remote===false?'حضوری':'';
 
@@ -1037,6 +1038,7 @@ ${publicMast}
  <footer class="foot">
   <span>کارچین</span>
   <div class="foot-links"><a href="/">جست‌وجو</a><span aria-hidden="true">·</span><a href="/mcp-guide">راهنمای MCP</a><span aria-hidden="true">·</span><a href="/pricing">تعرفه‌ها</a></div>
+  <span aria-hidden="true">·</span> <a href="https://x.com/0xarshia" target="_blank" rel="noopener noreferrer">سازنده <bdi dir="ltr">@0xarshia</bdi></a> <span aria-hidden="true">·</span> <a href="https://github.com/arshiaxbt/karchin" target="_blank" rel="noopener noreferrer">گیت‌هاب کارچین</a>
  </footer>
 </div>
 <script>(function(){
@@ -1128,12 +1130,13 @@ async function handle(req,env,ctx){
   const manifest=JSON.stringify({name:'کارچین',short_name:'کارچین',description:'فرصت‌های شغلی ایران',dir:'rtl',lang:'fa',theme_color:'#F8F7F2',background_color:'#F8F7F2',display:'standalone',start_url:'/',icons:[{src:'/favicon.ico',sizes:'any',type:'image/svg+xml'}]});
   return respond(head?null:manifest,200,{'Content-Type':'application/manifest+json; charset=utf-8','Cache-Control':'public, max-age=86400'});
  }
+ if(pathname==='/api/cloud')return handleCloud(req,env);
  if(pathname==='/api/linkedin')return handleLinkedIn(req,env);
  if(pathname==='/api/linkedin-public')return kcApiJson(head?null:{ok:false,error:'not_found'},404,{'Cache-Control':'private, no-store, max-age=0','Referrer-Policy':'no-referrer'});
  if(pathname==='/api/semantic/status')return corpusStatus(req,env,ctx);
  if(pathname==='/api/discover')return handleSemantic(req,env,ctx,true);
  if(pathname==='/api/semantic')return handleSemantic(req,env,ctx);
- if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin,env.MCP_LIMIT);
+ if(pathname==='/mcp'||pathname==='/mcp/')return mcpHandler(req,env.FEED,ctx,origin,env.MCP_LIMIT,env);
  if(pathname==='/mcp-guide'){
   if(!get)return respond(null,405,{Allow:'GET, HEAD'});
   if(kcWantsMarkdown(req))return respond(head?null:kcMcpGuideMarkdown(origin),200,{'Content-Type':'text/markdown; charset=utf-8','Cache-Control':'public, max-age=300','Vary':'Accept','X-Robots-Tag':'index, follow'});

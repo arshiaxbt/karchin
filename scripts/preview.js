@@ -1,5 +1,6 @@
 import { createServer } from 'node:http'
 import site from '../dist/worker.js'
+import { cloudFixture } from './cloud-fixture.js'
 import { sampleFeed } from './fixtures.js'
 
 import { existsSync, readFileSync } from 'node:fs'
@@ -18,7 +19,7 @@ if (process.env.KARCHIN_OFFLINE === '1') {
 }
 
 const origin = 'http://127.0.0.1:8787'
-const env = { FEED: { fetch: async () => Response.json(sampleFeed()) } }
+const env = { ...(process.env.KARCHIN_CLOUD_TEST==='1'?cloudFixture():{}), FEED: { fetch: async () => Response.json(sampleFeed()) } }
 
 createServer(async (incoming, outgoing) => {
   try {

@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto'
 import { chromium } from 'playwright-core'
 
 const origin = 'http://127.0.0.1:8787'
-const server = spawn(process.execPath, ['scripts/preview.js'], { stdio: ['ignore', 'pipe', 'inherit'] })
+const server = spawn(process.execPath, ['scripts/preview.js'], { stdio: ['ignore', 'pipe', 'inherit'],env:{...process.env,KARCHIN_CLOUD_TEST:'1'} })
 let browser
 
 // Public, read-only digest check. Never send application data to deployed endpoints.
@@ -57,6 +57,7 @@ async function check(width, height) {
   await context.route('**/*', route => {
     const request = route.request()
     const url = new URL(request.url())
+    if(url.href===origin+'/api/cloud'&&request.method()==='POST'&&request.postDataJSON().consent==='cloud-v1')return route.continue()
     if ([request.url(), request.postData() || '', JSON.stringify(request.headers())].some(v => v.includes(privateText))) {
       unexpected.push('private marker outside the page')
       return route.abort()
@@ -69,7 +70,7 @@ async function check(width, height) {
   })
   const page = await context.newPage()
   page.setDefaultTimeout(8000)
-  page.on('pageerror', e => errors.push(e.message))
+  page.on('pageerror', e => {console.error(e.message);errors.push(e.message)})
   const ready = page.waitForResponse(r => r.url().startsWith(origin + '/api/jobs') && r.status() === 200)
   const docResponse = await page.goto(origin)
   assert.equal(docResponse.status(), 200)
@@ -102,8 +103,12 @@ async function check(width, height) {
   assert.ok(await page.locator('#kc-pane-file').isVisible())
   assert.ok(await page.locator('#kc-pane-text').isHidden())
 
-  // Sample entry -> first action must fit above the fold at every viewport
-  await page.locator('#kc-sample').press('Enter')
+  assert.equal(await page.locator('#kc-sample,#kc-roast-usesample,#kc-ai-undo').count(),0)
+  for(const href of ['https://x.com/0xarshia','https://github.com/arshiaxbt/karchin'])assert.ok(await page.locator('#kc-foot a[href="'+href+'"]').isVisible())
+  await page.locator('#kc-tab-text').click()
+  await page.locator('#kc-text').fill('کارشناس فروش تلفنی با CRM')
+  await page.locator('#kc-go').press('Enter')
+  await page.waitForURL('**/results')
   const card = page.locator('#kc-list article').first()
   const action = card.locator('a.kc-orig-link').first()
   assert.equal(new URL(page.url()).pathname, '/results')
@@ -162,10 +167,8 @@ async function check(width, height) {
   await reviewDetails.getByText('بررسی رزومه برای این شغل', { exact: true }).click()
   await roastModal.waitFor({ state: 'visible' })
   assert.ok(await page.locator('#kc-roast-target-label').innerText())
-  await page.locator('#kc-roast-exact').click()
-  assert.equal(await page.locator('#kc-roast-exact').getAttribute('aria-pressed'), 'true')
-  await page.locator('#kc-roast-smart').click()
-  assert.equal(await page.locator('#kc-roast-smart').getAttribute('aria-pressed'), 'true')
+  await page.locator('#kc-roast-run').click()
+  await roastModal.locator('.cv-report').waitFor()
   await fits()
   await page.locator('#kc-roast-close').click()
   await roastModal.waitFor({ state: 'hidden' })
@@ -187,7 +190,6 @@ async function check(width, height) {
 
   // Multi-role text entry via #kc-tab-text + #kc-text (replaces removed #kc-all)
   await page.locator('#kc-edit').click()
-  await page.locator('#kc-tab-text').click()
   await page.locator('#kc-text').fill('کارشناس فروش تلفنی و حسابدار و Frontend Developer و DevOps Engineer و Data Analyst')
   await page.locator('#kc-go').click()
   const cards = page.locator('#kc-list article')
@@ -317,7 +319,7 @@ try {
   const failures = []
   for (const exercise of [checkSourceHealth, checkResume, checkUX, checkSites, checkV5Journeys]) {
     try { await exercise(browser, origin) }
-    catch (error) { failures.push(error) }
+    catch (error) { console.error(error); failures.push(error) }
   }
   if (failures.length) throw new AggregateError(failures, 'Browser acceptance checks failed')
 } finally {

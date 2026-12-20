@@ -33,13 +33,18 @@ async function inline(path) {
   if (!/\nexport \{[^}]+\}\s*$/.test(source)) throw new Error('Expected final named exports in ' + path)
   return source.replace(/\nexport \{[^}]+\}\s*$/, '')
 }
-const coreModules = new Set(['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'linkedin', 'roast', 'share-card', 'motion-engine'])
-for (const module of ['bilingual', 'evidence', 'intake', 'resume', 'review', 'changes', 'board', 'workspace', 'linkedin', 'daily', 'outreach', 'coach', 'roast', 'share-card', 'motion-engine']) {
+const coreModules = new Set(['resume','linkedin','share-card','motion-engine'])
+for (const module of coreModules) {
   const label = 'KARCHIN_' + module.toUpperCase().replace(/[^A-Z0-9]+/g, '_')
   const marker = '/* ' + label + ' */'
   const occurrences = app.split(marker).length - 1
-  if (occurrences === 0 && !coreModules.has(module)) continue
-  const source = await inline('web/' + module + '.js')
+  let source = await inline('web/' + module + '.js')
+  if(module==='motion-engine'){
+    source=source.replace(/function buildLiveMotionScenario[\s\S]*?(?=function sampleCubicBezier)/,'')
+      .replace(/function computeEvidenceTelemetry[\s\S]*?(?=function createMotionEngine)/,'')
+      .replace(/  function syncLiveSkills[\s\S]*?(?=  function animateStageTransition)/,'')
+      .replace('    syncLiveSkills,','')
+  }
   if (occurrences !== 1 || /<\/script/i.test(source)) {
     throw new Error('Check insertion point or script boundary for ' + module)
   }
@@ -55,8 +60,18 @@ if (app.split(slot).length !== 2 || /<\/script/i.test(matcher)) {
   throw new Error('Check the inline matcher slot and script boundaries')
 }
 
+// Include only job-feed helpers. The offline ranking benchmark and résumé
+// heuristics are not shipped to either the browser or the public Worker.
+const part=(source,from,to)=>{
+  const start=source.indexOf(from),end=source.indexOf(to,start)
+  if(start<0||end<=start)throw Error('Missing helper boundary '+from)
+  return source.slice(start,end)
+}
+const vocabulary=part(ranking,'const jobs=', 'const nearby=')
+const filters=part(ranking,'function matchSkillKey(', 'function assessRequirements(')
+const feed=part(ingestion,'const compact=', 'function discoveryPlan(')
 const templates = {
-  APP: app.replace(slot, () => ranking).replace(boundary, () => ingestion),
+  APP: app.replace(slot, () => vocabulary+filters).replace(boundary, () => feed),
   GATE: await page('sign-in'),
   ADMIN: await page('admin')
 }
@@ -64,12 +79,12 @@ const declarations = Object.entries(templates).map(
   ([key, html]) => 'const ' + key + '=' + JSON.stringify(html) + ';'
 )
 
-// Inline the browser's ranking function into the MCP tool's per-request scope.
-const end = ranking.indexOf('const sample=')
 const shared = '/* KARCHIN_SHARED_RANKER */\n'
 const service = '/* KARCHIN_MCP */'
 const mcp = await read('workers/mcp.js')
+const cloud = await inline('workers/cloud.js')
 const template = (await read('workers/public.js'))
+  .replace('/* KARCHIN_CLOUD */', () => cloud)
   .replace('/* KARCHIN_PUBLIC_HEADER */', () => 'const publicMast=' + JSON.stringify(publicMast) + ', mastStyle=' + JSON.stringify(mastStyle) + ';')
 const gatewayMarker = '/* KARCHIN_LINKEDIN_GATEWAY */'
 const telegramMarker = '/* KARCHIN_TELEGRAM_BOT */'
@@ -103,11 +118,11 @@ const worker = template.replace(gatewayMarker, () => gateway)
   .replace(billingMarker, () => billing)
   .replace(discoverySlot, () => discovery.replace(evidenceSlot, () => evidence))
   .replace(semanticSlot, () => semantic.replace(terms, () => ranking.slice(0, bound)))
-if (end < 1 || mcp.split(shared).length !== 2 || worker.split(service).length !== 2) {
+if (mcp.split(shared).length !== 2 || worker.split(service).length !== 2) {
   throw new Error('Check shared matcher and MCP insertion points')
 }
-const bilingual = await inline('web/bilingual.js')
-const tools = mcp.replace(shared, () => bilingual + '\n' + ranking.slice(0, end) + '\n' + ingestion)
+const searchHelpers=part(ranking,'const languageTitles=', 'function roleHints(')
+const tools = mcp.replace(shared, () => vocabulary + searchHelpers)
 const guide = addPublicMast(await page('mcp-guide'))
 const pricingPage = addPublicMast(await page('pricing'))
 const pdfLicense = await read('docs/licenses/pdfjs.txt')

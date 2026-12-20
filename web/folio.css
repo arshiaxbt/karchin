@@ -8,7 +8,7 @@
 #karchin .mast .kc-navlink{display:none}
 #karchin .mast nav{gap:12px}
 #karchin .mast nav button{background:none;color:var(--ink);border:none;font-size:14px;font-weight:600;padding:0 9px}
-#karchin .mast nav button:hover,#karchin .folio-options button:hover,#karchin #kc-sample:hover{color:var(--accent);background:transparent}
+#karchin .mast nav button:hover,#karchin .folio-options button:hover{color:var(--accent);background:transparent}
 #karchin #kc-theme{width:44px;padding:0;border:1px solid var(--line);border-radius:50%}
 #karchin .kc-pipeline-track{display:none}
 #karchin .shell{max-width:1320px;margin:auto}
@@ -30,7 +30,7 @@
 #karchin #kc-drop svg{color:var(--hot);transition:transform .3s}
 #karchin #kc-drop:hover,#karchin #kc-go:hover,#karchin #kc-try:hover,#karchin #kc-drop.over{background:var(--hot);color:#141410;transform:translateY(-2px)}
 #karchin #kc-drop:hover svg,#karchin #kc-drop.over svg{color:inherit;transform:translateY(-3px)}
-#karchin #kc-sample,#karchin .folio-options button,#karchin #kc-explain{flex:none;color:var(--ink);font-size:16px;font-weight:650;gap:9px;background:none;border:none;padding:0}
+#karchin .folio-options button,#karchin #kc-explain{flex:none;color:var(--ink);font-size:16px;font-weight:650;gap:9px;background:none;border:none;padding:0}
 #karchin .folio-options{gap:19px}
 #karchin .folio-options button{color:var(--ink-2);font-size:15px;font-weight:540;gap:7px}
 #karchin .folio-options button[aria-expanded=true]{color:var(--accent);text-decoration:underline;text-underline-offset:6px}
@@ -98,7 +98,7 @@
  #karchin .folio-actions,#karchin .folio-options{justify-content:center;gap:18px}
  #karchin #kc-drop,#karchin #kc-go,#karchin #kc-try{min-height:55px;font-size:16px;gap:9px;border-radius:11px}
  #karchin #kc-drop{min-width:0;padding-inline:20px}
- #karchin #kc-sample,#karchin .folio-options button{font-size:14px}
+ #karchin .folio-options button{font-size:14px}
  #karchin #kc-intake{gap:6px;text-align:start}
  .folio-visual{align-self:stretch;width:100%;position:relative;top:0;height:clamp(300px,43svh,465px);margin:0 0 14px}
  .folio-stage{width:min(52%,24svh,250px)}
@@ -116,12 +116,11 @@
 @media(max-width:370px){
  #karchin .folio-actions{gap:12px}
  #karchin #kc-drop{padding-inline:12px}
- #karchin #kc-sample{font-size:13px;gap:4px}
 }
 @media(prefers-reduced-motion:reduce){.folio-deck{transition:none}}
 
 #karchin #kc-start{scroll-margin-top:var(--bar)}
 #karchin #kc-intake:has(#kc-file-pill:not([hidden])) .folio-actions{display:none}
 #karchin #kc-mcp-open{border:none;background:none}
-#karchin #kc-drop:focus-visible,#karchin #kc-sample:focus-visible{outline-offset:5px}
+#karchin #kc-drop:focus-visible{outline-offset:5px}
 @media(min-width:821px) and (max-width:1070px){#karchin #kc-data-note{max-width:52%}}

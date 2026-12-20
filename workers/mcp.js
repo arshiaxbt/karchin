@@ -21,7 +21,7 @@ function jobTool(name,description,keys,required=[]){
 const mcpTools=[
  jobTool('search_jobs','Search public vacancies by keyword, company, city or remote status. Omit query to browse. Returns jobs, total and nextOffset.',['query',...pageFields]),
  jobTool('get_job','Read a current vacancy by ID including skill evidence, compensation and contract type where provided, application URL and date last checked. Unknown pay periods remain null.',['id'],['id']),
- jobTool('match_jobs','Rank vacancies for an explicit target using bilingual role and skill evidence. Missing skills indicate gaps in submitted terms only, not in ability. Returns jobs, total and nextOffset.',['role','skills','years',...pageFields],['role']),
+ jobTool('match_jobs','Send short non-personal role and skill terms to hosted AI providers for vacancy matching. Missing skills indicate gaps in submitted terms only, not in ability. Returns jobs, total and nextOffset.',['role','skills','years',...pageFields],['role']),
  jobTool('search','Find public vacancies. Returns results containing id, title and url. Use fetch for details.',['query'],['query']),
  jobTool('fetch','Read one current vacancy by ID returned from search. Returns id, title, url, text and metadata.',['id'],['id'])
 ];
@@ -133,29 +133,20 @@ function mcpRanker(){
 // BEGIN SHARED RANKER
 /* KARCHIN_SHARED_RANKER */
 // END SHARED RANKER
- return (_mcpRanker={jobs,rank,absorb,locations,asLocation,clean,asWords,skillsOf,dict,roleIndex,compact});
+ return (_mcpRanker={locations,asLocation,clean,asWords,skillsOf,dict,roleIndex});
 }
-function jobRanking(name,args,records,cachedAbsorbed=null){
- const {jobs,rank,absorb,locations,asLocation,clean,asWords,skillsOf,dict,roleIndex}=mcpRanker();
+async function jobRanking(name,args,records,env,signal){
+ const {locations,asLocation,clean,asWords,skillsOf,dict,roleIndex}=mcpRanker();
  const {role,skills=[],years,city,remoteOnly=false,limit=5,offset=0,query}=args;
  const canonCity=v=>{const k=v?asLocation(v):'';return k?asLocation(Object.hasOwn(locations,k)?locations[k]:k):''};
  const targetCity=city?canonCity(city):'';
  const eligible=records.filter(j=>(!remoteOnly||j.remote===true)&&(!targetCity||canonCity(j.city)===targetCity));
  let rows;
  if(name==='match_jobs'){
-  const cv=['Role '+role,...skills].join(', ');
-  // Match on the browser's normalized evidence, return the original public IDs.
-  const byId=cachedAbsorbed?.byId||new Map(eligible.filter(r=>r.id).map(r=>[r.id,r]));
-  const absorbed=cachedAbsorbed
-   ? (!remoteOnly&&!targetCity?cachedAbsorbed.absorbed:cachedAbsorbed.absorbed.filter(j=>(!remoteOnly||j.remote===true)&&(!targetCity||canonCity(j.city)===targetCity)))
-   : absorb({jobs:eligible});
-  jobs.length=0;
-  jobs.push(...absorbed);
-  try{
-   rows=rank(cv,role,{skills,years:years??null,remoteOnly,city:targetCity||''}).map(row=>({...row,j:byId.get(row.j.publicId)||row.j}));
-  }finally{
-   jobs.length=0;
-  }
+  const unique=new Map(eligible.map(j=>[j.id,j]))
+  const p={role,skills,terms:[],evidence:years==null?[]:[years+' years']}
+  const matches=await cloudMatches(env,[...unique.values()],p,signal)
+  rows=matches.result.map(m=>({...m,j:unique.get(m.id),min:unique.get(m.id).requirements?.minYears}))
  }else{
   const term=clean(query||'').trim();
   const q=clean(term),tokens=term.split(' ').filter(Boolean);
@@ -258,7 +249,7 @@ async function mcpMessage(req){
  }finally{reader.releaseLock()}
  return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf.subarray(0,size)))
 }
-async function mcpHandler(req,feed,ctx,origin,mcpLimit){
+async function mcpHandler(req,feed,ctx,origin,mcpLimit,env){
  const headers=req.headers;
  if((headers.has('Origin')&&headers.get('Origin')!==origin)||headers.get('Sec-Fetch-Site')==='cross-site')return respond(null,403);
  if(req.method!=='POST')return respond(null,405,{Allow:'POST'});
@@ -321,19 +312,11 @@ async function mcpHandler(req,feed,ctx,origin,mcpLimit){
   const pub=await handle(new Request(origin+'/api/jobs',warm?{headers:{'If-None-Match':_mcpCatalog.etag}}:undefined),{FEED:feed},ctx);
   if(pub.status!==304&&!pub.ok)return toolError('The public job feed is temporarily unavailable.');
   const etag=pub.headers.get('etag')||'';
-  let list,cachedAbsorbed=null,output=null;
+  let list,output=null;
   const isLookup=tool.name==='get_job'||tool.name==='fetch';
   if((pub.status===304&&warm)||(etag&&_mcpCatalog&&_mcpCatalog.feedRef===feed&&_mcpCatalog.etag===etag&&now-_mcpCatalog.at<60000)){
    await pub.body?.cancel();
    list=_mcpCatalog.list;
-   if(tool.name==='match_jobs'){
-    if(!_mcpCatalog.absorbed){
-     const {absorb}=mcpRanker();
-     _mcpCatalog.absorbed=absorb({jobs:list});
-     _mcpCatalog.byId=new Map(list.filter(r=>r.id).map(r=>[r.id,r]));
-    }
-    cachedAbsorbed=_mcpCatalog;
-   }
   }else{
    let rawJobs;
    if(etag&&typeof kcFeedMemo!=='undefined'&&kcFeedMemo.feedRef===feed&&kcFeedMemo.etag===etag&&Array.isArray(kcFeedMemo.jobs)){
@@ -365,17 +348,15 @@ async function mcpHandler(req,feed,ctx,origin,mcpLimit){
      if(rec)list.push(rec);
     }
     if(etag){
-     _mcpCatalog={feedRef:feed,etag,at:now,list,absorbed:null,byId:null};
-     if(tool.name==='match_jobs'){
-      const {absorb}=mcpRanker();
-      _mcpCatalog.absorbed=absorb({jobs:list});
-      _mcpCatalog.byId=new Map(list.filter(r=>r.id).map(r=>[r.id,r]));
-      cachedAbsorbed=_mcpCatalog;
-     }
+     _mcpCatalog={feedRef:feed,etag,at:now,list};
     }
    }
   }
-  if(!output&&list)output=isLookup?jobLookup(tool.name,args,list):jobRanking(tool.name,args,list,cachedAbsorbed);
+  if(tool.name==='match_jobs'){
+   const allowed=await env.KC_AI_LIMIT?.limit({key:req.headers.get('cf-connecting-ip')||'anonymous'})
+   if(!allowed?.success)return toolError('Cloud matching is temporarily unavailable.')
+  }
+  if(!output&&list)output=isLookup?jobLookup(tool.name,args,list):await jobRanking(tool.name,args,list,env,req.signal);
   if(!output)return toolError('Job not found or no longer listed. Run search_jobs again.');
   const text=JSON.stringify(output);
   if(enc.encode(text).length>24576)return toolError('Result too large. Request a smaller page.');

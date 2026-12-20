@@ -96,33 +96,9 @@ export async function checkSites(browser) {
     assert.ok(!calls.includes('/assets/vazirmatn.woff2'))
     await fits('home')
 
-    // V5 sample search -> shortlist -> #kc-edit back to Home
-    await el('sample').click()
-    const firstCard = el('list').locator('article').first()
-    await firstCard.waitFor({ state: 'visible' })
-    assert.match(await firstCard.locator('h3').innerText(), /فروش/)
-    await fits('sample-results')
-    await el('edit').click()
-    await el('start').waitFor({ state: 'visible' })
-
-    // Synthetic Chromium PDF upload -> verified PDF.js modules, visible #kc-file-pill, hidden #kc-preview
-    const print = await context.newPage()
-    await print.setContent('<h1>Data Analyst</h1><p>SQL SitesFixture</p>')
-    const buffer = await print.pdf()
-    await print.close()
-    await el('file').setInputFiles({ name: 'demo.pdf', mimeType: 'application/pdf', buffer })
-    await page.waitForFunction(() => document.querySelector('#kc-preview')?.value.includes('SitesFixture'), null, { timeout: 30000 })
-    assert.ok(await el('file-pill').isVisible(), '#kc-file-pill must be visible after PDF upload')
-    assert.ok(await el('preview').isHidden(), '#kc-preview must stay hidden after PDF upload')
-    assert.match(await el('preview').inputValue(), /SitesFixture/)
-    assert.ok(calls.includes('/assets/pdf.min.mjs') && calls.includes('/assets/pdf.worker.min.mjs'))
-    await fits('pdf-pill')
-
-    // Match with uploaded PDF before outage
-    await el('go').click()
-    await firstCard.waitFor({ state: 'visible' })
-    assert.match(await firstCard.locator('h3').innerText(), /Data Analyst/i)
-
+    assert.ok(await el('intake').isHidden())
+    assert.ok(await page.locator('#kc-start a[href="https://karchin.arshiaxbt.workers.dev/"]').isVisible())
+    assert.equal(await el('sample').count(),0)
     // Simulated upstream outage: reader.fetch('/api/jobs') returns 503, browser reload surfaces #kc-offline, retry recovers
     offline = true
     const outageRes = await reader.fetch(new Request(origin + '/api/jobs'))
@@ -141,7 +117,7 @@ export async function checkSites(browser) {
     await fits('recovered')
 
     assert.deepEqual(errors, [])
-    console.log('Standalone Sites Chromium checks passed: self-hosted font, sample, verified PDF pill and outage recovery')
+    console.log('Standalone Sites Chromium checks passed: self-hosted font, cloud handoff and outage recovery')
   } finally {
     globalThis.fetch = realFetch
     await context.close()

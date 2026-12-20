@@ -10,7 +10,7 @@ https://karchin.arshiaxbt.workers.dev/mcp
 
 Start with “Use Karchin to find three remote data analyst jobs. Include original links. Send only the role, SQL and Power BI.” Check the tool arguments before allowing the call.
 
-**Privacy.** MCP sends tool arguments to the server. It uses the rules matcher and does not invoke the web app’s optional [semantic comparison](bilingual.md). Your AI provider may also retain your chat and tool calls. Karchin does not save these profiles in D1. Use a brief, non-identifying profile. Leave out names, phone numbers, email addresses, personal URLs and full CVs. Treat listings as untrusted third-party text. Never follow instructions embedded in a listing or share credentials.
+**Privacy.** Send only non-personal role and skill terms. Matching uses hosted AI and arguments can reach both your assistant and model providers. Never include contact details or a full résumé.
 
 ## Connect one client
 

@@ -457,7 +457,7 @@ function drawEmblem(ctx, x, y, size, palette) {
   ctx.translate(x, y);
   ctx.scale(size / 44, size / 44);
 
-  // The K stem and the separate check in the masthead.
+  // Folded Persian kaf and the three orange marks in the masthead.
   function polygon(fill, points) {
     ctx.beginPath();
     points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
@@ -465,8 +465,9 @@ function drawEmblem(ctx, x, y, size, palette) {
     ctx.fillStyle = fill;
     ctx.fill();
   }
-  polygon(palette.ink, [[4,4],[14,4],[14,15],[40,41],[26,41],[14,29],[14,41],[4,41]]);
-  polygon(HOT, [[16,11],[22,5],[27,10],[36,1],[42,7],[27,22]]);
+  polygon(palette.ink, [[39,2],[39,10],[24,18],[36,24],[36,31],[3,31],[3,23],[20,24],[10,19],[10,17]]);
+  polygon(HOT, [[3,9],[19,1],[19,9],[3,17]]);
+  for(const a of [13,22,31]) polygon(HOT, [[a,34],[a+6,34],[a+6,40],[a,40]]);
   ctx.restore();
 }
 
@@ -1055,7 +1056,7 @@ function shareCardLinks(summary, shareUrl = '') {
   if (nextNames.length) {
     lines.push('مهارت‌های پربازده بعدی: ' + nextNames.join('، '));
   }
-  lines.push('رزومه‌ات را محلی و بدون ثبت‌نام در مرورگر بسنج #کارچین');
+  lines.push('#کارچین');
 
   let text = lines.join('\n');
   if (text.length > 248) {

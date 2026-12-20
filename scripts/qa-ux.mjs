@@ -13,15 +13,23 @@ export async function checkUX(browser, origin) {
     assert.ok(sales)
     const longTitle = 'Frontend Developer (React + TypeScript) — برنامه‌نویس رابط کاربری برای سامانه گزارش‌گیری سازمانی'
     const extra = Array.from({length: 9}, (_, i) => ({
-      ...sales, url: 'https://jobs.example.org/qa/' + i,
+      ...sales, id:'ux-'+i,url: 'https://jobs.example.org/qa/' + i,
       title: i === 0 ? longTitle : i === 1 ? 'QA' : 'کارشناس امور اداری ' + i,
       company: 'شرکت آزمون ' + i, skills: [], requiredSkills: [], preferredSkills: []
     }))
 
-    let outage = false
+    let all=[];let outage = false
     await ctx.route('**/*', async route => {
       const req = route.request()
       const url = new URL(req.url())
+      if(url.href===origin+'/api/cloud'&&req.method()==='POST'){
+        const {text,consent}=req.postDataJSON()
+        assert.equal(consent,'cloud-v1')
+        const profile={role:'فروش',skills:['CRM'],summary:'تحلیل ساختگی سوابق فروش تلفنی',tips:[],evidence:[]}
+        const matches=all.filter(j=>!text.includes('ویولن')&&(text.includes('CRM')?j.title===sales.title:j.title!==rows[0].title)).map(j=>({
+          id:j.id,score:84,why:'QA',role:{direct:true},hit:[],reqHit:j.title===sales.title?['CRM']:[],reqGap:j.title===sales.title?['SQL']:[],prefHit:j.title===sales.title?['Excel']:[],prefGap:j.title===sales.title?['Python']:[]}))
+        return route.fulfill({json:{profile,matches}})
+      }
       const inspected = [req.url(), req.postData() || '', JSON.stringify(req.headers())].join(' ')
       if (/KCPrivateMarker/i.test(inspected)) {
         errors.push('Private marker request attempted')
@@ -49,7 +57,7 @@ export async function checkUX(browser, origin) {
       assert.ok(target)
       Object.assign(target, { requiredSkills: ['CRM', 'SQL'], preferredSkills: ['Excel', 'Python'],
         skills: ['CRM', 'SQL', 'Excel', 'Python'] })
-      await route.fulfill({ json: { ...payload, jobs: [...extra, ...payload.jobs] } })
+      all=[...extra,...payload.jobs];await route.fulfill({ json: { ...payload, jobs: all } })
     })
     const page = await ctx.newPage()
     page.setDefaultTimeout(5000)
@@ -169,7 +177,7 @@ export async function checkUX(browser, origin) {
 
     // Sample evidence, strict filter recovery, no-match copy, and missing-skill honesty
     await enter('edit')
-    await enter('sample')
+    await q('#kc-text').fill('CRM Excel');await enter('go');await cards.first().waitFor()
     const hit = cards.filter({hasText:sales.title}).first()
     await hit.locator('summary').first().press('Enter')
     const proof = await hit.innerText()
@@ -187,6 +195,7 @@ export async function checkUX(browser, origin) {
     if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
     await q('#kc-text').fill('تدریس ویولن کلاسیک و نوازندگی موسیقی برای هنرجویان کودک')
     await enter('go')
+    await q('#kc-heading').waitFor()
     assert.equal(await cards.count(),0)
     assert.match(await q('#kc-list').innerText(),/شواهد کافی/)
 
@@ -217,8 +226,7 @@ export async function checkUX(browser, origin) {
     await page.waitForFunction(()=>document.querySelector('#kc-openprofile')?.href==='https://www.linkedin.com/in/kc-synthetic-fixture/')
     assert.equal(await q('#kc-openprofile').getAttribute('target'),'_blank')
     assert.ok(await q('#kc-li-upload-pdf').isVisible())
-    await enter('go')
-    assert.equal(await cards.count(),0)
+    assert.ok(await q('#kc-go').isHidden())
     if (!await q('#kc-li-url').isVisible()) await q('#kc-li-toggle').press('Enter')
     await q('#kc-li-url').fill('')
     assert.ok(await q('#kc-li-fallback').isHidden())
@@ -406,8 +414,7 @@ async function zoomChecks(page, fits, origin) {
     })
     const target=await fresh.newPage()
     target.setDefaultTimeout(5000)
-    await target.goto(origin)
-    await target.locator('#kc-sample').press('Enter')
+    await target.goto(origin+'/results')
     await target.locator('#kc-list article').first().waitFor()
     const metrics=()=>target.evaluate(()=>[innerWidth,devicePixelRatio,document.documentElement.scrollWidth])
     const before=await metrics()

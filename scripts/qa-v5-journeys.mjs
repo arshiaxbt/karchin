@@ -1,714 +1,48 @@
-// Comprehensive V5 offline Playwright journeys:
-// 1) Bilingual (FA & EN) + reversible opt-in Cloud AI (Discovery + Semantic, quota/offline fallback, stale cancel)
-// 2) Current user workflows (profile overrides, external review, dismiss/undo/history, compare/diff, expired link guard, route privacy & MCP JSON-RPC)
-// 3) Assistant / MCP Hub & licensed sanctioned LinkedIn gateway + multi-source coexistence + paired CSV
-// 4) 6-viewport Light/Dark matrix (320, 360, 390, 768, 1280, 1440), reduced-motion, mobile sheet focus/scroll restore & Lab Web Vitals
+// Offline cloud consent, multi-source import, navigation, responsive layout and motion.
+import {cloudFixture} from './cloud-fixture.js'
 import assert from 'node:assert/strict'
-import { DatabaseSync } from 'node:sqlite'
 import site from '../dist/worker.js'
-import { absorb } from '../web/matcher.js'
 import { mapCoreEmployee } from '../workers/linkedin-gateway.js'
-import { mockIndex } from './fixtures-index.js'
 
-const PRIVATE_MARKER = 'KCBilingualPrivate777'
-const PROTECTED_RE = /KCBilingualPrivate777|private\.example\.invalid|09123456789|\+989123456789|تحصیلات|Education|سوابق شغلی|Work Experience/i
-
-function buildAiFeed() {
-  const now = Date.now()
-  const source = 's1'
-  const sources = [{ source, company: 'نمونه', hostname: 'jobs.example.org', indexUrl: 'https://jobs.example.org/' }]
-  const jobs = Array.from({ length: 11 }, (_, i) => ({
-    validated: true,
-    source,
-    title: 'Data Analyst',
-    company: i === 10 ? 'حضوری یازدهم حذف‌شده' : i === 9 ? 'گزینه دهم معنایی' : 'شرکت داده ' + (i + 1),
-    city: i % 2 === 0 ? 'تهران' : 'شیراز',
-    workMode: i === 10 ? 'onsite' : 'remote',
-    remote: i !== 10,
-    url: 'https://jobs.example.org/analyst/' + (i + 1),
-    lastSeen: new Date(now - (i + 1) * 3600000).toISOString(),
-    postedAt: new Date(now - (i + 1) * 3600000).toISOString(),
-    evidenceVersion: 3,
-    requiredSkills: ['SQL', 'Power BI'],
-    preferredSkills: [],
-    skills: ['SQL', 'Power BI', i >= 9 ? 'Git' : 'Linux'],
-    requirements: { minYears: 1, seniority: null, employmentType: 'full-time' },
-    description: 'تحلیل داده و ساخت داشبورد با SQL و Power BI'
-  }))
-  jobs.push({
-    validated: true,
-    source,
-    title: 'DevOps Engineer',
-    company: 'شرکت زیرساخت ابری',
-    city: 'تهران',
-    workMode: 'remote',
-    remote: true,
-    url: 'https://jobs.example.org/devops/12',
-    lastSeen: new Date(now - 12 * 3600000).toISOString(),
-    postedAt: new Date(now - 12 * 3600000).toISOString(),
-    evidenceVersion: 3,
-    requiredSkills: ['Docker', 'Kubernetes'],
-    preferredSkills: ['Linux'],
-    skills: ['Docker', 'Kubernetes', 'Linux'],
-    requirements: { minYears: 2, seniority: null, employmentType: 'full-time' },
-    description: 'مدیریت زیرساخت ابری با Docker و Kubernetes'
-  })
-  return { sources, jobs }
-}
-
-async function checkBilingualAndOptInAi(browser) {
-  const localOrigin = 'https://v5-ai.example.org'
-  const faFullCv = [
-    'تحلیلگر داده',
-    'سوابق شغلی',
-    'تحلیلگر داده | ۱۴۰۰/۱۰ تا ۱۴۰۲/۱۰',
-    'مهارت‌ها',
-    'SQL، Python، Power BI',
-    'تحصیلات',
-    '۱۳۹۴ تا ۱۳۹۸',
-    PRIVATE_MARKER + '@private.example.invalid'
-  ].join('\n')
-  const enFullCv = [
-    'Data Analyst',
-    'Work Experience',
-    'Data Analyst | January 2022 – January 2024',
-    'Skills',
-    'SQL, Python, Power BI',
-    'Education',
-    '2016-01 – 2020-01',
-    PRIVATE_MARKER + '@private.example.invalid'
-  ].join('\n')
-  const faSkillsCv = [
-    'سوابق شغلی',
-    'داشبورد طراحی کردم',
-    'مهارت‌ها',
-    'SQL، Power BI',
-    PRIVATE_MARKER + '@private.example.invalid | ۰۹۱۲۳۴۵۶۷۸۹ | https://private.example.invalid/cv'
-  ].join('\n')
-  const enSkillsCv = [
-    'Work Experience',
-    'Built dashboards',
-    'Skills',
-    'SQL, Power BI',
-    PRIVATE_MARKER + '@private.example.invalid | +989123456789 | https://private.example.invalid/cv'
-  ].join('\n')
-
-  for (const [width, height, lang, fullCv, skillsCv] of [
-    [390, 844, 'fa', faFullCv, faSkillsCv],
-    [1280, 900, 'en', enFullCv, enSkillsCv]
-  ]) {
-    const mobile = width < 700
-    const context = await browser.newContext({
-      viewport: { width, height },
-      isMobile: mobile,
-      hasTouch: mobile,
-      locale: 'fa-IR',
-      serviceWorkers: 'block',
-      reducedMotion: 'reduce'
+async function checkCloudConsent(browser,origin){
+  const page=await browser.newPage({viewport:{width:390,height:844}})
+  page.setDefaultTimeout(6000)
+  const requests=[]
+  try{
+    await page.route('**/api/cloud',route=>{
+      requests.push(route.request().postDataJSON())
+      return route.fulfill({status:503,json:{error:'unavailable'}})
     })
-    const feed = buildAiFeed()
-    const errors = [], discoverCalls = [], semanticCalls = []
-    let indexing = true
-    let aiMode = 'ok' // 'ok' | 'quota' | 'offline' | 'slow'
-    let releaseSlow = null
-
-    const env = {
-      KC_INDEX: mockIndex(),
-      KC_AI_FREE: 'bge-m3-v1',
-      KC_AI_LIMIT: {
-        async limit() {
-          return { success: aiMode !== 'quota' }
-        }
-      },
-      FEED: {
-        async fetch() {
-          return Response.json(feed)
-        }
-      },
-      AI: {
-        async run(model, { text }) {
-          assert.equal(model, '@cf/baai/bge-m3')
-          assert.ok(Array.isArray(text) && text.length > 0)
-          assert.doesNotMatch(JSON.stringify(text), PROTECTED_RE)
-          if (!indexing && aiMode === 'offline') throw Error('synthetic_ai_outage')
-          if (!indexing && text.length > 1) {
-            return {
-              data: text.map((t, idx) => {
-                const pick = idx === 0 || /^data analyst\b/i.test(t) ? 0 : 1
-                return Array.from({ length: 1024 }, (_, n) => (n === pick ? 1 : 0))
-              })
-            }
-          }
-          return {
-            data: text.map(t => {
-              const pick = !indexing || /\bGit\b/i.test(t) ? 0 : 1
-              return Array.from({ length: 1024 }, (_, n) => (n === pick ? 1 : 0))
-            })
-          }
-        }
-      }
-    }
-
-    try {
-      await site.scheduled({}, env)
-      indexing = false
-
-      await context.route('**/*', async route => {
-        const req = route.request()
-        const url = new URL(req.url())
-        const headers = await req.allHeaders()
-        const postBody = req.postData() || ''
-        if (PROTECTED_RE.test(req.url() + ' ' + JSON.stringify(headers) + ' ' + postBody)) {
-          errors.push('Protected CV text or contact marker leaked over network')
-          return route.abort()
-        }
-        if (url.origin !== localOrigin) {
-          errors.push('External request blocked: ' + req.url())
-          return route.abort()
-        }
-        if (url.pathname === '/api/discover') {
-          assert.equal(req.method(), 'POST')
-          const payload = JSON.parse(postBody)
-          assert.deepEqual(Object.keys(payload).sort(), ['consent', 'role', 'signals', 'skills', 'target'])
-          assert.equal(payload.consent, true)
-          assert.deepEqual(payload.skills.map(s => s.toLowerCase()).sort(), ['power bi', 'sql'])
-          assert.ok(payload.signals.includes('dashboard'))
-          discoverCalls.push(payload)
-        } else if (url.pathname === '/api/semantic') {
-          assert.equal(req.method(), 'POST')
-          const payload = JSON.parse(postBody)
-          assert.deepEqual(Object.keys(payload).sort(), ['consent', 'role', 'scope', 'skills'])
-          assert.equal(payload.consent, true)
-          assert.equal(payload.scope, 'all')
-          assert.deepEqual(payload.skills.map(s => s.toLowerCase()).sort(), ['power bi', 'sql'])
-          semanticCalls.push(payload)
-        }
-        const res = await site.fetch(
-          new Request(req.url(), {
-            method: req.method(),
-            headers,
-            body: req.method() === 'POST' ? postBody : undefined
-          }),
-          env
-        )
-        const bodyBuf = Buffer.from(await res.arrayBuffer())
-        if (url.pathname === '/api/semantic' && aiMode === 'slow') {
-          await new Promise(resolve => { releaseSlow = resolve })
-        }
-        await route.fulfill({
-          status: res.status,
-          headers: Object.fromEntries(res.headers.entries()),
-          body: bodyBuf
-        }).catch(() => {})
-      })
-
-      const page = await context.newPage()
-      page.setDefaultTimeout(10000)
-      page.on('pageerror', e => errors.push(e.message))
-      const el = id => page.locator('#kc-' + id)
-      const cards = el('list').locator('article')
-      const fits = async label => assert.ok(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
-        `Overflow (${label}) at ${width}x${height}`
-      )
-
-      await page.goto(localOrigin + '/')
-      await page.waitForFunction(() => document.querySelector('#kc-city')?.options.length > 1)
-      assert.equal(await page.locator('html').getAttribute('data-kc-semantic'), 'enabled')
-      assert.equal(await page.locator('html').getAttribute('data-kc-discover'), 'enabled')
-
-      // Step A: Verify full bilingual resume extraction (FA Jalali / EN Gregorian dates, role, skills, language)
-      if (!await el('text').isVisible()) await el('tab-text').press('Enter')
-      await el('text').fill(fullCv)
-      await el('merged-preview').waitFor({ state: 'visible' })
-      await el('edit-merged').click()
-      await el('profile').waitFor({ state: 'visible' })
-      await page.waitForFunction(() => document.querySelector('#kc-pyears')?.value === '2')
-      assert.match(await el('prole').inputValue(), /^(?:تحلیلگر داده|data analyst)$/i)
-      assert.match(await el('pskills').inputValue(), /SQL/i)
-      assert.match(await el('extraction').innerText(), lang === 'fa' ? /فارسی/ : /انگلیسی/)
-
-      // Step B: Switch to skills+activity CV for Discovery + Semantic full-corpus promotion test
-      if (!await el('text').isVisible()) await el('tab-text').press('Enter')
-      await el('text').fill(skillsCv)
-      await page.waitForFunction(() =>
-        document.querySelector('#kc-merged-summary')?.textContent.includes('۲ مهارت')
-      )
-
-      // Run search -> ZERO cloud AI POSTs without explicit #kc-ai-optin click
-      await el('go').click()
-      await cards.first().waitFor({ state: 'visible' })
-      await page.waitForTimeout(120)
-      assert.equal(discoverCalls.length, 0, 'Zero /api/discover POSTs before opt-in')
-      assert.equal(semanticCalls.length, 0, 'Zero /api/semantic POSTs before opt-in')
-      assert.equal((await el('match-mode').innerText()).trim(), 'تطبیق محلی در مرورگر')
-
-      // Enable strict remote filter (#kc-remote) and expand to all 10 remote analysts
-      await el('openfilter').click()
-      await el('remote').check()
-      await el('apply').click()
-      await el('more').click()
-      assert.equal(await cards.count(), 10)
-      assert.match(await cards.first().innerText(), /شرکت داده 1/)
-      assert.match(await cards.last().innerText(), /گزینه دهم معنایی/)
-      assert.doesNotMatch(await el('list').innerText(), /حضوری یازدهم حذف‌شده/)
-      await fits('local-10-remote')
-
-      // Check allowlisted disclosure terms never include private CV text
-      assert.ok(await el('ai-box').isHidden())
-      await el('ai-options').click()
-      assert.ok(await el('ai-box').isVisible())
-      assert.equal(discoverCalls.length, 0)
-      assert.equal(semanticCalls.length, 0)
-      const termsPreview = await el('ai-terms').innerText()
-      assert.match(termsPreview, /SQL/i)
-      assert.doesNotMatch(termsPreview, PROTECTED_RE)
-
-      // Click #kc-ai-optin -> runs Discovery + Semantic, promotes 10th remote job to #1, keeps onsite #11 excluded
-      await el('ai-optin').click()
-      await page.waitForFunction(() =>
-        document.querySelector('#kc-list article')?.innerText.includes('گزینه دهم معنایی')
-      )
-      assert.equal(discoverCalls.length, 1)
-      assert.equal(semanticCalls.length, 1)
-      assert.equal(semanticCalls[0].role.toLowerCase(), 'data analyst')
-      assert.ok(await el('ai-role-box').isVisible(), '#kc-ai-role-box must display discovered role & evidence')
-      assert.match(await el('ai-role-desc').innerText(), /Data Analyst/i)
-      assert.match(await el('ai-role-desc').innerText(), /SQL/i)
-      assert.doesNotMatch(await el('list').innerText(), /حضوری یازدهم حذف‌شده/)
-      assert.match(await el('match-mode').innerText(), /تطبیق محلی \+ پیشنهاد و رتبه‌بندی معنایی/)
-      await fits('ai-promoted')
-
-      // Click #kc-ai-undo -> immediately restores local ranking and hides AI role box
-      await el('ai-undo').click()
-      await page.waitForFunction(() =>
-        document.querySelector('#kc-list article')?.innerText.includes('شرکت داده 1')
-      )
-      assert.ok(await el('ai-role-box').isHidden())
-      assert.ok(await el('ai-undo').isHidden())
-      assert.equal((await el('match-mode').innerText()).trim(), 'تطبیق محلی در مرورگر')
-
-      // Quota (429 limited) and Offline (503 unavailable) fallbacks preserve local matches & label #kc-match-mode honestly
-      for (const fallbackMode of ['quota', 'offline']) {
-        aiMode = fallbackMode
-        await el('ai-optin').click()
-        await page.waitForFunction(() =>
-          document.querySelector('#kc-match-mode')?.textContent.includes('تطبیق محلی حفظ شد')
-        )
-        assert.match(await cards.first().innerText(), /شرکت داده 1/)
-        assert.equal(
-          (await el('match-mode').innerText()).trim(),
-          'تطبیق محلی حفظ شد (سرویس معنایی در دسترس نبود)'
-        )
-        await el('ai-undo').click()
-        assert.equal((await el('match-mode').innerText()).trim(), 'تطبیق محلی در مرورگر')
-      }
-
-      // Interrupted slow semantic request: switch profile to DevOps before stale response arrives
-      if (!mobile) {
-        aiMode = 'slow'
-        await el('ai-optin').click()
-        for (let i = 0; i < 100 && !releaseSlow; i++) await page.waitForTimeout(15)
-        assert.equal(typeof releaseSlow, 'function')
-        await el('edit').click()
-        if (!await el('text').isVisible()) await el('tab-text').press('Enter')
-        await el('text').fill('DevOps Engineer with 4 years experience in Docker and Kubernetes')
-        await el('go').click()
-        await cards.first().waitFor({ state: 'visible' })
-        assert.match(await cards.first().innerText(), /DevOps Engineer/)
-        releaseSlow()
-        releaseSlow = null
-        await page.waitForTimeout(150)
-        assert.match(await cards.first().innerText(), /DevOps Engineer/)
-        assert.equal((await el('match-mode').innerText()).trim(), 'تطبیق محلی در مرورگر')
-      }
-
-      assert.doesNotMatch(
-        await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
-        PROTECTED_RE
-      )
-      assert.deepEqual(errors, [])
-      console.log(`V5 bilingual + reversible opt-in Cloud AI passed (${lang}, ${width}x${height})`)
-    } finally {
-      releaseSlow?.()
-      env.KC_INDEX.close()
-      await context.close()
-    }
-  }
-}
-
-async function checkWorkflowsPrivacyAndMcp(browser) {
-  const localOrigin = 'https://v5-workflows.example.org'
-
-  // Direct unit check on absorb() rejecting javascript: and non-HTTPS URLs
-  const unsafeAbsorbed = absorb({
-    jobs: [
-      { title: 'Valid Role', company: 'Safe Co', url: 'https://jobs.example.org/safe/1', lastSeen: new Date().toISOString() },
-      { title: 'XSS Role', company: 'Bad Co', url: 'javascript:alert(1)', lastSeen: new Date().toISOString() },
-      { title: 'HTTP Role', company: 'Plain Co', url: 'http://jobs.example.org/plain/2', lastSeen: new Date().toISOString() },
-      { title: 'Cred Role', company: 'Cred Co', url: 'https://user:pass@jobs.example.org/cred/3', lastSeen: new Date().toISOString() }
-    ]
-  })
-  assert.equal(unsafeAbsorbed.length, 1)
-  assert.equal(unsafeAbsorbed[0].url, 'https://jobs.example.org/safe/1')
-
-  let expiringDeadlineMs = 0
-  let delayJobsPromise = null
-  const buildWorkflowFeed = () => {
-    const now = Date.now()
-    expiringDeadlineMs = now + 2400
-    const expiringLastSeen = new Date(expiringDeadlineMs - 86400000).toISOString()
-    return {
-      sources: [{ source: 's1', company: 'نمونه', hostname: 'jobs.example.org', indexUrl: 'https://jobs.example.org/' }],
-      jobs: [
-        {
-          validated: true,
-          source: 's1',
-          title: 'Data Analyst',
-          company: 'تحلیلگران آبی',
-          city: 'تهران',
-          workMode: 'remote',
-          remote: true,
-          url: 'https://jobs.example.org/wf/expiring-1',
-          lastSeen: expiringLastSeen,
-          postedAt: expiringLastSeen,
-          evidenceVersion: 3,
-          requiredSkills: ['SQL', 'Tableau'],
-          preferredSkills: ['Power BI'],
-          skills: ['SQL', 'Tableau', 'Power BI'],
-          requirements: { minYears: 2, seniority: 'mid', employmentType: 'full-time' },
-          compensation: { min: 38000000, max: 48000000, currency: 'IRT', period: 'month' },
-          description: 'ساخت گزارش‌های تحلیلی با SQL و Tableau'
-        },
-        {
-          validated: true,
-          source: 's1',
-          title: 'Data Analyst',
-          company: 'تحلیلگران سپید',
-          city: 'شیراز',
-          workMode: 'onsite',
-          remote: false,
-          url: 'https://jobs.example.org/wf/active-2',
-          lastSeen: new Date(now - 1800000).toISOString(),
-          postedAt: new Date(now - 1800000).toISOString(),
-          evidenceVersion: 3,
-          requiredSkills: ['SQL', 'Power BI'],
-          preferredSkills: [],
-          skills: ['SQL', 'Power BI'],
-          requirements: { minYears: 2, seniority: 'mid', employmentType: 'full-time' },
-          compensation: { min: 30000000, max: 40000000, currency: 'IRT', period: 'month' },
-          description: 'تحلیل داده و گزارش‌گیری با SQL و Power BI'
-        },
-        {
-          validated: true,
-          source: 's1',
-          title: 'DevOps Engineer',
-          company: 'ابرسازان پارس',
-          city: 'تهران',
-          workMode: 'remote',
-          remote: true,
-          url: 'https://jobs.example.org/wf/devops-3',
-          lastSeen: new Date(now - 3600000).toISOString(),
-          postedAt: new Date(now - 3600000).toISOString(),
-          evidenceVersion: 3,
-          requiredSkills: ['Docker', 'Kubernetes'],
-          preferredSkills: [],
-          skills: ['Docker', 'Kubernetes'],
-          requirements: { minYears: 3, seniority: 'senior', employmentType: 'full-time' },
-          description: 'مدیریت خوشه‌های Kubernetes و Docker'
-        },
-        {
-          validated: true,
-          source: 's1',
-          title: 'Frontend Developer',
-          company: 'وب‌نگار تهران',
-          city: 'تهران',
-          workMode: 'hybrid',
-          remote: null,
-          url: 'https://jobs.example.org/wf/frontend-4',
-          lastSeen: new Date(now - 5400000).toISOString(),
-          postedAt: new Date(now - 5400000).toISOString(),
-          evidenceVersion: 3,
-          requiredSkills: ['React', 'TypeScript'],
-          preferredSkills: [],
-          skills: ['React', 'TypeScript'],
-          requirements: { minYears: 2, seniority: 'mid', employmentType: 'full-time' },
-          description: 'توسعه رابط کاربری با React و TypeScript در تهران'
-        }
-      ]
-    }
-  }
-
-  const env = {
-    FEED: {
-      async fetch() {
-        if (delayJobsPromise) await delayJobsPromise
-        return Response.json(buildWorkflowFeed())
-      }
-    }
-  }
-
-  // Route privacy & API contract checks directly against assembled Worker
-  const noDbOverview = await site.fetch(new Request(localOrigin + '/admin/api/overview'), env)
-  assert.equal(noDbOverview.status, 503, 'GET /admin/api/overview without OWNER_DB must return 503')
-
-  const authSqlite = new DatabaseSync(':memory:')
-  authSqlite.exec(`
-    CREATE TABLE kc_owner_auth(id INTEGER PRIMARY KEY, setup_hash TEXT, expires_at INTEGER, salt TEXT, verifier TEXT, epoch INTEGER, changed_at INTEGER);
-    INSERT INTO kc_owner_auth(id, salt, verifier, epoch) VALUES (1, 'aaaa', '${'b'.repeat(64)}', 1);
-  `)
-  const ownerDb = {
-    prepare(sql) {
-      const stmt = authSqlite.prepare(sql)
-      return {
-        async first() { return stmt.get() || null }
-      }
-    }
-  }
-  try {
-    const unauthOverview = await site.fetch(new Request(localOrigin + '/admin/api/overview'), {
-      ...env,
-      OWNER_DB: ownerDb,
-      KC_SESSION_KEY: 's'.repeat(40)
-    })
-    assert.equal(unauthOverview.status, 401, 'GET /admin/api/overview without admin cookie must return 401')
-  } finally {
-    authSqlite.close()
-  }
-
-  const mcpGet = await site.fetch(new Request(localOrigin + '/mcp', { method: 'GET' }), env)
-  assert.equal(mcpGet.status, 405, 'GET /mcp must return 405')
-
-  const mcpListRes = await site.fetch(
-    new Request(localOrigin + '/mcp', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json, text/event-stream',
-        'MCP-Protocol-Version': '2025-11-25'
-      },
-      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: {} })
-    }),
-    env
-  )
-  assert.equal(mcpListRes.status, 200)
-  const mcpListJson = await mcpListRes.json()
-  const toolNames = mcpListJson.result.tools.map(t => t.name)
-  assert.deepEqual(
-    [...toolNames].sort(),
-    ['fetch', 'get_job', 'match_jobs', 'search', 'search_jobs'],
-    'POST /mcp tools/list must expose the exact 5 read-only tools'
-  )
-  assert.ok(mcpListJson.result.tools.every(t => t.annotations?.readOnlyHint === true))
-
-  const context = await browser.newContext({
-    viewport: { width: 1280, height: 860 },
-    locale: 'fa-IR',
-    serviceWorkers: 'block',
-    reducedMotion: 'reduce'
-  })
-  const errors = []
-  try {
-    await context.addInitScript(() => {
-      window.__kcOpened = []
-      window.open = (url, target, features) => {
-        window.__kcOpened.push([String(url), String(target || ''), String(features || '')])
-        return null
-      }
-    })
-    await context.route('**/*', async route => {
-      const req = route.request()
-      const url = new URL(req.url())
-      if (url.origin !== localOrigin) {
-        errors.push('External request blocked: ' + req.url())
-        return route.abort()
-      }
-      const headers = await req.allHeaders()
-      const res = await site.fetch(
-        new Request(req.url(), {
-          method: req.method(),
-          headers,
-          body: req.method() === 'POST' ? (req.postData() || '') : undefined
-        }),
-        env
-      )
-      let bodyBuf = Buffer.from(await res.arrayBuffer())
-      // Inject malicious javascript: and http:// records into raw JSON to prove browser absorb() drops them
-      if (url.pathname === '/api/jobs' && res.status === 200) {
-        const parsed = JSON.parse(bodyBuf.toString('utf8'))
-        parsed.jobs.push(
-          { title: 'Data Analyst Malicious', company: 'Evil', url: 'javascript:alert(1)', lastSeen: new Date().toISOString() },
-          { title: 'Data Analyst Insecure', company: 'Plain', url: 'http://jobs.example.org/plain', lastSeen: new Date().toISOString() }
-        )
-        bodyBuf = Buffer.from(JSON.stringify(parsed), 'utf8')
-      }
-      await route.fulfill({
-        status: res.status,
-        headers: Object.fromEntries(res.headers.entries()),
-        body: bodyBuf
-      }).catch(() => {})
-    })
-
-    const page = await context.newPage()
-    page.setDefaultTimeout(10000)
-    page.on('pageerror', e => errors.push(e.message))
-    const el = id => page.locator('#kc-' + id)
-    const cards = el('list').locator('article')
-
-    // 1. Route privacy across all public pages: zero /admin links in DOM
-    for (const pubPath of ['/', '/mcp-guide', '/pricing', '/jobs/frontend/tehran']) {
-      const r = await page.goto(localOrigin + pubPath)
-      assert.equal(r.status(), 200, pubPath + ' must return 200')
-      const adminLinks = await page.locator('a[href*="/admin"], [formaction*="/admin"]').count()
-      assert.equal(adminLinks, 0, pubPath + ' must contain zero /admin links')
-      const domHtml = await page.content()
-      assert.doesNotMatch(domHtml, /\/admin\b/i, pubPath + ' HTML must not expose /admin')
-    }
-
-    // 2. Interrupted feed wait stage (#kc-stage-cancel)
-    let releaseFeed
-    delayJobsPromise = new Promise(resolve => { releaseFeed = resolve })
-    await page.goto(localOrigin + '/', { waitUntil: 'domcontentloaded' })
-    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
-    await el('text').fill('Data Analyst with SQL and Power BI')
+    await page.goto(origin)
+    const el=id=>page.locator('#kc-'+id)
+    await el('li-toggle').click()
+    await el('li-url').fill('ir.linkedin.com/in/cloud-fixture/?trk=123')
+    await el('li-fallback').waitFor()
+    assert.ok(await el('go').isHidden())
+    await el('file').setInputFiles({name:'resume.txt',mimeType:'text/plain',buffer:Buffer.from('Data engineer SQL')})
+    await el('file-pill').waitFor()
+    await el('li-file').setInputFiles({name:'linkedin.txt',mimeType:'text/plain',buffer:Buffer.from('پروژهٔ داده')})
+    await el('li-pill').waitFor()
+    await el('tab-text').click()
+    await el('text').fill('Python')
+    assert.deepEqual(requests,[])
     await el('go').click()
-    await el('match-stage').waitFor({ state: 'visible' })
-    await el('stage-cancel').click()
-    assert.ok(await el('match-stage').isHidden())
-    assert.ok(await el('start').isVisible())
-    releaseFeed()
-    delayJobsPromise = null
-
-    // 3. Reload fresh feed and test expired vacancy link click prevention
-    await page.goto(localOrigin + '/')
-    await page.waitForFunction(() => document.querySelector('#kc-city')?.options.length > 1)
-    const cvText = [
-      'تحلیلگر داده',
-      'سوابق شغلی',
-      'تحلیلگر داده — با SQL و Power BI گزارش ساختم | ۱۴۰۰/۱۰ تا ۱۴۰۲/۱۰',
-      'مهارت‌ها',
-      'SQL، Power BI'
-    ].join('\n')
-    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
-    await el('text').fill(cvText)
-    await el('go').click()
-    await cards.first().waitFor({ state: 'visible' })
-    assert.equal(await cards.count(), 2)
-    // Ensure malicious javascript: / http:// entries were rejected
-    assert.equal(await page.locator('#kc-list a:not([href^="https://"])').count(), 0)
-
-    const expiringCard = cards.filter({ hasText: 'تحلیلگران آبی' }).first()
-    await expiringCard.waitFor({ state: 'visible' })
-    const waitMs = Math.max(60, expiringDeadlineMs - Date.now() + 120)
-    await page.waitForTimeout(waitMs)
-    await expiringCard.locator('a.kc-orig-link').click()
-    await page.waitForFunction(() =>
-      document.querySelector('#kc-notice')?.textContent.includes('تازگی آگهی تأیید نشده است.')
-    )
-    assert.equal(context.pages().length, 1, 'Expired vacancy link must not open a dead external tab')
-
-    // Refresh feed so both Data Analyst jobs have fresh timestamps for compare/dismiss/evaluate workflows
-    expiringDeadlineMs = Date.now() + 3600000
-    await page.goto(localOrigin + '/')
-    await page.waitForFunction(() => document.querySelector('#kc-city')?.options.length > 1)
-    if (!await el('text').isVisible()) await el('tab-text').press('Enter')
-    await el('text').fill(cvText)
-    await el('merged-preview').waitFor({ state: 'visible' })
-
-    // 4. Profile field overrides: #kc-profile -> #kc-sections, #kc-reparse, #kc-restore, #kc-prole, #kc-pskills
-    await el('edit-merged').click()
-    await el('profile').waitFor({ state: 'visible' })
-    assert.equal(await el('pyears').inputValue(), '2')
-    const sectionsEl = el('sections')
-    if (!(await sectionsEl.evaluate(d => d.open))) await sectionsEl.locator('summary').first().click()
-    const expBox = el('section-experience')
-    const origExp = await expBox.inputValue()
-    await expBox.fill(origExp.replace('۱۴۰۲', '۱۴۰۳'))
-    await el('reparse').click()
-    await page.waitForFunction(() => document.querySelector('#kc-pyears')?.value === '3')
-    assert.ok(await el('restore').isVisible())
-    await el('restore').click()
-    await page.waitForFunction(() => document.querySelector('#kc-pyears')?.value === '2')
-
-    // Override #kc-prole + #kc-pskills to DevOps Engineer, verify override drives ranking, then restore back
-    await el('prole').fill('DevOps Engineer')
-    await el('pskills').fill('Docker, Kubernetes')
-    assert.ok(await el('restore').isVisible())
-    await el('go').click()
-    await cards.first().waitFor({ state: 'visible' })
-    assert.match(await cards.first().locator('h3').innerText(), /DevOps Engineer/)
-
-    await el('edit').click()
-    if (!(await el('profile').isVisible())) await el('edit-merged').click()
-    await el('restore').click()
-    assert.match(await el('prole').inputValue(), /تحلیلگر داده/)
-    await el('go').click()
-    await cards.first().waitFor({ state: 'visible' })
-    assert.equal(await cards.count(), 2)
-
-    // 5. External job comparison (#kc-evaluate -> #kc-outsiderole, #kc-outside, #kc-outsidemust, #kc-inspect -> #kc-reviewexternal)
-    const evalDetails = el('evaluate')
-    assert.ok(await evalDetails.isVisible())
-    if (!(await evalDetails.evaluate(d => d.open))) await evalDetails.locator('summary').first().click()
-    await el('outsiderole').fill('Data Analyst')
-    await el('outside').fill('SQL reporting, Tableau dashboards and Power BI')
-    await el('outsidemust').fill('SQL, Tableau')
-    await el('inspect').click()
-    const extReview = el('reviewexternal').locator('.kc-review')
-    await extReview.waitFor({ state: 'visible' })
-    assert.match(await el('report').innerText(), /SQL/)
-    assert.match((await extReview.locator('[data-status="missing"]').allTextContents()).join(' '), /Tableau/i)
-
-    // 6. Dismiss (کنار گذاشتن) + undo notice (برگردان) + #kc-history restore
-    const firstCard = cards.first()
-    const firstCompany = await firstCard.locator('.kc-org bdi').first().innerText()
-    await firstCard.locator('details.extra > summary').click()
-    await firstCard.getByRole('button', { name: /کنار گذاشتن/ }).click()
-    assert.equal(await cards.count(), 1)
-    assert.match(await el('notice').innerText(), /کنار گذاشته شد/)
-    await el('notice').getByRole('button', { name: 'برگردان' }).click()
-    assert.equal(await cards.count(), 2)
-
-    // Dismiss again and restore via #kc-history (note: openKeys preserves details.extra open after undo!)
-    const extraDetails = cards.first().locator('details.extra')
-    if (!(await extraDetails.evaluate(d => d.open))) await extraDetails.locator('summary').first().click()
-    await cards.first().getByRole('button', { name: /کنار گذاشتن/ }).click()
-    assert.equal(await cards.count(), 1)
-    await el('history').waitFor({ state: 'visible' })
-    await el('history').click()
-    assert.match(await el('altbody').innerText(), /Data Analyst[\s\S]*شغل نامرتبط/)
-    const restoreBtn = el('altbody').getByRole('button', { name: /بازگرداندن/ }).first()
-    assert.match((await restoreBtn.getAttribute('aria-label')) || '', new RegExp(firstCompany))
-    await restoreBtn.click()
-    await el('back').click()
-    assert.equal(await cards.count(), 2)
-
-    // 7. Side-by-side #kc-compare + .kc-diff («فقط تفاوت‌ها»)
-    await cards.nth(0).locator('.kc-compare').click()
-    await cards.nth(1).locator('.kc-compare').click()
-    await el('compare').waitFor({ state: 'visible' })
-    await el('compare').click()
-    const decisionTable = el('decision')
-    await decisionTable.waitFor({ state: 'visible' })
-    assert.equal(await decisionTable.locator('th[scope="col"]').count(), 3)
-    const sameRowCount = await decisionTable.locator('tbody tr.same').count()
-    assert.ok(sameRowCount >= 1, 'Expected at least one identical row (contract/source) to test diff filter')
-    const diffBtn = page.locator('#kc-altbody .kc-diff')
-    await diffBtn.click()
-    assert.equal(await diffBtn.getAttribute('aria-pressed'), 'true')
-    assert.equal(await decisionTable.getAttribute('data-diff'), 'true')
-    assert.equal(await decisionTable.locator('tbody tr.same:visible').count(), 0)
-    await diffBtn.click()
-    assert.equal(await diffBtn.getAttribute('aria-pressed'), 'false')
-    assert.equal(await decisionTable.locator('tbody tr.same:visible').count(), sameRowCount)
-    await el('back').click()
-    assert.equal(await cards.count(), 2)
-
-    assert.deepEqual(errors, [])
-    console.log('V5 workflows, profile overrides, external review, dismiss/compare, expired link guard, privacy & MCP passed')
-  } finally {
-    await context.close()
-  }
+    await el('error').waitFor()
+    assert.equal(requests.length,1)
+    assert.equal(requests[0].consent,'cloud-v1')
+    for(const text of ['SQL','پروژهٔ داده','Python'])assert.ok(requests[0].text.includes(text))
+    assert.ok(!JSON.stringify(requests).includes('cloud-fixture'))
+    assert.ok(await el('results').isHidden())
+    assert.ok(await el('go').isEnabled())
+    await el('li-clear').click()
+    assert.ok(await el('li-pill').isHidden())
+    await page.goto(origin+'/review')
+    await el('roast-paste').fill('مهندس داده SQL')
+    await el('roast-run').click()
+    await page.getByText('سرویس‌های رایگان',{exact:false}).waitFor()
+    assert.equal(requests.length,2)
+    assert.equal(await page.locator('.cv-report').count(),0)
+  }finally{await page.close()}
 }
 
 async function checkAssistantMcpAndSanctionedLinkedIn(browser) {
@@ -777,7 +111,7 @@ async function checkAssistantMcpAndSanctionedLinkedIn(browser) {
     inferred_skills: ['EXCLUDED_INF_SKILL']
   }
 
-  const env = {
+  const env = { ...cloudFixture(),
     FEED: { async fetch() { return Response.json(feed) } },
     KC_LINKEDIN_APPROVAL: 'licensed-ir-v1',
     KC_LINKEDIN_PROVIDER: provider,
@@ -995,7 +329,7 @@ async function checkViewportMatrixMotionAndVitals(browser) {
       description: 'فروش، مذاکره و مدیریت ارتباط با مشتری با CRM و Excel'
     }))
   }
-  const env = { FEED: { async fetch() { return Response.json(feed) } } }
+  const env = { ...cloudFixture(), FEED: { async fetch() { return Response.json(feed) } } }
 
   const viewports = [
     [320, 800],
@@ -1045,7 +379,7 @@ async function checkViewportMatrixMotionAndVitals(browser) {
           errors.push('External request blocked: ' + req.url())
           return route.abort()
         }
-        const res = await site.fetch(new Request(req.url(), { method: req.method() }), env)
+        const res = await site.fetch(new Request(req.url(), { method:req.method(),headers:await req.allHeaders(),body:req.postData()||undefined }), env)
         await route.fulfill({
           status: res.status,
           headers: Object.fromEntries(res.headers.entries()),
@@ -1072,7 +406,7 @@ async function checkViewportMatrixMotionAndVitals(browser) {
       // Home Light & Dark overflow check + reduced-motion settled state
       await checkNoOverflow('home-light')
       if (width <= 390) {
-        for (const ctaId of ['drop', 'sample']) {
+        for (const ctaId of ['drop', 'tab-text']) {
           const box = await el(ctaId).boundingBox()
           assert.ok(
             box && box.y >= 0 && box.y + box.height <= height,
@@ -1104,11 +438,11 @@ async function checkViewportMatrixMotionAndVitals(browser) {
 
       // Measure lab LCP, CLS (with real trusted user activation so W3C hadRecentInput applies), and time-to-shortlist (ms)
       const preVitals = await page.evaluate(() => {
-        const btn = document.querySelector('#kc-sample')
+        const btn = document.querySelector('#kc-go')
         btn.addEventListener('click', () => { window.__kcT0 = performance.now() }, { once: true, capture: true })
         return { ...window.__kcVitals }
       })
-      await el('sample').click()
+      await el('tab-text').click();await el('text').fill('کارشناس فروش با CRM');await el('go').click()
       await el('list').locator('article').first().waitFor({ state: 'visible' })
       const shortlistMs = await page.evaluate(async () => {
         await new Promise(r => requestAnimationFrame(r))
@@ -1179,8 +513,7 @@ async function checkViewportMatrixMotionAndVitals(browser) {
 }
 
 export async function checkV5Journeys(browser, _origin) {
-  await checkBilingualAndOptInAi(browser)
-  await checkWorkflowsPrivacyAndMcp(browser)
+  await checkCloudConsent(browser,_origin)
   await checkAssistantMcpAndSanctionedLinkedIn(browser)
   await checkViewportMatrixMotionAndVitals(browser)
 }

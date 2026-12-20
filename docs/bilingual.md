@@ -1,56 +1,14 @@
-# بازبینی رزومه، تحلیل پیش از جست‌وجو و مرتب‌سازی اختیاری
+# تحلیل ابری رزومهٔ فارسی و انگلیسی
 
-## دو نمونهٔ ساختگی
-
-در [کارچین](https://karchin.arshiaxbt.workers.dev/) یکی از متن‌های زیر را وارد کنید. «بازبینی و ویرایش رزومه» را باز کنید و عنوان، مهارت‌ها و مدت کار را بخوانید.
-
-```text
-تحلیلگر داده
-سوابق شغلی
-تحلیلگر داده | ۱۴۰۰/۱۰ تا ۱۴۰۲/۱۰
-مهارت‌ها
-SQL، Python، Power BI
-تحصیلات
-۱۳۹۴ تا ۱۳۹۸
-```
-
-```text
-Data Analyst
-Work Experience
-Data Analyst | January 2022 – January 2024
-Skills
-SQL, Python, Power BI
-Education
-2016-01 – 2020-01
-```
-
-هر مثال شامل دو سال سابقهٔ کار است. سال‌های تحصیل جدا هستند. مدت به ماه و تا ابتدای ماه پایان محاسبه می‌شود. در بازه‌های هم‌پوشان، ماه‌های مشترک یک بار به حساب می‌آیند. بازه‌هایی که فقط سال در آن‌ها مشخص شده تقریبی هستند. تبدیل ماه شمسی و میلادی برای مقایسهٔ رزومه است و دقت روز تقویمی ندارد. در «ویرایش بخش‌ها و تاریخ‌های رزومه» سال پایان کار را از ۱۴۰۲ به ۱۴۰۳ یا از 2024 به 2025 تغییر دهید. با «بازخوانی همهٔ فیلدها» سابقه باید سه سال شود. «بازگشت به متن اولیه» مقدار دو سال را برمی‌گرداند.
-
-وقتی فقط یک فیلد را دستی تغییر می‌دهید، تغییرتان هنگام ویرایش بخش‌ها حفظ می‌شود. بازخوانی همهٔ فیلدها آن را از نو محاسبه می‌کند. فایل اصلی دست‌نخورده می‌ماند. برای نمونه اگر تاریخ‌ها درست‌اند اما سابقهٔ مرتبط کمتر است، **بعد از آخرین بازخوانی** خودتان سال مرتبط را بنویسید. عنوان دلخواه بالای فرم اولویت دارد. در صورت تغییر عنوان رزومه، آن کادر را هم بررسی کنید.
-
-## پیشنهاد مسیر شغلی پیش از جست‌وجو
-
-اگر رزومه عنوان شغلی ندارد، در دو خط «داشبورد طراحی کردم» و «SQL، Power BI» را وارد کنید. معادل انگلیسی آن «Built dashboards» و همان دو مهارت است. در صورت فعال بودن سرویس، برچسب‌های شناسایی‌شده را مرور کنید. با زدن «تحلیل و جست‌وجو با هوش مصنوعی»، ابتدا شواهد شغلی با نقش‌های محتمل مقایسه می‌شوند. در صورت موفقیت، عنوان پیشنهادی در جست‌وجو و مقایسهٔ معنایی با آگهی‌ها استفاده می‌شود.
-
-«ویرایش هدف شغلی» امکان اصلاح عنوان را می‌دهد. با «بازگشت به جست‌وجوی عادی» پیشنهاد مدل را کنار بگذارید. پیشنهاد نقش شغلی مدرک سابقه یا مهارت نیست. اگر اطلاعات کافی در دسترس نباشد، جست‌وجوی عادی انجام می‌شود.
-
-## رضایت و محدودیت‌ها
-
-- خواندن فایل، بررسی بخش‌ها و رتبه‌بندی اولیه در مرورگر انجام می‌شوند. نیازی به ثبت‌نام یا روشن‌کردن هوش مصنوعی نیست.
-- اگر کارچین عنوان یا مهارتی را شناسایی کرده، بخش «مرتب‌سازی معنایی با هوش مصنوعی» را در نتایج باز کنید. باز کردن این بخش درخواست بررسی رزومه نمی‌فرستد. پیش از تأیید، برچسب‌های شغلی را مرور کنید.
-- با تأیید شما، عنوان استاندارد، حداکثر ده برچسب مهارت، رضایت و درخواست جست‌وجو در کل فهرست به کارچین می‌رود. مدل Cloudflare Workers AI برای پروفایل شما یک بردار می‌سازد. شماره تلفن، نشانی ایمیل، فایل، متن رزومه، شهر دلخواه و تاریخ‌ها در این درخواست جایی ندارند. ترکیب شغل و مهارت‌ها می‌تواند متمایز باشد. برای جست‌وجوی کاملاً محلی ترتیب عادی را نگه دارید.
-- سرور شباهت را برای همهٔ آگهی‌های فعال دارای بردار آماده محاسبه می‌کند. آماده شدن آگهی‌های تازه ممکن است زمان ببرد. شرط‌های قطعی مثل دورکاری در مرورگر اعمال می‌شوند. ممکن است رتبه‌ها عوض نشوند. شباهت احتمال استخدام را نشان نمی‌دهد. هنگام مشکل سرویس یا پایان سهمیه، ترتیب عادی در دسترس می‌ماند. لغو در مرورگر جلوی تغییر نتیجه را می‌گیرد و درخواست پردازش‌شده را پس نمی‌گیرد.
-- استخراج از عنوان‌های مبهم، جدول‌های چندستونی، تاریخ‌های ناقص و فایل‌های اسکن‌شده ممکن است اشتباه باشد. پیش از جست‌وجو، متن خوانده‌شده و بازه‌ها را کنترل کنید.
+مرورگر متن فایل و ورودی‌های کاربر را برای بازبینی آماده می‌کند. پس از تأیید، مسیر `POST /api/cloud` برای تحلیل یا تطبیق فراخوانی می‌شود. پیش از ارسال، اطلاعات شخصی و محرمانه را حذف کنید. کلیدها فقط در Worker نگهداری می‌شوند.
 
 ## Implementation and verification
 
-[Section parsing](../web/bilingual.js) and [role matching](../web/matcher.js) run in the browser. The [intake module](../web/intake.js) assembles the reviewed text, keeps manual overrides and constructs the consented requests. The [server handler](../workers/semantic.js) validates it against the matcher vocabulary and the public inventory. A scheduled task embeds public job labels separately from the interactive request. A single query vector is compared with the current indexed jobs before the browser applies constraints and updates the order. The standalone Sites reader and the MCP tools do not call Workers AI.
-
-The [Chromium checks](../scripts/qa-bilingual.mjs) exercise both example résumés with synthetic listings and the assembled Worker. Deterministic unit vectors move the tenth eligible listing to first place. A similarly scored on-site job must stay outside the remote-only results. That checks the ordering, opt-in and response handling without consuming a live quota. It gives no estimate of ranking accuracy. On both screen sizes an additional résumé has no job title. The suite checks that the discovery request follows consent, its response precedes ranking, the inferred title reaches the ranker, undo clears the suggestion and a simulated service outage restores ordinary results. Application and gateway tests use `npm test`. Follow the [browser test setup](../README.md) to run the full integration suite separately.
+[Cloud analysis](../workers/cloud.js) handles review and matching. The [gateway tests](../test/cloud.test.js) check consent, synthetic Persian and English inputs, provider failures and evidence validation. The legacy rules matcher remains available to offline benchmarks only.
 
 ## Optional Workers AI configuration
 
-The [default upload metadata](../deployment/public.example.json) keeps remote inference disabled. It is not required for local matching, the portable reader or tests. Before enabling it for the public Worker, independently verify that both the target account and its Workers AI usage are on the free plan with no billable overage. Check [current allowance and reset time](https://developers.cloudflare.com/workers-ai/platform/pricing/) and [BGE-M3 model details](https://developers.cloudflare.com/workers-ai/models/bge-m3/). Quotas are shared. There is no unlimited usage guarantee.
+The [default upload metadata](../deployment/public.example.json) contains no provider secrets or model bindings. Cloud analysis requires configuration.
 
 On a confirmed free deployment, retain the existing `FEED` service binding and all current private bindings. Add these entries to the public Worker's local metadata only. Choose a separate numeric rate limit namespace. The request limit here is an example, independent of login protection.
 
@@ -69,13 +27,7 @@ Use a separate D1 database for the public job index. The scheduled job initializ
 
 ## Transport and data handling
 
-On the optional pre-search route the [activity detector](../web/evidence.js) builds labels in the browser. `POST /api/discover` submits `consent: true`, role and target vocabulary, skill labels and activity IDs. The [gateway](../workers/discovery.js) constructs fixed candidate descriptions and compares them with the evidence using BGE-M3. The possible roles are constrained by the vocabulary and the available evidence. A valid explicit target takes precedence. The response includes a role, its basis and supporting labels. It cannot verify the applicant's claims or infer every occupation. An unsuccessful analysis falls back to the ordinary matcher.
-
-On success the same action starts the following similarity request using the suggested role. Together these steps count as two requests against the shared burst limit. A user who starts with ordinary search can request similarity alone.
-
-A same-origin `POST /api/semantic` carries JSON with `consent: true`, `scope: "all"`, one known role alias or the empty string, and up to ten distinct vocabulary skills. At least one role or skill must be present. The client omits credentials and restricts referrer information to the origin. The Worker rejects extra fields and non-vocabulary values. Where an exact bilingual role mapping exists, both spellings use the same model query. Broader occupational families remain distinct. Only the reviewed labels are needed for the query embedding. Original job descriptions, contact details and free-form text stay out of the model input.
-
-The response carries coverage counts (`total`, `indexed`, `pending`), indexed IDs and cosine similarities bounded to [0, 1]. The browser receives coverage and scores only. No embeddings are returned to the browser. The gateway uses no-store responses, saves no applicant summary to the database, and uses a rotating digest of the connection address for its limiter. Like other HTTP services, the platform can see request metadata. See [Workers AI data handling](https://developers.cloudflare.com/workers-ai/platform/data-usage/) for the provider's policy. Rejected, stale, unavailable, malformed and timed-out responses leave the conventional ranking in place. Changing a résumé or filters invalidates pending results.
+The browser submits the reviewed text on an explicit action. The service uses Groq, Workers AI or OpenRouter for résumé text. Only dictionary terms are permitted in Gemini requests. Do not enable billing on provider accounts used with this configuration. The semantic endpoints remain available for older clients. Failure to obtain a valid hosted result produces an error.
 
 ## Optional deployment smoke test
 

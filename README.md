@@ -1,45 +1,22 @@
 # Karchin · کارچین
 
-[Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](web/matcher.js) · [Package for ChatGPT Sites](sites/README.md)
+[Try the live app](https://karchin.arshiaxbt.workers.dev/) · [راهنمای فارسی](README.fa.md) · [Connect an AI assistant](docs/mcp.md) · [Explore the matcher](workers/cloud.js) · [Package for ChatGPT Sites](sites/README.md)
 
-Karchin is a Persian job search app built with JavaScript, Cloudflare Workers and D1. It pairs a bilingual, in-browser résumé matcher and optional Cloudflare BGE-M3 role suggestions and full-index search with a scheduled pipeline that validates listings and extracts structured requirements. Job seekers can compare a shortlist, draft an introduction for one opening and set a follow-up date without an account.
+Karchin is a Persian job search app running on Cloudflare Workers and D1. Browse public listings or submit Persian or English résumé text for a hosted AI review and job matches.
 
-**Try the sample.** Choose **امتحان با نمونه**, then open the introduction action on a matched job. With your own résumé, check what the job requires, edit the draft and decide whether to copy it. The demo uses the available listings, so the number and order of results can vary.
-
-[Watch the 10-second demo](docs/preview/folio.mp4) · [Desktop](docs/preview/folio-desktop.jpg) · [Mobile](docs/preview/folio-mobile.jpg)
-
-![Résumé upload and sample search on the Persian home page](docs/preview/folio-desktop.jpg)
-
-Choose a file, expand **متن رزومه** to paste text or add a LinkedIn profile. Scroll to see a worked example. Switch between Android, analytics and product design to see a matching phrase and a missing skill. Motion follows native scrolling and respects reduced motion. The recording uses synthetic jobs.
+Choose a PDF, DOCX, Markdown, TXT or LinkedIn ZIP file, or paste text. Check the extracted text and remove personal or confidential details before submitting. Files are read in the browser. The reviewed text goes to Karchin and may reach Groq, Workers AI or OpenRouter and its model providers. Gemini receives only dictionary labels during matching. If providers are unavailable, retry later. The browser never supplies its own scores.
 
 ## Explore the workflow
 
-1. Enter a role and press Enter to search without a file. You can compare up to three vacancies side by side. A target title only guides the search.
+1. Use the job list to browse without a résumé. Compare up to three vacancies side by side.
 2. With a résumé, open a listing’s details to trace requirements back to the lines that support them. For a job outside the feed, paste its description and specify the required skills. Review gaps before editing your résumé. A private TXT export includes your notes and references to line numbers. Source quotations stay out of the download.
 3. Save an application in the local tracker, then filter the board and move the application to a new stage. Undo restores the previous state. If a listing changes, inspect the previous and current facts before accepting an update. The card shows the accepted title and city alongside the original details. You can search both versions. Your application stage stays intact.
 
 [Implementation references](docs/open-source.md) · [Persian walkthrough](README.fa.md)
 
-## Describe your next role
+## How to submit work history
 
-Try the Persian job coach with «کارشناس فروش تلفنی در تهران می‌خواهم. فقط دورکاری.» Review the suggested title, city, work arrangement, seniority and must-have terms before applying them. The coach uses local rules. A goal is a preference, never evidence of past work.
-
-Before searching, review the detected sections, title, skills and relevant experience. Compare dates under work experience with those under education. You can revise extracted sections and recalculate, or edit the fields directly. [Try the bilingual fixtures](docs/bilingual.md) with Jalali and Gregorian ranges.
-
-The [rules matcher](web/matcher.js) runs in the browser. Try a résumé without a title by entering **Built dashboards** on one line and **SQL, Power BI** on the next. Review the labels, then choose **تحلیل و جست‌وجو با هوش مصنوعی** when available. [BGE-M3](docs/bilingual.md) checks those labels against supported job roles before search. The suggested role guides matching and the same action starts a similarity comparison with the indexed openings. Choose **ویرایش هدف شغلی** to change the goal or **بازگشت به جست‌وجوی عادی** to remove the suggestion.
-
-You can also search normally and opt into a semantic comparison from the results. Only approved vocabulary and search controls go to Karchin on either AI path. The file, original text, private notes and contact details stay out of these requests.
-
-The daily view selects up to three matching roles, using relevance, publication dates when known and your reading history. Seen IDs stay in the tab unless you choose to remember them on this device. A separate panel offers [curated public company news](web/daily.js). These dated references are leads for research. They are not counted as jobs. Calendar reminders require a manual import. There is no background digest delivery. The [editorial helper](scripts/review-signals.mjs) only contacts selected official RSS feeds when explicitly run in review mode. It never publishes a result. Run `node scripts/review-signals.mjs --self-test` for offline fixtures.
-
-## Import a résumé or LinkedIn work history
-
-Use the LinkedIn panel to enter your own profile URL. On the first visit, enter a role, paste work history or select a PDF, a personal LinkedIn ZIP, Positions.csv or Skills.csv. Review the extracted text, correct dates and roles, then choose whether to save a short summary on this device.
-
-On a return visit in the same browser profile, the same URL can restore the saved summary for matching. This reads the local copy. It does not fetch the latest profile or verify a LinkedIn identity. Anyone who knows the link and uses the same browser profile could restore it. Leave the option off on shared devices. [How matching by URL works](docs/profile.md).
-
-Use the paired-file input for Positions.csv and Skills.csv, or tidy pasted career text. Inspect and edit the proposed input before accepting it. The [optional profile gateway](docs/linkedin.md) is off by default. It requires a separately authorized provider, an approved service binding and explicit user consent. The published public build does not fetch someone's history when a URL is pasted.
-
+Use your own LinkedIn profile URL to open the profile and export it as a PDF, paste experience, or upload the ZIP export. Files and text can be combined. Direct retrieval requires a separately approved service. A URL alone is never evidence of work experience.
 For encrypted PDFs enter the document password locally. Review uncertain text before searching. The reader distinguishes a partly unreadable document from missing skill evidence.
 
 ## From the shortlist to a conversation
@@ -59,7 +36,7 @@ After sending outside Karchin, confirm the action to record follow-ups four and 
 
 - Keep application stages, follow-up dates and notes on this browser. A click on an employer link never marks a job as submitted.
 - Save searches and review fresh matches on the page. Reminders run when Karchin refreshes in an open tab. A calendar file can carry an individual follow-up. There is no background email service.
-- Review résumé lines, prepare a letter and rehearse interview answers locally. Review each statement before copying. Karchin does not submit applications.
+- Open the cloud review for a specific job to see suggested résumé edits.
 - Export or remove local records from the workspace. Anyone using the same browser profile could see local notes. Keep private details out of searches and protect exported files.
 
 ## AI assistants
@@ -91,26 +68,25 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 | --- | --- |
 | [Browser](web/index.html) | Reads pasted text and supported PDF, DOCX and TXT files. Filters roles and remembers saved job links locally. |
 | [Résumé reader](web/resume.js) | Reads PDF, DOCX, TXT and supported LinkedIn exports, handles Persian text order and flags unreliable extraction. |
-| [Bilingual parser](web/bilingual.js) | Recognizes Persian and English sections, title candidates and employment periods. |
-| [Profile review](web/intake.js) | Handles section corrections and optional semantic comparison. |
+| [Hosted AI](workers/cloud.js) | Validates consent, calls hosted models and checks returned references. |
 | [Role suggestions](workers/discovery.js) | Compares [reviewed evidence](web/evidence.js) with candidate roles while preserving explicit goals. |
 | [Semantic gateway](workers/semantic.js) | Indexes public job labels in D1, validates consented requests and compares the query with active indexed jobs. |
 | [Job coach](web/coach.js) | Extracts editable job preferences locally. |
 | [Daily view](web/daily.js) | Selects roles and distinguishes company announcements from openings. |
 | [Email handoff](web/outreach.js) | Gates composer actions, records user-confirmed outcomes and clears follow-ups. |
 | [Profile import](web/linkedin.js) | Presents local data for review and conditionally enables a licensed gateway. |
-| [Résumé review](web/review.js) | Links each requirement to evidence, mentions or gaps and produces a text checklist. |
+| [Résumé review](workers/cloud.js) | Returns a summary, excerpts and suggestions for the selected vacancy. |
 | [Application board](web/board.js) | Filters and updates tracked applications locally and offers undo. |
 | [Listing changes](web/changes.js) | Compares a small set of public vacancy fields and asks before updating the saved facts. |
 | [Workspace](web/workspace.js) | Builds editable job-specific introductions and follow-ups, records user-selected stages and offers local calendar reminders. |
-| [Matcher](web/matcher.js) | Normalizes Persian and English terms, compares skills and role evidence, and ranks relevant openings. |
+| [Feed helpers](web/matcher.js) | Only public vocabulary, filters and feed normalization ship. The legacy ranker remains for offline evaluation. |
 | [Public Worker](workers/public.js) | Serves the UI and `GET /api/jobs`, checks freshness and link destinations, removes duplicates and gates the admin UI. |
-| [MCP service](workers/mcp.js) | Exposes five read-only tools over Streamable HTTP and uses the same matcher as the browser. |
+| [MCP service](workers/mcp.js) | Offers five read-only tools. The match_jobs tool sends short non-personal profile terms to hosted AI. |
 | [Private Worker](workers/sync.js) | Checks permitted sources, extracts job cards and structured postings, interprets Persian dates and serves a private feed through a service binding. |
 | [Fact extraction](workers/facts.js) | Separates required, alternative and preferred skills. Reads experience, work mode and other fields when available. |
 | [D1 schemas](migrations/) | Separate job data, archival snapshots and owner authentication state. |
 
-The public Worker reads the feed through `FEED`. The web app uses local rules by default. When enabled, a scheduled task uses Workers AI for public job labels. Each profile comparison requires a separate user action. MCP matching processes the supplied profile on the server. The browser may contact Google Fonts. PDF.js loads from two same-origin asset routes. On a cold cache, the Worker reads the digest-checked library pair from D1. Fixed upstream URLs provide a fallback if that copy is missing. Library requests contain no résumé bytes. [Prepare offline PDF assets](docs/pdf.md). Text recognition for scans needs a compatible browser and a separate choice. Applying takes you to another site with its own privacy policy.
+The public Worker reads the feed through `FEED`. The selection step uses indexed BGE-M3 vectors and model-generated search terms across active postings. Up to 24 candidates go to a language model for a shortlist of up to ten. If the vector index is unavailable, the model's search terms can still retrieve candidates. Only the model can return personalized matches.
 
 [Marketplace coverage and partner access](docs/markets.md) describes the source adapters, approval requirements and scheduled checks.
 
@@ -133,7 +109,7 @@ These services require separate setup. No credentials are included.
 
 `npm run build` assembles two ES modules in `dist/`. This source snapshot separates the deployed HTML templates, matching logic and fact extractor for review. Production data, source inventories, login material and deployment IDs are excluded. Source allowlists start empty, host-specific request limits are tightened, and a positive crawl delay stops that source. Some parsers still recognize specific public page formats. The supplemental detail adapter is an independent public implementation of the same ingestion strategy. Private probes, source-specific rules and configuration stay outside the repository. See [opt-in public indexes](docs/sources.md). Employer detail checks use a role and URL fingerprint. Closed or mismatched evidence cannot confirm a role. The public build omits production-specific employer mappings, check priorities and source configuration. The optional `reviewLayouts` map starts empty.
 
-For an optional AI deployment, read the [limits and bindings](docs/bilingual.md) before enabling the gateway. The example metadata keeps it off by default.
+For hosted inference configure the [Workers AI bindings](docs/bilingual.md), including the required `KC_AI_LIMIT` rate limiter. Configure `GROQ_API_KEY`, `GEMINI_API_KEY` and `OPENROUTER_API_KEY` as Worker secrets. Use free accounts without billing, and remove or disable these bindings before changing plans. Application code cannot attest account plans. OpenRouter is limited to `openrouter/free` with a zero price ceiling.
 
 1. Create three empty D1 databases. Run the respective `0001_initial.sql` from [db](migrations/db/), [archive](migrations/archive/) and [owner_db](migrations/owner_db/) once on each matching database. Apply [the additional feed indexes](migrations/db/0002_feed_indexes.sql) to the jobs database. Optional semantic indexing uses a fourth, dedicated D1 database, as described in [the search configuration](docs/bilingual.md). Generate and import the [PDF.js asset seed](docs/pdf.md) into the owner database before serving PDFs.
 2. Copy the two [metadata templates](deployment/) to ignored `*.local.json` files and fill the placeholders. They describe the `metadata` part of a [Workers API upload](https://developers.cloudflare.com/api/resources/workers/subresources/scripts/methods/update/). Pair each with the named file from `dist/` as `application/javascript+module`.
@@ -141,7 +117,7 @@ For an optional AI deployment, read the [limits and bindings](docs/bilingual.md)
 4. For optional owner access, set `KC_SESSION_KEY` as a high-entropy Worker secret and preserve it on subsequent deployments. On a fresh owner database, generate a random one-time code privately, store its lowercase SHA-256 hex digest in `kc_owner_auth.setup_hash` with `id = 1` and a short-lived Unix timestamp in seconds in `expires_at`. Complete setup over HTTPS at `/admin`. Keep the code and digest outside source control.
 5. Only enable sources you have permission to use. For a compatible structured job index, add its numeric ID and exact HTTPS URL to `approved` in a private copy of the sync Worker. Add the matching `registry` row with a unique source slug, name, URL, `method = 'structured'`, `status = 'pending'` and a due UTC ISO `nextCheck`. Choose an unused generic ID (for example 100) because some IDs select specialized parsers. Review the site's terms, robots rules and limits. Rebuild and redeploy, then add the private [Cron Trigger](https://developers.cloudflare.com/workers/configuration/cron-triggers/) `* * * * *`. Each tick processes due work. A fresh install has an empty feed until a listing passes validation.
 
-## Ranking diagnostics
+## Historical ranking diagnostics (offline only)
 
 Run `node scripts/check-ranking.mjs` to print counts for fabricated examples. Every expected role, vacancy and supported skill is visible in the [script](scripts/check-ranking.mjs). An unavailable target vacancy counts as a missed skill-set check. The three groups were introduced sequentially, then used for debugging.
 

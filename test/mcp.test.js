@@ -1,7 +1,7 @@
+import { cloudFixture } from '../scripts/cloud-fixture.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import site from '../dist/worker.js'
-import { jobs as browserJobs, rank as browserRank, absorb as readJobs } from '../web/matcher.js'
 import { sampleFeed } from '../scripts/fixtures.js'
 
 const endpoint = 'https://example.org/mcp'
@@ -12,7 +12,7 @@ const modern = '2026-07-28'
 function fixture() {
   const calls = []
   let adminReads = 0
-  const env = {
+  const env = { ...cloudFixture(),
     get OWNER_DB() { adminReads++; throw new Error('MCP attempted to access owner data') },
     FEED: {
       fetch(url, options) {
@@ -144,7 +144,7 @@ test('job details preserve disclosed units and distinguish unknown pay periods',
   role.requirements.employmentType = 'full-time'
   role.requiredSkills = ['Excel']
   role.skillEvidence = [{ skill: 'Excel', kind: 'required', source: 'posting' }]
-  const env = { FEED: { fetch: async () => Response.json(feed) } }
+  const env = { ...cloudFixture(), FEED: { fetch: async () => Response.json(feed) } }
   const page = await call(env, 'search_jobs', { query: role.title })
   const { job } = await call(env, 'get_job', { id: page.jobs[0].id })
   assert.deepEqual(job.compensation, role.compensation)
@@ -157,7 +157,7 @@ test('a remote-only search excludes unknown and hybrid work modes', async () => 
   const feed = sampleFeed()
   feed.jobs[1].workMode = null
   feed.jobs[1].remote = null
-  const env = { FEED: { fetch: async () => Response.json(feed) } }
+  const env = { ...cloudFixture(), FEED: { fetch: async () => Response.json(feed) } }
   const page = await call(env, 'search_jobs', { remoteOnly: true })
   assert.equal(page.jobs.length, 1)
   assert.equal(page.jobs[0].workMode, 'remote')
@@ -184,18 +184,12 @@ test('untrusted listing instructions remain data and cannot access admin state',
   assert.ok(f.calls.every(c => c.url === 'https://internal/jobs' && c.options.method === 'GET'))
 })
 
-test('match_jobs returns the same ranked list as the browser for the same profile', async () => {
-  const f = fixture()
-  const profile = { role: 'Data Analyst', skills: ['SQL', 'Power BI'], years: 3 }
-  const publicResponse = await site.fetch(new Request('https://example.org/api/jobs'), f.env)
-  browserJobs.splice(0, browserJobs.length, ...readJobs(await publicResponse.json()))
-  const ranked = browserRank('Role Data Analyst, SQL, Power BI', profile.role, {
-    skills: profile.skills, years: profile.years
-  })
-  const remote = await call(f.env, 'match_jobs', profile)
-  assert.ok(ranked.length > 0)
-  assert.deepEqual(remote.jobs.map(j => j.url), ranked.slice(0, 5).map(r => r.j.url))
-  browserJobs.length = 0
+test('match_jobs fails closed without a hosted model', async () => {
+  const {env}=fixture()
+  delete env.AI
+  const {data}=await rpc(env,'tools/call',{name:'match_jobs',arguments:{role:'Data Analyst',skills:['SQL']}})
+  assert.equal(data.result.isError,true)
+  assert.equal(data.result.structuredContent,undefined)
 })
 
 test('profile references have no upload route and stay outside feed requests', async () => {
@@ -234,7 +228,7 @@ test('cold 6000-row MCP matching keeps bilingual tail evidence and the full resu
       description: 'همکاری با تیم ' + (i + 1) }
   })
   let reads = 0
-  const env = { FEED: { fetch() { reads++; return Response.json(feed) } } }
+  const env = { ...cloudFixture(), FEED: { fetch() { reads++; return Response.json(feed) } } }
   const start = performance.now()
   const remote = await call(env, 'match_jobs', { role:'Data Analyst', skills:['SQL'], limit:2 })
   console.log('Cold MCP bilingual corpus', JSON.stringify({

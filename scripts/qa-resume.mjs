@@ -84,7 +84,7 @@ function fixture() {
     ['Senior Data Engineer', 'تهران'], ['حسابدار', 'تهران'],
     ['Android Developer', 'تهران'], ['Kotlin Android Engineer', 'اصفهان']
   ].map(([title, city], index) => ({
-    lastSeen, title, city, company: 'شرکت نمونه ' + index, url: 'https://jobs.example.org/qa/' + index
+    id:'fixture-'+index,lastSeen, title, city, company: 'شرکت نمونه ' + index, url: 'https://jobs.example.org/qa/' + index
   })) }
 }
 
@@ -97,6 +97,14 @@ export async function checkResume(browser, origin) {
   try {
     await context.route('**/*', route => {
       const req = route.request(), url = new URL(req.url())
+      if(url.href===origin+'/api/cloud'&&req.method()==='POST'){
+        const {text,consent}=req.postDataJSON()
+        assert.equal(consent,'cloud-v1')
+        const profile={role:text.includes('مهندس داده')?'مهندس داده':'QA',skills:[],city:text.includes('تهران')?'تهران':'',summary:'QA',tips:[],evidence:[]}
+        const matches=feed.jobs.filter((j,i)=>i<3?text.includes('مهندس داده'):i===3?text.includes('حسابدار'):text.includes('Kotlin')).map(j=>({
+          id:j.id,score:85,why:'QA',role:{direct:true},hit:[],reqHit:/\bSQL\b/i.test(text)?j.requiredSkills||[]:[],reqGap:/\bSQL\b/i.test(text)?[]:j.requiredSkills||[],prefHit:[],prefGap:[]}))
+        return route.fulfill({json:{matches,profile}})
+      }
       const inspected = req.url() + ' ' + (req.postData() || '') + ' ' + JSON.stringify(req.headers())
       if (/QA6719|LocalFixture6719|IgnoredPrivateValue/i.test(inspected)) {
         blocked.push('Private fixture marker leaked')
@@ -186,8 +194,8 @@ export async function checkResume(browser, origin) {
       await click('go')
       await el('heading').waitFor()
       const titles = await el('list').locator('article h3').allTextContents()
-      const role = await el('prole').evaluate(node => node.value)
-      const city = await el('pcity').evaluate(node => node.value)
+      const role=await el('summary').innerText()
+      const city=(await el('inferred-city-txt').innerText()).includes('تهران')?'تهران':''
       console.log('Resume fixture', label, { role, city, titles })
       assert.ok(titles.length, 'No matches for ' + label)
       await click('edit')
@@ -309,9 +317,8 @@ export async function checkResume(browser, origin) {
     assert.equal(await el('openprofile').getAttribute('target'), '_blank')
     assert.match(await el('li-fallback-msg').innerText(), /لینکدین|PDF/)
     assert.ok(await el('li-upload-pdf').isVisible())
-    await click('go')
-    assert.ok(await el('results').isHidden(), 'Unimported LinkedIn URL alone must not navigate to empty results')
-    assert.ok((await el('error').innerText()).trim().length > 0)
+    assert.ok(await el('go').isHidden())
+    assert.ok(await el('results').isHidden())
 
     // Regional subdomain without scheme -> canonical URL in #kc-openprofile + zero /api/linkedin-public calls
     await el('li-url').fill('ir.linkedin.com/in/karchin-qa-android?trk=public#test')
