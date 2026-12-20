@@ -2690,7 +2690,7 @@ async function searchFromForm(){
   }
   lastPrimaryRoleKey=profile.role;
   query=finalText;baseProfile=profile;openKeys.clear();max=5;selection=[];
-  cloudRows=new Map(matches.map(row=>[row.id,row]));
+  cloudRows=new Map(matches.map((row,position)=>[row.id,{...row,position}]));
   inferredCity=prefs.explicitCity?'':normCity(profile.city||'');
   prefs.remote=Boolean(profile.remoteOnly||prefs.explicitRemote);
   if(!jobs.length&&net==='loading'){waitingForFeed={epoch};openFeedWaitStage(profile.skills);return}
@@ -2929,7 +2929,7 @@ function rerank(){
  const compare=(a,b)=>{
   if(sortMode==='newest')return (Date.parse(b.j.postedAt||b.j.checkedAt||0)-Date.parse(a.j.postedAt||a.j.checkedAt||0))||(b.score-a.score);
   if(sortMode==='salary')return ((monthlyCeiling(b.j)??-1)-(monthlyCeiling(a.j)??-1))||(b.score-a.score);
-  return b.pref-a.pref||b.score-a.score;
+  return b.pref-a.pref||b.score-a.score||(a.position??0)-(b.position??0);
  };
  const pool=search.filter(x=>fresh(x.j)&&!dismissed.has(x.j.saveKey)&&preference(x)).sort(compare);
  const empCount=pool.filter(x=>!isFreelanceJob(x.j)).length;

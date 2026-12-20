@@ -13,7 +13,7 @@ export function cloudFixture() {
       }
       const matches=jobs.filter(j=>candidate.role==="کارشناس فروش تلفنی"?true:candidate.role==="حسابدار"?j.title.includes("حسابدار"):/ASP.NET|Data Analyst|تحلیلگر داده/i.test(candidate.role)?/ASP.NET|Data Analyst|تحلیلگر داده/i.test(j.title):
         [...(j.skills||[]),...(j.required||[])].includes(candidate.role)||candidate.role==='Kotlin'&&/اندروید/.test(j.title))
-      return {response:{matches:matches.slice(0,10).map(({i})=>({i,score:83,direct:true,why:'شاهد ساختگی',hit:candidate.skills}))}}
+      return {response:{matches:matches.slice(0,10).map(({i,title})=>({i,title,score:83,direct:true,why:'شاهد ساختگی',hit:candidate.skills}))}}
     }}
   }
 }

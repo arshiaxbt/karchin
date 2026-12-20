@@ -121,7 +121,8 @@ async function cloudCandidates(env,records,p,signal){
   return [...candidates]
 }
 
-const matchingTask = `Select up to 10 relevant vacancies, strongest first. Use only supplied evidence. No speculation about experience. Return {"matches":[{"i":0,"score":86,"direct":true,"why":"one short specific Persian reason","hit":["exact skill from candidate also supported by job"]}]}. Use zero-based job i only. Include all overlapping candidate skills in hit, copying their spelling from the candidate. Score from 1 to 100. Do not select unrelated vacancies. Empty array if none.`
+const matchingTask = `Select at most 10 relevant vacancies, strongest first. Prefer exact occupation and demonstrated required skills. Exclude unrelated roles even if tools overlap. Reserve scores above 80 for strong role fit with evidence for most requirements. Never infer leadership, seniority or experience. Return {"matches":[{"i":0,"title":"copy the exact vacancy title when supplied","score":86,"direct":true,"why":"one short specific Persian reason","hit":["exact skill from candidate also supported by this job"]}]}.
+Copy each zero-based i and its own title together. For dictionary-only input without titles, omit title. Include all overlapping candidate skills in hit, copying their spelling from the candidate. Cite only facts from that job and candidate in why. Score from 1 to 100. Empty array if none.`
 async function cloudMatches(env,records,p,signal){
   const jobs=await cloudCandidates(env,records,p,signal)
   if(!jobs.length)return {provider:null,result:[]}
@@ -138,6 +139,9 @@ async function cloudMatches(env,records,p,signal){
     for(const m of v.matches.slice(0,10)){
       if(!Number.isInteger(m?.i)||!jobs[m.i]||seen.has(m.i)||!Number.isFinite(m.score)||m.score<1||m.score>100||!cloudText(m.why))return
       if(provider==='gemini'&&!safeJobs.some(x=>x.i===m.i))return
+      // A valid index can still point at a different vacancy after a model mixes up rows.
+      const key=s=>cloudText(s,500).toLowerCase().replace(/[\s‌]+/g,' ')
+      if(provider!=='gemini'&&key(m.title)!==key(jobs[m.i].title))continue
       seen.add(m.i)
       const j=jobs[m.i],publicText=[j.title,j.description,...(j.skills||[]),...(j.requiredSkills||[]),...(j.preferredSkills||[])].join(' ')
       const skillKey=s=>s.toLowerCase().replace(/\s+/g,' ')
@@ -148,6 +152,7 @@ async function cloudMatches(env,records,p,signal){
       rows.push({id:j.id,score:Math.round(m.score),why:cloudText(m.why,360),role:{direct:m.direct===true,label:p.role},hit,
         reqHit:required.filter(found),reqGap:required.filter(s=>!found(s)),prefHit:preferred.filter(found),prefGap:preferred.filter(s=>!found(s))})
     }
+    if(v.matches.length&&!rows.length)return
     return rows.sort((a,b)=>b.score-a.score)
   },signal,anonymous)
 }

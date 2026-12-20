@@ -104,3 +104,13 @@ test('mixed-case provider citations preserve the candidate spelling and reject u
   assert.equal(r.status,200)
   assert.deepEqual((await r.json()).matches[0].hit,['SQL'])
 })
+
+test('a valid index with another vacancy title cannot produce a recommendation',async()=>{
+  const env=cloudFixture(),run=env.AI.run
+  env.AI.run=async(...args)=>{
+    const value=await run(...args)
+    if(value.response.matches)value.response.matches[0].title='Other vacancy'
+    return value
+  }
+  assert.equal((await submit(env)).status,503)
+})
