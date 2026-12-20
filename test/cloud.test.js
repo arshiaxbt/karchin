@@ -164,3 +164,38 @@ test('no supported job after both attempts stays empty, with remote-only eligibi
   for(const jobs of batches)assert.deepEqual(jobs.map(j=>j.title),['کارشناس فروش تلفنی','DevOps Engineer'])
   assert.deepEqual(data.matches,[])
 })
+
+test('temporary feed failure retries only the feed, persistent failure never becomes an empty match',async()=>{
+  for(const recover of [true,false]){
+    let reads=0,reviews=0
+    const env=cloudFixture(),run=env.AI.run
+    env.FEED={fetch:async()=>++reads===2&&recover?Response.json(sampleFeed()):new Response(null,{status:503})}
+    env.AI.run=async(...args)=>{
+      if(JSON.parse(args[1].messages[1].content).cv)reviews++
+      return run(...args)
+    }
+    const r=await submit(env)
+    assert.equal(reads,2)
+    assert.equal(reviews,1)
+    assert.equal(r.status,recover?200:503)
+    if(recover)assert.equal((await r.json()).matches.length,1)
+    else assert.deepEqual(await r.json(),{error:'feed'})
+  }
+})
+
+test('verified Persian skill citations can match the English spelling on a posting',async()=>{
+  const env=cloudFixture(),feed=sampleFeed()
+  feed.jobs[0].requiredSkills=['Excel']
+  feed.jobs[0].evidenceVersion=3
+  env.FEED={fetch:async()=>Response.json(feed)}
+  env.AI.run=async(_,input)=>{
+    const {cv,jobs}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{role:'حسابدار',summary:'حسابداری',skills:['اکسل'],tips:['گزارش']}}
+    return {response:{matches:[{i:0,title:jobs[0].title,score:85,why:'اکسل',hit:['Excel']}]}}
+  }
+  const r=await submit(env,{text:'حسابدار با مهارت اکسل'})
+  const result=await r.json()
+  assert.deepEqual(result.matches[0].hit,['اکسل'])
+  assert.deepEqual(result.matches[0].reqHit,['Excel'])
+  assert.deepEqual(result.matches[0].reqGap,[])
+})

@@ -177,9 +177,12 @@ async function judgeVacancies(env,jobs,p,signal,task){
       if(provider!=='gemini'&&key(m.title)!==key(jobs[m.i].title))continue
       seen.add(m.i)
       const j=jobs[m.i],publicText=[j.title,j.description,...(j.skills||[]),...(j.requiredSkills||[]),...(j.preferredSkills||[])].join(' ')
-      const skillKey=s=>s.toLowerCase().replace(/\s+/g,' ')
+      // Verify only skills explicitly cited by the model. A literal in the CV
+      // may have a different spelling in the job's structured tags (اکسل / Excel).
+      const skillKey=s=>semanticDictionary.skillLabel(s)||s.toLowerCase().replace(/\s+/g,' ')
       const cited=new Set(cloudList(m.hit).map(skillKey))
-      const hit=p.skills.filter(s=>cited.has(skillKey(s))&&cloudCitation(publicText,s))
+      const tags=new Set([...(j.skills||[]),...(j.requiredSkills||[]),...(j.preferredSkills||[])].map(skillKey))
+      const hit=p.skills.filter(s=>cited.has(skillKey(s))&&(tags.has(skillKey(s))||cloudCitation(publicText,s)))
       const found=s=>hit.some(x=>skillKey(x)===skillKey(s))
       const required=j.requiredSkills||[],preferred=j.preferredSkills||[]
       rows.push({id:j.id,score:Math.round(m.score),why:cloudText(m.why,360),role:{direct:m.direct===true,label:p.role},hit,
@@ -210,16 +213,26 @@ async function handleCloud(req,env){
   }catch{return reply(400,{error:'body'})}
   if(input?.consent!=='cloud-v1'||!['review','match'].includes(input.mode)||!cloudText(input.text))return reply(400,{error:'input'})
   if(input.text.length>32000||input.target!=null&&(typeof input.target!=='string'||input.target.length>5000))return reply(413,{error:'size'})
+  let phase='limit'
   try{
     const limit=await env.KC_AI_LIMIT?.limit({key:req.headers.get('cf-connecting-ip')||'anonymous'})
     if(!limit)return reply(503,{error:'unavailable'})
     if(!limit.success)return reply(429,{error:'limit'})
+    phase='profile'
     const review=await cloudProfile(env,input.text,input.target,req.signal)
     if(review.result.invalid)return reply(422,{error:'cv'})
     const profile=review.result
     if(input.mode==='review')return reply(200,{profile,analysis:review.provider})
-    const records=await loadPublicJobs(env)
+    // Only retry the public feed. Do not send the CV a second time.
+    phase='feed'
+    let records=[]
+    for(let attempt=0;attempt<2&&!req.signal.aborted;attempt++){
+      try{records=await loadPublicJobs(env)}catch{}
+      if(records.length)break
+      if(!attempt&&!req.signal.aborted)await new Promise(resolve=>setTimeout(resolve,300))
+    }
     if(!records.length)return reply(503,{error:'feed'})
+    phase='matching'
     const eligible=records.filter(j=>!profile.remoteOnly||j.workMode==='remote'||(!j.workMode&&j.remote===true))
     const match=await cloudMatches(env,eligible,profile,req.signal)
     // The browser may have an older cached feed. Ship the same public
@@ -229,7 +242,7 @@ async function handleCloud(req,env){
     return reply(200,{profile,matches:match.result,listings,analysis:review.provider,matching:match.provider,coverage:eligible.length})
   }catch(e){
     // Diagnostic categories only. No upstream body, error message or input.
-    return reply(503,{error:'unavailable'},{'Server-Timing':e.attempts?.join(', ')||'gateway'})
+    return reply(503,{error:'unavailable'},{'Server-Timing':e.attempts?.join(', ')||phase})
   }
 }
 

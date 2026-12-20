@@ -152,7 +152,7 @@ production worker|کارگر تولید`
     const approved=roles.get(label.toLowerCase())
     return approved ? translations.get(approved) ?? approved : null
   }
-  return {query, posting, publicTerms, discoveryRole, knownSkill:label=>skills.has(label)}
+  return {query, posting, publicTerms, discoveryRole, skillLabel:value=>canonicalSkillIndex.get(clean(value)), knownSkill:label=>skills.has(label)}
 })()
 
 function semanticScores(ids, data) {
