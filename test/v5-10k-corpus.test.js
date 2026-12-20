@@ -233,11 +233,11 @@ test('V5 10k Corpus Test 2: multi-page D1 packed embeddings (> 600 unique terms)
         assert.ok(!input.text.join('').includes('CV_PRIVATE_MARKER'))
         return {data:input.text.map(t=>t.startsWith('اندروید')?[1,...Array(1023).fill(0)]:[0,0,1,...Array(1021).fill(0)])}
       }
-      const {cv}=JSON.parse(input.messages[1].content)
+      const {cv,receipt}=JSON.parse(input.messages[1].content)
       return {response:cv?{occupations:[
         {fa:'حسابداری',en:'Accounting',quote:'حسابداری'},
         {fa:'اندروید',en:'Android',quote:'اندروید'}
-      ],summary:'تست',skills:[],tips:['ویرایش']}:{matches:[]}}
+      ],summary:'تست',skills:[],tips:['ویرایش']}:{matches:[],receipt}}
     }
     const result=await worker.fetch(new Request('https://karchin.example/api/cloud',{
       method:'POST',headers:{Origin:'https://karchin.example','Content-Type':'application/json'},
@@ -246,7 +246,8 @@ test('V5 10k Corpus Test 2: multi-page D1 packed embeddings (> 600 unique terms)
     assert.equal(result.status,200)
     const data=await result.json()
     assert.equal(embeddingCalls,1)
-    assert.equal(data.reviewed,60)
+    assert.equal(data.reviewed,10000)
+    assert.deepEqual(new Set(data.reviewedIds),new Set(publicJobs.map(j=>j.id)))
     assert.equal(data.matches.length,0)
     assert.equal(data.compared,10000)
     assert.equal(data.semantic.order.length,10000)

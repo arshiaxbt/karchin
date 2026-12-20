@@ -89,7 +89,7 @@ Open [127.0.0.1:8787](http://127.0.0.1:8787). The preview serves five [synthetic
 
 The résumé endpoint compares the profile and each evidenced profession with public title and skill embeddings from Workers AI (BGE-M3). The Worker returns every scored active ID, ordered by its strongest similarity. Select **به‌ترتیب شباهت** to explore the ranking, filter by the closest discipline or jump to a page. Similarity indicates a related topic. It does not show whether an applicant meets the requirements.
 
-**پیشنهادهای AI** uses a second pass for detailed reasons. Up to three groups of 20 listings are selected from the ranking and multilingual searches. Each group can return up to ten recommendations. The two counts on the page report actual semantic coverage and completed detailed reviews. Partial results remain available if a provider or the index is unavailable. See [free-plan setup and coverage](docs/bilingual.md).
+**پیشنهادهای AI** sends all eligible postings to hosted language models in batches. The browser shows completed reviews and suggestions as they arrive. Stop to see current results or resume unfinished jobs in the same tab. If a listing lacks a description the review uses the fields supplied by the feed. A successful response for a batch does not guarantee every suitable job will be recommended. See [free-plan setup and coverage](docs/bilingual.md).
 
 [Marketplace coverage and partner access](docs/markets.md) describes the source adapters, approval requirements and scheduled checks.
 

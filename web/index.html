@@ -1446,6 +1446,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
      <!-- Conditional PDF Password Unlock, Optional OCR & Actionable Error Fallback -->
      <div class="kc-progress-row">
       <div id="kc-progress" role="status" aria-live="polite"></div>
+      <button type="button" id="kc-show-progress" class="kc-src-btn" hidden>توقف و دیدن نتایج فعلی</button>
       <button type="button" id="kc-cancel-read" class="kc-src-btn" hidden>لغو خواندن فایل</button>
      </div>
      <div id="kc-locked" class="field" hidden>
@@ -2361,6 +2362,7 @@ function clearReviewDrafts(drop=true){
  $('altbody').replaceChildren();openKeys.clear();selection=[];
 }
 function invalidateSource(){
+ scanCheckpoint=null;$('show-progress').hidden=true;
  ++searchEpoch;
  cancelMatchStage();
  cloudRequest?.abort();cloudRequest=null;cloudRows.clear();similarityRows.clear();bySimilarity=false;$('topic').replaceChildren();
@@ -2473,26 +2475,69 @@ $('drop').ondrop=e=>{e.preventDefault();$('drop').classList.remove('over');if(e.
 $('file').onchange=()=>{if($('file').files.length)fileStart($('file').files[0])};
 on('ocr',()=>retryFile(true));
 on('file-pill-rm',()=>{fileStart(null);if(activeTab==='file')$('drop').focus({preventScroll:true})});
-async function askCloud(text,mode,signal,target){
+// The stream contains only completed batches. Keep the checkpoint in memory
+// for this input and tab. A retry reconciles it with the live public IDs.
+let scanCheckpoint=null;
+async function readScan(response,signal,prior){
+ const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
+ const result={matches:[],listings:[]},doneIds=new Set();
+ let buffer='',complete=false;
+ function receive(event){
+  if(event.meta){Object.assign(result,event.meta);return}
+  if(event.start){
+   Object.assign(result,event.start);
+   if(prior){
+    for(const id of event.retained)doneIds.add(id);
+    result.matches=prior.matches.filter(m=>doneIds.has(m.id));
+    result.listings=prior.listings.filter(j=>doneIds.has(j.id));
+   }
+  }else if(event.ids){
+   for(const id of event.ids)doneIds.add(id);
+   result.matches.push(...event.matches);result.listings.push(...event.listings);
+  }else if(event.end){complete=true;return}
+  $('show-progress').hidden=false;
+  msg('progress','بررسی با AI · '+fa(doneIds.size)+' از '+fa(result.coverage)+' آگهی · '+fa(result.matches.length)+' پیشنهاد');
+  setPipelineProgress(.65+.35*doneIds.size/result.coverage);
+ }
+ try{
+  for(;;){
+   const part=await reader.read();
+   if(part.done)break;
+   buffer+=part.value;
+   const lines=buffer.split('\n');buffer=lines.pop();
+   for(const line of lines)if(line)receive(JSON.parse(line));
+  }
+ }catch(e){
+  if(!result.semantic||signal.aborted&&signal.reason!=='show-progress')throw e;
+ }finally{reader.releaseLock()}
+ if(!result.semantic)throw Error('ارتباط قطع شد. دوباره تلاش کن.');
+ result.reviewedIds=[...doneIds];result.reviewed=doneIds.size;
+ result.partial=!complete||result.reviewed<result.coverage;
+ result.matches.sort((a,b)=>b.score-a.score);
+ return result;
+}
+on('show-progress',()=>cloudRequest?.abort('show-progress'));
+async function askCloud(text,mode,signal,target,prior){
  const slow='سرویس‌های رایگان فعلاً پاسخ نمی‌دهند. کمی بعد دوباره تلاش کن.';
  if(!text.trim())throw Error('متن رزومه را وارد کن.');
  if(text.length>32000)throw Error('متن رزومه را به ۳۲ هزار نویسه یا کمتر برسان.');
  let response;
  try{
   response=await fetch('/api/cloud',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal,
-   headers:{'Content-Type':'application/json'},body:JSON.stringify({text,mode,target,consent:'cloud-v1'})});
+   headers:{'Content-Type':'application/json',Accept:mode==='match'?'application/x-ndjson':'application/json'},body:JSON.stringify({text,mode,target,resumeIds:prior?.reviewedIds,consent:'cloud-v1'})});
  }catch{throw Error('ارتباط قطع شد. دوباره تلاش کن.')}
  if(response.status===503){
   const failure=await response.json().catch(()=>null);
   if(failure?.error==='feed')throw Error('اتصال به آگهی‌ها قطع شد. بدون بارگذاری دوباره، جست‌وجو را تکرار کن.');
  }
  if(!response.ok)throw Error(({429:'تعداد درخواست‌ها زیاد است. یک دقیقه دیگر تلاش کن.',413:'متن طولانی است. بخش‌های اصلی را وارد کن.',422:'عنوان شغلی یا بخشی از سابقهٔ کار را بنویس.'})[response.status]||slow);
- const result=await response.json();
+ const result=response.headers.get('content-type')?.includes('application/x-ndjson')?
+  await readScan(response,signal,prior):await response.json();
  if(!result.profile?.summary||mode==='match'&&!Array.isArray(result.matches))throw Error(slow);
  return result;
 }
-on('go',searchFromForm);
-async function searchFromForm(){
+on('go',()=>searchFromForm());
+async function searchFromForm(resume=false){
  if(reader||cloudRequest)return;
  setIntakeError('',false);
  const text=userInput();
@@ -2510,8 +2555,11 @@ async function searchFromForm(){
  $('go').disabled=true;msg('caption','در حال تطبیق…');setPipelineProgress(.65);
  msg('progress','');
  try{
-  const {profile,matches,listings,partial,reviewed,reviewedIds,semantic,coverage,compared}=await askCloud(finalText,'match',ctrl.signal);
+  const previous=resume&&query===finalText?scanCheckpoint:null;
+  const result=await askCloud(finalText,'match',ctrl.signal,undefined,previous);
+  const {profile,matches,listings,partial,reviewed,reviewedIds,semantic,coverage,compared}=result;
   if(epoch!==searchEpoch||showing!=='start')return;
+  scanCheckpoint=partial&&reviewedIds?{matches,listings,reviewedIds}:null;
   clearReviewDrafts();restoredOrder=null;companyFilter='';selectedJobKey='';
   if(prefs.fromQuickCity&&lastPrimaryRoleKey&&lastPrimaryRoleKey!==profile.role){
    delete prefs.city;prefs.explicitCity=prefs.fromQuickCity=includeRemoteOrUnknown=false;
@@ -2546,7 +2594,7 @@ async function searchFromForm(){
  }catch(e){
   if(epoch===searchEpoch){setIntakeError(e.message,false);setPipelineProgress(.5)}
  }finally{
-  if(cloudRequest===ctrl){cloudRequest=null;$('go').disabled=false;msg('caption','تحلیل با AI');msg('progress','')}
+  if(cloudRequest===ctrl){$('show-progress').hidden=true;cloudRequest=null;$('go').disabled=false;msg('caption','تحلیل با AI');msg('progress','')}
  }
 }
 
@@ -3453,7 +3501,10 @@ function paint(){
   $('picks').setAttribute('aria-pressed',String(!bySimilarity));
  }
  $('partial').hidden=!query||(!partial&&!incomplete);
- if(!$('partial').hidden)msg('partial-label',incomplete?fa(coverage-compared)+' آگهی هنوز مقایسه نشده است.':'بررسی دقیق بعد از '+fa(reviewed)+' آگهی متوقف شد.');
+ if(!$('partial').hidden){
+  msg('partial-label',!Number.isInteger(coverage)?fa(reviewed)+' بررسی دقیق انجام شد.':partial?fa(coverage-reviewed)+' آگهی برای بررسی دقیق باقی مانده است.':fa(coverage-compared)+' آگهی هنوز مقایسه نشده است.');
+  msg('recheck',scanCheckpoint?'ادامهٔ بررسی':'تحلیل دوباره');
+ }
  const showInferred=!prefs.explicitCity&&!prefs.city&&Boolean(inferredCity);
  $('inferred-city').hidden=!showInferred;
  if(showInferred){
@@ -3714,7 +3765,7 @@ function showPrimary(){
  $('heading').focus({preventScroll:true});
 }
 function home(){++searchEpoch;cancelMatchStage();setPipelineProgress(userInput()?0.5:0);place('start');window.scrollTo(0,0);$('home').focus()}
-on('home',home);on('recheck',()=>{home();searchFromForm()});
+on('home',home);on('recheck',()=>{home();searchFromForm(true)});
 let previous='start';
 function remember(){if(showing==='results'||showing==='start'){previous=showing;prevScroll=scrollY;prevFocus=document.activeElement}}
 function back(){

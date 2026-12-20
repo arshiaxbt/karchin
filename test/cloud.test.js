@@ -120,33 +120,33 @@ test('a valid index with another vacancy title cannot produce a recommendation',
   assert.equal((await submit(env)).status,503)
 })
 
-test('a late title survives generic mentions and an empty search gets a second opinion without re-reading the CV',async()=>{
-  const feed=sampleFeed(),example=feed.jobs[1]
-  feed.jobs=Array.from({length:65},(_,i)=>({...example,title:'پشتیبانی محصول '+i,description:'فروش تلفنی CRM',url:example.url+'-'+i}))
-  feed.jobs.push({...example,title:'کارشناس فروش تلفنی'})
-  const env=cloudFixture(),batches=[]
-  let reviews=0
+function largeFeed(count,review){
+  const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
+  feed.jobs=Array.from({length:count},(_,i)=>({...base,company:'Company '+i,title:'Role '+i,url:base.url+'-'+i}))
   env.FEED={fetch:async()=>Response.json(feed)}
   env.AI.run=async(_,input)=>{
-    const {cv,jobs}=JSON.parse(input.messages[1].content)
-    if(cv){
-      reviews++
-      return {response:{role:'کارشناس فروش تلفنی',terms:['فروش تلفنی','پشتیبانی محصول'],summary:'فروش',skills:['CRM'],tips:['شرح پروژه']}}
-    }
-    batches.push(jobs)
-    if(batches.length<=3)return {response:{matches:[]}}
-    const j=jobs.find(j=>j.title==='کارشناس فروش تلفنی')
-    return {response:{matches:[{i:j.i,title:j.title,score:71,why:'فروش تلفنی',hit:['CRM']}]}}
+    const {cv,jobs,receipt}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{role:'CRM',skills:['CRM'],summary:'خلاصه',tips:['ویرایش']}}
+    return {response:{receipt,...await review(jobs)}}
   }
-  const r=await submit(env,{text:'کارشناس فروش تلفنی با CRM'})
-  const data=await r.json()
-  assert.equal(r.status,200)
-  assert.equal(reviews,1)
-  assert.equal(batches.length,4)
-  assert.equal(batches[0][0].title,'کارشناس فروش تلفنی')
-  assert.ok(batches[1].some(j=>!batches[0].some(prev=>prev.title===j.title)))
-  assert.equal(data.matches.length,1)
-  assert.equal(data.matches[0].score,71)
+  return {env,feed}
+}
+
+test('entire feed reaches the model, including weak and repeated titles, without a return quota',async()=>{
+  const seen=new Set()
+  const {env,feed}=largeFeed(9630,jobs=>{
+    for(const j of jobs)seen.add(j[2])
+    return {matches:jobs.filter(j=>j[1]==='Repeated'||j[1]==='Role 9629')
+      .map(j=>[j[0],81,1])}
+  })
+  for(const j of feed.jobs.slice(0,1000))j.title='Repeated'
+  const result=await (await submit(env,{text:'CRM'})).json()
+  assert.equal(result.coverage,9630)
+  assert.equal(seen.size,9630)
+  assert.equal(new Set(result.reviewedIds).size,9630)
+  assert.equal(result.partial,false)
+  assert.equal(result.matches.length,1001)
+  assert.ok(result.listings.some(j=>j.title==='Role 9629'))
 })
 
 test('no supported job after both attempts stays empty, with remote-only eligibility enforced',async()=>{
@@ -250,59 +250,46 @@ test('scheduled public snapshot survives a feed outage and expires independently
   assert.deepEqual(await (await submit(env)).json(),{error:'feed'})
 })
 
-test('multi-role CV reaches later batches despite early hits, merges scores and tolerates a failed batch',async()=>{
-  for(const outage of [false,true]){
-    const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
-    feed.jobs=Array.from({length:85},(_,i)=>({...base,title:i===84?'توسعه کسب و کار':'طراح محصول '+i,url:base.url+'-'+i}))
-    env.FEED={fetch:async()=>Response.json(feed)}
-    const seen=new Set()
-    let reviews=0
-    env.AI.run=async(_,input)=>{
-      const {cv,jobs}=JSON.parse(input.messages[1].content)
-      if(cv){
-        reviews++
-        return {response:{role:'طراح محصول',terms:['طراح محصول',...Array(9).fill(0).map((_,i)=>'Title '+i),'توسعه کسب‌وکار'],skills:['CRM'],summary:'طراحی',tips:['ویرایش']}}
-      }
-      for(const j of jobs)seen.add(j.title)
-      if(outage&&jobs[0].title.endsWith('19'))throw Error('quota')
-      return {response:{matches:jobs.slice(0,10).map(j=>({i:j.i,title:j.title,score:j.title.endsWith('39')?97:76,why:'سابقهٔ مرتبط',hit:[]}))}}
-    }
-    const res=await submit(env,{text:'طراح محصول، توسعه کسب‌وکار با CRM'})
-    const {matches,listings,reviewed,reviewedIds,partial}=await res.json()
-    assert.equal(new Set(reviewedIds).size,reviewed)
-    assert.ok(matches.every(m=>reviewedIds.includes(m.id)))
-    assert.equal(partial,outage)
-    assert.equal(res.status,200)
-    assert.equal(reviews,1)
-    assert.equal(seen.size,60)
-    assert.ok(seen.has('توسعه کسب و کار'))
-    assert.equal(reviewed,outage?40:60)
-    assert.equal(matches.length,outage?20:30)
-    assert.equal(matches[0].score,97)
-    assert.equal(new Set(listings.map(j=>j.id)).size,matches.length)
+test('a failed batch stays pending and retry sends only the outstanding live listings',async()=>{
+  let failed=true
+  const seen=[]
+  const {env}=largeFeed(432,jobs=>{
+    if(failed&&jobs[0][1]==='Role 1')throw Error('quota')
+    seen.push(...jobs.map(j=>j[2]))
+    return {matches:[[jobs[0][0],82,1]]}
+  })
+  const run=async resumeIds=>{
+    const res=await submit(env,{text:'CRM',resumeIds},{Accept:'application/x-ndjson'})
+    assert.match(res.headers.get('Cache-Control'),/no-store/)
+    return (await res.text()).trim().split('\n').map(s=>JSON.parse(s))
   }
+  const first=await run()
+  assert.ok(first.at(-1).end.partial)
+  assert.equal(first.at(-1).end.reviewed,288)
+  const ids=first.flatMap(e=>e.ids||[])
+  assert.equal(ids.length,288)
+  failed=false
+  const second=await run([...ids,'invalid',...ids])
+  assert.equal(second[1].retained.length,288)
+  assert.equal(second.at(-1).end.partial,false)
+  assert.equal(second.flatMap(e=>e.ids||[]).length,144)
+  assert.equal(new Set(seen).size,432)
+  assert.equal(seen.length,432)
 })
 
-test('title searches rotate boards, preserve AI roles and avoid substring hits for short skills',async()=>{
-  const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
-  feed.sources.push({...feed.sources[0],source:'second',hostname:'careers.example.org',indexUrl:'https://careers.example.org/'})
-  feed.jobs=Array.from({length:75},(_,i)=>({...base,title:'Accountant '+i,url:base.url+'-'+i}))
-  feed.jobs.push({...base,title:'Accountant (hybrid)',source:'second',url:'https://careers.example.org/1'})
-  feed.jobs.push({...base,title:'Paid media',url:base.url+'-media'})
-  env.FEED={fetch:async()=>Response.json(feed)}
-  const batches=[]
-  env.AI.run=async(_,input)=>{
-    const {cv,jobs,candidate}=JSON.parse(input.messages[1].content)
-    if(cv)return {response:{role:'',terms:['Accountant'],skills:['AI'],summary:'حسابدار',tips:['ویرایش']}}
-    batches.push({jobs,candidate})
-    return {response:{matches:[{i:0,title:jobs[0].title,score:75,why:'حسابدار'}]}}
-  }
-  const res=await submit(env,{text:'Accountant with AI skills'})
-  assert.equal(res.status,200)
-  assert.equal(batches[0].candidate.role,'Accountant')
-  assert.deepEqual(batches[0].candidate.searchTerms,['Accountant'])
-  assert.ok(batches[0].jobs.some(j=>j.title==='Accountant (hybrid)'))
-  assert.ok(!batches.some(b=>b.jobs.some(j=>j.title==='Paid media')))
+test('incomplete batch and incorrect job code are retried, no phantom recommendation or double count',async()=>{
+  let calls=0
+  const {env}=largeFeed(80,jobs=>{
+    calls++
+    if(calls===1)return {receipt:5,matches:[]}
+    if(calls===2)return {matches:[[999999,99,1]]}
+    return {matches:[]}
+  })
+  const {reviewed,matches,partial}=await (await submit(env,{text:'CRM'})).json()
+  assert.equal(calls,5)
+  assert.equal(reviewed,80)
+  assert.equal(partial,false)
+  assert.deepEqual(matches,[])
 })
 
 test('bilingual occupations require an actual excerpt before becoming search terms',async()=>{
@@ -322,21 +309,16 @@ test('bilingual occupations require an actual excerpt before becoming search ter
 
 test('a stalled model binding cannot hold up successful batches indefinitely',async t=>{
   t.mock.timers.enable({apis:['setTimeout']})
-  const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
-  feed.jobs=Array.from({length:60},(_,i)=>({...base,title:'Accountant '+i,url:base.url+'-'+i}))
-  env.FEED={fetch:async()=>Response.json(feed)}
-  env.AI.run=async(_,input)=>{
-    const {cv,jobs}=JSON.parse(input.messages[1].content)
-    if(cv)return {response:{role:'Accountant',skills:['CRM'],summary:'حسابدار',tips:['ویرایش']}}
-    if(jobs[0].title.endsWith('20'))return new Promise(()=>{})
-    return {response:{matches:[{i:0,title:jobs[0].title,score:75,why:'حسابدار'}]}}
-  }
+  const {env}=largeFeed(432,jobs=>{
+    if(jobs[0][1]==='Role 1')return new Promise(()=>{})
+    return {matches:[[jobs[0][0],75,1]]}
+  })
   const pending=submit(env,{text:'Accountant CRM'})
   await new Promise(resolve=>setImmediate(resolve))
-  t.mock.timers.tick(10001)
+  t.mock.timers.tick(30001)
   const data=await (await pending).json()
   assert.equal(data.partial,true)
-  assert.equal(data.reviewed,40)
+  assert.equal(data.reviewed,288)
   assert.equal(data.matches.length,2)
 })
 
@@ -388,21 +370,4 @@ test('model-specific free quota failover keeps original Persian PDF evidence',as
   assert.deepEqual(result.profile.evidence,['توسعهدهنده محصول'])
   assert.deepEqual(result.profile.skills,['نگارش\nفنی'])
   assert.ok(!result.profile.terms.includes('مهندس داده'))
-})
-
-test('distinct openings get detailed reviews before repeated titles and remaining slots are filled',async()=>{
-  const feed=sampleFeed(),base=feed.jobs[1],env=cloudFixture()
-  feed.jobs=Array.from({length:80},(_,i)=>({...base,company:'Company '+i,
-    title:i===57?'Accountant (cloud)':'Accountant',url:base.url+'-'+i}))
-  env.FEED={fetch:async()=>Response.json(feed)}
-  const seen=[]
-  env.AI.run=async(_,input)=>{
-    const {cv,jobs}=JSON.parse(input.messages[1].content)
-    if(cv)return {response:{role:'Accountant',skills:['CRM'],summary:'حسابدار',tips:['ویرایش']}}
-    seen.push(...jobs.map(j=>j.title))
-    return {response:{matches:[]}}
-  }
-  const data=await (await submit(env,{text:'Accountant CRM'})).json()
-  assert.equal(new Set(data.reviewedIds).size,60)
-  assert.ok(seen.slice(0,20).includes('Accountant (cloud)'))
 })

@@ -4,7 +4,7 @@
 
 ## خواندن نتایج
 
-شمارندهٔ مقایسه، تعداد آگهی‌هایی را نشان می‌دهد که برایشان شباهت معنایی محاسبه شده است. در حالت کامل، سه گروه حداکثر بیست‌تایی برای بررسی دقیق‌تر به مدل زبانی می‌رسند. کارچین از هر زمینهٔ شغلی نمونه می‌گیرد و برای عنوان‌های متفاوت اولویت قائل می‌شود. در صورت اختلال، شمارنده بر اساس شناسهٔ آگهی‌هایی است که واقعاً به درخواست موفق رسیده‌اند.
+شمارندهٔ مقایسه تعداد آگهی‌هایی را نشان می‌دهد که برایشان شباهت معنایی محاسبه شده است. هر آگهی واجد شرایط برای بررسی دقیق در صف مدل زبانی قرار می‌گیرد، حتی اگر در نمایهٔ جست‌وجو نباشد. شمارندهٔ بررسی دقیق فقط آگهی‌های دسته‌هایی را می‌شمارد که پاسخ معتبر دارند. پس از توقف یا قطع اتصال، در همان برگه با همان رزومه «ادامهٔ بررسی» را بزنید. با بارگذاری دوبارهٔ صفحه این پیشرفت از بین می‌رود.
 
 در «پیشنهادهای AI» هر ستون کوچک یک پیشنهاد است. با انتخاب هر اولویت فقط همان بازهٔ امتیاز را می‌بینید. این امتیاز احتمال استخدام نیست. در «به‌ترتیب شباهت» گزینهٔ «خارج از بررسی دقیق» کمک می‌کند فرصت‌های باقی‌مانده را ببینید. از فیلتر شغل هدف برای محدود کردن عنوان استفاده کنید. اگر منبع شرح کامل را ارائه نکند، جزئیات را در آگهی اصلی بخوانید.
 
@@ -37,7 +37,13 @@ In match mode, `coverage` counts eligible active postings after the remote-only 
 
 A newly published title can be absent from the packed index. The Worker checks stored vectors, then attempts in-memory embedding of missing public terms in groups of 24 while time and quota permit. It never writes request data to D1. Compare `compared` with `coverage` to detect incomplete semantic searches. The browser continues to check freshness at display time.
 
-The separate `reviewed` counter counts unique jobs in successful detailed reviews. The `partial` flag reports missing detailed batches. Repeated reviews do not inflate either count. The two stages overlap, so their counts must not be added. If all detailed providers fail, a usable ranking can still be returned. Keep the existing free plans and rate limiter in place. The code does not purchase extra capacity.
+Every eligible listing enters the résumé review queue, including IDs missing from the vector index. Batches interleave high and low positions in the semantic ordering. A batch has at most 144 jobs and is split earlier when text is long. Four concurrent calls share the provider budget. Compact prompts include tasks and skills obtained from the AI profile plus the listing title, employer, available tags, experience requirements and supplied description. The matcher does not fetch external application pages. Many feeds only supply a title or a few tags.
+
+For each positive decision the model returns a row reference within the group, a fit score and a task reference. Negative decisions are implicit. The server requires the trailing batch receipt, valid references and valid scores. It splits malformed responses and never counts a failed batch as reviewed. These checks verify delivery and response structure. They cannot establish that the model reasoned correctly about every row. The site uses the referenced task for its explanation. Detailed coverage and semantic coverage overlap.
+
+The website requests `application/x-ndjson` on `POST /api/cloud`. The stream carries profile metadata, semantic order, successful batches and a final summary. Small feeds and ordinary API clients can receive JSON instead. The UI keeps completed IDs and recommendations in tab memory. A retry sends the same résumé for fresh profile extraction with `resumeIds` to skip, restricted to live eligible IDs. The server lists these as `retained` separately from this request’s new `reviewedIds`. The UI combines only retained previous results and new successes. Changing the input clears progress.
+
+Use confirmed free accounts only. Exhaustion, repeated failures or network interruptions can leave a partial scan. The model service [daily allowance](https://developers.cloudflare.com/workers-ai/platform/pricing/) is shared by the account. No paid overage is enabled by this code. The interactive MCP tool has a separate response contract.
 
 ## Transport and data handling
 

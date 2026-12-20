@@ -30,6 +30,19 @@ export async function checkUX(browser, origin) {
           id:j.id,score:84,why:'QA',role:{direct:true},hit:[],reqHit:j.title===sales.title?['CRM']:[],reqGap:j.title===sales.title?['SQL']:[],prefHit:j.title===sales.title?['Excel']:[],prefGap:j.title===sales.title?['Python']:[]}))
         const scan=text.includes('Frontend')?{semantic:{topics:['طراحی','حسابداری'],order:all.map((j,i)=>[j.id,i%2]).reverse()},
           compared:all.length,coverage:all.length,reviewed:matches.length,reviewedIds:matches.map(m=>m.id)}:{}
+        if(text.includes('StreamTest')){
+          const {resumeIds=[]}=req.postDataJSON()
+          const ids=all.map(j=>j.id)
+          const batch=resumeIds.length?ids.slice(7):ids.slice(0,7)
+          assert.equal(req.headers().accept,'application/x-ndjson')
+          if(resumeIds.length)assert.deepEqual(resumeIds,ids.slice(0,7))
+          const events=[{meta:{profile}},
+            {start:{coverage:ids.length,compared:ids.length,semantic:scan.semantic},retained:resumeIds},
+            {ids:batch,listings:[],matches:matches.filter(m=>batch.includes(m.id))}]
+          // Simulate a dropped connection on the first attempt.
+          if(resumeIds.length)events.push({end:{partial:false,reviewed:batch.length}})
+          return route.fulfill({contentType:'application/x-ndjson',body:events.map(e=>JSON.stringify(e)+'\n').join('')})
+        }
         return route.fulfill({json:{profile,matches,...scan}})
       }
       const inspected = [req.url(), req.postData() || '', JSON.stringify(req.headers())].join(' ')
@@ -116,6 +129,18 @@ export async function checkUX(browser, origin) {
     ]) {
       assert.equal(await q(removed).count(), 0, removed + ' must be absent in v4')
     }
+
+    await enter('tab-text')
+    await q('#kc-text').fill('Frontend StreamTest آزمون رزومه')
+    await enter('go')
+    await q('#kc-recheck').waitFor()
+    assert.match(await q('#kc-scan-count').innerText(),/۷ بررسی دقیق/)
+    await enter('recheck')
+    await page.waitForFunction(()=>document.querySelector('#kc-scan-count').textContent.includes('۱۴ بررسی دقیق'))
+    assert.ok(await q('#kc-partial').isHidden())
+    assert.equal(await cards.count(),10)
+    await fits('resumed review')
+    await enter('home')
 
     // Enter multi-role text via #kc-tab-text to populate 11 Tehran jobs (replaces #kc-all)
     if (!await q('#kc-text').isVisible()) await q('#kc-tab-text').press('Enter')
