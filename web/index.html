@@ -7,7 +7,7 @@
 <title>کارچین | تطبیق مستند رزومه با شغل‌های ایران</title>
 <meta name="description" content="بدون ثبت‌نام با رزومه‌ات شغل‌های مناسب پیدا کن و ببین کدام مهارت‌هایت با هر آگهی جور است.">
 <meta property="og:title" content="کارچین | تطبیق مستند رزومه با شغل‌های ایران">
-<meta property="og:description" content="تطبیق واقعی رزومه با فرصت‌های شغلی فعال ایران، شاهد مستقیم از رزومه، حقوق تومانی و نقد ATS.">
+<meta property="og:description" content="تطبیق واقعی رزومه با فرصت‌های شغلی فعال ایران، شاهد مستقیم از رزومه، حقوق تومانی و بررسی رزومه.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="fa_IR">
 <meta name="twitter:card" content="summary">
@@ -1303,6 +1303,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 
 /* KARCHIN_FOLIO_CSS */
 /* KARCHIN_SUITE_CSS */
+/* KARCHIN_MENU_CSS */
+/* KARCHIN_CHECKUP_CSS */
 /* 9. Strict Reduced Motion Safety Block (MUST BE LAST — Exact 0s Compliance) */
 @media(prefers-reduced-motion:reduce){
  *,*::before,*::after{
@@ -1332,7 +1334,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 <!-- Top Architectural Masthead -->
 <header class="mast" id="kc-mast">
  <button type="button" class="brand" id="kc-home" aria-label="کارچین، صفحه اول">
-<svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor" aria-hidden="true"><path d="M3 3h10v15L28 3h13L22 22l19 19H27L13 27v14H3z"/><circle cx="35" cy="22" r="5.4" fill="#ff5625"/></svg>
+<svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor" aria-hidden="true"><path d="M4 4h10v11l26 26H26L14 29v12H4Z"/><path fill="#ff5727" d="M16 11l6-6 5 5 9-9 6 6-15 15Z"/></svg>
   <span>کارچین</span>
  </button>
  <nav aria-label="دسترسی سریع">
@@ -1535,7 +1537,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
      </svg>
     </div>
     <div class="folio-paper folio-reverse">
-     <svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor" aria-hidden="true"><path d="M3 3h10v15L28 3h13L22 22l19 19H27L13 27v14H3z"/><circle cx="35" cy="22" r="5.4" fill="#ff5625"/></svg><div class="folio-label">نمونهٔ پیشنهاد شغلی</div>
+     <svg viewBox="0 0 44 44" width="42" height="42" fill="currentColor" aria-hidden="true"><path d="M4 4h10v11l26 26H26L14 29v12H4Z"/><path fill="#ff5727" d="M16 11l6-6 5 5 9-9 6 6-15 15Z"/></svg><div class="folio-label">نمونهٔ پیشنهاد شغلی</div>
      <strong id="kc-spec-win-title"></strong>
      <span id="kc-spec-node-1"></span><span id="kc-spec-node-2"></span>
      <div class="folio-rule"></div>
@@ -1593,10 +1595,10 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       <svg class="folio-filemark" viewBox="0 0 72 72" fill="none" aria-hidden="true">
        <g transform="rotate(-11 36 36)">
         <path fill="#ff5727" d="M6 19q0-5 5-5h16l7 7h26q5 0 5 5v29q0 5-5 5H11q-5 0-5-5z"/>
-        <rect x="15" y="10" width="41" height="44" rx="3" fill="#faf9f4" stroke="#24231f" stroke-width="1.6" transform="rotate(17 35 45)"/>
-        <path d="M28 16l24 7m-25-2 17 5" stroke="#1b1b18" stroke-width="2"/>
+        <g class="folio-slip"><rect x="15" y="10" width="41" height="44" rx="3" fill="#faf9f4" stroke="#24231f" stroke-width="1.6" transform="rotate(17 35 45)"/>
+        <path d="M28 16l24 7m-25-2 17 5" stroke="#1b1b18" stroke-width="2"/></g>
         <path d="M6 31q-1-4 4-4h50q4 0 4 4l3 24q0 5-5 5H13q-4 0-4-5Z" fill="#262620" stroke="#ff5727"/>
-        <path d="M28 43l6 6 13-13" stroke="#ff602d" stroke-width="5"/>
+        <path class="folio-tick" d="M28 43l6 6 13-13" stroke="#ff602d" stroke-width="5"/>
        </g>
       </svg>
       <div><h2 id="kc-heading" tabindex="-1">فرصت‌های پیشنهادی</h2>
@@ -1605,7 +1607,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
      </div>
      <div class="kc-prof-actions">
       <button type="button" id="kc-edit" class="kc-toolbtn">ویرایش رزومه</button>
-      <button type="button" id="kc-roast-open" class="kc-toolbtn kc-toolbtn--primary">نقد ATS</button>
+      <button type="button" id="kc-roast-open" class="kc-toolbtn kc-toolbtn--primary">بررسی رزومه</button>
       <button type="button" id="kc-sharecard" class="kc-toolbtn">کارت اشتراک</button>
      </div>
 
@@ -1656,13 +1658,13 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       <label class="kc-togglepill" for="kc-haspay"><input id="kc-haspay" type="checkbox"><span>حقوق مشخص</span></label>
       <label class="kc-sr" for="kc-city-quick">فیلتر شهر</label>
       <select id="kc-city-quick" aria-label="شهر"></select>
-      <label class="kc-togglepill" id="kc-include-remote-unknown-wrap" for="kc-include-remote-unknown" hidden><input id="kc-include-remote-unknown" type="checkbox"><span>شامل دورکاری و شهر نامشخص</span></label>
       <label class="kc-sr" for="kc-sort">مرتب‌سازی نتایج</label>
       <select id="kc-sort" aria-label="مرتب‌سازی نتایج">
        <option value="score">بهترین تناسب</option>
        <option value="newest">تازه‌ترین</option>
        <option value="salary">بیشترین حقوق</option>
       </select>
+      <label class="kc-togglepill" id="kc-include-remote-unknown-wrap" for="kc-include-remote-unknown" hidden><input id="kc-include-remote-unknown" type="checkbox"><span>شامل دورکاری و شهر نامشخص</span></label>
       <button type="button" id="kc-compare" hidden>مقایسه</button>
       <button type="button" id="kc-history" hidden>کنارگذاشته‌ها</button>
      </div>
@@ -1845,27 +1847,28 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
  <!-- Dialog #3: Resume Roast & ATS Bullet Tailoring -->
  <dialog id="kc-roast-modal" class="kc-dialog kc-dialog--wide" aria-labelledby="kc-roast-modal-title">
   <div class="kc-dlg-head">
-   <h2 id="kc-roast-modal-title">نقد و امتیاز رزومه (ATS)</h2>
+   <h2 id="kc-roast-modal-title">بررسی رزومه</h2>
    <button type="button" id="kc-roast-close" class="kc-dlg-close" aria-label="بستن">×</button>
   </div>
   <div class="kc-dlg-body">
    <div class="row between">
     <div class="kc-seg-sm" role="group" aria-label="حالت تطبیق">
-     <button type="button" id="kc-roast-smart" aria-pressed="true">هوشمند دوزبانه</button>
-     <button type="button" id="kc-roast-exact" aria-pressed="false">تطبیق دقیق</button>
+     <button type="button" id="kc-roast-smart" aria-pressed="true">دوزبانه</button>
+     <button type="button" id="kc-roast-exact" aria-pressed="false">عین عبارت</button>
     </div>
     <span class="sub" id="kc-roast-target-label"></span>
    </div>
    <div id="kc-roast-inputbox" style="display:grid;gap:8px" hidden>
     <label class="field">متن رزومه<textarea id="kc-roast-paste" rows="5" dir="auto" maxlength="100000" placeholder="سوابق، مهارت‌ها و دستاوردها..."></textarea></label>
     <div class="row">
-     <button type="button" id="kc-roast-run" class="action">شروع نقد</button>
+     <button type="button" id="kc-roast-run" class="action">بررسی متن</button>
      <button type="button" id="kc-roast-usesample" class="minor">امتحان با رزومه نمونه</button>
     </div>
    </div>
    <div id="kc-roast-body"></div>
    <div class="row between">
     <span></span>
+    <button type="button" id="kc-roast-edit" class="minor" hidden>تغییر متن</button>
     <button type="button" id="kc-roast-to-share" class="minor">ساخت کارت اشتراک</button>
    </div>
   </div>
@@ -3520,7 +3523,7 @@ function buildDetailContent(r,{inSheet=false}={}){
  cmpBtn.dataset.cmpKey=j.saveKey;
  cmpBtn.setAttribute('aria-pressed',String(inSel));
  tools.append(cmpBtn);
- const roastJobBtn=act('نقد ATS',j,()=>openRoastModal(j,roastJobBtn),'kc-subbtn');
+ const roastJobBtn=act('بررسی رزومه',j,()=>openRoastModal(j,roastJobBtn),'kc-subbtn');
  tools.append(roastJobBtn);
  const tailorHost=node('div');tailorHost.hidden=true;
  const tailorBtn=act('بازنویسی رزومه',j,()=>{
@@ -3888,7 +3891,7 @@ function card(r,aux=false,idx=0,list=rendered){
  more.ontoggle=()=>{if(aux||!more.isConnected)return;if(more.open)openKeys.add(j.saveKey);else openKeys.delete(j.saveKey)};
  attachReview(more,r);addFacts(more,r);
  const btns=node('div',null,'row');btns.style.marginTop='10px';
- const rb=act('نقد ATS این شغل',j,()=>openRoastModal(j,rb),'kc-toolbtn');
+ const rb=act('بررسی رزومه برای این شغل',j,()=>openRoastModal(j,rb),'kc-toolbtn');
  btns.append(rb);
  if(!aux){
   const cause=node('select');cause.style.width='auto';cause.setAttribute('aria-label','دلیل کنار گذاشتن '+j.title);
@@ -4136,20 +4139,22 @@ function renderRoastContent(){
  const activeText=roastCustomText||query||userInput();
  $('roast-smart').setAttribute('aria-pressed',String(!roastStrict));
  $('roast-exact').setAttribute('aria-pressed',String(roastStrict));
- msg('roast-target-label',roastTargetJob?'هدف: '+roastTargetJob.title:'بررسی عمومی');
+ $('roast-target-label').parentElement.hidden=!roastTargetJob||!activeText;
+ msg('roast-target-label',roastTargetJob?roastTargetJob.title:'');
+ $('roast-to-share').hidden=!activeText;
+ $('roast-edit').hidden=!activeText;
  $('roast-inputbox').hidden=!!activeText;
  if(!activeText){$('roast-body').replaceChildren();return}
  if(typeof roastResume!=='function'||typeof renderRoastHtml!=='function'){
-  $('roast-body').replaceChildren(node('p','ماژول نقد در دسترس نیست.','sub'));return;
+  $('roast-body').replaceChildren(node('p','بررسی رزومه در دسترس نیست.','sub'));return;
  }
  const report=roastResume(activeText,{job:roastTargetJob||undefined,strictExact:roastStrict});
- const tailor=roastTargetJob&&typeof tailorBullets==='function'?tailorBullets(activeText,roastTargetJob,{strictExact:roastStrict}):null;
- $('roast-body').innerHTML=renderRoastHtml(report,{tailor,job:roastTargetJob||undefined});
+ $('roast-body').innerHTML=renderRoastHtml(report);
 }
 $('roast-body')?.addEventListener('click',async e=>{
  const btn=e.target?.closest?.('[data-roast-copy-after]');
  if(!btn)return;
- const box=btn.closest('.kc-roast-before-after')||$('roast-body');
+ const box=btn.closest('.kc-roast-ba-box')||$('roast-body');
  const ta=box?.querySelector('.kc-roast-edit-after');
  const val=ta?ta.value.trim():'';
  if(!val)return;
@@ -4159,15 +4164,27 @@ $('roast-body')?.addEventListener('click',async e=>{
 });
 function openRoastModal(targetJob=null,trigger=null){
  roastReturnFocus=closeDetailSheetBeforeModal(trigger||$('roast-open'));
- roastTargetJob=targetJob||rendered.find(x=>x.j.saveKey===selectedJobKey)?.j||null;
+ roastTargetJob=targetJob||null;
  roastCustomText='';
  const rp=$('roast-paste');if(rp)rp.value='';
- renderRoastContent();roastDialog.showModal();writeRoute('review',roastTargetJob);
+ renderRoastContent();roastDialog.showModal();roastDialog.scrollTop=0;roastDialog.querySelector('.kc-dlg-body').scrollTop=0;writeRoute('review',roastTargetJob);
 }
 on('roast-open',()=>openRoastModal(null,$('roast-open')));
 on('roast-smart',()=>{roastStrict=false;renderRoastContent()});
 on('roast-exact',()=>{roastStrict=true;renderRoastContent()});
-on('roast-run',()=>{roastCustomText=$('roast-paste').value.trim();renderRoastContent()});
+on('roast-edit',()=>{
+ $('roast-paste').value=roastCustomText||query||userInput();
+ $('roast-inputbox').hidden=false;
+ $('roast-target-label').parentElement.hidden=true;
+ $('roast-body').replaceChildren();
+ $('roast-edit').hidden=$('roast-to-share').hidden=true;
+ $('roast-paste').focus();
+});
+on('roast-run',()=>{
+ const text=$('roast-paste').value.trim();
+ if(!text){$('roast-paste').focus();return}
+ roastCustomText=text;renderRoastContent();
+});
 on('roast-usesample',()=>{roastCustomText=typeof sample==='string'?sample:'';$('roast-paste').value=roastCustomText;renderRoastContent()});
 on('roast-to-share',()=>{
  const customText=roastCustomText||$('roast-paste').value.trim();
@@ -4502,6 +4519,7 @@ document.addEventListener('keydown',e=>{
   else if(showing==='results'&&!$('filters').hidden){showFilters(false);$('openfilter').focus()}
  }
 });
+/* KARCHIN_MENUS */
 })();
 </script>
 </body></html>

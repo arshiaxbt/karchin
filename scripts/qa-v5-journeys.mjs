@@ -874,6 +874,8 @@ async function checkAssistantMcpAndSanctionedLinkedIn(browser) {
     await el('mcp-close').click()
     await el('mcp-modal').waitFor({ state: 'hidden' })
 
+    // Closing a routed dialog also traverses browser history.
+    await page.waitForURL(u => u.pathname === '/')
     // 2. /mcp-guide 5 brand SVGs & live local JSON-RPC console test
     await page.goto(localOrigin + '/mcp-guide')
     assert.equal(await page.locator('svg.kc-brand-ic').count(), 5, '/mcp-guide must render 5 brand SVGs')
