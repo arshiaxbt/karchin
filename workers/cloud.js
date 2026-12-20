@@ -225,12 +225,7 @@ async function handleCloud(req,env){
     if(input.mode==='review')return reply(200,{profile,analysis:review.provider})
     // Only retry the public feed. Do not send the CV a second time.
     phase='feed'
-    let records=[]
-    for(let attempt=0;attempt<2&&!req.signal.aborted;attempt++){
-      try{records=await loadPublicJobs(env)}catch{}
-      if(records.length)break
-      if(!attempt&&!req.signal.aborted)await new Promise(resolve=>setTimeout(resolve,300))
-    }
+    const {records,source}=await matchingFeed(env,url.origin,req.signal)
     if(!records.length)return reply(503,{error:'feed'})
     phase='matching'
     const eligible=records.filter(j=>!profile.remoteOnly||j.workMode==='remote'||(!j.workMode&&j.remote===true))
@@ -239,7 +234,7 @@ async function handleCloud(req,env){
     // listings that were judged so new IDs are usable immediately.
     const ids=new Set(match.result.map(m=>m.id))
     const listings=eligible.filter(j=>ids.has(j.id)).map(compactJob)
-    return reply(200,{profile,matches:match.result,listings,analysis:review.provider,matching:match.provider,coverage:eligible.length})
+    return reply(200,{profile,matches:match.result,listings,analysis:review.provider,matching:match.provider,coverage:eligible.length},{'Server-Timing':'jobs-'+source})
   }catch(e){
     // Diagnostic categories only. No upstream body, error message or input.
     return reply(503,{error:'unavailable'},{'Server-Timing':e.attempts?.join(', ')||phase})

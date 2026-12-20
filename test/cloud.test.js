@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import site from '../dist/worker.js'
 import {sampleFeed} from '../scripts/fixtures.js'
 import {cloudFixture} from '../scripts/cloud-fixture.js'
+import {mockIndex} from '../scripts/fixtures-index.js'
 
 const origin='https://cloud.example.org'
 function submit(env,body={},headers={}){
@@ -198,4 +199,53 @@ test('verified Persian skill citations can match the English spelling on a posti
   assert.deepEqual(result.matches[0].hit,['اکسل'])
   assert.deepEqual(result.matches[0].reqHit,['Excel'])
   assert.deepEqual(result.matches[0].reqGap,[])
+})
+
+test('upload reuses the public list in memory and at the edge across isolates',async t=>{
+  const original=globalThis.caches
+  t.after(()=>{if(original)globalThis.caches=original;else delete globalThis.caches})
+  const entries=new Map()
+  globalThis.caches={default:{
+    async put(key,res){entries.set(key.url,await res.json())},
+    async match(key){if(entries.has(key.url))return Response.json(entries.get(key.url))}
+  }}
+  let reads=0
+  const env={...cloudFixture(),FEED:{fetch:async()=>++reads===1?Response.json(sampleFeed()):new Response(null,{status:503})}}
+  const pending=[]
+  await site.fetch(new Request(origin+'/api/jobs?compact=1'),env,{waitUntil:p=>pending.push(p)})
+  await Promise.all(pending)
+  const warm=await submit(env)
+  assert.equal(warm.headers.get('server-timing'),'jobs-memory')
+  assert.equal((await warm.json()).matches.length,1)
+  const jobs=[...entries.values()][0].jobs
+  jobs[0].expiresAt=new Date(Date.now()-1000).toISOString()
+  jobs[1].lastSeen=new Date(Date.now()-86401000).toISOString()
+  const edge=await submit({...env,FEED:{...env.FEED}})
+  assert.equal(edge.headers.get('server-timing'),'jobs-edge')
+  const result=await edge.json()
+  assert.equal(result.coverage,3)
+  assert.equal(result.listings[0].title,'Data Analyst')
+  assert.equal(reads,1)
+  assert.equal(entries.size,1)
+})
+
+test('scheduled public snapshot survives a feed outage and expires independently of the listings',async t=>{
+  const db=mockIndex(),env={...cloudFixture(),KC_INDEX:db,FEED:{fetch:async()=>Response.json(sampleFeed())}}
+  t.after(()=>db.close())
+  const run=env.AI.run
+  env.AI.run=async(model,input)=>input.text?{data:input.text.map(()=>[1,...Array(1023).fill(0)])}:run(model,input)
+  await site.scheduled({},env)
+  env.FEED={fetch:async()=>new Response(null,{status:503})}
+  const submitResult=await submit(env)
+  assert.equal(submitResult.headers.get('server-timing'),'jobs-snapshot')
+  assert.equal((await submitResult.json()).listings[0].title,'Data Analyst')
+  const get=path=>site.fetch(new Request(origin+path),env)
+  const backup=await get('/api/jobs?compact=1')
+  assert.equal((await backup.json()).jobs.length,5)
+  assert.equal((await get('/api/jobs')).status,503)
+  const saved=await db.prepare('SELECT payload FROM kc_public_jobs_v1').all()
+  assert.doesNotMatch(JSON.stringify(saved),/CV_PRIVATE_MARKER/)
+  await db.prepare('UPDATE kc_public_jobs_v1 SET captured=0').run()
+  assert.equal((await get('/api/jobs?compact=1')).status,503)
+  assert.deepEqual(await (await submit(env)).json(),{error:'feed'})
 })

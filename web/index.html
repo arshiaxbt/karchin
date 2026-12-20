@@ -1312,14 +1312,13 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 /* KARCHIN_CHECKUP_CSS */
 #karchin .browse-link{color:var(--ink);font-weight:700;display:inline-flex;align-items:center;min-height:44px}
 #karchin .browse-link:hover{color:var(--accent)}
-#karchin .cloud-note{font-size:13px;line-height:1.9;color:var(--ink-2);margin:8px 0;max-width:57ch}
 #karchin #kc-foot a{display:inline-flex;align-items:center;gap:6px}
 #karchin #kc-roast-body{overflow-wrap:anywhere}
 #karchin #kc-li-url{min-width:0;font-size:16px}
 #karchin #kc-roast-inputbox>.row{flex-wrap:wrap}
 #karchin #kc-go:disabled{opacity:.72}
 #karchin #kc-merged-text{width:100%;font-size:16px}
-@media(max-width:390px){#karchin .browse-link{font-size:14px}#karchin #kc-drop{padding-inline:18px}}
+
 
 /* 9. Strict Reduced Motion Safety Block (MUST BE LAST — Exact 0s Compliance) */
 @media(prefers-reduced-motion:reduce){
@@ -1356,17 +1355,21 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
  <nav aria-label="دسترسی سریع">
   <a href="/mcp-guide" class="kc-navlink">راهنمای MCP</a>
   <a href="/pricing" class="kc-navlink">تعرفه‌ها</a>
+  <a href="/results" class="jobs-nav" id="kc-jobs-nav" aria-label="همهٔ آگهی‌ها" title="همهٔ آگهی‌ها">
+   <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="15" rx="3"/><path d="M8 6V4q0-1 1-1h6q1 0 1 1v2M2 12q10 3 20 0M12 12v4"/></svg>
+   <span>همهٔ آگهی‌ها</span>
+  </a>
+  <button type="button" id="kc-saved" aria-label="ذخیره‌شده‌ها">
+   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M5 5Q5 3 7 3H17Q19 3 19 5V21L12 16L5 21Z"/></svg>
+   <span class="kc-savedlabel">ذخیره‌شده‌ها</span>
+   <span id="kc-savedcount"></span>
+  </button>
   <button type="button" id="kc-mcp-open" aria-label="اتصال به AI" title="اتصال به AI">
    <span class="kc-mcp-duo" aria-hidden="true">
     <svg width="18" height="18" viewBox="0 0 24 24" fill="#D97757"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>
     <svg width="18" height="18" viewBox="180.5 180.5 354.674 354.674" fill="currentColor"><path d="M508.749 317.399c8.028-30.085.242-63.515-23.36-87.117-23.601-23.601-57.029-31.387-87.116-23.359-22.042-21.995-54.883-31.967-87.125-23.327-32.242 8.638-55.698 33.696-63.788 63.765-30.069 8.09-55.127 31.549-63.765 63.788-8.638 32.242 1.332 65.083 23.329 87.125-8.028 30.085-.241 63.515 23.36 87.117 23.601 23.601 57.029 31.388 87.117 23.359 22.041 21.995 54.885 31.967 87.124 23.329 32.242-8.638 55.698-33.695 63.788-63.764 30.07-8.091 55.127-31.549 63.765-63.789s-1.331-65.083-23.329-87.124zm-37.85-72.623c15.993 15.994 22.589 37.825 19.788 58.636l-75.11-43.366a10.23 10.23 0 0 0-10.232 0l-87.944 50.774v-33.294a6.59 6.59 0 0 1 3.275-5.689l66.968-38.663c26.534-14.821 60.702-10.951 83.257 11.602zm-113.062 66.368 40.438 23.347v46.694l-40.438 23.347-40.439-23.347v-46.694zm-93.061-41.451c.431-30.388 20.868-58.044 51.677-66.3 21.847-5.853 44.052-.649 60.674 12.18l-75.113 43.364a10.23 10.23 0 0 0-5.116 8.861v101.548l-28.833-16.647a6.59 6.59 0 0 1-3.289-5.682v-77.326zm-61.385 46.761c5.853-21.846 21.463-38.476 40.885-46.455v86.731c0 3.654 1.95 7.033 5.116 8.861l87.945 50.774-28.834 16.648a6.59 6.59 0 0 1-6.564.007l-66.968-38.663c-26.103-15.568-39.833-47.096-31.58-77.903M244.775 470.9c-15.994-15.994-22.589-37.825-19.789-58.636l75.11 43.366a10.24 10.24 0 0 0 10.232 0l87.945-50.774v33.293a6.59 6.59 0 0 1-3.276 5.69l-66.968 38.663c-26.534 14.82-60.702 10.95-83.257-11.602zm206.122-24.918c-.431 30.389-20.868 58.045-51.677 66.301-21.847 5.853-44.052.649-60.673-12.181l75.112-43.364a10.23 10.23 0 0 0 5.116-8.861V346.329l28.834 16.648a6.59 6.59 0 0 1 3.288 5.682v77.326zm61.385-46.761c-5.853 21.847-21.463 38.476-40.885 46.455v-86.73a10.23 10.23 0 0 0-5.116-8.861l-87.945-50.774 28.834-16.648a6.59 6.59 0 0 1 6.564-.008l66.968 38.663c26.103 15.569 39.834 47.097 31.58 77.903"/></svg>
    </span>
    <span class="kc-mcplabel">اتصال به AI</span>
-  </button>
-  <button type="button" id="kc-saved" aria-label="ذخیره‌شده‌ها">
-   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M5 5Q5 3 7 3H17Q19 3 19 5V21L12 16L5 21Z"/></svg>
-   <span class="kc-savedlabel">ذخیره‌شده‌ها</span>
-   <span id="kc-savedcount"></span>
   </button>
   <button type="button" id="kc-theme" aria-label="تغییر پوسته: سیستم" title="تغییر پوسته: سیستم"></button>
  </nav>
@@ -1385,7 +1388,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
   <div class="folio-layout">
    <div class="folio-lead">
     <h1>از رزومه تا<br><span>آگهی<svg viewBox="0 0 170 24" preserveAspectRatio="none" aria-hidden="true"><path d="M3 20Q58-3 166 7Q65 10 3 20Z" fill="#ff5423" stroke="#ff5423" stroke-width="3" stroke-linejoin="round"/></svg></span> شغلی</h1>
-    <p class="folio-sub">ببین کدام آگهی‌ها با تجربه‌ات می‌خوانند و کجای رزومه‌ات به توضیح بیشتری نیاز دارد.</p>
+    <p class="folio-sub">رزومه‌ات را با آگهی‌های فعال مقایسه کن.</p>
     <div class="kc-intake" id="kc-intake">
      <div class="folio-actions">
       <div id="kc-pane-file">
@@ -1393,16 +1396,15 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       <textarea id="kc-preview" hidden aria-hidden="true" tabindex="-1"></textarea>
 
        <button type="button" class="drop" id="kc-drop" title="PDF، DOCX، TXT، MD یا خروجی ZIP لینکدین" data-scanning="false">
-        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M4 15v5h16v-5"/></svg>
-        <strong id="kc-filetitle">انتخاب رزومه</strong>
+        <span class="upload-pick"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-6 6 6-6 6 6M4 15v5h16v-5"/></svg>
+        <strong id="kc-filetitle">انتخاب رزومه</strong></span>
+        <span class="upload-hint"><span>فایل را اینجا رها کن</span><small dir="ltr">PDF · DOCX · TXT</small></span>
        </button>
       </div>
-      <a class="browse-link" href="/results">همهٔ آگهی‌ها ←</a>
      </div>
      <div class="folio-options" id="kc-intaketabs">
+      <button type="button" id="kc-tab-text" aria-expanded="false" aria-controls="kc-pane-text"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 2h10l5 5v15H5zM14 2v6h6M9 12h7M9 16h5"/></svg>متن رزومه</button>
       <button id="kc-li-toggle" type="button" aria-expanded="false" aria-controls="kc-li-section"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M2 1h20l1 1v20l-1 1H2l-1-1V2zm2 8v11h3V9zm1.5-5.4a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6M10 9v11h3v-6c0-3 4-3.3 4 0v6h3v-7c0-4-4-5.8-7-2.6V9z" fill-rule="evenodd"/></svg>پروفایل لینکدین</button>
-      <i></i>
-      <button type="button" id="kc-tab-text" aria-expanded="false" aria-controls="kc-pane-text"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 8V4h14v4m-7-4v16m-4 0h8"/></svg>متن رزومه</button>
      </div>
      <div id="kc-pane-text" hidden>
       <label class="kc-sr" for="kc-text">متن رزومه یا مهارت‌های تکمیلی</label>
@@ -1413,7 +1415,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       <div class="kc-li-row" id="kc-li-row">
        <label class="kc-li-label" for="kc-li-url">
         <svg width="16" height="16" viewBox="0 0 256 256" preserveAspectRatio="xMidYMid" aria-hidden="true"><path d="M218.123 218.127h-37.931v-59.403c0-14.165-.253-32.4-19.728-32.4-19.756 0-22.779 15.434-22.779 31.369v60.43h-37.93V95.967h36.413v16.694h.51a39.907 39.907 0 0 1 35.928-19.733c38.445 0 45.533 25.288 45.533 58.186l-.016 67.013ZM56.955 79.27c-12.157.002-22.014-9.852-22.016-22.009-.002-12.157 9.851-22.014 22.008-22.016 12.157-.003 22.014 9.851 22.016 22.008A22.013 22.013 0 0 1 56.955 79.27m18.966 138.858H37.95V95.967h37.97v122.16ZM237.033.018H18.89C8.58-.098.125 8.161-.001 18.471v219.053c.122 10.315 8.576 18.582 18.89 18.474h218.144c10.336.128 18.823-8.139 18.966-18.474V18.454c-.147-10.33-8.635-18.588-18.966-18.453" fill="#0A66C2"/></svg>
-        <span>لینکدین (اختیاری)</span>
+        <span>نشانی پروفایل</span>
        </label>
        <div class="kc-li-input-wrap">
         <input id="kc-li-url" type="url" dir="ltr" autocomplete="off" spellcheck="false" maxlength="1500" placeholder="https://www.linkedin.com/in/your-profile">
@@ -1423,9 +1425,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       <p id="kc-li-invalid" class="kc-li-invalid" role="alert" hidden>نشانی باید پروفایل شخصی linkedin.com/in/... باشد.</p>
       <div id="kc-li-host" class="kc-li-host" hidden></div>
       <div id="kc-li-fallback" class="kc-li-fallback" role="region" aria-label="سوابق کاری از روی لینک" hidden>
-       <span id="kc-li-fallback-msg">فقط برای پروفایل‌هایی که سابقهٔ کاری‌شان در ویکی‌داده ثبت شده است. کارچین صفحهٔ لینکدین را نمی‌خواند.</span>
-       <span id="kc-li-notice" class="sub"></span>
-       <button type="button" id="kc-li-lookup" aria-describedby="kc-li-fallback-msg kc-li-notice">دریافت و تحلیل سوابق</button>
+       <span id="kc-li-fallback-msg">با شناسهٔ لینکدین فقط سوابق ثبت‌شده در ویکی‌داده پیدا می‌شود.</span>
+       <button type="button" id="kc-li-lookup" aria-describedby="kc-li-fallback-msg">دریافت و تحلیل ابری</button>
        <span id="kc-li-status" role="status"></span>
        <input id="kc-li-file" type="file" accept=".pdf,.zip,.txt,.docx" hidden>
        <div class="kc-li-fallback-actions">
@@ -1443,7 +1444,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
         <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path class="kc-check-path" d="M5 13l4.5 4.5L19 7.5"/></svg>
        </span>
        <span class="kc-file-meta">
-        <span class="kc-src-title"><span>فایل:</span><bdi id="kc-file-pill-name" dir="auto">resume.pdf</bdi></span>
+        <span class="kc-src-title"><span>فایل:</span><bdi id="kc-file-pill-name" dir="auto"></bdi></span>
         <span class="kc-file-ok" id="kc-file-pill-meta">آماده تحلیل</span>
        </span>
        <button type="button" id="kc-file-pill-replace" class="kc-src-btn">تغییر</button>
@@ -1476,7 +1477,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
      <!-- Non-Blocking Merged Target & Skills Summary -->
      <div id="kc-merged-preview" class="kc-merged-preview" hidden>
       <span id="kc-merged-summary" dir="auto"></span>
-      <button type="button" id="kc-edit-merged" aria-expanded="false" aria-controls="kc-profile">بازبینی متن و افزودن جزئیات</button>
+      <button type="button" id="kc-edit-merged" aria-expanded="false" aria-controls="kc-profile">ویرایش متن و جزئیات</button>
      </div>
      <div id="kc-intake-profile-slot"></div>
 
@@ -1500,8 +1501,9 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
      </div>
 
 
-     <p class="sub cloud-note" id="kc-consent" hidden>با زدن دکمه، متن برای تحلیل به سرویس‌های ابری Cloudflare، Groq یا OpenRouter فرستاده می‌شود. برای تطبیق، Gemini فقط عنوان و مهارت‌های استاندارد را دریافت می‌کند. اطلاعات شخصی و محرمانه را حذف کن.</p>
-     <button type="button" class="action" aria-describedby="kc-consent" id="kc-go" hidden><span id="kc-caption">تحلیل و پیدا کردن شغل</span> ←</button>
+     <button type="button" class="action" id="kc-go" hidden><span id="kc-caption">تحلیل ابری و پیدا کردن شغل</span> ←</button>
+     <button type="button" id="kc-consent" class="privacy-link" aria-haspopup="dialog" hidden>حریم خصوصی</button>
+     <a class="browse-link" href="/results">همهٔ آگهی‌ها <bdi id="kc-browse-count"></bdi><span aria-hidden="true">←</span></a>
     </div>
    </div>
    <div class="folio-visual" id="kc-visual" aria-hidden="true">
@@ -1641,7 +1643,6 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
       </span>
       <a id="kc-career-source" hidden target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">منبع سوابق در ویکی‌داده ↗</a>
       <span id="kc-prof-skills" class="kc-prof-skills"></span>
-      <span id="kc-match-mode" class="kc-match-mode">تطبیق با هوش مصنوعی</span>
      </div>
     </div>
 
@@ -1759,7 +1760,7 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
 
  <!-- Architectural Footer -->
  <footer id="kc-foot">
-  <span>کارچین</span>
+  <button type="button" class="privacy-link" aria-haspopup="dialog">حریم خصوصی</button>
   <span class="foot-dot" aria-hidden="true">·</span>
   <a href="/mcp-guide">راهنمای MCP</a>
   <span class="foot-dot" aria-hidden="true">·</span>
@@ -1768,6 +1769,19 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
   <a href="/pricing">تعرفه‌ها</a>
   <span aria-hidden="true">·</span> <a href="https://x.com/0xarshia" target="_blank" rel="noopener noreferrer">سازنده <bdi dir="ltr">@0xarshia</bdi></a> <span aria-hidden="true">·</span> <a href="https://github.com/arshiaxbt/karchin" target="_blank" rel="noopener noreferrer">گیت‌هاب کارچین</a>
  </footer>
+
+ <dialog id="kc-privacy" class="kc-dialog" aria-labelledby="kc-privacy-title">
+  <div class="kc-dlg-head">
+   <h2 id="kc-privacy-title">حریم خصوصی</h2>
+   <button type="button" id="kc-privacy-close" class="kc-dlg-close" aria-label="بستن">×</button>
+  </div>
+  <div class="kc-dlg-body">
+   <h3>تحلیل ابری</h3>
+   <p>متن رزومه را Cloudflare، Groq یا OpenRouter تحلیل می‌کند. برای تطبیق با Gemini فقط عنوان شغلی و مهارت‌های استاندارد ارسال می‌شوند.</p>
+   <h3>لینکدین</h3>
+   <p>کارچین با شناسهٔ پروفایل، سوابق عمومی را در ویکی‌داده جست‌وجو می‌کند.</p>
+  </div>
+ </dialog>
 
  <!-- Dialog #1: Official-Logo MCP Connection Modal -->
  <dialog id="kc-mcp-modal" class="kc-dialog" aria-labelledby="kc-mcp-title">
@@ -1852,8 +1866,8 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--ink)}
    <div id="kc-roast-inputbox" style="display:grid;gap:8px" hidden>
     <label class="field">متن رزومه<textarea id="kc-roast-paste" rows="5" dir="auto" maxlength="100000" placeholder="سوابق، مهارت‌ها و دستاوردها..."></textarea></label>
     <div class="row">
-     <p class="sub cloud-note">با زدن دکمه، متن برای تحلیل به سرویس‌های ابری Cloudflare، Groq یا OpenRouter فرستاده می‌شود. برای تطبیق، Gemini فقط عنوان و مهارت‌های استاندارد را دریافت می‌کند. اطلاعات شخصی و محرمانه را حذف کن.</p>
-     <button type="button" id="kc-roast-run" class="action">بررسی متن</button>
+     <button type="button" id="kc-roast-run" class="action">بررسی ابری رزومه</button>
+     <button type="button" class="privacy-link" aria-haspopup="dialog">حریم خصوصی</button>
     </div>
    </div>
    <div id="kc-roast-body"></div>
@@ -2399,10 +2413,8 @@ function stopCareer(){
 }
 function careerAction(){
  const merge=Boolean(userInput());
- msg('li-lookup',merge?'افزودن سوابق عمومی':'دریافت و تحلیل سوابق');
- msg('li-notice',merge?
-  'با کلیک، شناسهٔ پروفایل خودت برای جست‌وجو به ویکی‌داده ارسال می‌شود. قبل از تحلیل، متن ترکیبی را بررسی کن.':
-  'با کلیک، شناسهٔ پروفایل خودت به ویکی‌داده فرستاده می‌شود. سوابق پیدا شده برای تحلیل به Cloudflare، Groq یا OpenRouter ارسال می‌شود. Gemini فقط برچسب‌های شغلی را می‌گیرد.');
+ msg('li-lookup',merge?'افزودن سوابق عمومی':'دریافت و تحلیل ابری');
+
 }
 on('li-lookup',async()=>{
  const url=validLinkedInUrl();
@@ -2503,7 +2515,7 @@ function syncSourceChips(){
  $('li-pill').hidden=!hasLi;
  $('text-pill').hidden=!hasText;
  $('source-list').hidden=!hasFile&&!hasLi&&!hasText;
- if(hasFile&&fileText)msg('file-pill-meta','متن فایل آماده است');
+ if(hasFile&&fileText)msg('file-pill-meta','آمادهٔ تحلیل');
  if(!$('li-fallback').hidden)careerAction();
  msg('li-title',careerSource?'سوابق ویکی‌داده':'خلاصهٔ لینکدین');
  if(hasLi)msg('li-pill-meta','سوابق وارد شد');
@@ -2550,7 +2562,7 @@ function invalidateSource(){
  ++searchEpoch;
  cancelMatchStage();
  cloudRequest?.abort();cloudRequest=null;cloudRows.clear();
- $('go').disabled=Boolean(reader);msg('caption','تحلیل و پیدا کردن شغل');
+ $('go').disabled=Boolean(reader);msg('caption','تحلیل ابری و پیدا کردن شغل');
  if(!reader)msg('progress','');
  if(!query&&!rendered.length&&!search.length&&!baseProfile.targetOnly)return;
  if(showing==='start'){
@@ -2695,7 +2707,7 @@ async function askCloud(text,mode,signal,target){
  }catch{throw Error('ارتباط قطع شد. دوباره تلاش کن.')}
  if(response.status===503){
   const failure=await response.json().catch(()=>null);
-  if(failure?.error==='feed')throw Error('فهرست آگهی‌ها دریافت نشد. کمی بعد دوباره تلاش کن.');
+  if(failure?.error==='feed')throw Error('اتصال به آگهی‌ها قطع شد. بدون بارگذاری دوباره، جست‌وجو را تکرار کن.');
  }
  if(!response.ok)throw Error(({429:'تعداد درخواست‌ها زیاد است. یک دقیقه دیگر تلاش کن.',413:'متن طولانی است. بخش‌های اصلی را وارد کن.',422:'عنوان شغلی یا بخشی از سابقهٔ کار را بنویس.'})[response.status]||slow);
  const result=await response.json();
@@ -2769,7 +2781,7 @@ async function searchFromForm(){
  }catch(e){
   if(epoch===searchEpoch){setIntakeError(e.message,false);setPipelineProgress(.5)}
  }finally{
-  if(cloudRequest===ctrl){cloudRequest=null;$('go').disabled=false;msg('caption','تحلیل و پیدا کردن شغل');msg('progress','')}
+  if(cloudRequest===ctrl){cloudRequest=null;$('go').disabled=false;msg('caption','تحلیل ابری و پیدا کردن شغل');msg('progress','')}
  }
 }
 
@@ -3581,7 +3593,6 @@ function paint(){
  const editLabel=query?'ویرایش رزومه':'افزودن رزومه';
  if(edit.textContent.trim()!==editLabel)edit.replaceChildren(folioIcon('edit'),document.createTextNode(editLabel));
  $('sharecard').hidden=!query;
- $('match-mode').hidden=!query;
 
  const liHead=baseProfile.linkedinHeadline||'';
  $('career-source').hidden=!(query&&careerSource);
@@ -3717,6 +3728,8 @@ function openMcpModal(trigger){
  configureMcpLinks();msg('mcp-status','');mcpDialog.showModal();writeRoute('connect');
 }
 on('mcp-open',()=>openMcpModal($('mcp-open')));
+for(const button of root.querySelectorAll('.privacy-link'))button.onclick=()=>$('privacy').showModal();
+on('privacy-close',()=>$('privacy').close());
 on('foot-mcp',()=>openMcpModal($('foot-mcp')));
 on('mcp-copy-cli',async()=>{msg('mcp-status',await copyText($('mcp-cli').textContent)?'دستور کپی شد.':'کپی ممکن نشد.')});
 on('mcp-copy-url',async()=>{const u=configureMcpLinks();msg('mcp-status',await copyText(u)?'نشانی MCP کپی شد.':'کپی ممکن نشد.')});
@@ -3979,6 +3992,7 @@ function hydrateFeed(source){
 
 /* Single Real Timestamped Coverage Line (#kc-coverage-line — hidden until jobs.length > 0) */
 function syncCoverageLine(){
+ msg('browse-count',jobs.length?fa(jobs.length):'');
  const covEl=$('coverage-line');
  if(!covEl)return;
  if(jobs.length>0){

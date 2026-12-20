@@ -611,6 +611,78 @@ const kcEscXml=v=>String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','
 const kcApiJson=(body,status=200,extra={})=>new Response(body===null?null:JSON.stringify(body),{status,headers:{...common,'Content-Type':'application/json; charset=utf-8','Cross-Origin-Resource-Policy':'same-origin',...extra}});
 
 const KC_MEMO_TTL=300000;
+const jobsCacheKey=(origin,compact)=>new Request(origin+'/api/jobs?v=13'+(compact?'&compact=1':''));
+
+// Only the scheduled indexer writes this backup, from the validated public
+// feed. Replace all pages atomically and stay below D1's row size limit.
+async function saveJobsSnapshot(db,jobs){
+ if(!jobs.length)return;
+ await db.prepare('CREATE TABLE IF NOT EXISTS kc_public_jobs_v1 (page INTEGER PRIMARY KEY, captured INTEGER NOT NULL, etag TEXT NOT NULL, payload TEXT NOT NULL)').run();
+ const captured=Date.now(),etag=fastFeedEtag(jobs,'c');
+ const previous=await db.prepare('SELECT captured,etag FROM kc_public_jobs_v1 WHERE page=1').all();
+ const last=previous.results[0];
+ if(last?.etag===etag&&captured-last.captured<900000)return;
+ const batch=[db.prepare('DELETE FROM kc_public_jobs_v1')];
+ let page=[],size=0;
+ function flush(){
+  batch.push(db.prepare('INSERT INTO kc_public_jobs_v1 VALUES (?,?,?,?)').bind(batch.length,captured,etag,'['+page.join(',')+']'));
+  page=[];size=0;
+ }
+ for(const job of jobs){
+  const row=JSON.stringify(compactJob(job));
+  if(page.length&&size+row.length>320000)flush();
+  page.push(row);size+=row.length+1;
+ }
+ flush();
+ await db.batch(batch);
+}
+
+function activePublicJobs(jobs){
+ const now=Date.now(),cutoff=now-86400000;
+ const from=new Date(cutoff).toISOString(),to=new Date(now).toISOString();
+ return jobs.filter(j=>j?.id&&j.title&&j.url?.startsWith('https://')&&!j.closed&&j.active!==false&&
+  isFreshRecord(j,from,to,cutoff,now));
+}
+
+async function jobsSnapshot(env){
+ if(!env.KC_INDEX)return [];
+ try{
+  const {results}=await env.KC_INDEX.prepare('SELECT payload FROM kc_public_jobs_v1 WHERE captured >= ? ORDER BY page').bind(Date.now()-3600000).all();
+  return activePublicJobs(results.flatMap(row=>JSON.parse(row.payload)));
+ }catch{return []}
+}
+
+// Use the same public list that populated the browser. Never accept postings
+// from the request body or cache any matching response.
+async function matchingFeed(env,origin,signal){
+ if(kcFeedMemo.feedRef===env.FEED&&kcFeedMemo.jobs?.length&&Date.now()-kcFeedMemo.at<KC_MEMO_TTL){
+  const records=activePublicJobs(kcFeedMemo.jobs);
+  if(records.length)return {records,source:'memory'};
+ }
+ const cache=globalThis.caches?.default;
+ if(cache)for(const compact of [true,false]){
+  try{
+   const hit=await cache.match(jobsCacheKey(origin,compact));
+   if(hit?.ok){
+    const records=activePublicJobs((await hit.json()).jobs);
+    if(records.length)return {records,source:'edge'};
+   }
+  }catch{}
+ }
+ for(let attempt=0;attempt<2&&!signal.aborted;attempt++){
+  try{
+   const records=await loadPublicJobs(env);
+   if(records.length)return {records,source:'live'};
+  }catch{}
+  if(!attempt&&!signal.aborted){
+   const records=await jobsSnapshot(env);
+   if(records.length)return {records,source:'snapshot'};
+   await new Promise(resolve=>setTimeout(resolve,300));
+  }
+ }
+ return {records:[],source:'unavailable'};
+}
+
 let kcFeedMemo={feedRef:null,at:0,jobs:null,etag:null};
 let kcApiBodyMemo={feedRef:null,at:0,jobs:null,fullBody:null,fullEtag:null,compactBody:null,compactEtag:null,fullCached:false,compactCached:false};
 const kcPayMemo=new WeakMap(),kcHayMemo=new WeakMap(),kcCityMemo=new WeakMap();
@@ -1181,7 +1253,7 @@ async function handle(req,env,ctx){
   }
   const isCompact=reqUrl.searchParams.get('compact')==='1';
   const cache=typeof caches==='undefined'?null:caches.default;
-  const cacheKey=new Request(origin+(isCompact?'/api/jobs?v=13&compact=1':'/api/jobs?v=13'));
+  const cacheKey=jobsCacheKey(origin,isCompact);
   const cacheControl='public, max-age=120, s-maxage=600, stale-while-revalidate=1800';
   const inm=req.headers.get('if-none-match');
   const stripWeak=t=>t.replace(/^W\//i,'');
@@ -1235,7 +1307,12 @@ async function handle(req,env,ctx){
    const out=respond(body,200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':cacheControl,'Cross-Origin-Resource-Policy':'same-origin',ETag:etag});
    if(cache&&ctx)ctx.waitUntil(cache.put(cacheKey,out.clone()).catch(()=>{}));
    return headOr(out)
-  }catch{return respond(null,503)}
+  }catch{
+   // A compact snapshot must never populate the full API memo or its ETag.
+   const jobs=isCompact?await jobsSnapshot(env):[];
+   if(!jobs.length)return respond(null,503);
+   return respond(head?null:JSON.stringify({jobs}),200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Server-Timing':'jobs-snapshot','Cross-Origin-Resource-Policy':'same-origin'});
+  }
  }
  return newAuth(req,env,pathname,origin,get)
 }

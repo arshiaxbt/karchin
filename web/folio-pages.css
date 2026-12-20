@@ -104,6 +104,7 @@
   background:var(--bg); border-bottom:1px solid transparent;
   padding:0 max(clamp(18px,5vw,84px),calc((100vw - 1340px)/2));
 }
+#kc-mast:after { content:""; position:absolute; inset:auto max(clamp(18px,5vw,84px),calc((100vw - 1340px)/2)) 0; height:1px; background:var(--ink); opacity:.6 }
 #kc-mast.is-scrolled { border-bottom-color:var(--line) }
 #kc-mast :is(a,button) {
   display:inline-flex; align-items:center; justify-content:center; gap:6px;
@@ -135,6 +136,8 @@
   #kc-mast #kc-home { font-size:24px; gap:3px }
   #kc-mast #kc-home svg { width:30px; height:30px }
   #kc-mast nav { gap:4px }
+  #kc-mast .jobs-nav span,#kc-mast .kc-savedlabel { display:none }
+  #kc-mast .jobs-nav { min-width:44px }
   #kc-mast nav a { padding:0 6px }
   #kc-mast #kc-theme { border:none }
 }

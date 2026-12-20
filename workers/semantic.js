@@ -408,6 +408,7 @@ async function buildCorpus(env) {
   }
   const state={...results[0],count:0}
   const jobs = await loadPublicJobs(env)
+  await saveJobsSnapshot(db,jobs).catch(()=>console.warn("Public jobs snapshot unavailable"))
   const {keys, total} = corpusTexts(jobs)
   const snapshotEntries = Array.from(keys.entries(), ([t, ids]) => [t, [...ids]])
   if (!keys.size) {
