@@ -1879,10 +1879,10 @@ const similarityRows=new Map();
 let bySimilarity=false,priority=null;
 const priorityBands=[
  {name:'اولویت اول',range:'۹۵ تا ۱۰۰'},
- {name:'اولویت دوم',range:'۹۰ تا ۹۴'},
- {name:'اولویت سوم',range:'کمتر از ۹۰'}
+ {name:'اولویت دوم',range:'۹۳ تا ۹۴'},
+ {name:'اولویت سوم',range:'کمتر از ۹۳'}
 ];
-const bandFor=score=>score>=95?0:score>=90?1:2;
+const bandFor=score=>score>=95?0:score>=93?1:2;
 let searchEpoch=0,feedEpoch=0;
 let importedHistory='';
 let inferredCity='',includeRemoteOrUnknown=false;
@@ -2480,18 +2480,21 @@ on('file-pill-rm',()=>{fileStart(null);if(activeTab==='file')$('drop').focus({pr
 let scanCheckpoint=null;
 async function readScan(response,signal,prior){
  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
- const result={matches:[],listings:[]},doneIds=new Set(),revisited=new Set();
- let buffer='',complete=false;
+ const result={matches:[],listings:[]},doneIds=new Set(),revisited=new Set(),nominated=new Set();
+ let buffer='',complete=false,finalCount=0;
  function receive(event){
   if(event.meta){Object.assign(result,event.meta);return}
   if(event.start){
    Object.assign(result,event.start);
    if(prior){
     for(const id of event.retained)doneIds.add(id);
+    for(const id of prior.nominated||[])if(doneIds.has(id))nominated.add(id);
     for(const id of prior.revisited||[])if(doneIds.has(id))revisited.add(id);
     result.matches=prior.matches.filter(m=>doneIds.has(m.id));
     result.listings=prior.listings.filter(j=>doneIds.has(j.id));
    }
+  }else if(Number.isInteger(event.remaining)){
+   finalCount=revisited.size+event.remaining;
   }else if(event.supplement){
    for(const id of event.checked||[])if(doneIds.has(id))revisited.add(id);
    const removed=new Set(event.removed);
@@ -2502,11 +2505,14 @@ async function readScan(response,signal,prior){
    result.listings.push(...event.listings.filter(j=>doneIds.has(j.id)&&!existing.has(j.id)));
   }else if(event.ids){
    for(const id of event.ids)doneIds.add(id);
+   for(const id of event.nominated||[])if(doneIds.has(id))nominated.add(id);
    result.matches.push(...event.matches);result.listings.push(...event.listings);
   }else if(event.end){complete=true;result.more=event.end.more===true;result.pendingReview=event.end.pendingReview===true;return}
   $('show-progress').hidden=false;
-  msg('progress',(doneIds.size===result.coverage?'بازبینی نهایی · ':'بررسی با AI · ')+fa(doneIds.size)+' از '+fa(result.coverage)+' آگهی · '+fa(result.matches.length)+' پیشنهاد');
-  setPipelineProgress(.65+.35*doneIds.size/result.coverage);
+  msg('progress',doneIds.size===result.coverage?
+   'بازبینی نهایی · '+fa(revisited.size)+(finalCount?' از '+fa(finalCount):'')+' آگهی · '+fa(result.matches.length)+' پیشنهاد':
+   'بررسی با AI · '+fa(doneIds.size)+' از '+fa(result.coverage)+' آگهی');
+  setPipelineProgress(.65+.22*doneIds.size/result.coverage+(finalCount ? .13*revisited.size/finalCount:0));
  }
  try{
   for(;;){
@@ -2521,13 +2527,13 @@ async function readScan(response,signal,prior){
  }finally{reader.releaseLock()}
  if(!result.semantic)throw Error('ارتباط قطع شد. دوباره تلاش کن.');
  result.reviewedIds=[...doneIds];result.reviewed=doneIds.size;
- result.revisited=[...revisited];
+ result.revisited=[...revisited];result.nominated=[...nominated];
  result.partial=!complete||result.pendingReview||result.reviewed<result.coverage;
  result.matches.sort((a,b)=>b.score-a.score);
  return result;
 }
 on('show-progress',()=>cloudRequest?.abort('show-progress'));
-async function askCloud(text,mode,signal,target,prior){
+async function askCloud(text,mode,signal,target,prior,retry=true){
  const slow='سرویس‌های رایگان فعلاً پاسخ نمی‌دهند. کمی بعد دوباره تلاش کن.';
  if(!text.trim())throw Error('متن رزومه را وارد کن.');
  if(text.length>32000)throw Error('متن رزومه را به ۳۲ هزار نویسه یا کمتر برسان.');
@@ -2535,8 +2541,17 @@ async function askCloud(text,mode,signal,target,prior){
  let response;
  try{
   response=await fetch('/api/cloud',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal,
-   headers:{'Content-Type':'application/json',Accept:mode==='match'?'application/x-ndjson':'application/json'},body:JSON.stringify({text:continuation?undefined:text,mode,target,continuation,resumeIds:prior?.reviewedIds,revisited:prior?.revisited,consent:'cloud-v1'})});
+   headers:{'Content-Type':'application/json',Accept:mode==='match'?'application/x-ndjson':'application/json'},body:JSON.stringify({text:continuation?undefined:text,mode,target,continuation,resumeIds:prior?.reviewedIds,revisited:prior?.revisited,nominated:prior?.nominated,consent:'cloud-v1'})});
  }catch{throw Error('ارتباط قطع شد. دوباره تلاش کن.')}
+ if(response.status===429&&prior&&retry&&!signal.aborted){
+  msg('progress','سهمیهٔ این دقیقه تمام شد. بررسی تا یک دقیقهٔ دیگر ادامه پیدا می‌کند.');
+  await new Promise((resolve,reject)=>{
+   const cancel=()=>{clearTimeout(timer);reject(Error('aborted'))};
+   const timer=setTimeout(()=>{signal.removeEventListener('abort',cancel);resolve()},61000);
+   signal.addEventListener('abort',cancel,{once:true});
+  });
+  return askCloud(text,mode,signal,target,prior,false);
+ }
  if(response.status===503){
   const failure=await response.json().catch(()=>null);
   if(failure?.error==='feed')throw Error('اتصال به آگهی‌ها قطع شد. بدون بارگذاری دوباره، جست‌وجو را تکرار کن.');

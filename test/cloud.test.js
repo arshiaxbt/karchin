@@ -128,7 +128,7 @@ function largeFeed(count,review){
     const {cv,jobs,receipt}=JSON.parse(input.messages[1].content)
     if(cv)return {response:{role:'CRM',skills:['CRM'],summary:'خلاصه',tips:['ویرایش']}}
     if(input.messages[0].content.includes('Independently verify')){
-      return {response:{receipt,matches:jobs.map(([code])=>[code,93,1])}}
+      return {response:{receipt,matches:jobs.map(([code])=>[code,93,1,1,'output'])}}
     }
     const {codes=[],...result}=await review(jobs)
     return {response:{receipt,matches:codes.map(code=>[code,64,1]),...result}}
@@ -317,7 +317,7 @@ test('a stalled model binding cannot hold up successful batches indefinitely',as
     if(jobs[0][1]==='Role 1')return new Promise(()=>{})
     return {codes:[jobs[0][0]]}
   })
-  const pending=submit(env,{text:'Accountant CRM'})
+  const pending=submit(env,{text:'Sales CRM'})
   await new Promise(resolve=>setImmediate(resolve))
   t.mock.timers.tick(30001)
   const data=await (await pending).json()
@@ -426,7 +426,7 @@ test('earlier evidenced roles reach independent confirmation while weak and inve
     ]}}
     if(!input.messages[0].content.includes('Independently verify'))return {response:{receipt,matches:[[jobs[2][0],83,1],[jobs[3][0],80,1]]}}
     audited.push(...jobs.map(j=>j[1]))
-    return {response:{receipt,matches:[[jobs[0][0],96,2],[jobs[1][0],72,1]]}}
+    return {response:{receipt,matches:[[jobs[0][0],96,2,1,'occupation'],[jobs[1][0],72,1],[jobs[2][0],30,1]]}}
   }
   const data=await (await submit(env,{text:'طراحی سایت و پیشتر هماهنگی انبار'})).json()
   assert.deepEqual(audited,['Warehouse Coordinator','Analyst','Assistant'])
@@ -506,7 +506,7 @@ test('cross-batch review replaces preliminary recommendations and keeps coverage
     ]}}
     if(focus&&jobs){
       checked=jobs.map(row=>row[1])
-      return {response:{receipt,matches:[[jobs[0][0],94,1],[jobs[1][0],71,1]]}}
+      return {response:{receipt,matches:[[jobs[0][0],94,1,1,'occupation'],[jobs[1][0],71,1]]}}
     }
     return run(model,input)
   }
@@ -554,13 +554,17 @@ test('retry an interrupted family review without repeating complete batches or l
   assert.equal(resumeIds.length,48)
   assert.ok(revisited.length>0&&revisited.length<48)
   fail=false
-  const next=await check({resumeIds,revisited})
-  assert.equal(next.at(-1).end.reviewed,0)
-  assert.ok(!next.at(-1).end.pendingReview)
+  for(let n=0;n<10;n++){
+    const next=await check({resumeIds,revisited})
+    assert.equal(next.at(-1).end.reviewed,0)
+    revisited.push(...next.flatMap(e=>e.checked||[]))
+    if(!next.at(-1).end.pendingReview)break
+    assert.ok(next.at(-1).end.more)
+  }
   assert.equal(seen.size,48)
 })
 
-test('a blank final response cannot withdraw an earlier recommendation',async()=>{
+test('a blank final response leaves provisional jobs pending without showing them',async()=>{
   const {env,feed}=largeFeed(44,jobs=>({codes:[jobs[0][0]]}))
   feed.jobs[0].title='Bilingual Translator'
   const run=env.AI.run
@@ -574,7 +578,7 @@ test('a blank final response cannot withdraw an earlier recommendation',async()=
   }
   const result=await (await submit(env,{text:'ترجمه مقاله'})).json()
   assert.equal(result.pendingReview,true)
-  assert.deepEqual(result.listings.map(j=>j.title),['Bilingual Translator'])
+  assert.deepEqual(result.listings,[])
   assert.equal(result.reviewed,44)
 })
 
@@ -593,11 +597,35 @@ test('omitted part of a prior heading is sent for hosted review without locally 
     if(lines)return {response:{duties:[[1,'آموزش کارکنان','آموزش','Training']]}}
     if(focus){
       evidence=focus[0][2]
-      return {response:{receipt,matches:[[jobs[0][0],94,focus[0][0]],[jobs[1][0],53,focus[0][0]]]}}
+      return {response:{receipt,matches:[[jobs[0][0],94,focus[0][0],1,'occupation'],[jobs[1][0],53,focus[0][0]]]}}
     }
     return run(model,input)
   }
   const data=await (await submit(env,{text:'آموزش کارکنان\n'+heading})).json()
   assert.equal(evidence,heading)
   assert.deepEqual(data.listings.map(j=>j.title),['Recruiter'])
+})
+
+test('strong scores require valid evidence and compatible work; a repeated title alone cannot qualify',async()=>{
+  const {env,feed}=largeFeed(44,()=>({codes:[]}))
+  for(const [i,j] of feed.jobs.slice(0,5).entries()){
+    j.title='Customer Service'
+    j.description='Sector '+i+' with specific duties in onboarding and after-sales support.'
+  }
+  const run=env.AI.run
+  env.AI.run=async(model,input)=>{
+    const {cv,jobs,focus,receipt}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{summary:'خلاصه',skills:[],tips:['ویرایش'],occupations:[
+      [1,'پشتیبان','Customer Service','پشتیبانی مشتریان']
+    ]}}
+    if(!focus)return run(model,input)
+    return {response:{receipt,matches:jobs.map(([id],i)=>[
+      id,i===2?89:96,1,i===3?17:1,['occupation','no','output','occupation','unknown'][i]
+    ])}}
+  }
+  const result=await (await submit(env,{text:'پشتیبانی مشتریان'})).json()
+  assert.equal(result.reviewed,44)
+  assert.equal(result.matches.length,1)
+  assert.match(result.matches[0].why,/پشتیبانی مشتریان/)
+  assert.match(result.matches[0].why,/Sector 0/)
 })

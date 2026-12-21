@@ -1,3 +1,4 @@
+import { jobRobotsPolicy } from './robots.js'
 import { factual, asDate, normalizeFacts, tokensForSkills } from './facts.js'
 import { marketApproved, marketCycle, mergeMarketRows } from './markets.js'
 import { marketExtra, marketGuest, extractJsonLdJobs } from './market-extra.js'
@@ -14,52 +15,11 @@ async function read(url,limit=1000000,partial=false,hops=0,manual=false){
  for await(const chunk of r.body){if((size+=chunk.length)>limit){if(partial)break;throw Error('oversize');}text+=dec.decode(chunk,{stream:true})}
  return {status:r.status,text:text+dec.decode(),etag:r.headers.get('etag'),modified:r.headers.get('last-modified')};
 }
-function matches(rule,path){
- const end=rule.endsWith('$');
- const strs=(end?rule.slice(0,-1):rule).split('*');
- if(!path.startsWith(strs[0]))return false;
- if(strs.length===1)return !end||strs[0]===path;
- let i=strs[0].length;
- for(let j=1;j<strs.length;j++){
- const s=strs[j];
- if(end&&j===strs.length-1)return path.slice(i).endsWith(s);
- const p=path.indexOf(s,i);if(p<0)return false;i=p+s.length;
- }
- return true;
-}
 async function permitted(origin,paths){
  const r=await read(origin+'/robots.txt',512000);
  if([404,410].includes(r.status))return ()=>true;
  if(r.status!==200)throw Error('robots_'+r.status);
- const groups=[];let current=null,inRules=false;
- for(const line of r.text.split(/\r?\n/)){
- const x=/^\s*([\w-]+)\s*:\s*([^#]*)/.exec(line);
- if(!x)continue;
- const key=x[1].toLowerCase(),rule=x[2].trim().split(/\s/)[0].toLowerCase();
- if(key==='user-agent'){
- if(!current||inRules){current={agents:[],rules:[],crawlDelay:0};groups.push(current);inRules=false}
- if(rule)current.agents.push(rule);
- continue;
- }
- if(!current)continue;
- inRules=true;
- if(key==='crawl-delay'&&Number(rule)>0){current.crawlDelay=Math.max(current.crawlDelay,Number(rule))}
- else if(key==='allow'&&rule){current.rules.push({allow:true,rule})}
- else if(key==='disallow'&&rule){current.rules.push({allow:false,rule})}
- }
- const exact=groups.filter(g=>g.agents.some(a=>a==='karchinbot'));
- const selected=exact.length?exact:groups.filter(g=>g.agents.includes('*'));
- if(selected.some(g=>g.crawlDelay>0))throw Error('crawl_delay');
- const rules=selected.flatMap(g=>g.rules);
- const isAllowed=path=>{
- const p=path.toLowerCase();
- let best=null;
- for(const entry of rules){
- if(!matches(entry.rule,p))continue;
- if(!best||entry.rule.length>best.rule.length||entry.rule.length===best.rule.length&&entry.allow)best=entry;
- }
- return !best||best.allow;
- };
+ const isAllowed=jobRobotsPolicy(r.text)
  if(paths.some(path=>!isAllowed(path)))throw Error('robots_denied');
  return isAllowed;
 }

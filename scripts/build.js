@@ -84,7 +84,7 @@ const declarations = Object.entries(templates).map(
 const shared = '/* KARCHIN_SHARED_RANKER */\n'
 const service = '/* KARCHIN_MCP */'
 const mcp = await read('workers/mcp.js')
-const cloud = await inline('workers/cloud.js')
+const cloud = [await inline('workers/robots.js'),await inline('workers/job-context.js'),await inline('workers/cloud.js')].join('\n')
 const template = withFooter(await read('workers/public.js'))
   .replace('/* KARCHIN_CLOUD */', () => cloud)
   .replace('/* KARCHIN_PUBLIC_HEADER */', () => 'const publicMast=' + JSON.stringify(publicMast) + ', mastStyle=' + JSON.stringify(mastStyle) + ';')
@@ -144,7 +144,7 @@ await writeFile('dist/worker.js', [...declarations, routes].join('\n'))
 // The sync deployment is a single module. Replace only the named imports
 // in the entry file; source adapters have no runtime package dependencies.
 let sync = await read('workers/sync.js')
-for (const name of ['facts', 'markets', 'market-extra', 'extra-publishers', 'strict', 'employer-board']) {
+for (const name of ['robots', 'facts', 'markets', 'market-extra', 'extra-publishers', 'strict', 'employer-board']) {
   const declaration = new RegExp("^import \\{[^}\\n]+\\} from '\\./" + name + "\\.js'$", 'm')
   if (!declaration.test(sync)) throw Error('Missing sync import for ' + name)
   const module = await inline('workers/' + name + '.js')
