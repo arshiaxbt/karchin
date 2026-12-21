@@ -102,3 +102,8 @@ test('personal export import keeps dates, escaped values and titles without free
 test('PDF recovery rejoins detached Persian heh without altering genuine quotation marks',()=>{
   assert.equal(resumeReader.recoverPDF('توسع ٔه محصول و ساخت نمون ٔه" اولی ٔه" وب با "SQL"',[]),'توسعه محصول و ساخت نمونه اولیه وب با "SQL"')
 })
+
+test('right-hand Persian bullets keep quantities in order even with a Latin name at the left edge',()=>{
+  const parts=line(['Studio',' ','مجموعه در',' ','۸',' ','و جذب',' ','۲۵',' ','ارتباط با',' ','•'],740)
+  assert.equal(resumeReader.layout(parts,viewport).text,'• ارتباط با ۲۵ و جذب ۸ مجموعه در Studio')
+})

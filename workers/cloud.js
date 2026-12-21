@@ -27,7 +27,7 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null,budget=nu
     const json=await res.json()
     return google ? json.candidates?.[0]?.content?.parts?.find(p=>p.text&&!p.thought)?.text : json.choices?.[0]?.message?.content
   }
-  const opts={messages:messages(data),temperature:0.1,max_tokens:3000,response_format:{type:'json_object'}}
+  const opts={messages:messages(data),temperature:0.1,max_tokens:task===focusedTask?1200:3000,response_format:{type:'json_object'}}
   // The two free Groq models have separate throughput limits. Switch
   // models on a rate limit only, without retrying an invalid key.
   if(env.GROQ_API_KEY)for(const size of ['120b','20b']){
@@ -49,7 +49,7 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null,budget=nu
       generationConfig:{responseMimeType:'application/json',temperature:0.1,maxOutputTokens:3000}},s)])
   if(env.OPENROUTER_API_KEY) providers.push(['openrouter',s=>chat('https://openrouter.ai/api/v1/chat/completions',env.OPENROUTER_API_KEY,
     {...opts,model:'openrouter/free',provider:{max_price:{prompt:0,completion:0,request:0}}},s)])
-  if(budget)providers.sort(([a],[b])=>Number(b==='workers-ai')-Number(a==='workers-ai'))
+  if((budget&&task!==focusedTask)||task===careerTask)providers.sort(([a],[b])=>Number(b==='workers-ai')-Number(a==='workers-ai'))
   for(const [provider,run] of providers){
     if(budget?.blocked.has(provider))continue
     if(signal.aborted)break
@@ -64,7 +64,7 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null,budget=nu
     let timer
     let phase="request"
     try{
-      timer=setTimeout(()=>{interrupt(Error('timeout'));ctrl.abort()},provider==='workers-ai'?(budget?30000:18000):15000)
+      timer=setTimeout(()=>{interrupt(Error('timeout'));ctrl.abort()},provider==='workers-ai'?(budget||task===careerTask?30000:18000):15000)
       const raw=await Promise.race([run(ctrl.signal),interrupted])
       if(signal.aborted)break
       phase=raw?'json':'empty'
@@ -73,31 +73,22 @@ async function cloudModel(env,task,data,validate,signal,anonymous=null,budget=nu
       const result=validate(value,provider)
       if(result)return {provider,result,attempts}
       attempts.push(provider+'-schema')
-      if(budget&&data.jobs.length>8)break
+      if(budget&&task!==focusedTask&&data.jobs.length>8)break
     }catch(e){
       const reason=/^(http[0-9]{3}|timeout|fields|evidence|tips)$/.test(e?.message)?e.message:
         (provider==='workers-ai'&&/^\d{4,5}:/.test(e?.message)?'binding'+parseInt(e.message,10):phase)
       if(budget&&/^http(429|401|403)$/.test(reason))budget.blocked.add(provider)
       attempts.push(provider+'-'+reason)
-      if(budget&&phase==='json'&&data.jobs.length>8)break
+      if(budget&&task!==focusedTask&&phase==='json'&&data.jobs.length>8)break
     }finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
   }
   throw Object.assign(Error('unavailable'),{attempts})
 }
 
-const analysisTask = `Read the entire CV from first to last position. Optionally review it for the target vacancy. For unrelated input return {"invalid":true}. Otherwise return one JSON object with these fields:
-- occupations: array of objects. Start with the primary profession. Add a SEPARATE entry for every distinct kind of work demonstrably done, even in older roles, contract work and projects. Split combined titles into separate functions. Up to 8. Extract distinct specialties from substantive project work too. Prioritize covering different work over listing aliases. Each object has these fields:
-  quote: a short exact, continuous excerpt from this CV demonstrating the function. Copy the original spelling, including broken typography.
-  fa: a single common Persian job title for this function, in standard spelling. No compound titles.
-  en: the corresponding short English job title as it appears in vacancy titles.
-  keywords: REQUIRED array of 2-4 distinctive short terms actually used in vacancy titles. Include a short Persian specialty and its English keyword or abbreviation, even when titles differ. Use the specialty itself (e.g. payroll), not a whole job title, broad skill or action. Include technical specialties from projects.
-- work: up to 12 separate short Persian phrases describing concrete things this person HAS DONE, one per deliverable or responsibility across ALL projects and earlier roles, including individual steps in workflows. No goals, inferred tools, employer names or identifying information.
-- skills: array of short tools and skills copied verbatim from CV. No negated or learning-only items.
-- city: explicitly named city or empty string. remoteOnly: boolean true only if explicitly required.
-- summary: specific assessment in Persian. tips: array of 1-3 concrete, evidence-based improvements or rewrites in Persian. For a target identify missing evidence for requirements.
-Never mistake a desired role or a tool for an occupation. Never infer seniority or expertise from mere exposure.
-Use exactly these top-level keys, always in English. Values are strings unless shown as arrays or booleans. Fill the fields with actual data:
-{"occupations":[{"quote":"","fa":"","en":"","keywords":[]}],"work":[],"skills":[],"city":"","remoteOnly":false,"summary":"","tips":[""]}`
+const analysisTask = `Read the complete numbered résumé, in either Persian or English. If unrelated return {"invalid":true}. Otherwise return this exact JSON schema (English keys):
+{"summary":"brief assessment in Persian","tips":["1-3 specific Persian improvements"],"skills":["verbatim skill"],"city":"","remoteOnly":false,"occupations":[[line number,"standard Persian job title","English occupation","short action in Persian","Persian duty phrase","English title variant"]]}
+Extract occupations from demonstrated work. Read ALL past job titles first. Split EVERY combined heading into distinct functions, including after و. For each, cite the source line number containing the duty or title. Then walk through each experience bullet and project. Capture separate concrete deliverables, including those combined in one sentence, one per row. Cover the full work history before adding examples. Merge repeated projects with the same function. Up to 14 rows. Never turn tools, interests, limited exposure or sector names into professions.
+Use standard job titles that generalize across industries, without seniority, brand, or project-specific modifiers. Include the particular context and deliverable in the action in 10 words or fewer. Phrases should be specific enough to find equivalent hiring titles across industries. Do not copy identifying information. Handle broken PDF spacing and RTL numbers. Skills must be copied literally. Use the explicit city if provided. Set remoteOnly only when required. For a target identify missing evidence.`
 
 // Recover the actual source span when a model repairs Persian PDF spacing.
 // Never return the model's rewrite as a quote or accept different words.
@@ -116,15 +107,48 @@ function citedSpan(text,value){
   return span.length<=220?span:''
 }
 
+const careerTask = `Read the full numbered resume. Start with past professional roles. For each distinct profession in a compound job title return a row pointing to that title line. Then add separate rows for individual deliverables. Preserve the purpose, output and platform. Keep separate tasks even within one sentence. Identify common job title phrases employers use for this work, including synonyms. Use short phrases without seniority in Persian and English. Include the action noun and person form. For a specific project, give phrases for the specific deliverable. Never promote a tool or side task into a profession. Ignore personal details and education.
+Return only JSON {"duties":[[line number,"specific Persian action including the output","Persian job phrase","English job phrase","synonym","alternative","alternative"],...]}. Up to 16 rows.`
+const careerLines=cv=>cv.split(/\r?\n/).flatMap(s=>s.trim().match(/.{1,210}/gu)||[])
+
+async function completeTracks(env,cv,profile,signal){
+  const lines=careerLines(cv)
+  if(lines.length<2)return
+  const data={lines:lines.map((s,i)=>[i+1,s])}
+  const {result}=await cloudModel(env,careerTask,data,v=>{
+    if(!Array.isArray(v?.duties))return
+    const tracks=[]
+    for(const row of v.duties.slice(0,16)){
+      if(!Array.isArray(row))continue
+      const [n,action,fa,en,...terms]=row
+      const quote=lines[Number(n)-1],titles=cloudList([fa,en],2,75)
+      if(!quote||!titles.length||!cloudText(action))continue
+      tracks.push({quote,titles,action:cloudText(action,120),aliases:cloudList(terms.flat(),3,55)})
+    }
+    if(tracks.length)return tracks
+  },signal)
+  const keys=new Set(result.map(t=>t.quote+':'+titleKey(t.titles[0])))
+  profile.tracks=[...result,...profile.tracks.filter(t=>!keys.has(t.quote+':'+titleKey(t.titles[0])))]
+  profile.disciplines=cloudList(profile.tracks.map(t=>t.titles.join(' · ')),8,160)
+  profile.evidence=cloudList(profile.tracks.map(t=>t.quote),24,220)
+}
+
 async function cloudProfile(env,cv,target,signal){
-  return cloudModel(env,analysisTask,{cv,target},v=>{
+  const lines=careerLines(cv)
+  const numbered=lines.map((s,i)=>(i+1)+' '+s).join('\n')
+  return cloudModel(env,analysisTask,{cv:numbered,target},v=>{
     if(v?.invalid===true)return {invalid:true}
     if(!cloudText(v?.summary)||!Array.isArray(v.skills)||!Array.isArray(v.tips))throw Error('fields')
     // Keep bilingual searches paired with their source excerpt. Also accept
     // the flat profile format from providers that return terms and evidence.
-    const occupations=(Array.isArray(v.occupations)?v.occupations:[]).slice(0,8)
+    const occupations=(Array.isArray(v.occupations)?v.occupations:[]).slice(0,14)
+      .map(row=>{
+        if(!Array.isArray(row))return row
+        const [line,fa,en,action,...keywords]=row
+        return {quote:lines[Number(line)-1],fa,en,action,keywords:keywords.flat()}
+      })
       .map(o=>({...o,quote:citedSpan(cv,o?.quote)})).filter(o=>o.quote)
-    const evidence=cloudList([...occupations.map(o=>o.quote),...cloudList(v.evidence,8,220)],8,220).filter(s=>cv.includes(s))
+    const evidence=cloudList([...occupations.map(o=>o.quote),...cloudList(v.evidence,14,220)],14,220).filter(s=>cv.includes(s))
     const skills=cloudList(v.skills,24).map(s=>citedSpan(cv,s)).filter(s=>s&&cloudCitation(cv,s))
     if(!evidence.length&&!skills.length)throw Error('evidence')
     const tips=v.tips.map(x=>cloudText(x,450)).filter(Boolean).slice(0,3)
@@ -135,8 +159,12 @@ async function cloudProfile(env,cv,target,signal){
     ],32,75):cloudList(v.terms,16,75)
     const role=occupations.length?terms[0]:cloudText(v.role,100)||terms[0]
     const city=cloudText(v.city,70)
-    const disciplines=cloudList(occupations.map(o=>cloudList([o.fa,o.en],2,75).join(' · ')),8,160)
-    return {role:role||'',skills,terms,disciplines,evidence,work:cloudList(v.work,12,120),city:city&&cv.includes(city)?city:'',
+    const tracks=occupations.map(o=>({
+      titles:cloudList([o.fa,o.en],2,75),
+      action:cloudText(o.action,130),quote:o.quote,aliases:cloudList(o.keywords,4,50)
+    })).filter(t=>t.titles.length)
+    const disciplines=cloudList(tracks.map(t=>t.titles.join(' · ')),8,160)
+    return {role:role||'',skills,terms,disciplines,tracks,evidence,city:city&&cv.includes(city)?city:'',
       remoteOnly:v.remoteOnly===true,summary:cloudText(v.summary,800),tips}
   },signal)
 }
@@ -223,10 +251,10 @@ function cloudCandidates(records,p,ranking,limit){
   return [...selected]
 }
 
-const matchingTask = `You are ranking job leads, not deciding whether to hire. Compare every vacancy against ALL demonstrated functions in the evidence, including earlier jobs and Persian/English equivalents. A supported previous occupation is as valid as the current headline. Return all relevant openings, strongest first. A bare title may be ambiguous across industries. If the vacancy has no description and no specific skills, treat the role as unverified. Avoid confident statements and scores above 75 from a title alone. Do not require every listed skill, or an exact title match. Include related jobs when demonstrated work transfers. Search terms are retrieval hints only, never evidence. Require a specific match in the actual work or occupation. A shared industry, interest or generic tool alone is insufficient. Verify essential specialization using required skills and employer field if known. Verify the core profession. Do not equate collaborating with a specialist to performing their job. For senior roles without proven depth or leadership, downgrade to adjacent and explain the gap. Do not fill the quota. Exclude unrelated roles and work requiring an unrelated specialty. Never invent seniority, qualifications or missing details.
+const matchingTask = `You are ranking job leads, not deciding whether to hire. Compare every vacancy against ALL demonstrated functions in the evidence, including earlier jobs and Persian/English equivalents. A supported previous occupation is as valid as the current headline. Return all relevant openings, strongest first. A bare title may be ambiguous across industries. If the vacancy has no description and no specific skills, treat the role as unverified. Avoid confident statements and scores above 75 from a title alone. Do not require every listed skill, or an exact title match. Only include the same core work. Transferable skills alone do not qualify. Search terms are retrieval hints only, never evidence. Require a specific match in the actual work or occupation. A shared industry, interest or generic tool alone is insufficient. Verify essential specialization using required skills and employer field if known. Verify the core profession. Do not equate collaborating with a specialist to performing their job. Exclude unsupported seniority. Do not fill the quota. Exclude unrelated roles and work requiring an unrelated specialty. Never invent seniority, qualifications or missing details.
 Return JSON {"matches":[{"i":0,"title":"copy exact job title","score":86,"direct":true,"why":"one specific reason in Persian","hit":["shared skill copied from candidate"]}]}.
 Copy each zero-based job i and its own title together. For dictionary-only input without titles, omit title. Use direct=false for adjacent roles. Mention only skills supported on both sides in hit, or use []. Score 1 to 100. Reserve 80+ for strong evidence. Return {"matches":[]} only if no relevant role exists.`
-const secondPassTask = `Review these job leads for transferable experience. Check duties and equivalent titles across Persian and English. Identify the best direct or adjacent opportunities supported by specific candidate evidence. Missing details in a listing are unknown, not disqualifying. Exclude unrelated vacancies. For each recommendation give its exact input title and index, a Persian reason, a 1-100 score, direct=true for the same occupation or false for related work, and hit containing only skills evidenced in both inputs. Omit title for dictionary-only data. Return JSON {"matches":[{"i":0,"title":"exact title","score":72,"direct":false,"why":"دلیل مرتبط بودن","hit":[]}]}, or {"matches":[]} if all jobs are unrelated.`
+const secondPassTask = `Review these job leads for direct matches to earlier roles. Check duties and equivalent titles across Persian and English. Identify the direct opportunities supported by specific candidate evidence. Missing details in a listing are unknown, not disqualifying. Exclude unrelated vacancies. For each recommendation give its exact input title and index, a Persian reason, a 1-100 score, direct=true for the same occupation or false for related work, and hit containing only skills evidenced in both inputs. Omit title for dictionary-only data. Return JSON {"matches":[{"i":0,"title":"exact title","score":72,"direct":false,"why":"دلیل مرتبط بودن","hit":[]}]}, or {"matches":[]} if all jobs are unrelated.`
 
 async function cloudMatches(env,records,p,signal,wide=false){
   const ranking=await cloudRanking(env,records,p,signal,wide)
@@ -314,7 +342,7 @@ function verifiedMatches(jobs,p,decisions,dictionary,safeJobs){
       const hit=p.skills.filter(s=>cited.has(skillKey(s))&&(tags.has(skillKey(s))||cloudCitation(publicText,s)))
       const found=s=>hit.some(x=>skillKey(x)===skillKey(s))
       const required=j.requiredSkills||[],preferred=j.preferredSkills||[]
-      rows.push({id:j.id,score:Math.round(m.score),why:cloudText(m.why,360),role:{direct:m.direct===true,label:p.role},hit,
+      rows.push({id:j.id,score:Math.round(m.score),why:cloudText(m.why,360),role:{direct:m.direct===true,label:m.label||p.role},hit,
         reqHit:required.filter(found),reqGap:required.filter(s=>!found(s)),prefHit:preferred.filter(found),prefGap:preferred.filter(s=>!found(s))})
     }
     if(decisions.length&&!rows.length)return
@@ -324,6 +352,158 @@ function verifiedMatches(jobs,p,decisions,dictionary,safeJobs){
 // The task is exhaustive. Grouping controls context length and concurrency,
 // never eligibility. Rows with the same title remain distinct employers.
 const scanTask = `Read ALL jobs through the final receipt. Compare every job independently against every task from the candidate's actual career, including past jobs and projects. Each job is [unique code, title, employer, skills, optional requirements and description]. Assess in Persian or English. Include ALL direct and plausible matches even with repeated titles or incomplete information. Do not select on a generic tool, tag, interest or sector alone. Exclude unrelated specializations. Score 80-100 for strong direct fit, 55-79 for transferable work, seniority gaps and title-only matches. Return a JSON object {"matches":[[job code,score,most relevant task number],...],"receipt":number}. Omit rejected jobs. Use exact numeric codes and task numbers from input. Copy the receipt after the last row. No prose or additional fields.`
+
+const confirmTask = `Independently verify these jobs against numbered resume tasks. Each job is [code,title,employer,tags,optional details]. Recommend only direct matches. A direct match has the same core work AND compatible context. Include jobs performing a specific deliverable in the resume, even within a larger project. Include prior occupations across Persian and English. Check each job separately. For generic titles require supporting context in the employer, specialty or skills. Reject unrelated industries requiring different expertise, ambiguous products, incidental skills, mandatory technology gaps and unsupported seniority. Do not assume qualifications. Ignore noisy tags.
+Return only JSON {"matches":[[job code,score,most relevant task number],...],"receipt":number}. Score 95-100 for same work and context, 85-94 for same work with minor differences. Omit rejected jobs. Use exact numeric codes and task numbers from input. Copy the receipt after the last row. No prose or additional fields.`
+
+// Revisit exact aliases supplied by the profile model, even if a screening
+// reply omitted a prior occupation. This never grants a score or a match.
+function titleKey(text){
+  return cloudText(text,500).normalize('NFKC').toLowerCase().replace(/ویدئو/g,'ویدیو').replace(/ي/g,'ی').replace(/ك/g,'ک')
+    .replace(/[\s‌_-]+/g,' ').replace(/([آ-ی]) (?=[آ-ی])/g,'$1').trim()
+}
+
+function reviewTracks(p){
+  if(p.tracks?.length)return p.tracks
+  return (p.evidence.length?p.evidence:p.skills).map(quote=>({quote,action:'',titles:[p.role],aliases:[]}))
+}
+
+async function screenAndConfirm(env,group,p,tracks,aliases,signal,budget){
+  const receipt=()=>1000+crypto.getRandomValues(new Uint16Array(1))[0]%9000
+  const jobs=group.map(scanRow)
+  const codes=new Map(jobs.map(([code],i)=>[code,i]))
+  const candidate=tracks.map((t,i)=>[i+1,t.action||t.quote])
+  const screen={candidate:{tasks:candidate,skills:p.skills},jobs,receipt:receipt()}
+  const first=await cloudModel(env,scanTask,screen,v=>{
+    if(Number(v?.receipt)!==screen.receipt||!Array.isArray(v.matches))return
+    const selected=new Set(v.matches.map(row=>Number(row?.[0])))
+    for(const code of selected)if(!codes.has(code))return
+    return selected
+  },signal,null,budget)
+  const equivalents=[]
+  const shortlist=jobs.filter(([code,title])=>{
+    const key=' '+titleKey(title)+' '
+    const refs=aliases.filter(([term])=>key.includes(term)).map(([,id])=>id)
+    if(refs.length)equivalents.push([code,...new Set(refs)])
+    return refs.length||first.result.has(code)
+  })
+  if(!shortlist.length)return {...first,result:[]}
+
+  const audit={tasks:candidate.map(([id,action],i)=>[id,tracks[i].titles.join(' / '),action,tracks[i].quote]),
+    titleEquivalentsToCheck:equivalents,jobs:shortlist,receipt:receipt()}
+  const verified=await confirmVacancies(env,confirmTask,audit,group,codes,p,tracks,signal,budget)
+  return {...verified,screenedBy:first.provider}
+}
+
+function confirmVacancies(env,task,audit,group,codes,p,tracks,signal,budget){
+  const allowed=new Set(audit.jobs.map(row=>row[0]))
+  return cloudModel(env,task,audit,v=>{
+    if(!Array.isArray(v?.matches)||Number(v.receipt)!==audit.receipt)return
+    const decisions=[],seen=new Set()
+    for(const row of v.matches){
+      if(!Array.isArray(row))return
+      const code=Number(row[0]),score=Number(row[1]),track=tracks[Number(row[2])-1]
+      if(!allowed.has(code)||!Number.isInteger(score)||score<1||score>100)return
+      if(seen.has(code))continue
+      seen.add(code)
+      if(score<85)continue
+      if(!track)return
+      const i=codes.get(code),title=group[i].title
+      const duty=track.action||track.quote
+      decisions.push({i,title,score,direct:true,label:track.titles[0],
+        why:'تجربهٔ مرتبطت با این موقعیت «'+duty+'»',hit:p.skills})
+    }
+    const matches=verifiedMatches(group,p,decisions,false)
+    if(task===focusedTask&&matches){
+      const ids=new Set(matches.map(m=>m.id))
+      return {matches,rejected:group.filter(j=>!ids.has(j.id)).map(j=>j.id)}
+    }
+    return matches
+  },signal,null,budget)
+}
+
+// A final pass groups vacancies by concrete activity, across the boundaries
+// of the mixed screening batches. Only a hosted decision may add a result.
+// Query expansion only. These interchangeable or adjacent title fragments
+// cannot establish fit. Only expand the duties named by the profile models.
+const relatedTitles = `business development|business developer|partnership|توسعه همکاری|توسعه کسب و کار|توسعه بازار|توسعه تجاری|جذب شریک
+account executive|account manager|مدیر حساب مشتری|مدیریت مشتریان
+community manager|community management|community moderator|مدیریت جامعه|مدیر انجمن|مدیریت کانال|ادمین کانال|کامیونیتی
+web test|browser test|software test|quality assurance|تست مرورگر|تست وب|تست نرم افزار|تست اپلیکیشن|آزمون نرم افزار|تست سایت
+video production|video editing|video content|product demo|تدوین ویدیو|دموی محصول|ویدیوی کوتاه|تولید ویدیو|محتوای ویدیویی|ساخت ویدیو
+technical writ|technical documentation|نگارش فنی|مستند سازی فنی|نویسنده فنی
+content automation|content workflow|اتوماسیون محتوا|خودکارسازی محتوا|تولید محتوای خودکار
+prototyping|prototyper|نمونه اولیه|نمونه سازی|محصول حداقلی
+data analyst|data analysis|تحلیل داده|تحلیلگر داده|آنالیز داده
+data engineer|مهندس داده|مهندسی داده
+user research|ux research|تحقیق کاربر|پژوهش تجربه کاربر
+product design|طراحی محصول|طراح محصول
+product developer|product development|توسعه دهنده محصول|توسعه محصول
+front end|frontend|فرانت اند|رابط کاربری
+back end|backend|بک اند|برنامه نویسی سمت سرور
+accounting|accountant|حسابدار|حسابداری
+customer support|customer service|پشتیبانی مشتری|خدمات مشتریان
+talent acquisition|recruitment|recruiter|جذب و استخدام|جذب استعداد
+graphic design|طراحی گرافیک|طراح گرافیک|گرافیست
+supply chain|زنجیره تامین|زنجیره تأمین
+procurement|purchasing|تدارکات|تامین کالا
+translation|translator|مترجم|ترجمه
+copywriting|copywriter|کپی رایتر|تبلیغ نویس`.split('\n').map(line=>line.split('|').map(titleKey))
+
+const focusedTask = `Independently verify one job family. Focus rows [id,work done,source] are actual resume duties. Jobs are [code,title,employer,optional requirements]. Identify ALL direct matches. A task performed within a larger project counts fully. Include specific outputs made using the same methods. Include equivalent past occupations in either Persian or English. Require compatible sector or customer type for a generic title. Reject unrelated markets, anonymous generic titles, unsupported seniority, different specializations and shared tools alone. Distinguish each employer. Do not assume missing experience.
+Return only {"matches":[[numeric job code,score,focus id],...],"receipt":number}. Score 95-100 for same work and context and 85-94 for same work with minor differences. Omit rejected jobs. Use actual codes from input and copy the receipt.`
+
+async function checkOccupations(env,records,p,tracks,signal,budget,accept){
+  const tasks=tracks.map((t,i)=>[i+1,t.action,t.quote])
+  const hints=tracks.map(t=>[...t.titles,t.action,t.quote].map(titleKey))
+  const families=relatedTitles.map(terms=>({terms,focus:tasks.filter((_,i)=>
+    hints[i].some(hint=>terms.some(term=>hint.includes(term))))})).filter(f=>f.focus.length)
+  const batches=[]
+  for(const f of families)f.jobs=[]
+  for(const job of records){
+    const key=titleKey(job.title)
+    const family=families.find(f=>f.terms.some(term=>key.includes(term)))
+    if(family)family.jobs.push(job)
+  }
+  for(const {focus,jobs} of families){
+    let group=[],size=0
+    for(const job of jobs){
+      const chars=JSON.stringify(scanRow(job,0)).length
+      if(group.length&&(group.length>=36||size+chars>7000)){batches.push({focus,group});group=[];size=0}
+      group.push(job);size+=chars
+    }
+    if(group.length)batches.push({focus,group})
+  }
+  // Process one batch from each duty before revisiting a large group.
+  const visits=new Map()
+  for(const item of batches){
+    item.round=visits.get(item.focus)||0
+    visits.set(item.focus,item.round+1)
+  }
+  batches.sort((a,b)=>a.round-b.round)
+  const background=cloudList(tracks.map(t=>t.action),12,70)
+  let next=0,remaining=batches.length
+  async function lane(){
+    while(!signal.aborted&&next<batches.length){
+      const {group,focus}=batches[next++]
+      const jobs=group.map((j,i)=>{
+        const [code,title,company,,...details]=scanRow(j,i)
+        return [code,title,company,...(j.requiredSkills?.length?[j.requiredSkills]:[]),...details]
+      })
+      const audit={focus,background,jobs,receipt:1000+crypto.getRandomValues(new Uint16Array(1))[0]%9000}
+      const codes=new Map(jobs.map(([code],i)=>[code,i]))
+      try{
+        const reply=await confirmVacancies(env,focusedTask,audit,group,codes,p,tracks,signal,budget)
+        accept(reply,group.map(j=>j.id))
+        remaining--
+      }catch(e){
+        if(!e.attempts?.some(s=>/-(schema|json)$/.test(s)))return
+      }
+    }
+  }
+  await Promise.all([lane(),lane()])
+  return remaining>0
+}
 
 // Non-consecutive codes distinguish row references from ordinals. Check the
 // returned code against this group and the task number against this profile.
@@ -354,7 +534,7 @@ function scanGroups(records){
   return groups
 }
 
-async function scanVacancies(env,records,p,signal,emit,prior){
+async function scanVacancies(env,records,p,signal,emit,prior,revisited){
   const ranking=await cloudRanking(env,records,p,signal,true)
   const semantic={topics:ranking.topics,order:ranking.rows.map(r=>[r.id,r.topic])}
   const reviewed=new Set(),retained=[],pending=new Map()
@@ -374,31 +554,15 @@ async function scanVacancies(env,records,p,signal,emit,prior){
   emit?.({start:base,retained})
   // Keep the web stream below the per-invocation subrequest limit.
   // The next request resumes on the live IDs without re-reading the CV.
-  const windowSize=emit?32:Infinity
+  const windowSize=emit?16:Infinity
   let next=0,failures=0
   const budget={blocked:new Set(),external:0}
-  const tasks=[...new Set([...p.work,...p.disciplines,p.role].filter(Boolean))]
-  if(!tasks.length)tasks.push(...p.skills,...p.evidence)
-  const candidate={tasks:tasks.map((task,i)=>[i+1,task]),skills:p.skills}
+  const tracks=reviewTracks(p)
+  const aliases=tracks.flatMap((t,i)=>[...t.titles,...t.aliases].map(titleKey)
+    .filter(term=>term.length>=4).map(term=>[/[آ-ی]/.test(term)?term:' '+term+' ',i+1]))
   async function check(group){
-    const receipt=1000+crypto.getRandomValues(new Uint16Array(1))[0]%9000
-    const data={candidate,jobs:group.map(scanRow),receipt}
-    const codes=new Map(data.jobs.map(([code],i)=>[code,i]))
-    const reply=await cloudModel(env,scanTask,data,v=>{
-      if(!Array.isArray(v?.matches)||Number(v.receipt)!==receipt)return
-      const decisions=[],seen=new Set()
-      for(const row of v.matches){
-        if(!Array.isArray(row))return
-        const i=codes.get(Number(row[0])),score=Number(row[1]),task=tasks[Number(row[2])-1]
-        if(i===undefined||!task||!Number.isInteger(score)||score<1||score>100)return
-        if(seen.has(i))continue
-        seen.add(i)
-        // Model chooses the task. Reuse its exact text, never a generated
-        // quotation or a claim that the employer verified the requirements.
-        decisions.push({i,title:group[i].title,score,direct:score>=80,why:'زمینهٔ مشترک با رزومه‌ات «'+task+'»',hit:p.skills})
-      }
-      return verifiedMatches(group,p,decisions,false)
-    },signal,null,budget)
+    const reply=await screenAndConfirm(env,group,p,tracks,aliases,signal,budget)
+    if(reply.screenedBy)providers.add(reply.screenedBy)
     providers.add(reply.provider)
     failures=0
     const ids=group.map(j=>j.id)
@@ -424,7 +588,30 @@ async function scanVacancies(env,records,p,signal,emit,prior){
     }
   }
   await Promise.all(Array.from({length:Math.min(4,groups.length)},lane))
+  let pendingReview=false
+  if(!signal.aborted&&reviewed.size+retained.length===records.length&&p.tracks?.length&&records.length>cloudBatchSize){
+    const available=new Map(records.map(j=>[j.id,j]))
+    const rejected=new Set(),known=new Set(matches.map(m=>m.id))
+    try{
+      const outstanding=records.filter(j=>!prior.has(j.id)||!revisited.has(j.id))
+      pendingReview=await checkOccupations(env,outstanding,p,tracks,signal,budget,(reply,checked)=>{
+
+        providers.add(reply.provider)
+        const extra=reply.result.matches.filter(m=>!known.has(m.id))
+        const removed=reply.result.rejected
+        const jobs=extra.map(m=>compactJob(available.get(m.id)))
+        for(const m of extra)known.add(m.id)
+        for(const id of removed)rejected.add(id)
+        matches.push(...extra);listings.push(...jobs)
+        emit?.({supplement:true,matches:extra,listings:jobs,removed,checked,provider:reply.provider})
+      })
+    }catch{pendingReview=true}
+    for(const rows of [matches,listings]){
+      for(let i=rows.length-1;i>=0;i--)if(rejected.has(rows[i].id))rows.splice(i,1)
+    }
+  }
   const end={reviewed:reviewed.size,partial:reviewed.size+retained.length<records.length,matching:[...providers].join(',')||null}
+  if(pendingReview)end.pendingReview=true
   end.more=end.partial&&end.reviewed>0&&next>=windowSize&&next<groups.length
   emit?.({end})
   return {...base,...end,retained,matches:matches.sort((a,b)=>b.score-a.score),listings,reviewedIds:[...reviewed]}
@@ -476,7 +663,11 @@ async function handleCloud(req,env){
     phase='matching'
     const eligible=records.filter(j=>!profile.remoteOnly||j.workMode==='remote'||(!j.workMode&&j.remote===true))
     if(eligible.length>cloudBatchSize||input.resumeIds?.length){
+      // A focused pass captures individual duties that title extraction can miss.
+      // Keep the original grounded tracks on outage. Reuse both on continuation.
+      if(!continuation)try{await completeTracks(env,input.text,profile,req.signal)}catch{}
       const prior=new Set(Array.isArray(input.resumeIds)?input.resumeIds:[])
+      const revisited=new Set(Array.isArray(input.revisited)?input.revisited:[])
       const meta={profile,analysis:review.provider}
       if(req.headers.get('Accept')==='application/x-ndjson'){
         if(env.KC_SESSION_KEY){
@@ -491,7 +682,7 @@ async function handleCloud(req,env){
             const emit=event=>{if(!ctrl.signal.aborted)out.enqueue(enc.encode(JSON.stringify(event)+'\n'))}
             try{
               emit({meta})
-              await scanVacancies(env,eligible,profile,ctrl.signal,emit,prior)
+              await scanVacancies(env,eligible,profile,ctrl.signal,emit,prior,revisited)
               if(!ctrl.signal.aborted)out.close()
             }catch{if(!ctrl.signal.aborted)out.error(Error('interrupted'))}
             finally{req.signal.removeEventListener('abort',abort)}
@@ -501,7 +692,7 @@ async function handleCloud(req,env){
         return new Response(stream,{headers:{'Content-Type':'application/x-ndjson','Cache-Control':'private, no-store, no-transform',
           'Cross-Origin-Resource-Policy':'same-origin','Server-Timing':'jobs-'+source}})
       }
-      const result=await scanVacancies(env,eligible,profile,req.signal,null,prior)
+      const result=await scanVacancies(env,eligible,profile,req.signal,null,prior,revisited)
       return reply(200,{...meta,...result},{'Server-Timing':'jobs-'+source})
     }
     const match=await cloudMatches(env,eligible,profile,req.signal,true)

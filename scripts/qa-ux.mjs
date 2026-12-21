@@ -27,7 +27,7 @@ export async function checkUX(browser, origin) {
         assert.equal(consent,'cloud-v1')
         const profile={role:'فروش',skills:['CRM'],summary:'تحلیل ساختگی سوابق فروش تلفنی',tips:[],evidence:[]}
         const matches=all.filter(j=>!text.includes('ویولن')&&(text.includes('CRM')?j.title===sales.title:j.title!==rows[0].title)).map(j=>({
-          id:j.id,score:84,why:'QA',role:{direct:true},hit:[],reqHit:j.title===sales.title?['CRM']:[],reqGap:j.title===sales.title?['SQL']:[],prefHit:j.title===sales.title?['Excel']:[],prefGap:j.title===sales.title?['Python']:[]}))
+          id:j.id,score:96,why:'QA',role:{direct:true},hit:[],reqHit:j.title===sales.title?['CRM']:[],reqGap:j.title===sales.title?['SQL']:[],prefHit:j.title===sales.title?['Excel']:[],prefGap:j.title===sales.title?['Python']:[]}))
         const scan=text.includes('Frontend')?{semantic:{topics:['طراحی','حسابداری'],order:all.map((j,i)=>[j.id,i%2]).reverse()},
           compared:all.length,coverage:all.length,reviewed:matches.length,reviewedIds:matches.map(m=>m.id)}:{}
         if(text.includes('StreamTest')){
@@ -43,6 +43,7 @@ export async function checkUX(browser, origin) {
           const events=[{meta:{profile,continuation:{until:Date.now()+60000}}},
             {start:{coverage:ids.length,compared:ids.length,semantic:scan.semantic},retained:resumeIds},
             {ids:batch,listings:[],matches:matches.filter(m=>batch.includes(m.id))}]
+          if(resumeIds.length===12)events.push({supplement:true,matches:[matches[0]],listings:[]})
           // Simulate a dropped connection on the first attempt.
           if(resumeIds.length)events.push({end:{more:resumeIds.length===6,reviewed:batch.length}})
           return route.fulfill({contentType:'application/x-ndjson',body:events.map(e=>JSON.stringify(e)+'\n').join('')})

@@ -127,7 +127,11 @@ function largeFeed(count,review){
   env.AI.run=async(_,input)=>{
     const {cv,jobs,receipt}=JSON.parse(input.messages[1].content)
     if(cv)return {response:{role:'CRM',skills:['CRM'],summary:'خلاصه',tips:['ویرایش']}}
-    return {response:{receipt,...await review(jobs)}}
+    if(input.messages[0].content.includes('Independently verify')){
+      return {response:{receipt,matches:jobs.map(([code])=>[code,93,1])}}
+    }
+    const {codes=[],...result}=await review(jobs)
+    return {response:{receipt,matches:codes.map(code=>[code,64,1]),...result}}
   }
   return {env,feed}
 }
@@ -136,8 +140,8 @@ test('entire feed reaches the model, including weak and repeated titles, without
   const seen=new Set()
   const {env,feed}=largeFeed(9630,jobs=>{
     for(const j of jobs)seen.add(j[2])
-    return {matches:jobs.filter(j=>j[1]==='Repeated'||j[1]==='Role 9629')
-      .map(j=>[j[0],81,1])}
+    return {codes:jobs.filter(j=>j[1]==='Repeated'||j[1]==='Role 9629')
+      .map(j=>j[0])}
   })
   for(const j of feed.jobs.slice(0,1000))j.title='Repeated'
   const result=await (await submit(env,{text:'CRM'})).json()
@@ -256,7 +260,7 @@ test('a failed batch stays pending and retry sends only the outstanding live lis
   const {env}=largeFeed(432,jobs=>{
     if(failed&&jobs[0][1]==='Role 1')throw Error('quota')
     seen.push(...jobs.map(j=>j[2]))
-    return {matches:[[jobs[0][0],82,1]]}
+    return {codes:[jobs[0][0]]}
   })
   const run=async resumeIds=>{
     const res=await submit(env,{text:'CRM',resumeIds},{Accept:'application/x-ndjson'})
@@ -281,9 +285,9 @@ test('incomplete batch and incorrect job code are retried, no phantom recommenda
   let calls=0
   const {env}=largeFeed(80,jobs=>{
     calls++
-    if(calls===1)return {receipt:5,matches:[]}
-    if(calls===2)return {matches:[[999999,99,1]]}
-    return {matches:[]}
+    if(calls===1)return {receipt:5,codes:[]}
+    if(calls===2)return {codes:[999999]}
+    return {codes:[]}
   })
   const {reviewed,matches,partial}=await (await submit(env,{text:'CRM'})).json()
   assert.equal(calls,5)
@@ -311,7 +315,7 @@ test('a stalled model binding cannot hold up successful batches indefinitely',as
   t.mock.timers.enable({apis:['setTimeout']})
   const {env}=largeFeed(432,jobs=>{
     if(jobs[0][1]==='Role 1')return new Promise(()=>{})
-    return {matches:[[jobs[0][0],75,1]]}
+    return {codes:[jobs[0][0]]}
   })
   const pending=submit(env,{text:'Accountant CRM'})
   await new Promise(resolve=>setImmediate(resolve))
@@ -378,7 +382,7 @@ test('web scan rolls over to a fresh request with a verified profile and no seco
     Object.defineProperty(crypto.subtle,'timingSafeEqual',{value:timingSafeEqual,configurable:true})
     t.after(()=>delete crypto.subtle.timingSafeEqual)
   }
-  const {env}=largeFeed(5200,()=>({matches:[]}))
+  const {env}=largeFeed(5200,()=>({codes:[]}))
   env.KC_SESSION_KEY='fixture-session-key'
   let profiles=0
   const run=env.AI.run
@@ -395,11 +399,163 @@ test('web scan rolls over to a fresh request with a verified profile and no seco
   const next={text:undefined,continuation,resumeIds}
   const bad={...continuation,profile:{...continuation.profile,role:'changed'}}
   assert.equal((await submit(env,{...next,continuation:bad},accept)).status,400)
-  const last=await read(await submit(env,next,accept))
-  assert.equal(last.at(-1).end.more,false)
-  assert.equal(last.at(-1).end.partial,false)
+  let frame=first
+  const ids=[...resumeIds]
+  while(frame.at(-1).end.more){
+    frame=await read(await submit(env,{...next,resumeIds:ids},accept))
+    assert.ok(frame.at(-1).end.reviewed>0)
+    ids.push(...frame.flatMap(e=>e.ids||[]))
+  }
+  assert.equal(frame.at(-1).end.partial,false)
   assert.equal(profiles,1)
-  const ids=[...resumeIds,...last.flatMap(e=>e.ids||[])]
   assert.equal(ids.length,5200)
   assert.equal(new Set(ids).size,5200)
+})
+
+test('earlier evidenced roles reach independent confirmation while weak and invented matches are suppressed',async()=>{
+  const {env,feed}=largeFeed(42,()=>({}))
+  const titles=['Warehouse Coordinator','Inventory Lead','Analyst','Assistant']
+  titles.forEach((s,i)=>feed.jobs[i].title=s)
+  const audited=[]
+  env.AI.run=async(_,input)=>{
+    const {cv,jobs,candidate,receipt}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{summary:'تست',skills:[],tips:['ویرایش'],occupations:[
+      {quote:'طراحی سایت',fa:'طراح وب',en:'Web Designer'},
+      {quote:'هماهنگی انبار',fa:'هماهنگ‌کننده انبار',en:titles[0],action:'هماهنگی انبار',keywords:['Warehouse']},
+      {quote:'مدیریت موجودی',en:titles[1]}
+    ]}}
+    if(!input.messages[0].content.includes('Independently verify'))return {response:{receipt,matches:[[jobs[2][0],83,1],[jobs[3][0],80,1]]}}
+    audited.push(...jobs.map(j=>j[1]))
+    return {response:{receipt,matches:[[jobs[0][0],96,2],[jobs[1][0],72,1]]}}
+  }
+  const data=await (await submit(env,{text:'طراحی سایت و پیشتر هماهنگی انبار'})).json()
+  assert.deepEqual(audited,['Warehouse Coordinator','Analyst','Assistant'])
+  assert.equal(data.reviewed,42)
+  assert.equal(data.matches.length,1)
+  assert.equal(data.listings[0].title,'Warehouse Coordinator')
+  assert.match(data.matches[0].why,/هماهنگی انبار/)
+  assert.equal(data.matches[0].role.label,'هماهنگ‌کننده انبار')
+})
+
+test('a failed confirmation cannot turn a preliminary hit into a recommendation',async()=>{
+  const {env}=largeFeed(36,jobs=>({codes:[jobs[0][0]]}))
+  const run=env.AI.run
+  env.AI.run=async(model,input)=>{
+    if(input.messages[0].content.includes('Independently verify'))throw Error('offline')
+    return run(model,input)
+  }
+  const data=await (await submit(env,{text:'CRM'})).json()
+  assert.equal(data.partial,true)
+  assert.equal(data.reviewed,0)
+  assert.deepEqual(data.matches,[])
+})
+
+test('two functions on one line survive a single-title profile and out-of-range evidence is dropped',async()=>{
+  const {env,feed}=largeFeed(44,()=>({codes:[]}))
+  feed.jobs[0].title='Supplier Relations Specialist'
+  feed.jobs[1].title='Quantity Surveyor'
+  const run=env.AI.run
+  env.AI.run=async(model,input)=>{
+    const {lines}=JSON.parse(input.messages[1].content)
+    if(lines){
+      assert.deepEqual(lines,[[1,'CRM'],[2,'پشتیبانی و ارتباط با تأمین‌کنندگان']])
+      return {response:{duties:[
+        [2,'ارتباط با تأمین‌کنندگان','تدارکات','Supplier Relations'],
+        [2,'پشتیبانی','پشتیبانی مشتری','Customer Support'],
+        [29,'برآورد هزینه','متره','Quantity Surveyor']
+      ]}}
+    }
+    return run(model,input)
+  }
+  const data=await (await submit(env,{text:'CRM\nپشتیبانی و ارتباط با تأمین‌کنندگان'})).json()
+  assert.equal(data.reviewed,44)
+  assert.equal(data.profile.tracks.length,2)
+  assert.deepEqual(data.listings.map(j=>j.title),['Supplier Relations Specialist'])
+  assert.match(data.matches[0].why,/ارتباط با تأمین‌کنندگان/)
+})
+
+test('inventory outage preserves earlier verified actions in the original profile',async()=>{
+  const {env,feed}=largeFeed(44,()=>({codes:[]}))
+  feed.jobs[0].title='Inventory Planner'
+  const run=env.AI.run
+  env.AI.run=async(model,input)=>{
+    const {lines,cv}=JSON.parse(input.messages[1].content)
+    if(lines)throw Error('offline')
+    if(cv)return {response:{summary:'خلاصه',skills:[],tips:['ویرایش'],occupations:[
+      [2,'انباردار','Inventory Planner','برنامه‌ریزی موجودی']
+    ]}}
+    return run(model,input)
+  }
+  const data=await (await submit(env,{text:'CRM\nبرنامه‌ریزی موجودی'})).json()
+  assert.equal(data.reviewed,44)
+  assert.equal(data.profile.tracks[0].quote,'برنامه‌ریزی موجودی')
+  assert.deepEqual(data.listings.map(j=>j.title),['Inventory Planner'])
+})
+
+test('cross-batch review replaces preliminary recommendations and keeps coverage unchanged for retained jobs',async()=>{
+  const {env,feed}=largeFeed(44,jobs=>({codes:[jobs[1][0]]}))
+  feed.jobs[0].title='Bilingual Translator'
+  feed.jobs[1].title='Senior Translator'
+  feed.jobs[2].title='Cartographer'
+  const run=env.AI.run
+  let checked
+  env.AI.run=async(model,input)=>{
+    const {cv,jobs,focus,receipt}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{summary:'خلاصه',skills:[],tips:['ویرایش'],occupations:[
+      [1,'مترجم','Interpreter','ترجمه مقاله']
+    ]}}
+    if(focus&&jobs){
+      checked=jobs.map(row=>row[1])
+      return {response:{receipt,matches:[[jobs[0][0],94,1],[jobs[1][0],71,1]]}}
+    }
+    return run(model,input)
+  }
+  const opts={text:'ترجمه مقاله'}
+  const first=await (await submit(env,opts)).json()
+  assert.deepEqual(checked,['Bilingual Translator','Senior Translator'])
+  assert.deepEqual(first.listings.map(j=>j.title),['Bilingual Translator'])
+  const next=await submit(env,{...opts,resumeIds:first.reviewedIds},{Accept:'application/x-ndjson'})
+  const frames=(await next.text()).trim().split('\n').map(l=>JSON.parse(l))
+  assert.equal(frames[1].retained.length,44)
+  assert.equal(frames.at(-1).end.reviewed,0)
+  assert.equal(frames.at(-1).end.partial,false)
+  const supplement=frames.find(e=>e.supplement)
+  assert.deepEqual(supplement.matches.map(m=>m.id),[first.matches[0].id])
+  assert.equal(supplement.removed.length,1)
+  assert.ok(first.reviewedIds.includes(supplement.removed[0]))
+})
+
+test('retry an interrupted family review without repeating complete batches or losing primary coverage',async()=>{
+  const {env,feed}=largeFeed(48,()=>({codes:[]}))
+  for(const [i,j] of feed.jobs.entries())j.title='Translator '+i
+  const run=env.AI.run
+  let fail=true
+  const seen=new Set()
+  env.AI.run=async(model,input)=>{
+    const {cv,jobs,focus,receipt}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{summary:'خلاصه',skills:[],tips:['ویرایش'],occupations:[
+      [1,'مترجم','Interpreter','ترجمه مقاله']
+    ]}}
+    if(!focus)return run(model,input)
+    if(fail&&jobs[0][1]==='Translator 0')throw Error('offline')
+    for(const job of jobs){
+      assert.ok(!seen.has(job[1]))
+      seen.add(job[1])
+    }
+    return {response:{receipt,matches:[]}}
+  }
+  async function check(body){
+    const res=await submit(env,{text:'ترجمه مقاله',...body},{Accept:'application/x-ndjson'})
+    return (await res.text()).trim().split('\n').map(l=>JSON.parse(l))
+  }
+  const first=await check({})
+  const resumeIds=first.flatMap(e=>e.ids||[]),revisited=first.flatMap(e=>e.checked||[])
+  assert.equal(first.at(-1).end.pendingReview,true)
+  assert.equal(resumeIds.length,48)
+  assert.ok(revisited.length>0&&revisited.length<48)
+  fail=false
+  const next=await check({resumeIds,revisited})
+  assert.equal(next.at(-1).end.reviewed,0)
+  assert.ok(!next.at(-1).end.pendingReview)
+  assert.equal(seen.size,48)
 })

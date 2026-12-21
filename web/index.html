@@ -1878,11 +1878,11 @@ let cloudRows=new Map(),cloudRequest=null,reviewRequest=null;
 const similarityRows=new Map();
 let bySimilarity=false,priority=null;
 const priorityBands=[
- {name:'اولویت اول',range:'۸۰ تا ۱۰۰'},
- {name:'اولویت دوم',range:'۶۰ تا ۷۹'},
- {name:'اولویت سوم',range:'کمتر از ۶۰'}
+ {name:'اولویت اول',range:'۹۵ تا ۱۰۰'},
+ {name:'اولویت دوم',range:'۹۰ تا ۹۴'},
+ {name:'اولویت سوم',range:'کمتر از ۹۰'}
 ];
-const bandFor=score=>score>=80?0:score>=60?1:2;
+const bandFor=score=>score>=95?0:score>=90?1:2;
 let searchEpoch=0,feedEpoch=0;
 let importedHistory='';
 let inferredCity='',includeRemoteOrUnknown=false;
@@ -2480,7 +2480,7 @@ on('file-pill-rm',()=>{fileStart(null);if(activeTab==='file')$('drop').focus({pr
 let scanCheckpoint=null;
 async function readScan(response,signal,prior){
  const reader=response.body.pipeThrough(new TextDecoderStream()).getReader();
- const result={matches:[],listings:[]},doneIds=new Set();
+ const result={matches:[],listings:[]},doneIds=new Set(),revisited=new Set();
  let buffer='',complete=false;
  function receive(event){
   if(event.meta){Object.assign(result,event.meta);return}
@@ -2488,15 +2488,24 @@ async function readScan(response,signal,prior){
    Object.assign(result,event.start);
    if(prior){
     for(const id of event.retained)doneIds.add(id);
+    for(const id of prior.revisited||[])if(doneIds.has(id))revisited.add(id);
     result.matches=prior.matches.filter(m=>doneIds.has(m.id));
     result.listings=prior.listings.filter(j=>doneIds.has(j.id));
    }
+  }else if(event.supplement){
+   for(const id of event.checked||[])if(doneIds.has(id))revisited.add(id);
+   const removed=new Set(event.removed);
+   result.matches=result.matches.filter(m=>!removed.has(m.id));
+   result.listings=result.listings.filter(j=>!removed.has(j.id));
+   const existing=new Set(result.matches.map(m=>m.id));
+   result.matches.push(...event.matches.filter(m=>doneIds.has(m.id)&&!existing.has(m.id)));
+   result.listings.push(...event.listings.filter(j=>doneIds.has(j.id)&&!existing.has(j.id)));
   }else if(event.ids){
    for(const id of event.ids)doneIds.add(id);
    result.matches.push(...event.matches);result.listings.push(...event.listings);
-  }else if(event.end){complete=true;result.more=event.end.more===true;return}
+  }else if(event.end){complete=true;result.more=event.end.more===true;result.pendingReview=event.end.pendingReview===true;return}
   $('show-progress').hidden=false;
-  msg('progress','بررسی با AI · '+fa(doneIds.size)+' از '+fa(result.coverage)+' آگهی · '+fa(result.matches.length)+' پیشنهاد');
+  msg('progress',(doneIds.size===result.coverage?'بازبینی نهایی · ':'بررسی با AI · ')+fa(doneIds.size)+' از '+fa(result.coverage)+' آگهی · '+fa(result.matches.length)+' پیشنهاد');
   setPipelineProgress(.65+.35*doneIds.size/result.coverage);
  }
  try{
@@ -2512,7 +2521,8 @@ async function readScan(response,signal,prior){
  }finally{reader.releaseLock()}
  if(!result.semantic)throw Error('ارتباط قطع شد. دوباره تلاش کن.');
  result.reviewedIds=[...doneIds];result.reviewed=doneIds.size;
- result.partial=!complete||result.reviewed<result.coverage;
+ result.revisited=[...revisited];
+ result.partial=!complete||result.pendingReview||result.reviewed<result.coverage;
  result.matches.sort((a,b)=>b.score-a.score);
  return result;
 }
@@ -2525,7 +2535,7 @@ async function askCloud(text,mode,signal,target,prior){
  let response;
  try{
   response=await fetch('/api/cloud',{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal,
-   headers:{'Content-Type':'application/json',Accept:mode==='match'?'application/x-ndjson':'application/json'},body:JSON.stringify({text:continuation?undefined:text,mode,target,continuation,resumeIds:prior?.reviewedIds,consent:'cloud-v1'})});
+   headers:{'Content-Type':'application/json',Accept:mode==='match'?'application/x-ndjson':'application/json'},body:JSON.stringify({text:continuation?undefined:text,mode,target,continuation,resumeIds:prior?.reviewedIds,revisited:prior?.revisited,consent:'cloud-v1'})});
  }catch{throw Error('ارتباط قطع شد. دوباره تلاش کن.')}
  if(response.status===503){
   const failure=await response.json().catch(()=>null);
@@ -2589,7 +2599,7 @@ async function searchFromForm(resume=false){
   $('topic').replaceChildren(new Option('همهٔ زمینه‌های کاری',''));
   for(const name of topics)if(name)$('topic').add(new Option(name,name));
   baseProfile.canExclude=!!reviewedIds?.length&&reviewedIds.length<similarityRows.size;
-  bySimilarity=!cloudRows.size&&similarityRows.size>0;
+  bySimilarity=false;
   if(listings?.length){
    const known=new Set(jobs.map(j=>j.publicId));
    for(const job of hydrateFeed({jobs:listings,compact:true})){
@@ -3511,7 +3521,7 @@ function paint(){
  }
  $('partial').hidden=!query||(!partial&&!incomplete);
  if(!$('partial').hidden){
-  msg('partial-label',!Number.isInteger(coverage)?fa(reviewed)+' بررسی دقیق انجام شد.':partial?fa(coverage-reviewed)+' آگهی برای بررسی دقیق باقی مانده است.':fa(coverage-compared)+' آگهی هنوز مقایسه نشده است.');
+  msg('partial-label',!Number.isInteger(coverage)?fa(reviewed)+' بررسی دقیق انجام شد.':partial&&coverage===reviewed?'بازبینی نهایی کامل نشد. کمی بعد ادامه بده.':partial?fa(coverage-reviewed)+' آگهی برای بررسی دقیق باقی مانده است.':fa(coverage-compared)+' آگهی هنوز مقایسه نشده است.');
   msg('recheck',scanCheckpoint?'ادامهٔ بررسی':'تحلیل دوباره');
  }
  const showInferred=!prefs.explicitCity&&!prefs.city&&Boolean(inferredCity);

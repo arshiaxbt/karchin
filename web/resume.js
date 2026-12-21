@@ -277,7 +277,11 @@ const resumeReader = (() => {
     }
     // In mixed text the outer runs on both sides of embedded English usually
     // agree. For a label and a value, favor Arabic if either edge has it.
-    if (runs[0].rtl || runs[runs.length - 1].rtl) runs.reverse();
+    // A right-hand bullet and a left-hand Latin product name or number
+    // can mask the paragraph direction. Inspect the first letter after it.
+    const bullet = /^[•●▪◦‣]$/u.test(items.at(-1).text);
+    const lead = bullet && items.findLast(part => /\p{L}/u.test(part.text));
+    if (runs[0].rtl || runs.at(-1).rtl || (lead && arabic.test(lead.text))) runs.reverse();
     return runs.map(({ rtl, items: group }) => {
       if (rtl) group.reverse();
       let text = '', previous;
