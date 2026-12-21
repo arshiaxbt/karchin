@@ -577,3 +577,27 @@ test('a blank final response cannot withdraw an earlier recommendation',async()=
   assert.deepEqual(result.listings.map(j=>j.title),['Bilingual Translator'])
   assert.equal(result.reviewed,44)
 })
+
+test('omitted part of a prior heading is sent for hosted review without locally awarding a match',async()=>{
+  const {env,feed}=largeFeed(44,()=>({codes:[]}))
+  feed.jobs[0].title='Recruiter'
+  feed.jobs[1].title='Recruitment Manager'
+  const run=env.AI.run
+  const heading='آموزش و جذب و استخدام'
+  let evidence
+  env.AI.run=async(model,input)=>{
+    const {cv,lines,focus,receipt,jobs}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{summary:'خلاصه',skills:[],tips:['ویرایش'],occupations:[
+      [1,'آموزش','Training','آموزش کارکنان']
+    ]}}
+    if(lines)return {response:{duties:[[1,'آموزش کارکنان','آموزش','Training']]}}
+    if(focus){
+      evidence=focus[0][2]
+      return {response:{receipt,matches:[[jobs[0][0],94,focus[0][0]],[jobs[1][0],53,focus[0][0]]]}}
+    }
+    return run(model,input)
+  }
+  const data=await (await submit(env,{text:'آموزش کارکنان\n'+heading})).json()
+  assert.equal(evidence,heading)
+  assert.deepEqual(data.listings.map(j=>j.title),['Recruiter'])
+})

@@ -451,11 +451,28 @@ procurement|purchasing|تدارکات|تامین کالا
 translation|translator|مترجم|ترجمه
 copywriting|copywriter|کپی رایتر|تبلیغ نویس`.split('\n').map(line=>line.split('|').map(titleKey))
 
-const focusedTask = `Independently verify one occupational family. Rate EACH job [code,title,employer,optional requirements] against the resume's focus rows [id,activity,source]. Consider the entire source, including secondary tasks in a sentence. Include equivalent past occupations in Persian and English. Assess each employer individually.
+// Preserve a source line when both profile inferences drop an entire
+// occupation. These excerpts are search hints for the final model only.
+// Do not credit a mention, aspiration or training as work performed.
+function omittedLines(text,p){
+  const supplied=(p.tracks||[]).flatMap(t=>[...t.titles,t.action,t.quote]).map(titleKey)
+  const lines=careerLines(text).filter(s=>!/@|https?:|[0-9۰-۹]{7}/i.test(s))
+  const keys=lines.map(titleKey),found=new Set()
+  for(const terms of relatedTitles){
+    const mentions=s=>terms.some(term=>s.includes(term))
+    if(supplied.some(mentions))continue
+    const index=keys.findIndex(mentions)
+    if(index>=0)found.add(lines[index])
+  }
+  return [...found]
+}
+
+const focusedTask = `Independently verify one occupational family. Rate EACH job [code,title,employer,optional requirements] against the resume's focus rows [id,activity,source]. Read the entire original source. When activity is blank, verify the source itself proves employment or completed work. Split compound job titles. Exclude aspirations, courses, negated experience and incidental mentions. Include equivalent past occupations in Persian and English. Assess each employer individually.
 95-100: same output and context. 85-94: the same job or a specific deliverable the candidate has made, with minor differences. 1-84: shared tools, transferable work, seniority gaps or unsupported specialization. Require compatible sector for generic business roles. Reject anonymous generic employers and jobs in unrelated specialized industries. A concrete project does not need a named employer. Using a different platform for the same deliverable is acceptable.
 Output JSON {"matches":[[numeric job code,score,focus id],...],"receipt":number}. Provide one row per job including low scores. Copy all codes and the final receipt. No prose.`
 
 async function checkOccupations(env,records,p,tracks,signal,budget,accept){
+  tracks=tracks.concat((p.omitted||[]).map(quote=>({titles:[],action:'',quote})))
   const tasks=tracks.map((t,i)=>[i+1,t.action,t.quote])
   const hints=tracks.map(t=>[...t.titles,t.action,t.quote].map(titleKey))
   const families=relatedTitles.map(terms=>({terms,focus:tasks.filter((_,i)=>
@@ -596,7 +613,7 @@ async function scanVacancies(env,records,p,signal,emit,prior,revisited){
   }
   await Promise.all(Array.from({length:Math.min(4,groups.length)},lane))
   let pendingReview=false
-  if(!signal.aborted&&reviewed.size+retained.length===records.length&&p.tracks?.length&&records.length>cloudBatchSize){
+  if(!signal.aborted&&reviewed.size+retained.length===records.length&&(p.tracks?.length||p.omitted?.length)&&records.length>cloudBatchSize){
     const available=new Map(records.map(j=>[j.id,j]))
     const rejected=new Set(),known=new Set(matches.map(m=>m.id))
     try{
@@ -672,6 +689,7 @@ async function handleCloud(req,env){
       // A focused pass captures individual duties that title extraction can miss.
       // Keep the original grounded tracks on outage. Reuse both on continuation.
       if(!continuation)try{await completeTracks(env,input.text,profile,req.signal)}catch{}
+      if(!continuation)profile.omitted=omittedLines(input.text,profile)
       const prior=new Set(Array.isArray(input.resumeIds)?input.resumeIds:[])
       const revisited=new Set(Array.isArray(input.revisited)?input.revisited:[])
       const meta={profile,analysis:review.provider}
