@@ -415,6 +415,7 @@ function confirmVacancies(env,task,audit,group,codes,p,tracks,signal,budget){
     }
     const matches=verifiedMatches(group,p,decisions,false)
     if(task===focusedTask&&matches){
+      if(seen.size!==allowed.size)return
       const ids=new Set(matches.map(m=>m.id))
       return {matches,rejected:group.filter(j=>!ids.has(j.id)).map(j=>j.id)}
     }
@@ -450,8 +451,9 @@ procurement|purchasing|تدارکات|تامین کالا
 translation|translator|مترجم|ترجمه
 copywriting|copywriter|کپی رایتر|تبلیغ نویس`.split('\n').map(line=>line.split('|').map(titleKey))
 
-const focusedTask = `Independently verify one job family. Focus rows [id,work done,source] are actual resume duties. Jobs are [code,title,employer,optional requirements]. Identify ALL direct matches. A task performed within a larger project counts fully. Include specific outputs made using the same methods. Include equivalent past occupations in either Persian or English. Require compatible sector or customer type for a generic title. Reject unrelated markets, anonymous generic titles, unsupported seniority, different specializations and shared tools alone. Distinguish each employer. Do not assume missing experience.
-Return only {"matches":[[numeric job code,score,focus id],...],"receipt":number}. Score 95-100 for same work and context and 85-94 for same work with minor differences. Omit rejected jobs. Use actual codes from input and copy the receipt.`
+const focusedTask = `Independently verify one occupational family. Rate EACH job [code,title,employer,optional requirements] against the resume's focus rows [id,activity,source]. Consider the entire source, including secondary tasks in a sentence. Include equivalent past occupations in Persian and English. Assess each employer individually.
+95-100: same output and context. 85-94: the same job or a specific deliverable the candidate has made, with minor differences. 1-84: shared tools, transferable work, seniority gaps or unsupported specialization. Require compatible sector for generic business roles. Reject anonymous generic employers and jobs in unrelated specialized industries. A concrete project does not need a named employer. Using a different platform for the same deliverable is acceptable.
+Output JSON {"matches":[[numeric job code,score,focus id],...],"receipt":number}. Provide one row per job including low scores. Copy all codes and the final receipt. No prose.`
 
 async function checkOccupations(env,records,p,tracks,signal,budget,accept){
   const tasks=tracks.map((t,i)=>[i+1,t.action,t.quote])
@@ -469,7 +471,7 @@ async function checkOccupations(env,records,p,tracks,signal,budget,accept){
     let group=[],size=0
     for(const job of jobs){
       const chars=JSON.stringify(scanRow(job,0)).length
-      if(group.length&&(group.length>=36||size+chars>7000)){batches.push({focus,group});group=[];size=0}
+      if(group.length&&(group.length>=14||size+chars>7000)){batches.push({focus,group});group=[];size=0}
       group.push(job);size+=chars
     }
     if(group.length)batches.push({focus,group})
@@ -498,6 +500,11 @@ async function checkOccupations(env,records,p,tracks,signal,budget,accept){
         remaining--
       }catch(e){
         if(!e.attempts?.some(s=>/-(schema|json)$/.test(s)))return
+        if(group.length>4){
+          const mid=Math.ceil(group.length/2)
+          batches.push({focus,group:group.slice(0,mid)},{focus,group:group.slice(mid)})
+          remaining++
+        }
       }
     }
   }
@@ -595,7 +602,6 @@ async function scanVacancies(env,records,p,signal,emit,prior,revisited){
     try{
       const outstanding=records.filter(j=>!prior.has(j.id)||!revisited.has(j.id))
       pendingReview=await checkOccupations(env,outstanding,p,tracks,signal,budget,(reply,checked)=>{
-
         providers.add(reply.provider)
         const extra=reply.result.matches.filter(m=>!known.has(m.id))
         const removed=reply.result.rejected

@@ -542,7 +542,7 @@ test('retry an interrupted family review without repeating complete batches or l
       assert.ok(!seen.has(job[1]))
       seen.add(job[1])
     }
-    return {response:{receipt,matches:[]}}
+    return {response:{receipt,matches:jobs.map(([code])=>[code,55,1])}}
   }
   async function check(body){
     const res=await submit(env,{text:'ترجمه مقاله',...body},{Accept:'application/x-ndjson'})
@@ -558,4 +558,22 @@ test('retry an interrupted family review without repeating complete batches or l
   assert.equal(next.at(-1).end.reviewed,0)
   assert.ok(!next.at(-1).end.pendingReview)
   assert.equal(seen.size,48)
+})
+
+test('a blank final response cannot withdraw an earlier recommendation',async()=>{
+  const {env,feed}=largeFeed(44,jobs=>({codes:[jobs[0][0]]}))
+  feed.jobs[0].title='Bilingual Translator'
+  const run=env.AI.run
+  env.AI.run=async(model,input)=>{
+    const {cv,focus,receipt}=JSON.parse(input.messages[1].content)
+    if(cv)return {response:{summary:'خلاصه',skills:[],tips:['ویرایش'],occupations:[
+      [1,'مترجم','Interpreter','ترجمه مقاله']
+    ]}}
+    if(focus)return {response:{receipt,matches:[]}}
+    return run(model,input)
+  }
+  const result=await (await submit(env,{text:'ترجمه مقاله'})).json()
+  assert.equal(result.pendingReview,true)
+  assert.deepEqual(result.listings.map(j=>j.title),['Bilingual Translator'])
+  assert.equal(result.reviewed,44)
 })
